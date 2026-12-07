@@ -879,7 +879,15 @@
     const dn = new Pass.FullScreenQuad(new PT.DenoiseMaterial({ map: pt.target.texture, blending: T.NoBlending }));
     dn.material.kSigma = 1.2;
     // stronger while few passes are in (grainy), down to the fine setting at 256+ passes
+    // GPUs without float blending (every iPhone: no EXT_float_blend) make the tracer add its passes
+    // up by hand in two pictures that take turns; its .target was read once, before it switched to
+    // that, and showed only the latest raw pass: grainy, dark, or black. The finished sum is read here.
+    const summed = () => {
+      const r = pt._pathTracer;
+      return r && r.alpha ? r._blendTargets[Math.floor(pt.samples) % 2 === 1 ? 1 : 0] : pt.target;
+    };
     const denoise = () => {
+      dn.material.map = summed().texture;
       const k = Math.min(Math.sqrt(256 / Math.max(pt.samples, 1)), 6);
       dn.material.sigma = (opts.denoise ?? 3.4) * Math.min(Math.max(k, 1), 2.6);
       dn.material.threshold = Math.min(0.08 * Math.max(k * k, 1), 0.6);
