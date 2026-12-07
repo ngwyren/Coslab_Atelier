@@ -246,6 +246,7 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
   lỗi (đã bắt được noir-cherry, velvet-wine, rose-quartz). Đã render lại 17 ảnh Archive có phần bóng
   (danh sách trong `docs/archive-renders.md`), ảnh lên `?v=31`.
 - **Hộp thoại rời trang** (4/12): bỏ hình thiết kế ở đầu, chỉ còn câu hỏi, Lưu / Bỏ thay đổi và Ở lại.
+- **Bỏ tiếng Ả Rập** (7/12): còn 7 ngôn ngữ (vi, en, zh, ko, ja, fr, es). Đã xóa `js/i18n/ar.js` và mục `ar` trong `i18n.js`; ai đã lưu tiếng Ả Rập sẽ về tiếng Việt. Các luật CSS `[dir="rtl"]` để nguyên (không còn chạy), font Noto Naskh Arabic vẫn giữ để khách in chữ Ả Rập lên thiết kế.
 
 ## Việc còn dở
 
@@ -259,8 +260,8 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 - Đẩy thẳng lên `main`. Sửa file JS/CSS nào thì tăng `?v=` của file đó trong `index.html`. Hiện tại:
   `lipstick-svg.js` v=59, `preview3d.js` v=103, `hq-render.js` v=144, `editor.js` v=138,
   `design.js` v=28, `pantone-picker.js` v=19, `gallery.js` v=52, `base.css` v=25, `layout.css` v=51, `pages.css` v=42,
-  `home.css` v=64, `editor.css` v=115, `dark.css` v=17,
-  `app.js` v=26, `nav.js` v=11, `slide-pill.js` v=5.
+  `home.css` v=64, `editor.css` v=116, `dark.css` v=17,
+  `app.js` v=27, `nav.js` v=11, `slide-pill.js` v=5.
 - Thanh blend, 2D, 3D và HQ phải khớp nhau.
 - Video đầu trang chủ `assets/video/hero.mp4` giữ bản gốc (16 MB, 1080p): đã thử nén (1080p 4,3 MB,
   720p 2 MB, khớp từng khung), chủ dự án chọn giữ gốc cho đẹp (2/12). Đừng nén lại.

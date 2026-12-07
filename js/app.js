@@ -260,8 +260,8 @@
     host.appendChild(btn);
   }
 
-  // Korean, Chinese, Japanese and Arabic UI text needs the Noto faces (index.html loads only Latin ones)
-  const INTL_LANGS = ['ko', 'zh', 'ja', 'ar'];
+  // Korean, Chinese and Japanese UI text needs the Noto faces (index.html loads only Latin ones)
+  const INTL_LANGS = ['ko', 'zh', 'ja'];
   const intlFonts = (code) => { if (INTL_LANGS.includes(code) && CL.fonts && CL.fonts.loadIntl) CL.fonts.loadIntl(); };
 
   CL.setLang = (code) => {

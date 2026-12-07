@@ -1937,8 +1937,6 @@
 .canvas-help:hover .icon-btn { background: var(--surface-2); color: var(--text); transform: scale(1.06); }
 .canvas-help:hover .icon-btn svg { transform: rotate(12deg) scale(1.12); }
 .canvas-help:active .icon-btn { transform: scale(0.94); }
-/* Arabic writes its question mark the other way round */
-:lang(ar) .canvas-help svg { scale: -1 1; }
 /* once a tour that came by itself is over, a ring leaves the button twice: the guide is here now */
 .canvas-help.is-ping::after {
   content: ''; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid var(--text);

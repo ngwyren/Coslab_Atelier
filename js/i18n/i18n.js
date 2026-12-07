@@ -12,7 +12,6 @@
     { code: 'zh', name: '中文', en: 'Chinese (Simplified)', dir: 'ltr', locale: 'zh-CN' },
     { code: 'ko', name: '한국어', en: 'Korean', dir: 'ltr', locale: 'ko-KR' },
     { code: 'ja', name: '日本語', en: 'Japanese', dir: 'ltr', locale: 'ja-JP' },
-    { code: 'ar', name: 'العربية', en: 'Arabic', dir: 'rtl', locale: 'ar' },
     { code: 'fr', name: 'Français', en: 'French', dir: 'ltr', locale: 'fr-FR' },
     { code: 'es', name: 'Español', en: 'Spanish', dir: 'ltr', locale: 'es-ES' },
   ];
