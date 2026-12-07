@@ -325,7 +325,7 @@
     const rows = [
       [t('pdf.model'), model.name],
       ...CL.models.specRows(model),
-      [t('pdf.template'), t('templates.' + (design.templateId || 'velvet-rose'))],
+      [t('pdf.template'), t('templates.' + (design.templateId || 'blank-liptint'))],
       [t('pdf.author'), author.name || '—'],
       [t('pdf.brand'), author.brand || '—'],
     ];
