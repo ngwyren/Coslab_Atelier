@@ -793,6 +793,17 @@
    *  Long on purpose: a slow card that does work can need minutes for its first compile (a fast
    *  desktop took one), and only a driver that never comes back should be cut off. */
   const START_MAX = 300000;
+  /** Points (from the top left) that show only the backdrop paper in any render: the two top
+   *  corners and the middle of each side. */
+  const paperPoints = (W, H) => [[2, 2], [W - 3, 2], [2, H >> 1], [W - 3, H >> 1]];
+  /** A finished 2D picture that came out black where the light paper should be. */
+  function blankCanvas(c, backdrop) {
+    if (!(CL.color.luminance(backdrop) > 0.5)) return false;
+    try {
+      const g = c.getContext('2d');
+      return paperPoints(c.width, c.height).some(([x, y]) => { const d = g.getImageData(x, y, 1, 1).data; return Math.max(d[0], d[1], d[2]) < 40; });
+    } catch (e) { return false; }
+  }
   /** A failure of the tracer itself on this device (not of the network or of one picture). */
   const tracerError = (msg) => Object.assign(new Error(msg), { tracer: true });
 
@@ -897,16 +908,17 @@
         }
         gl.deleteSync(sync);
       };
-      // The first whole pass must show the backdrop paper in the two top corners. A card that cannot
-      // run the tracer's shader fails without an error and leaves the frame black: that is caught
-      // here instead of being handed over as the render. (A dark backdrop of the caller's own
-      // gives nothing to tell by.)
+      // Every whole pass must show the backdrop paper beside the product. A card that cannot run the
+      // tracer's shader fails without an error and leaves the frame black, and a phone GPU can also
+      // turn a frame black later on (a bad sample spreads through the sum): either is caught here
+      // instead of being handed over as the render. (A dark backdrop of the caller's own gives
+      // nothing to tell by.)
       const blank = () => {
         if (!(CL.color.luminance(backdrop) > 0.5)) return false;
         const px = new Uint8Array(4);
-        return [[2, H - 3], [W - 3, H - 3]].every(([x, y]) => { gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return Math.max(px[0], px[1], px[2]) < 40; });
+        return paperPoints(W, H).some(([x, y]) => { gl.readPixels(x, H - 1 - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return Math.max(px[0], px[1], px[2]) < 40; });
       };
-      let last = -1, shown = 0, batch = 1, slow = 0, checked = false;
+      let last = -1, shown = 0, batch = 1, slow = 0;
       const began = now();
       while (true) {
         if (stop()) throw new DOMException('cancelled', 'AbortError');
@@ -945,7 +957,7 @@
           slow = 0;
         }
         if (passDone || now() - shown > (light ? 1500 : 350)) { denoise(); shown = now(); }
-        if (passDone && !checked) { checked = true; if (blank()) throw tracerError('the path tracer drew an empty frame'); }
+        if (passDone && blank()) throw tracerError('the path tracer drew a black frame');
         const n = Math.floor(pt.samples);
         if (opts.onProgress && n !== last) { last = n; opts.onProgress(Math.min(n, total), total, canvas); }
         if (n >= total) break;
@@ -955,6 +967,8 @@
       const out = document.createElement('canvas');
       out.width = W; out.height = H;
       out.getContext('2d').drawImage(canvas, 0, 0);
+      // a phone short of memory can hand the GPU picture over as a black one
+      if (blankCanvas(out, backdrop)) throw tracerError('the finished render came out black');
       return out;
     } finally {
       // The path tracer compiles its shader in the background (three.js polls the program
@@ -1006,6 +1020,8 @@
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(r.domElement, 0, 0, W, H);
       if (gl.isContextLost()) throw new Error('WebGL context lost');
+      // the paper is painted first, so black there means the 3D picture itself came out black
+      if (blankCanvas(out, opts.backdrop || setOf(design).paper)) throw new Error('the 3D picture came out black');
       if (opts.onProgress) opts.onProgress(1, 1, out);
       return out;
     } finally {

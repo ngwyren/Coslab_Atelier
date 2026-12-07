@@ -257,7 +257,7 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 - Trả lời bằng tiếng Việt, ngắn gọn.
 - Đẩy thẳng lên `main`. Sửa file JS/CSS nào thì tăng `?v=` của file đó trong `index.html`. Hiện tại:
-  `lipstick-svg.js` v=59, `preview3d.js` v=103, `hq-render.js` v=143, `editor.js` v=138,
+  `lipstick-svg.js` v=59, `preview3d.js` v=103, `hq-render.js` v=144, `editor.js` v=138,
   `design.js` v=28, `pantone-picker.js` v=19, `gallery.js` v=52, `base.css` v=25, `layout.css` v=51, `pages.css` v=42,
   `home.css` v=64, `editor.css` v=115, `dark.css` v=17,
   `app.js` v=26, `nav.js` v=11, `slide-pill.js` v=5.
