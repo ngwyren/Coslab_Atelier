@@ -844,21 +844,22 @@
     scene.background = paperLight(T, backdrop); // same as the wall, should the frame ever look past it
 
     const pt = new PT.WebGLPathTracer(renderer);
-    // phones and other small GPUs: smaller textures and fewer light bounces
+    // phones and other small GPUs: the same light and print sharpness as a computer (the picture must
+    // look the same), only traced in smaller pieces so each one stays short for their GPU
     const weak = weakDevice();
     let tiles = fitTiles(weak ? 16 : 12), lost = false; // starts in tiny pieces, then sized by measured speed (see the loop)
     canvas.addEventListener('webglcontextlost', () => { lost = true; });
     pt.tiles.set(tiles, tiles);
-    pt.bounces = weak ? 5 : 6;
+    pt.bounces = 6;
     // light caught inside the cap's thick clear top runs out of bounces and comes out black (dark
     // arcs on its rim): it needs room for many more passes through clear plastic than other paths
-    pt.transmissiveBounces = weak ? 16 : 24;
+    pt.transmissiveBounces = 24;
     pt.filterGlossyFactor = 0.4;
     pt.renderDelay = 0;
     pt.minSamples = 0;
     pt.fadeDuration = 0;
     pt.rasterizeScene = false;
-    pt.textureSize.set(weak ? 1024 : 2048, weak ? 1024 : 2048);
+    pt.textureSize.set(2048, 2048);
     pt.renderToCanvas = false; // the denoise pass below draws the frame
     await breathe();
     // the scene's BVH is built in a worker; where that cannot run, in place (the page waits)
@@ -1153,9 +1154,10 @@
   const QUALITIES = () => [
     // AI: a quick 3D picture from this device, finished (light, reflections, clean-up) by the render worker
     ...(aiUrl() ? [['ai', 'AI', 1024, 1280, 1]] : []),
-    ...(weakDevice()
-      ? [['draft', t('ui.draft'), 480, 600, 48], ['good', t('ui.good'), 800, 1000, 160], ['studio', t('ui.qualityStudio'), 1280, 1600, 320]]
-      : [['draft', t('ui.draft'), 640, 800, 64], ['good', t('ui.good'), 1080, 1350, 256], ['studio', t('ui.qualityStudio'), 2160, 2700, 512]]),
+    // phones get the computer's Draft and Good as they are; only Studio is smaller there (a picture
+    // of 2160 × 2700 needs more graphics memory than an iPhone lets a tab have), with the same passes
+    ['draft', t('ui.draft'), 640, 800, 64], ['good', t('ui.good'), 1080, 1350, 256],
+    weakDevice() ? ['studio', t('ui.qualityStudio'), 1280, 1600, 512] : ['studio', t('ui.qualityStudio'), 2160, 2700, 512],
   ];
   let job = null; // { design, cam, q, ctrl, W, H, canvas, result, n, all, t0, state: 'running' | 'done' | 'failed' }
   let mode = null; // 'dialog' | 'dock' | null
