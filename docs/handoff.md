@@ -249,6 +249,7 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 - **Bỏ tiếng Ả Rập** (7/12): còn 7 ngôn ngữ (vi, en, zh, ko, ja, fr, es). Đã xóa `js/i18n/ar.js` và mục `ar` trong `i18n.js`; ai đã lưu tiếng Ả Rập sẽ về tiếng Việt. Các luật CSS `[dir="rtl"]` để nguyên (không còn chạy), font Noto Naskh Arabic vẫn giữ để khách in chữ Ả Rập lên thiết kế.
 - **Render lần đầu nhanh hơn** (7/12): khoảng 30 s chờ lần đầu là lúc trình duyệt dịch shader của bộ dò tia. Giờ Studio làm sẵn một ảnh tí hon (64×80, 1 lượt) không hiện ra, ngay sau khi làm nóng 3D (`CL.warmRender` trong `hq-render.js`, gọi từ `warm3D` trong `editor.js`); trình duyệt giữ shader đã dịch nên lúc bấm Render chỉ còn phần nhẹ. Bấm Render khi đang làm nóng thì chờ nó xong. Trên máy bàn đã có cache: lượt đầu 2,5 s → 1,7 s.
 - **Render đen/rỗ trên iPhone** (7/12): iPhone không có `EXT_float_blend`, nên bộ dò tia tự cộng các lượt bằng tay trong hai ảnh thay phiên nhau; bước khử nhiễu lại đọc `pt.target` một lần lúc đầu (trước khi chuyển chế độ) nên chỉ thấy lượt thô mới nhất: rỗ, tối hoặc đen. Giờ mỗi lần vẽ đọc đúng ảnh đã cộng (`summed()` trong `renderHQ`). Test bằng Edge chạy ngầm, giả giới hạn từng máy (`zz-auto.html?p=…`, file local): máy có card, Android, iPhone, iPhone đời cũ (không WebGL2), laptop không card (`--disable-gpu`), máy không WebGL đều ra ảnh, không đen.
+- **Ảnh nhanh có khối** (7/12): máy không vẽ được render studio (laptop không card, iPhone đời cũ) nhận "ảnh nhanh"; trước đây nó tô màu phẳng như khung 3D trực tiếp. Giờ ảnh nhanh tạo `Preview3D` với `lit: true` (không khóa màu phẳng) và một phòng chụp tối hơn, cửa sổ sáng hơn (`makeEnv(r, true)`), nên vỏ có sáng tối tròn như render studio. Khung 3D trực tiếp không đổi.
 
 ## Việc còn dở
 
@@ -260,7 +261,7 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 - Trả lời bằng tiếng Việt, ngắn gọn.
 - Đẩy thẳng lên `main`. Sửa file JS/CSS nào thì tăng `?v=` của file đó trong `index.html`. Hiện tại:
-  `lipstick-svg.js` v=59, `preview3d.js` v=103, `hq-render.js` v=146, `editor.js` v=139,
+  `lipstick-svg.js` v=59, `preview3d.js` v=104, `hq-render.js` v=147, `editor.js` v=139,
   `design.js` v=28, `pantone-picker.js` v=19, `gallery.js` v=52, `base.css` v=25, `layout.css` v=51, `pages.css` v=42,
   `home.css` v=64, `editor.css` v=116, `dark.css` v=17,
   `app.js` v=27, `nav.js` v=11, `slide-pill.js` v=5.

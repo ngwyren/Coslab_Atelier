@@ -22,7 +22,9 @@
   const TRUE_COLOR = '0.4';
   // Coloured parts show their own colour flat, with no lighting at all: no shading, no highlights
   // or light streaks, so the colour reads the same all over the tube (the HQ render keeps the lights)
-  const trueColor = (m, key) => {
+  // lit: a still (the quick picture) keeps the lights, like the HQ render
+  const trueColor = (m, key, lit) => {
+    if (lit) { m.customProgramCacheKey = () => 'clLit-' + key; return m; }
     m.onBeforeCompile = (sh) => {
       sh.fragmentShader = sh.fragmentShader.replace('#include <output_fragment>', `
           outgoingLight = diffuseColor.rgb;
@@ -440,7 +442,7 @@
    * on the left and a faint fill on the right. The brightness changes smoothly everywhere, so
    * reflections stay soft (no light strips) and neutral white keeps the product's colour.
    */
-  function makeEnv(renderer) {
+  function makeEnv(renderer, studio) {
     const pm = new THREE.PMREMGenerator(renderer);
     const env = new THREE.Scene();
     const geo = new THREE.SphereGeometry(10, 96, 64);
@@ -451,8 +453,10 @@
     const v = new THREE.Vector3();
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).normalize();
-      const sky = v.y > 0 ? 0.8 + 0.32 * v.y : 0.8 + 0.18 * v.y;
-      const l = sky + 0.75 * Math.pow(Math.max(0, v.dot(win)), 4) + 0.22 * Math.pow(Math.max(0, v.dot(fill)), 3);
+      // studio: the quick picture's still, with a darker room and a stronger window, so the product
+      // shows its round shape like the studio render instead of the live view's even light
+      const sky = studio ? (v.y > 0 ? 0.42 + 0.3 * v.y : 0.42 + 0.12 * v.y) : v.y > 0 ? 0.8 + 0.32 * v.y : 0.8 + 0.18 * v.y;
+      const l = sky + (studio ? 1.7 : 0.75) * Math.pow(Math.max(0, v.dot(win)), studio ? 3 : 4) + (studio ? 0.3 : 0.22) * Math.pow(Math.max(0, v.dot(fill)), 3);
       rgb.set([l, l, l], i * 3);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
@@ -730,7 +734,7 @@
       const surface = (part && part.surface) || 'solid';
       const grad = surface === 'solid-gradient' || surface === 'shimmer';
       const m = new THREE.MeshPhysicalMaterial(Object.assign({ color: 0xffffff, vertexColors: !grad, envMapIntensity: 0.86 }, FINISH[part && part.finish] || FINISH.gloss));
-      trueColor(m, 'solid');
+      trueColor(m, 'solid', this.opts.lit);
       if (grad) {
         // The outer walls have vertices only near their ends, so colours set per vertex blended over
         // the whole wall whatever the blend bar said. The blend is worked out per pixel instead, on
@@ -1101,7 +1105,7 @@
         const cav = m.cavity.map(([z, r]) => new THREE.Vector2(Math.max(r - 0.08, 0.01), z));
         const top = cav[cav.length - 1], bot = cav[0];
         const prof = [new THREE.Vector2(0, bot.y), ...cav, new THREE.Vector2(0, top.y)];
-        const pm = trueColor(new THREE.MeshPhysicalMaterial({ color: linear(P.base.product.color), roughness: 0.35, metalness: 0, envMapIntensity: 0.6, transparent: !!veil }), 'product');
+        const pm = trueColor(new THREE.MeshPhysicalMaterial({ color: linear(P.base.product.color), roughness: 0.35, metalness: 0, envMapIntensity: 0.6, transparent: !!veil }), 'product', this.opts.lit);
         if (veil) {
           const lit = pm.onBeforeCompile, key = pm.customProgramCacheKey;
           pm.onBeforeCompile = (sh) => { lit(sh); applyVeil(sh, veil); };
@@ -1184,7 +1188,7 @@
       }
       geo.setIndex(front);
       const mat = new THREE.MeshPhysicalMaterial({ map, transparent: true, depthWrite: false, roughness: 0.95, specularIntensity: 0.1, envMapIntensity: 0.86 });
-      trueColor(mat, 'art');
+      trueColor(mat, 'art', this.opts.lit);
       this.disposables.push(mat);
       const mesh = new THREE.Mesh(geo, mat);
       mesh.renderOrder = 10;
@@ -1249,6 +1253,6 @@
 
   Preview3D.preload = (id) => loadModel(id).catch(() => {});
   // shared with the high quality renderer (js/render/hq-render.js)
-  Preview3D.internals = { loadModel, colorsOf, rangeOf, isClear, isClearMaterial, skinOf, seamGroove, veilOf, veilAt, TUBE_H };
+  Preview3D.internals = { makeEnv, loadModel, colorsOf, rangeOf, isClear, isClearMaterial, skinOf, seamGroove, veilOf, veilAt, TUBE_H };
   CL.Preview3D = Preview3D;
 })(window.CL);

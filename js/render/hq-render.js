@@ -1008,7 +1008,7 @@
     document.body.append(host);
     let view = null;
     try {
-      view = new CL.Preview3D(host, { autoRotate: false, interactive: false }); // throws where there is no WebGL
+      view = new CL.Preview3D(host, { autoRotate: false, interactive: false, lit: true }); // throws where there is no WebGL
       if (!view.ok || !(await view.setDesign(design))) throw new Error('3D view unavailable');
       if (opts.signal && opts.signal.aborted) throw new DOMException('cancelled', 'AbortError');
       cancelAnimationFrame(view._raf); // the one frame is drawn by hand below, so a hidden tab works too
@@ -1019,6 +1019,10 @@
       r.setPixelRatio(twice ? 2 : 1);
       r.setSize(W, H, false);
       aimShot(view.camera, design, opts, W, H);
+      // a still, not the live view: the studio room gives the product its shading
+      const env = view.scene.environment;
+      view.scene.environment = CL.Preview3D.internals.makeEnv(r, true);
+      if (env) env.dispose();
       r.render(view.scene, view.camera);
       const out = document.createElement('canvas');
       out.width = W; out.height = H;
