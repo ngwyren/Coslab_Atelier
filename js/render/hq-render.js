@@ -1077,8 +1077,33 @@
    *  fails on the way (a set-up error, a lost context, a card that draws nothing) hands over to the
    *  next one instead of ending in "could not render". opts as renderHQ, plus onKind(kind), called
    *  when the picture being made is no longer the studio one: 'quick' | 'flat'. */
+  /* The first studio render on a device waits for the browser to compile the path tracer's shader
+     (half a minute or more without a shader cache). The browser keeps the compiled shader, so one
+     tiny picture (64 x 80, one pass) made unseen once the Studio has settled leaves the real render
+     only the light work. It counts as a trace (a page that dies in it gets the quick picture after),
+     and a Render clicked meanwhile waits for it rather than racing it for the GPU. */
+  let warming = null;
+  function warmRender() {
+    if (warming || !canTrace() || job || document.hidden) return;
+    warming = (async () => {
+      tracing++;
+      noteTries();
+      try {
+        await renderHQ(CL.templates.createDesign('blank-liptint', 'cl-sc01'), { width: 64, height: 80, samples: 1, look: 'studioB' });
+      } catch (e) {
+        if (e && e.tracer) traceBroken = true;
+      } finally {
+        tracing = Math.max(0, tracing - 1);
+        strikes = 0;
+        noteTries();
+      }
+    })();
+  }
+  CL.warmRender = warmRender;
+
   async function renderBest(design, opts = {}) {
     const say = (kind) => { if (opts.onKind) opts.onKind(kind); };
+    if (warming) await warming;
     // a failure that came from Cancel stays a cancel
     const pass = (e) => { if ((e && e.name === 'AbortError') || (opts.signal && opts.signal.aborted)) throw new DOMException('cancelled', 'AbortError'); };
     if (canTrace()) {

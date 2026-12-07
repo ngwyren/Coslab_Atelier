@@ -247,6 +247,7 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
   (danh sách trong `docs/archive-renders.md`), ảnh lên `?v=31`.
 - **Hộp thoại rời trang** (4/12): bỏ hình thiết kế ở đầu, chỉ còn câu hỏi, Lưu / Bỏ thay đổi và Ở lại.
 - **Bỏ tiếng Ả Rập** (7/12): còn 7 ngôn ngữ (vi, en, zh, ko, ja, fr, es). Đã xóa `js/i18n/ar.js` và mục `ar` trong `i18n.js`; ai đã lưu tiếng Ả Rập sẽ về tiếng Việt. Các luật CSS `[dir="rtl"]` để nguyên (không còn chạy), font Noto Naskh Arabic vẫn giữ để khách in chữ Ả Rập lên thiết kế.
+- **Render lần đầu nhanh hơn** (7/12): khoảng 30 s chờ lần đầu là lúc trình duyệt dịch shader của bộ dò tia. Giờ Studio làm sẵn một ảnh tí hon (64×80, 1 lượt) không hiện ra, ngay sau khi làm nóng 3D (`CL.warmRender` trong `hq-render.js`, gọi từ `warm3D` trong `editor.js`); trình duyệt giữ shader đã dịch nên lúc bấm Render chỉ còn phần nhẹ. Bấm Render khi đang làm nóng thì chờ nó xong. Trên máy bàn đã có cache: lượt đầu 2,5 s → 1,7 s.
 
 ## Việc còn dở
 
@@ -258,7 +259,7 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 - Trả lời bằng tiếng Việt, ngắn gọn.
 - Đẩy thẳng lên `main`. Sửa file JS/CSS nào thì tăng `?v=` của file đó trong `index.html`. Hiện tại:
-  `lipstick-svg.js` v=59, `preview3d.js` v=103, `hq-render.js` v=144, `editor.js` v=138,
+  `lipstick-svg.js` v=59, `preview3d.js` v=103, `hq-render.js` v=145, `editor.js` v=139,
   `design.js` v=28, `pantone-picker.js` v=19, `gallery.js` v=52, `base.css` v=25, `layout.css` v=51, `pages.css` v=42,
   `home.css` v=64, `editor.css` v=116, `dark.css` v=17,
   `app.js` v=27, `nav.js` v=11, `slide-pill.js` v=5.

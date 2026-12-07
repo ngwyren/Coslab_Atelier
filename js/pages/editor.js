@@ -1129,6 +1129,9 @@
             await idle();
             // the first frame compiles the shaders: drawn now, while nobody looks
             if (here() && view === preview3DInstance && activeView !== '3d' && view.ok && !view._disposed) view.renderer.render(view.scene, view.camera);
+            // then the studio render's own shader (the long "first time" wait), with a tiny picture
+            await idle();
+            if (here() && CL.warmRender) CL.warmRender();
           })();
         }
         setTimeout(warm3D, 1500);
