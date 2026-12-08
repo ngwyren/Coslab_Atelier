@@ -251,6 +251,7 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 - **Render đen/rỗ trên iPhone** (7/12): iPhone không có `EXT_float_blend`, nên bộ dò tia tự cộng các lượt bằng tay trong hai ảnh thay phiên nhau; bước khử nhiễu lại đọc `pt.target` một lần lúc đầu (trước khi chuyển chế độ) nên chỉ thấy lượt thô mới nhất: rỗ, tối hoặc đen. Giờ mỗi lần vẽ đọc đúng ảnh đã cộng (`summed()` trong `renderHQ`). Test bằng Edge chạy ngầm, giả giới hạn từng máy (`zz-auto.html?p=…`, file local): máy có card, Android, iPhone, iPhone đời cũ (không WebGL2), laptop không card (`--disable-gpu`), máy không WebGL đều ra ảnh, không đen.
 - **Ảnh nhanh có khối** (7/12): máy không vẽ được render studio (laptop không card, iPhone đời cũ) nhận "ảnh nhanh"; trước đây nó tô màu phẳng như khung 3D trực tiếp. Giờ ảnh nhanh tạo `Preview3D` với `lit: true` (không khóa màu phẳng) và một phòng chụp tối hơn, cửa sổ sáng hơn (`makeEnv(r, true)`), nên vỏ có sáng tối tròn như render studio. Khung 3D trực tiếp không đổi.
 - **Điện thoại render như máy tính** (7/12): điện thoại (`weakDevice`) giờ dùng cùng số lần nảy sáng (6, nhựa trong 24), cùng độ nét chữ in (texture 2048) và cùng mức Nháp 640×800·64 / Tốt 1080×1350·256 như máy tính. Chỉ mức Studio nhỏ hơn trên điện thoại (1280×1600, cũng 512 lượt) vì iPhone giới hạn bộ nhớ đồ họa của tab. Điện thoại vẫn vẽ từng mảnh nhỏ hơn (16×16 lúc đầu) để mỗi mảnh ngắn. Giả lập trên RTX 3070: Android 127 s, iPhone 257 s, ảnh giống máy tính; điện thoại thật sẽ chậm hơn.
+- **Đen lúc render lần đầu** (8/12): lần đầu trên một máy, trình duyệt dịch shader của bộ dò tia rất lâu (Edge mới tinh trên RTX 3070: 102 s); trong lúc đó `renderHQ` đã gửi khung WebGL còn trống (đen) lên hộp Render ngay từ lượt 0, nên khách thấy ảnh đen suốt lúc "Đang chuẩn bị…". Lần sau shader đã có sẵn nên bình thường. Giờ không vẽ và không báo tiến độ trước khi xong lượt 1 (`any = pt.samples >= 1`); hộp giữ chữ "Đang chuẩn bị…" cho đến khi có ảnh thật.
 
 ## Việc còn dở
 
@@ -262,7 +263,7 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 - Trả lời bằng tiếng Việt, ngắn gọn.
 - Đẩy thẳng lên `main`. Sửa file JS/CSS nào thì tăng `?v=` của file đó trong `index.html`. Hiện tại:
-  `lipstick-svg.js` v=59, `preview3d.js` v=104, `hq-render.js` v=148, `editor.js` v=139,
+  `lipstick-svg.js` v=59, `preview3d.js` v=104, `hq-render.js` v=149, `editor.js` v=139,
   `design.js` v=28, `pantone-picker.js` v=19, `gallery.js` v=52, `base.css` v=25, `layout.css` v=51, `pages.css` v=42,
   `home.css` v=64, `editor.css` v=116, `dark.css` v=17,
   `app.js` v=27, `nav.js` v=11, `slide-pill.js` v=5.

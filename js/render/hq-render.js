@@ -965,10 +965,14 @@
           }
           slow = 0;
         }
-        if (passDone || now() - shown > (light ? 1500 : 350)) { denoise(); shown = now(); }
+        // Nothing is shown before the first whole pass: until then the frame is still black (the
+        // first time on a device the shader takes seconds to minutes to compile, and that black
+        // frame stood in the dialog all along, as if the render had failed). The placeholder stays.
+        const any = pt.samples >= 1;
+        if (any && (passDone || now() - shown > (light ? 1500 : 350))) { denoise(); shown = now(); }
         if (passDone && blank()) throw tracerError('the path tracer drew a black frame');
         const n = Math.floor(pt.samples);
-        if (opts.onProgress && n !== last) { last = n; opts.onProgress(Math.min(n, total), total, canvas); }
+        if (opts.onProgress && any && n !== last) { last = n; opts.onProgress(Math.min(n, total), total, canvas); }
         if (n >= total) break;
         if (hidden) await tick(); else await sleep(light ? Math.max(40, dt * 2) : dt * 0.3);
       }
