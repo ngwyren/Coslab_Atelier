@@ -1777,17 +1777,19 @@
   .preview-3d-host.is-hiding, .canvas-floating-controls.is-dim { transform: none; }
 }
 /* Leaving with unsaved changes (askLeave in editor.js). The question heads the dialog, centred; the
-   two ways out are one even row and Stay is the quiet line below. */
-.leave-modal { width: min(392px, 100%); max-height: calc(100dvh - 40px); overflow-y: auto; padding: 12px 12px 10px; display: grid; justify-items: center; text-align: center; }
+   Stay, Don't save and Save share one row; Stay is the quiet one on the left. */
+.leave-modal { width: min(440px, 100%); max-height: calc(100dvh - 40px); overflow-y: auto; padding: 12px 12px 22px; display: grid; justify-items: center; text-align: center; }
 .leave-modal h3 { margin: 22px 16px 6px; font-size: 19px; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; }
 .leave-modal p { margin: 0 16px; font-size: 13.5px; text-wrap: pretty; }
-.leave-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: calc(100% - 32px); margin-top: 22px; }
-.leave-actions .btn { width: 100%; min-width: 0; padding-inline: 12px; }
-.leave-stay { --h: 38px; margin-top: 6px; }
+.leave-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: calc(100% - 32px); margin-top: 22px; }
+.leave-actions .btn { width: 100%; min-width: 0; height: auto; min-height: var(--h, 40px); padding: 6px 10px; white-space: normal; line-height: 1.2; text-wrap: balance; }
+.leave-actions .leave-stay { background: var(--surface-2); }
+.leave-actions .leave-stay:hover { background: color-mix(in srgb, var(--text) 8%, var(--surface-2)); }
 /* a phone: the two answers stack (the longest, FR, needs 153px each), Save on top (DOM order and focus unchanged) */
 @media (max-width: 440px) {
   .leave-actions { grid-template-columns: 1fr; }
   .leave-actions .btn-primary { order: -1; }
+  .leave-actions .leave-stay { order: 1; width: 100%; }
 }
 /* a low screen (a phone on its side): tighter gaps keep every answer in view */
 @media (max-height: 520px) { .leave-modal h3 { margin-top: 14px; } .leave-actions { margin-top: 14px; } }
@@ -2130,7 +2132,7 @@
 .leave-switch:checked:active::after { transform: translateX(12px); }
 .leave-switch:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .leave-author { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.3s cubic-bezier(0.3, 0.7, 0.3, 1), visibility 0s linear 0.3s; visibility: hidden; }
-.leave-author > div { overflow: hidden; padding: 0 1px; margin: 0 -1px; }
+.leave-author > div { overflow: hidden; padding: 4px; margin: -4px; }
 .leave-share.is-on .leave-author { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 0.3s cubic-bezier(0.3, 0.7, 0.3, 1), visibility 0s; }
 .leave-author-field { display: flex; align-items: center; gap: 8px; margin: 4px 0 1px; padding-left: 14px; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); opacity: 0; transform: translateY(-6px) scale(0.98); filter: blur(2px); transition: box-shadow 0.15s ease, opacity 0.15s ease, transform 0.2s ease, filter 0.15s ease; }
 .leave-share.is-on .leave-author-field { opacity: 1; transform: none; filter: none; transition: box-shadow 0.15s ease, opacity 0.28s ease 0.06s, transform 0.34s cubic-bezier(0.3, 1.2, 0.5, 1) 0.06s, filter 0.28s ease 0.06s; }

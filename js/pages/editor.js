@@ -493,9 +493,9 @@
               CL.h('p#leaveMsg', { text: t('ui.leaveMsg') }),
               shareRow,
               CL.h('div.leave-actions', null,
+                CL.h('button.btn.btn-ghost.leave-stay', { type: 'button', text: t('ui.leaveStay'), onclick: () => close('stay') }),
                 CL.h('button.btn.btn-outline', { type: 'button', text: t('ui.leaveDiscard'), onclick: () => close('discard') }),
-                saveB),
-              CL.h('button.btn.btn-ghost.leave-stay', { type: 'button', text: t('ui.leaveStay'), onclick: () => close('stay') }));
+                saveB));
             const bd = CL.h('div.modal-backdrop', { onclick: (e) => { if (e.target === bd) close('stay'); } }, modal);
             host.replaceChildren(bd);
             release = CL.trapModal(modal, () => close('stay'));
