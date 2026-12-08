@@ -1776,15 +1776,28 @@
   .canvas-floating-controls, .canvas-floating-controls.is-dim { transition: none; }
   .preview-3d-host.is-hiding, .canvas-floating-controls.is-dim { transform: none; }
 }
-/* Leaving with unsaved changes (askLeave in editor.js). The question heads the dialog, centred; the
-   Stay, Don't save and Save share one row; Stay is the quiet one on the left. */
-.leave-modal { width: min(440px, 100%); max-height: calc(100dvh - 40px); overflow-y: auto; padding: 12px 12px 22px; display: grid; justify-items: center; text-align: center; }
-/* the top edge stays put while the share card opens, so the dialog grows only downward (no re-centring shimmer) */
-.modal-backdrop:has(> .leave-modal) { align-items: start; padding-top: max(20px, calc(50dvh - 175px)); }
+/* Leaving with unsaved changes (askLeave in editor.js). The question heads the dialog, centred; Stay,
+   Don't save and Save share one row, Stay the quiet one on the left.
+   The share card opens by sliding and fading only (transform, opacity), so a phone's compositor plays it
+   at full frame rate with no work for the page (growing it by layout cost a slow phone ~33 ms a frame).
+   The layout is always the open one. Closed, .leave-clip rides up by the name's row (--leave-d) while
+   .leave-body rides down as much: the body stays put and only the clip's rounded lower edge moves, with
+   .leave-cap (the bottom border) and the answers riding on it; the card does the same inside, and
+   .leave-shadow scales to the visible height (--leave-k, set in editor.js). */
+.modal-backdrop > .modal.leave-modal { --leave-d: 46px; --leave-ease: cubic-bezier(0.22, 1, 0.36, 1); position: relative; width: min(440px, 100%); padding: 0; background: none; border: 0; box-shadow: none; overflow: visible; pointer-events: none; }
+.leave-shadow { position: absolute; inset: 0; border-radius: var(--r-xl); box-shadow: var(--shadow-lg); transform-origin: top; transform: scaleY(var(--leave-k, 1)); pointer-events: none; }
+.leave-clip { position: relative; border-radius: var(--r-xl); overflow: hidden; transform: translateY(calc(-1 * var(--leave-d))); }
+.leave-body { display: grid; justify-items: center; text-align: center; padding: 12px 12px 23px; background: var(--surface); border: 1px solid var(--border); border-bottom: 0; border-radius: var(--r-xl) var(--r-xl) 0 0; transform: translateY(var(--leave-d)); pointer-events: auto; }
+.leave-cap { position: absolute; left: 0; right: 0; bottom: 0; height: var(--r-xl); border: 1px solid var(--border); border-top: 0; border-radius: 0 0 var(--r-xl) var(--r-xl); pointer-events: none; }
+.leave-shadow, .leave-clip, .leave-body, .leave-share, .leave-share-in, .leave-actions { transition: transform 0.42s var(--leave-ease); }
+.leave-modal.is-sharing :is(.leave-shadow, .leave-clip, .leave-body, .leave-share, .leave-share-in, .leave-actions) { transform: none; transition-duration: 0.5s; }
+/* the top edge stays put while the share card opens, so the dialog grows only downward; --leave-half (half the open height plus
+   the slide, set by editor.js) sits it just above the middle on any screen; the backdrop scrolls a dialog taller than the screen */
+.modal-backdrop:has(> .leave-modal) { align-items: start; padding-top: max(20px, calc(50dvh - var(--leave-half, 175px))); overflow-y: auto; overscroll-behavior: contain; }
 @media (max-height: 600px) { .modal-backdrop:has(> .leave-modal) { align-items: center; padding-top: 20px; } }
 .leave-modal h3 { margin: 22px 16px 6px; font-size: 19px; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; }
 .leave-modal p { margin: 0 16px; font-size: 13.5px; text-wrap: pretty; }
-.leave-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: calc(100% - 32px); margin-top: 22px; }
+.leave-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: calc(100% - 32px); margin-top: 22px; transform: translateY(calc(-1 * var(--leave-d))); }
 .leave-actions .btn { width: 100%; min-width: 0; height: auto; min-height: var(--h, 40px); padding: 6px 10px; white-space: normal; line-height: 1.2; text-wrap: balance; }
 .leave-actions .leave-stay { background: var(--surface-2); }
 .leave-actions .leave-stay:hover { background: color-mix(in srgb, var(--text) 8%, var(--surface-2)); }
@@ -2118,31 +2131,45 @@
 
 /* Leave dialog: "Add to Archive" as a small card under the question (icon, two lines, a switch);
    switched on, the author's name opens inside the same card. Card 14px round, 6px in: field 10px. */
-.leave-share { width: calc(100% - 32px); margin-top: 20px; padding: 6px; border-radius: 22px; background: var(--surface-2); border: 1px solid var(--border); text-align: left; display: grid; transition: border-color 0.4s ease; }
-.leave-share.is-on { border-color: color-mix(in srgb, var(--text) 22%, var(--border)); }
+.leave-share { position: relative; width: calc(100% - 32px); margin-top: 20px; border-radius: 22px; overflow: hidden; text-align: left; transform: translateY(calc(-1 * var(--leave-d))); }
+.leave-share-in { display: grid; padding: 6px 6px 7px; background: var(--surface-2); border: 1px solid var(--border); border-bottom: 0; border-radius: 22px 22px 0 0; transform: translateY(var(--leave-d)); }
+.leave-share-cap { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; border: 1px solid var(--border); border-top: 0; border-radius: 0 0 22px 22px; pointer-events: none; }
 .leave-share-head { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 6px; cursor: pointer; }
-.leave-share-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); transition: background-color 0.4s ease, border-color 0.4s ease, color 0.4s ease; }
+/* on, the icon turns dark: a dark copy fades in over it (opacity, not a colour change) */
+.leave-share-icon { flex: none; position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); }
+.leave-share-icon > span { display: grid; place-items: center; }
+.leave-share-icon-on { position: absolute; inset: -1px; border-radius: 50%; background: var(--text); color: var(--bg); opacity: 0; transition: opacity 0.3s ease; }
+.leave-modal.is-sharing .leave-share-icon-on { opacity: 1; }
 .leave-share-icon svg { width: 16px; height: 16px; }
-.leave-share.is-on .leave-share-icon { background: var(--text); border-color: var(--text); color: var(--bg); }
 .leave-share-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .leave-share-text strong { font-size: 13.5px; font-weight: 600; }
 .leave-share-text small { font-size: 12px; color: var(--muted); line-height: 1.35; }
-.leave-switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 38px; height: 22px; margin: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 18%, transparent); cursor: pointer; transition: background-color 0.35s ease; }
-.leave-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), width 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
-.leave-switch:active::after { width: 20px; }
-.leave-switch:checked { background: var(--text); }
+/* the switch: its dark fill fades in (::before), the knob slides and stretches when pressed (transforms only) */
+.leave-switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 38px; height: 22px; margin: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 18%, transparent); cursor: pointer; }
+.leave-switch::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--text); opacity: 0; transition: opacity 0.3s ease; }
+.leave-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+.leave-switch:active::after { transform: translateX(2px) scaleX(1.25); }
+.leave-switch:checked::before { opacity: 1; }
 .leave-switch:checked::after { transform: translateX(16px); background: var(--surface); }
-.leave-switch:checked:active::after { transform: translateX(12px); }
+.leave-switch:checked:active::after { transform: translateX(14px) scaleX(1.25); }
 .leave-switch:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-.leave-author { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.42s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.42s; visibility: hidden; }
-.leave-author > div { overflow: hidden; padding: 4px; margin: -4px; }
-.leave-share.is-on .leave-author { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 0.5s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s; }
-.leave-author-field { display: flex; align-items: center; gap: 8px; margin-top: 4px; padding-left: 14px; border-radius: 15px; background: var(--surface); border: 1px solid var(--border); opacity: 0; transform: translateY(-8px); transition: border-color 0.2s ease, opacity 0.2s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
-.leave-share.is-on .leave-author-field { opacity: 1; transform: none; transition: border-color 0.2s ease, opacity 0.4s ease 0.08s, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.05s; }
+/* the author's name: under the card's edge while off (inert then: editor.js keeps it out of focus and readers) */
+.leave-author-field { display: flex; align-items: center; gap: 8px; margin-top: 4px; padding-left: 14px; border-radius: 15px; background: var(--surface); border: 1px solid var(--border); opacity: 0; transform: translateY(-6px); transition: border-color 0.15s ease, opacity 0.2s ease, transform 0.3s var(--leave-ease); }
+.leave-modal.is-sharing .leave-author-field { opacity: 1; transform: none; transition: border-color 0.15s ease, opacity 0.35s ease 0.08s, transform 0.5s var(--leave-ease) 0.02s; }
 .leave-author-field svg { width: 14px; height: 14px; color: var(--muted); transition: color 0.15s ease; }
 .leave-author-field:focus-within { border-color: color-mix(in srgb, var(--text) 55%, var(--border)); }
 .leave-author-field:focus-within svg { color: var(--text); }
 .leave-author-field .input, .leave-author-field .input:focus { height: 40px; padding-left: 0; border: 0; border-radius: 0 14px 14px 0; background: none; box-shadow: none; }
 .leave-author-field:has(.is-invalid) { border-color: #c8323c; animation: leave-shake 0.35s ease; }
 @keyframes leave-shake { 20%, 60% { translate: -4px 0; } 40%, 80% { translate: 4px 0; } }
-@media (prefers-reduced-motion: reduce) { .leave-share, .leave-share-icon, .leave-switch, .leave-switch::after, .leave-author, .leave-author-field { transition: none !important; }  .leave-author-field { animation: none !important; } }
+/* a phone keeps the moving parts on layers of their own while the dialog is open: the switch then starts
+   and ends without making or dropping layers (that cost a slow phone a 150-200 ms hitch on the first tap) */
+@media (pointer: coarse) {
+  .leave-shadow, .leave-clip, .leave-body, .leave-share, .leave-share-in, .leave-actions { will-change: transform; }
+  .leave-share-icon-on, .leave-author-field { will-change: opacity, transform; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .leave-shadow, .leave-clip, .leave-body, .leave-share, .leave-share-in, .leave-actions, .leave-share-icon-on,
+  .leave-switch::before, .leave-switch::after, .leave-author-field { transition: none !important; }
+  .leave-author-field { animation: none !important; }
+}

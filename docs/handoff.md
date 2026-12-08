@@ -264,9 +264,9 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 - Trả lời bằng tiếng Việt, ngắn gọn.
 - Đẩy thẳng lên `main`. Sửa file JS/CSS nào thì tăng `?v=` của file đó trong `index.html`. Hiện tại:
-  `lipstick-svg.js` v=59, `preview3d.js` v=104, `hq-render.js` v=152, `editor.js` v=141,
+  `lipstick-svg.js` v=59, `preview3d.js` v=104, `hq-render.js` v=152, `editor.js` v=146,
   `design.js` v=28, `pantone-picker.js` v=19, `gallery.js` v=56, `base.css` v=25, `layout.css` v=51, `pages.css` v=47,
-  `home.css` v=64, `editor.css` v=118, `dark.css` v=17,
+  `home.css` v=64, `editor.css` v=128, `dark.css` v=17,
   `app.js` v=28, `nav.js` v=11, `slide-pill.js` v=5.
 - Thanh blend, 2D, 3D và HQ phải khớp nhau.
 - Video đầu trang chủ `assets/video/hero.mp4` giữ bản gốc (16 MB, 1080p): đã thử nén (1080p 4,3 MB,
@@ -280,3 +280,4 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 - Leave dialog "Add to Archive": now a rounded card (22px, field 16px concentric) with a switch; the author field slides in, the icon turns dark, invalid name shakes. Reduced motion respected; switch knob uses --surface so it shows in dark theme.
 - Leave dialog: author field no longer clipped (clip wrapper has 4px room for the focus ring). Stay, Don't save and Save now share one row of three equal buttons (long labels such as FR wrap to two lines); phones still stack them.
 - Leave dialog crispness and motion: real 1px borders instead of inset shadows, no blur filter or rotated icon; author field radius 15px (card 22 − border 1 − padding 6), 7px gap on all sides. Dialog top stays fixed while the card opens (grows downward only, centred again on screens under 600px tall); all share motion uses cubic-bezier(0.22, 1, 0.36, 1), 0.4–0.55s.
+- Leave dialog motion on phones (8/12): the old version animated height and colours on the main thread (124 animations could not run on the compositor; a slow Android drew about 30 fps). Now only transform and opacity move: the dialog keeps its open layout, a rounded clip slides up 46px while the content inside slides down by the same amount, so only the bottom edge moves (same trick inside the share card); the shadow scales with `--leave-k`, the dark switch and icon are opacity fades, the hidden name field is `inert`. Touch screens get `will-change` so layers exist before the first tap, phones do not focus the name field (no keyboard mid-animation), and the 3D view behind is held while the dialog is open. Chrome trace, slow Android emulation: 0 composite failures (was 124), 582 fully drawn frames (was 185). The dialog's top now comes from its real height (`--leave-half`), so it sits just above the middle on phones too, where the answers stack.
