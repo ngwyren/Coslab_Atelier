@@ -9,29 +9,68 @@
     appMode: false,
 
     render(container) {
-      const root = CL.h('div.page.container', { style: { paddingBottom: '72px' } });
+      const root = CL.h('div.page.container.gallery-page', { style: { paddingBottom: '72px' } });
 
-      const head = CL.h('div.page-head', null,
-        CL.h('div.page-head-row', null,
-          CL.h('div', { style: { display: 'flex', alignItems: 'baseline', gap: '14px', flexWrap: 'wrap' } },
-            CL.h('h1', { text: t('gallery.title') }),
-          )
-        )
-      );
-
+      // Two collections under one title row: the house Archive, and Community (designs visitors
+      // added from the Render dialog or on leaving the Studio, with their author: js/core/community.js)
       const grid = CL.h('div.gallery-grid.grid-4#galleryGrid');
+      const ownGrid = CL.h('div.gallery-grid.grid-4');
+      const empty = CL.h('p.gallery-empty', { text: t('gallery.communityEmpty') });
+      const own = CL.h('div', null, ownGrid, empty);
+      const tabs = [['archive', t('gallery.title'), grid], ['community', t('gallery.community'), own]].map(([id, label, panel]) =>
+        CL.h('button.gallery-tab', { type: 'button', role: 'tab', 'data-id': id, onclick: () => show(id) }, label));
+      const head = CL.h('div.page-head', null,
+        CL.h('h1.gallery-tabs', { role: 'tablist', 'aria-label': t('gallery.title') }, ...tabs));
+      function show(id) {
+        tabs.forEach((b) => { const on = b.dataset.id === id; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', String(on)); });
+        grid.hidden = id !== 'archive';
+        own.hidden = id !== 'community';
+        if (!own.hidden) { own.style.animation = 'none'; void own.offsetWidth; own.style.animation = ''; }
+        if (!grid.hidden) { grid.style.animation = 'none'; void grid.offsetWidth; grid.style.animation = ''; }
+        try { sessionStorage.setItem('coslab.galleryTab', id); } catch (e) { /* private mode */ }
+      }
 
-      root.append(head, grid);
+      root.append(head, grid, own);
       container.appendChild(root);
 
       function renderCards() {
         grid.innerHTML = '';
-        const samples = CL.templates.SAMPLES;
-
-        samples.forEach(([tplId, modelId]) => {
+        CL.templates.SAMPLES.forEach(([tplId, modelId]) => {
           const design = CL.templates.createDesign(tplId, modelId);
           const m = CL.models.getModel(modelId);
           design.name = `${t('templates.' + tplId)} (${m.name})`;
+          grid.appendChild(makeCard({ design, title: t('templates.' + tplId), img: `assets/archive/${tplId}.webp?v=31` }));
+        });
+        renderOwn();
+      }
+
+      // this browser's own designs (still in review, or kept here only without a server) come first,
+      // then the approved ones everyone sees; only one's own can be deleted here (the owner reviews in #/admin)
+      let drawn = 0;
+      async function renderOwn() {
+        const turn = ++drawn;
+        const mine = CL.community.mine();
+        const draw = (shared) => {
+          if (turn !== drawn) return;
+          const mineIds = new Set(mine.map((e) => e.id)), sharedIds = new Set(shared.map((e) => e.id));
+          const list = [...mine.filter((e) => !sharedIds.has(e.id)), ...shared];
+          ownGrid.hidden = !list.length;
+          empty.hidden = !!list.length;
+          ownGrid.replaceChildren(...list.map((e) => makeCard({
+            design: e.design, title: e.name || t('gallery.community'), img: e.image, author: e.author,
+            pending: e.pending && !sharedIds.has(e.id),
+            onRemove: mineIds.has(e.id) ? () => CL.community.remove(e.id).catch(() => CL.toast(t('ui.toArchiveOffline'), 'close')) : null,
+          })));
+        };
+        draw([]);
+        draw(await CL.community.shared());
+      }
+      // once per visit: designs of this browser that were approved or deleted in review
+      if (CL.community.server()) CL.community.refresh();
+
+      /** One Archive card: picture, name bar, and the details that open over it. */
+      function makeCard({ design, title, img, author, pending, onRemove }) {
+          const m = CL.models.getModel(design.model) || CL.models.getModel('cl-sc01');
 
           /* Showcase card: closed = image + overlaid name bar with "+";
              open = card grows and spec rows rise in one after another. */
@@ -51,7 +90,7 @@
           const toggle = CL.h('button.sc-toggle', {
             type: 'button',
             'aria-expanded': 'false',
-            'aria-label': t('templates.' + tplId),
+            'aria-label': title,
             html: '<i></i><i></i>',
             onclick: (e) => { e.stopPropagation(); setOpen(!card.classList.contains('is-open')); },
           });
@@ -64,9 +103,11 @@
               onclick: () => setOpen(!card.classList.contains('is-open')),
             },
               CL.h('div.sc-tube', null,
-                CL.h('img', { src: `assets/archive/${tplId}.webp?v=31`, alt: t('templates.' + tplId), loading: 'lazy', decoding: 'async' }),
+                CL.h('img', { src: img, alt: title, loading: 'lazy', decoding: 'async' }),
                 // the same photo, blurred once; opening only fades it in (blurring live each frame lagged)
-                CL.h('img.sc-blur', { src: `assets/archive/${tplId}.webp?v=31`, alt: '', 'aria-hidden': 'true', loading: 'lazy', decoding: 'async' })),
+                CL.h('img.sc-blur', { src: img, alt: '', 'aria-hidden': 'true', loading: 'lazy', decoding: 'async' })),
+              // still in review: only this browser shows it, with this tag
+              pending ? CL.h('span.sc-pending', { text: t('gallery.pending') }) : null,
               CL.h('div.sc-glass', null,
                 expand = CL.h('div.sc-expand', { onclick: (e) => e.stopPropagation() },
                   CL.h('div.sc-inner', null,
@@ -84,13 +125,21 @@
                         title: t('common.download'),
                         html: CL.icon('download'),
                         onclick: () => CL.openExport(design),
-                      })
+                      }),
+                      onRemove ? CL.h('button.icon-btn.sm', {
+                        type: 'button',
+                        title: t('gallery.removeMine'),
+                        'aria-label': t('gallery.removeMine'),
+                        html: CL.icon('trash'),
+                        onclick: onRemove,
+                      }) : null
                     )
                   )
                 ),
                 CL.h('div.sc-bar', null,
                   CL.h('div.sc-title', null,
-                    CL.h('h2', { text: t('templates.' + tplId) })
+                    CL.h('h2', { text: title }),
+                    author ? CL.h('p.sc-by', null, CL.h('span', { html: CL.icon('user'), 'aria-hidden': 'true' }), CL.h('span', { text: author })) : null
                   ),
                   toggle
                 )
@@ -103,33 +152,34 @@
 
           function setOpen(open) {
             // one card open at a time
-            if (open) grid.querySelectorAll('.sc-card.is-open').forEach((c) => { if (c !== card) c._close(); });
+            if (open) root.querySelectorAll('.sc-card.is-open').forEach((c) => { if (c !== card) c._close(); });
             if (!open && expand.contains(document.activeElement)) toggle.focus({ preventScroll: true });
             expand.inert = !open;
             card.classList.toggle('is-open', open);
             toggle.setAttribute('aria-expanded', String(open));
           }
           card._close = () => setOpen(false);
-
-          grid.appendChild(card);
-        });
+          return card;
       }
 
       renderCards();
+      show(sessionStorage.getItem('coslab.galleryTab') === 'community' ? 'community' : 'archive');
 
       // a click anywhere outside the open card (or Escape) folds it again
-      const closeOpen = () => grid.querySelectorAll('.sc-card.is-open').forEach((c) => c._close());
+      const closeOpen = () => root.querySelectorAll('.sc-card.is-open').forEach((c) => c._close());
       const onOutside = (e) => {
-        const open = grid.querySelector('.sc-card.is-open');
+        const open = root.querySelector('.sc-card.is-open');
         if (open && !open.contains(e.target)) closeOpen();
       };
       const onKey = (e) => { if (e.key === 'Escape') closeOpen(); };
       document.addEventListener('click', onOutside);
       document.addEventListener('keydown', onKey);
+      window.addEventListener('coslab:community', renderOwn);
 
       return () => {
         document.removeEventListener('click', onOutside);
         document.removeEventListener('keydown', onKey);
+        window.removeEventListener('coslab:community', renderOwn);
       };
     },
   };

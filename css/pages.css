@@ -513,3 +513,40 @@
    the counts (3, 4, 6, 9) all divide the 36 Archive cards, so the last row is never left part-empty */
 @media (min-width: 1900px) { .gallery-grid.grid-4 { grid-template-columns: repeat(6, 1fr); } }
 @media (min-width: 2500px) { .gallery-grid.grid-4 { grid-template-columns: repeat(9, 1fr); } }
+
+.gallery-page [hidden] { display: none !important; }
+/* Archive | Community: two titles in one row, the other one quieter; a tap switches the grid below */
+.gallery-tabs { display: flex; align-items: baseline; gap: 0.55em; flex-wrap: wrap; }
+.gallery-tab { font: inherit; letter-spacing: inherit; line-height: inherit; color: var(--muted); opacity: 0.55; padding: 0; background: none; border: 0; cursor: pointer; transition: color 0.2s ease, opacity 0.2s ease; }
+.gallery-tab:hover { opacity: 0.85; }
+.gallery-tab.is-active { color: var(--text); opacity: 1; cursor: default; }
+.gallery-tab:focus-visible { outline: 2px solid var(--text); outline-offset: 4px; border-radius: 6px; }
+.gallery-page > .page-head ~ div:not([hidden]) { animation: gallery-in 0.32s ease both; }
+@keyframes gallery-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .gallery-page > .page-head ~ div { animation: none !important; } }
+.gallery-empty { margin: 8px 0 40px; font-size: 14px; color: var(--muted); }
+.gallery-empty[hidden] { display: none; }
+/* the author of a community design, under its name */
+.sc-by { display: flex; align-items: center; gap: 4px; margin-top: 1px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.sc-by span:first-child { display: inline-flex; flex: none; }
+.sc-by svg { width: 12px; height: 12px; }
+.sc-by span:last-child { overflow: hidden; text-overflow: ellipsis; }
+/* one's own design still waiting for review */
+.sc-pending { position: absolute; top: 10px; left: 10px; z-index: 2; padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 500; color: var(--text); background: rgb(255 255 255 / 0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06); pointer-events: none; }
+
+/* #/admin: the owner's review of community designs */
+.admin-signin { display: flex; gap: 10px; max-width: 420px; }
+.admin-msg { margin: 6px 0 28px; font-size: 14px; color: var(--muted); }
+.admin-msg.is-error { color: #c8323c; }
+.admin-head { margin: 8px 0 14px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-bottom: 40px; }
+.admin-card { display: grid; gap: 10px; padding: 10px; border-radius: var(--r-card); background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
+.admin-card img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: calc(var(--r-card) - 10px); background: var(--bg-soft, #f2f1ee); }
+.admin-info { display: grid; gap: 2px; font-size: 13px; padding-inline: 4px; }
+.admin-info span { display: inline-flex; align-items: center; color: var(--muted); }
+.admin-info svg { width: 12px; height: 12px; }
+.admin-date { font-size: 11.5px; }
+.admin-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.admin-actions .btn { justify-content: center; }
+.admin-actions .btn:only-child { grid-column: 1 / -1; }
+.admin-out { margin-top: 8px; }

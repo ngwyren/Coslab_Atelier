@@ -2103,3 +2103,21 @@
 /* The Studio's own theme switch stands in its top bar as one of the small round buttons
    (.icon-btn.sm.theme-btn): it gives with the theme button's squeeze, not the icon button's on top of it. */
 .icon-btn.theme-btn:active:not(:disabled) { transform: none; }
+
+/* Render dialog: "Add to Archive" swaps the side's controls for a short form, in the same column */
+.hq-main, .hq-share { display: contents; }
+.hq-main[hidden], .hq-share[hidden] { display: none; }
+.hq-share .field { gap: 6px; }
+.hq-share .input.is-invalid { border-color: #c8323c; box-shadow: 0 0 0 3px rgb(200 50 60 / 0.14); }
+@media (max-width: 760px) { .hq-share .hq-note { display: block; font-size: 11.5px; line-height: 1.4; } }
+
+/* Leave dialog: "Add to Archive" under the question; ticked, the author's name opens below it */
+.leave-share { width: calc(100% - 32px); margin-top: 18px; display: grid; }
+.leave-check { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 32px; font-size: 13.5px; cursor: pointer; }
+.leave-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--text); cursor: pointer; }
+.leave-author { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.24s ease, opacity 0.2s ease, margin-top 0.24s ease; }
+.leave-author > div { overflow: hidden; padding: 0 2px 2px; }
+.leave-share.is-on .leave-author { grid-template-rows: 1fr; opacity: 1; margin-top: 8px; }
+.leave-share .input { text-align: center; }
+.leave-share .input.is-invalid { border-color: #c8323c; box-shadow: 0 0 0 3px rgb(200 50 60 / 0.14); }
+.leave-share:not(.is-on) .leave-author { visibility: hidden; }

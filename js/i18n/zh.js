@@ -180,6 +180,8 @@
     gallery: {
       title: '样品陈列室', subtitle: '下方所有产品图片均为动态模板。点击任意款式即可直接进入编辑，或快速下载图纸资产。',
       editAsTemplate: '以此模板自定设计', downloadAssets: '下载整套设计资产',
+      community: "社区", communityEmpty: "还没有设计。可在渲染或保存时发布。", removeMine: "删除",
+      pending: "审核中",
       autoUpdateNote: '系统根据 COSLAB 制造车间最新开模方案自动更新展示产品。',
       filterAll: '全部风格',
     },
@@ -316,6 +318,9 @@
       draft: "草稿",
       good: "精良",
       savePng: "保存 PNG",
+      toArchive: "发布到 Archive", designName: "设计名称", authorName: "作者名", toArchiveNote: "设计将以你的名字展示在 Archive 中。",
+      sentForReview: "已发送，等待审核", toArchiveReview: "审核通过后，设计将以你的名字展示在 Archive 中。", toArchiveOffline: "发送失败，请稍后再试",
+      send: "发布", sentToArchive: "已发布到 Archive", sent: "已发布", toArchiveFail: "无法保存：浏览器存储已满",
       quality: "质量",
       preparing: "正在准备灯光和材质……首次可能需要约 30 秒。",
       renderFail: "未能生成图片，请重试。",

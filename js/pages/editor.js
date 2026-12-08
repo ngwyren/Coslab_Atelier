@@ -468,12 +468,23 @@
               setTimeout(() => bd.remove(), 180);
               resolve(v);
             };
-            const saveB = CL.h('button.btn.btn-primary', { type: 'button', text: t('editor.save'), onclick: () => close('save') });
+            // Saving can also send the design to the Archive, with the author's name: it is rendered after leaving
+            const author = CL.h('input.input', { type: 'text', maxlength: '16', autocomplete: 'name', placeholder: t('ui.authorName'),
+              value: (CL.store.settings.author || {}).name || '', oninput: () => author.classList.remove('is-invalid') });
+            const shareBox = CL.h('input', { type: 'checkbox', onchange: () => { shareRow.classList.toggle('is-on', shareBox.checked); if (shareBox.checked && !author.value) author.focus(); } });
+            const shareRow = CL.h('div.leave-share', null,
+              CL.h('label.leave-check', null, shareBox, CL.h('span', { text: t('ui.toArchive') })),
+              CL.h('div.leave-author', null, CL.h('div', null, author)));
+            const saveB = CL.h('button.btn.btn-primary', { type: 'button', text: t('editor.save'), onclick: () => {
+              if (shareBox.checked && !author.value.trim()) { author.classList.add('is-invalid'); author.focus(); return; }
+              close(shareBox.checked ? { share: author.value.trim() } : 'save');
+            } });
             // The question heads the dialog; under it the two ways out are one even row, and staying
             // is the quiet line below them.
             const modal = CL.h('div.modal.leave-modal', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'leaveTitle', 'aria-describedby': 'leaveMsg' },
               CL.h('h3#leaveTitle', { text: t('ui.leaveTitle') }),
               CL.h('p#leaveMsg', { text: t('ui.leaveMsg') }),
+              shareRow,
               CL.h('div.leave-actions', null,
                 CL.h('button.btn.btn-outline', { type: 'button', text: t('ui.leaveDiscard'), onclick: () => close('discard') }),
                 saveB),
@@ -499,9 +510,18 @@
         const editedHere = () => isDirty() && (visitSnap === null || snap(design) !== visitSnap);
         const confirmLeave = () => askLeave().then((answer) => {
           if (answer === 'stay') return false;
-          if (answer === 'save') {
+          if (answer === 'save' || answer.share) {
             if (!saveNow()) { CL.toast(t('editor.quotaWarning'), 'info'); return false; }
             CL.toast(t('editor.saved'));
+          }
+          if (answer.share && CL.renderForArchive) {
+            const author = answer.share, sent = CL.clone(design);
+            CL.store.saveSettings({ author: Object.assign({}, CL.store.settings.author, { name: author }) });
+            // rendered after the Studio closes, out of sight; the Archive gets it when it is done
+            CL.renderForArchive(sent)
+              .then((canvas) => CL.community.add({ name: sent.name, author, design: sent, canvas }))
+              .then((entry) => CL.toast(t(!entry ? 'ui.toArchiveFail' : entry.pending ? 'ui.sentForReview' : 'ui.sentToArchive'), entry ? 'check' : 'close'))
+              .catch((e) => { console.warn('Archive send failed:', e); CL.toast(t('ui.toArchiveOffline'), 'close'); });
           }
           return true;
         });

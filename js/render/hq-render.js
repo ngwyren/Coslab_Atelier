@@ -1150,6 +1150,10 @@
     return renderFlat(design, opts);
   }
 
+  /** The picture for an Archive entry sent from the leave dialog: rendered here, unseen, while the
+   *  visitor goes on elsewhere (the studio render where the device can, else the quick picture). */
+  CL.renderForArchive = (design) => renderBest(CL.clone(design), { width: 640, height: 800, samples: 96, light: () => true });
+
   /* ---------- Render: one job at a time, shown in a dialog or as a small card in a corner ----------
      Leaving the dialog (outside click, Esc, another page, "Run in background") keeps the render
      going in the corner card; only Cancel stops it. */
@@ -1500,6 +1504,46 @@
     const note = CL.h('p.hq-note');
     const bgBtn = CL.h('button.btn.btn-outline', { type: 'button', text: t('ui.runInBackground'), onclick: toDock });
     const stopBtn = CL.h('button.btn.btn-ghost', { type: 'button', onclick: cancel });
+    // Add to Archive: the side of the dialog turns into a short form (design name, author) and back
+    const shareBtn = CL.h('button.btn.btn-outline', { type: 'button', text: t('ui.toArchive'), onclick: () => sharing(true) });
+    const nameIn = CL.h('input.input', { type: 'text', maxlength: '60', autocomplete: 'off' });
+    const authorIn = CL.h('input.input', { type: 'text', maxlength: '16', autocomplete: 'name', oninput: () => authorIn.classList.remove('is-invalid') });
+    const field = (label, input) => CL.h('label.field.hq-field', null, CL.h('span.label', { text: label }), input);
+    const sendBtn = CL.h('button.btn.btn-primary', { type: 'submit', text: t('ui.send') });
+    const form = CL.h('form.hq-share', { hidden: true, novalidate: true, onsubmit: (e) => { e.preventDefault(); send(); } },
+      CL.h('p.hq-note', { text: t(CL.community.server() ? 'ui.toArchiveReview' : 'ui.toArchiveNote') }),
+      field(t('ui.designName'), nameIn),
+      field(t('ui.authorName'), authorIn),
+      CL.h('div.modal-actions', null,
+        CL.h('button.btn.btn-ghost', { type: 'button', text: t('common.back'), onclick: () => sharing(false) }),
+        sendBtn));
+    let sent = null; // the result already added, so the same picture is not added twice
+    function sharing(on) {
+      form.hidden = !on;
+      main.hidden = on;
+      if (!on) { (shareBtn.hidden ? stopBtn : shareBtn).focus(); return; }
+      nameIn.value = nameIn.value || job.design.name || '';
+      authorIn.value = authorIn.value || (CL.store.settings.author || {}).name || '';
+      authorIn.classList.remove('is-invalid');
+      (authorIn.value ? nameIn : authorIn).focus();
+    }
+    async function send() {
+      const author = authorIn.value.trim();
+      if (!author) { authorIn.classList.add('is-invalid'); authorIn.focus(); return; }
+      if (!job || !job.result || sendBtn.disabled) return;
+      const result = job.result;
+      sendBtn.disabled = true;
+      let entry = null;
+      try { entry = await CL.community.add({ name: nameIn.value || job.design.name, author, design: job.design, canvas: result }); }
+      catch (e) { console.warn('Archive send failed:', e); }
+      sendBtn.disabled = false;
+      if (!entry) { CL.toast(t(CL.community.server() ? 'ui.toArchiveOffline' : 'ui.toArchiveFail'), 'close'); return; }
+      sent = result;
+      CL.store.saveSettings({ author: Object.assign({}, CL.store.settings.author, { name: author }) });
+      sharing(false);
+      bd._sync();
+      CL.toast(t(entry.pending ? 'ui.sentForReview' : 'ui.sentToArchive'));
+    }
     const pick = CL.h('div.segmented.block.hq-quality', { role: 'radiogroup', 'aria-label': t('ui.quality') },
       ...QUALITIES().map(([id, label, w, h]) => CL.h('button', {
         type: 'button', role: 'radio', 'data-id': id, title: `${w} × ${h}px`,
@@ -1513,17 +1557,20 @@
           start(job.design, job.cam, id, SWITCH_MS, job.look, still);
         },
       }, label)));
+    const main = CL.h('div.hq-main', null,
+      note,
+      pick,
+      CL.h('div.hq-bar', null, bar),
+      status,
+      CL.h('div.modal-actions', null, stopBtn, bgBtn, shareBtn, saveBtn));
     const modal = CL.h('div.modal.ex-modal.hq-modal', { role: 'dialog', 'aria-modal': 'true', 'aria-label': t('ui.renderTitle') },
       stage,
       CL.h('div.ex-side', null,
         CL.h('div.ex-head', null,
           CL.h('h3', { text: t('ui.renderTitle') }),
           CL.h('button.icon-btn.sm', { type: 'button', 'aria-label': t('common.close'), title: t('common.close'), html: CL.icon('close'), onclick: toDock })),
-        note,
-        pick,
-        CL.h('div.hq-bar', null, bar),
-        status,
-        CL.h('div.modal-actions', null, stopBtn, bgBtn, saveBtn)));
+        main,
+        form));
     const bd = CL.h('div.modal-backdrop', { onclick: (e) => { if (e.target === bd) toDock(); } }, modal);
     const zoom = zoomable(stage, pics, (fn) => modal.addEventListener('keydown', fn));
     stage.append(zoom.pill);
@@ -1563,6 +1610,11 @@
       const busy = job.state === 'running' && !quick;
       saveBtn.hidden = job.state === 'failed' || busy;
       bgBtn.hidden = !busy;
+      // only a finished picture goes to the Archive, once (the form closes if the picture changes)
+      shareBtn.hidden = saveBtn.hidden || !job.result;
+      shareBtn.disabled = !!job.result && sent === job.result;
+      shareBtn.textContent = shareBtn.disabled ? t('ui.sent') : t('ui.toArchive');
+      if (!form.hidden && (job.state !== 'done' || !job.result)) sharing(false);
       stopBtn.textContent = busy ? t('common.cancel') : t('common.close');
     };
     dialogEl = bd;

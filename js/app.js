@@ -26,6 +26,7 @@
     editor: { page: 'editor', nav: 'design' },
     gallery: { page: 'gallery', nav: 'gallery' },
     'my-designs': { page: 'my-designs', nav: 'my-designs' },
+    admin: { page: 'admin', nav: 'gallery' }, // the owner's review of community designs (not in the menu)
   };
 
   function parse() {

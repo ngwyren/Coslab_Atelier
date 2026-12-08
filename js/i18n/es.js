@@ -180,6 +180,8 @@
     gallery: {
       title: 'Galería de Envases', subtitle: 'Cada una de las imágenes inferiores es una plantilla interactiva viva. Haz clic para editarla directamente o descarga los archivos al instante.',
       editAsTemplate: 'Personalizar este diseño', downloadAssets: 'Descargar archivos de producción',
+      community: "Comunidad", communityEmpty: "Aún no hay diseños. Añade uno desde el render o al guardar.", removeMine: "Quitar",
+      pending: "En revisión",
       autoUpdateNote: 'La galería se actualiza automáticamente con las últimas muestras producidas en COSLAB.',
       filterAll: 'Todos los estilos',
     },
@@ -316,6 +318,9 @@
       draft: "Borrador",
       good: "Buena",
       savePng: "Guardar PNG",
+      toArchive: "Añadir al Archive", designName: "Nombre del diseño", authorName: "Nombre del autor", toArchiveNote: "Tu diseño aparece en el Archive con tu nombre.",
+      sentForReview: "Enviado, pendiente de revisión", toArchiveReview: "Tu diseño aparece en el Archive con tu nombre cuando se apruebe.", toArchiveOffline: "No se pudo enviar, inténtalo más tarde",
+      send: "Enviar", sentToArchive: "Añadido al Archive", sent: "Añadido", toArchiveFail: "No se pudo guardar: el almacenamiento del navegador está lleno",
       quality: "Calidad",
       preparing: "Preparando luz y materiales… la primera vez puede tardar unos 30 segundos.",
       renderFail: "No se pudo crear la imagen. Inténtalo de nuevo.",

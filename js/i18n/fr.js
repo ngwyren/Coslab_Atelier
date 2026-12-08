@@ -180,6 +180,8 @@
     gallery: {
       title: 'Galerie d’Inspirations', subtitle: 'Toutes les images ci-dessous sont des modèles interactifs. Cliquez sur un modèle pour le personnaliser ou téléchargez directement les fichiers.',
       editAsTemplate: 'Personnaliser ce modèle', downloadAssets: 'Télécharger les fichiers',
+      community: "Communauté", communityEmpty: "Aucun design pour l’instant. Ajoutez-en un depuis le rendu ou à l’enregistrement.", removeMine: "Retirer",
+      pending: "En attente",
       autoUpdateNote: 'La galerie s’actualise automatiquement avec les dernières créations de l’atelier COSLAB.',
       filterAll: 'Tous les styles',
     },
@@ -316,6 +318,9 @@
       draft: "Brouillon",
       good: "Bonne",
       savePng: "Enregistrer en PNG",
+      toArchive: "Ajouter à l’Archive", designName: "Nom du design", authorName: "Nom de l’auteur", toArchiveNote: "Votre design apparaît dans l’Archive avec votre nom.",
+      sentForReview: "Envoyé, en attente de validation", toArchiveReview: "Votre design apparaît dans l’Archive avec votre nom une fois validé.", toArchiveOffline: "Envoi impossible, réessayez plus tard",
+      send: "Envoyer", sentToArchive: "Ajouté à l’Archive", sent: "Ajouté", toArchiveFail: "Enregistrement impossible : stockage du navigateur plein",
       quality: "Qualité",
       preparing: "Préparation de la lumière et des matières… la première fois peut prendre environ 30 secondes.",
       renderFail: "L’image n’a pas pu être créée. Réessayez.",

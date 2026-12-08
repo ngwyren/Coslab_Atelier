@@ -180,6 +180,8 @@
     gallery: {
       title: '패키징 쇼케이스 갤러리', subtitle: '아래의 모든 제품 이미지는 템플릿입니다. 원하는 이미지를 클릭하여 즉시 수정하거나 고해상도 자산을 다운로드하세요.',
       editAsTemplate: '이 디자인 커스텀하기', downloadAssets: '패키지 자산 다운로드',
+      community: "커뮤니티", communityEmpty: "아직 디자인이 없습니다. 렌더나 저장할 때 올릴 수 있어요.", removeMine: "삭제",
+      pending: "검토 중",
       autoUpdateNote: 'COSLAB R&D 및 제조 공장에서 생산된 최신 샘플 배치가 자동으로 업데이트됩니다.',
       filterAll: '전체 스타일',
     },
@@ -316,6 +318,9 @@
       draft: "초안",
       good: "고화질",
       savePng: "PNG 저장",
+      toArchive: "Archive에 올리기", designName: "디자인 이름", authorName: "작성자 이름", toArchiveNote: "디자인이 이름과 함께 Archive에 표시됩니다.",
+      sentForReview: "보냈습니다. 검토를 기다리는 중", toArchiveReview: "승인되면 디자인이 이름과 함께 Archive에 표시됩니다.", toArchiveOffline: "보내지 못했습니다. 나중에 다시 시도하세요",
+      send: "올리기", sentToArchive: "Archive에 올렸습니다", sent: "올림", toArchiveFail: "저장할 수 없음: 브라우저 저장 공간이 가득 참",
       quality: "품질",
       preparing: "조명과 재질을 준비하는 중… 처음에는 약 30초 걸릴 수 있습니다.",
       renderFail: "이미지를 만들지 못했습니다. 다시 시도해 주세요.",

@@ -180,6 +180,8 @@
     gallery: {
       title: 'サンプルギャラリー', subtitle: '表示されている製品画像はすべて編集可能なテンプレートです。画像をクリックしてデザインを始めるか、資産をダウンロードできます。',
       editAsTemplate: 'このデザインをカスタマイズ', downloadAssets: 'アセットを一括ダウンロード',
+      community: "コミュニティ", communityEmpty: "まだデザインがありません。レンダーや保存のときに投稿できます。", removeMine: "削除",
+      pending: "審査中",
       autoUpdateNote: 'COSLAB工場で製作された最新のデザインサンプルが自動的に反映されます。',
       filterAll: 'すべてのスタイル',
     },
@@ -316,6 +318,9 @@
       draft: "下書き",
       good: "高画質",
       savePng: "PNG を保存",
+      toArchive: "Archive に投稿", designName: "デザイン名", authorName: "作者名", toArchiveNote: "デザインはあなたの名前と一緒に Archive に表示されます。",
+      sentForReview: "送信しました。審査をお待ちください", toArchiveReview: "承認されると、デザインはあなたの名前と一緒に Archive に表示されます。", toArchiveOffline: "送信できませんでした。後でもう一度お試しください",
+      send: "投稿", sentToArchive: "Archive に投稿しました", sent: "投稿済み", toArchiveFail: "保存できません：ブラウザの保存容量がいっぱいです",
       quality: "品質",
       preparing: "ライトと素材を準備中… 初回は30秒ほどかかる場合があります。",
       renderFail: "画像を作成できませんでした。もう一度お試しください。",
