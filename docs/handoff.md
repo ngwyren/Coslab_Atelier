@@ -279,3 +279,4 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 - Leave dialog "Add to Archive": now a rounded card (22px, field 16px concentric) with a switch; the author field slides in, the icon turns dark, invalid name shakes. Reduced motion respected; switch knob uses --surface so it shows in dark theme.
 - Leave dialog: author field no longer clipped (clip wrapper has 4px room for the focus ring). Stay, Don't save and Save now share one row of three equal buttons (long labels such as FR wrap to two lines); phones still stack them.
+- Leave dialog crispness and motion: real 1px borders instead of inset shadows, no blur filter or rotated icon; author field radius 15px (card 22 − border 1 − padding 6), 7px gap on all sides. Dialog top stays fixed while the card opens (grows downward only, centred again on screens under 600px tall); all share motion uses cubic-bezier(0.22, 1, 0.36, 1), 0.4–0.55s.
