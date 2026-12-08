@@ -319,6 +319,7 @@
       good: "Bonne",
       savePng: "Enregistrer en PNG",
       toArchive: "Ajouter à l’Archive", designName: "Nom du design", authorName: "Nom de l’auteur", toArchiveNote: "Votre design apparaît dans l’Archive avec votre nom.",
+      toArchiveHint: "L’afficher dans la Communauté avec votre nom",
       sentForReview: "Envoyé, en attente de validation", toArchiveReview: "Votre design apparaît dans l’Archive avec votre nom une fois validé.", toArchiveOffline: "Envoi impossible, réessayez plus tard",
       send: "Envoyer", sentToArchive: "Ajouté à l’Archive", sent: "Ajouté", toArchiveFail: "Enregistrement impossible : stockage du navigateur plein",
       quality: "Qualité",

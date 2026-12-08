@@ -328,6 +328,7 @@
       good: "Đẹp",
       savePng: "Tải PNG",
       toArchive: "Gửi vào Archive", designName: "Tên thiết kế", authorName: "Tên tác giả", toArchiveNote: "Thiết kế sẽ hiện trong Archive kèm tên bạn.",
+      toArchiveHint: "Hiện trong Cộng đồng kèm tên bạn",
       sentForReview: "Đã gửi, đang chờ duyệt", toArchiveReview: "Thiết kế sẽ hiện trong Archive kèm tên bạn sau khi được duyệt.", toArchiveOffline: "Chưa gửi được, thử lại sau",
       send: "Gửi", sentToArchive: "Đã gửi vào Archive", sent: "Đã gửi", toArchiveFail: "Không lưu được, bộ nhớ trình duyệt đã đầy",
       quality: "Chất lượng",

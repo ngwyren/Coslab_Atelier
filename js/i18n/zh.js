@@ -319,6 +319,7 @@
       good: "精良",
       savePng: "保存 PNG",
       toArchive: "发布到 Archive", designName: "设计名称", authorName: "作者名", toArchiveNote: "设计将以你的名字展示在 Archive 中。",
+      toArchiveHint: "以你的名字展示在社区中",
       sentForReview: "已发送，等待审核", toArchiveReview: "审核通过后，设计将以你的名字展示在 Archive 中。", toArchiveOffline: "发送失败，请稍后再试",
       send: "发布", sentToArchive: "已发布到 Archive", sent: "已发布", toArchiveFail: "无法保存：浏览器存储已满",
       quality: "质量",

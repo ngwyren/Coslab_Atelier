@@ -276,3 +276,5 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 - Render 1 ảnh thử trước mọi đợt render dài.
 - Không để API key trong code hay chat. Key Gemini chỉ nằm ở Cloudflare Secret `GEMINI_API_KEY`.
 - File `zz-*` là đồ test cục bộ, đã được `.gitignore` bỏ qua, không commit.
+
+- Leave dialog "Add to Archive": now a rounded card (22px, field 16px concentric) with a switch; the author field slides in, the icon turns dark, invalid name shakes. Reduced motion respected; switch knob uses --surface so it shows in dark theme.

@@ -312,6 +312,7 @@
       good: "Good",
       savePng: "Save PNG",
       toArchive: "Add to Archive", designName: "Design name", authorName: "Author name", toArchiveNote: "Your design shows in the Archive with your name.",
+      toArchiveHint: "Show it in Community with your name",
       sentForReview: "Sent, waiting for review", toArchiveReview: "Your design shows in the Archive with your name once it is approved.", toArchiveOffline: "Could not send, try again later",
       send: "Send", sentToArchive: "Added to the Archive", sent: "Added", toArchiveFail: "Could not save: browser storage is full",
       quality: "Quality",

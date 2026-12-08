@@ -471,10 +471,17 @@
             // Saving can also send the design to the Archive, with the author's name: it is rendered after leaving
             const author = CL.h('input.input', { type: 'text', maxlength: '16', autocomplete: 'name', placeholder: t('ui.authorName'),
               value: (CL.store.settings.author || {}).name || '', oninput: () => author.classList.remove('is-invalid') });
-            const shareBox = CL.h('input', { type: 'checkbox', onchange: () => { shareRow.classList.toggle('is-on', shareBox.checked); if (shareBox.checked && !author.value) author.focus(); } });
+            // a small card: what it does on the left, a switch on the right; on, the author's name opens inside it
+            const shareBox = CL.h('input.leave-switch', { type: 'checkbox', role: 'switch', onchange: () => { shareRow.classList.toggle('is-on', shareBox.checked); if (shareBox.checked && !author.value) author.focus(); } });
             const shareRow = CL.h('div.leave-share', null,
-              CL.h('label.leave-check', null, shareBox, CL.h('span', { text: t('ui.toArchive') })),
-              CL.h('div.leave-author', null, CL.h('div', null, author)));
+              CL.h('label.leave-share-head', null,
+                CL.h('span.leave-share-icon', { html: CL.icon('sparkles'), 'aria-hidden': 'true' }),
+                CL.h('span.leave-share-text', null,
+                  CL.h('strong', { text: t('ui.toArchive') }),
+                  CL.h('small', { text: t('ui.toArchiveHint') })),
+                shareBox),
+              CL.h('div.leave-author', null, CL.h('div', null,
+                CL.h('label.leave-author-field', null, CL.h('span', { html: CL.icon('user'), 'aria-hidden': 'true' }), author))));
             const saveB = CL.h('button.btn.btn-primary', { type: 'button', text: t('editor.save'), onclick: () => {
               if (shareBox.checked && !author.value.trim()) { author.classList.add('is-invalid'); author.focus(); return; }
               close(shareBox.checked ? { share: author.value.trim() } : 'save');

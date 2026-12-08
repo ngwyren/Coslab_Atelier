@@ -319,6 +319,7 @@
       good: "Buena",
       savePng: "Guardar PNG",
       toArchive: "Añadir al Archive", designName: "Nombre del diseño", authorName: "Nombre del autor", toArchiveNote: "Tu diseño aparece en el Archive con tu nombre.",
+      toArchiveHint: "Mostrarlo en la Comunidad con tu nombre",
       sentForReview: "Enviado, pendiente de revisión", toArchiveReview: "Tu diseño aparece en el Archive con tu nombre cuando se apruebe.", toArchiveOffline: "No se pudo enviar, inténtalo más tarde",
       send: "Enviar", sentToArchive: "Añadido al Archive", sent: "Añadido", toArchiveFail: "No se pudo guardar: el almacenamiento del navegador está lleno",
       quality: "Calidad",

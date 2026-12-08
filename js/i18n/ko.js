@@ -319,6 +319,7 @@
       good: "고화질",
       savePng: "PNG 저장",
       toArchive: "Archive에 올리기", designName: "디자인 이름", authorName: "작성자 이름", toArchiveNote: "디자인이 이름과 함께 Archive에 표시됩니다.",
+      toArchiveHint: "이름과 함께 커뮤니티에 표시",
       sentForReview: "보냈습니다. 검토를 기다리는 중", toArchiveReview: "승인되면 디자인이 이름과 함께 Archive에 표시됩니다.", toArchiveOffline: "보내지 못했습니다. 나중에 다시 시도하세요",
       send: "올리기", sentToArchive: "Archive에 올렸습니다", sent: "올림", toArchiveFail: "저장할 수 없음: 브라우저 저장 공간이 가득 참",
       quality: "품질",
