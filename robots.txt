@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ngwyren.github.io/Coslab/sitemap.xml
+Sitemap: https://ngwyren.github.io/Coslab_Atelier/sitemap.xml

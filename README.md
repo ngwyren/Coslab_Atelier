@@ -4,7 +4,7 @@
 
 An online studio for designing Korean lip tint packaging (OEM / ODM): pick a container, colour it, add your name and logo, then export files a factory can work from.
 
-**Live site: [ngwyren.github.io/Coslab](https://ngwyren.github.io/Coslab/)**
+**Live site: [ngwyren.github.io/Coslab_Atelier](https://ngwyren.github.io/Coslab_Atelier/)**
 
 ## What you can do
 
@@ -25,7 +25,7 @@ On-screen colours are a reference only; confirm the final colour against a physi
 No install and no build step. Serve the folder with any static server:
 
 ```bash
-git clone https://github.com/ngwyren/Coslab.git
+git clone https://github.com/ngwyren/Coslab_Atelier.git
 cd Coslab
 python3 -m http.server 8000
 ```

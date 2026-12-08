@@ -3,7 +3,7 @@
 ## Lấy code về máy khác
 
 ```bash
-git clone https://github.com/ngwyren/Coslab.git   # máy đã có repo thì: git pull
+git clone https://github.com/ngwyren/Coslab_Atelier.git   # máy đã có repo thì: git pull
 cd Coslab
 python -m http.server 8000
 ```
