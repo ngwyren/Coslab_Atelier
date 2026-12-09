@@ -330,6 +330,12 @@
   transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform; /* painted once, then only moved by the graphics card */
 }
+/* touch screens: no hover zoom, so no standing layer per card (dozens of them filled the graphics
+   memory of iPhone and iPad); the open card's zoom still runs on the graphics card */
+@media (hover: none) { .sc-tube { will-change: auto; } }
+/* cards out of view are not laid out or painted until they come near (their 4:5 frame keeps its
+   size meanwhile, so nothing moves): coming into the Archive, only the first cards are drawn */
+.sc-media { content-visibility: auto; }
 .sc-tube img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .sc-card:hover .sc-tube { transform: scale(1.04); }
 .sc-card.is-open .sc-tube { transform: scale(1.08); }

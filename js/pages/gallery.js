@@ -86,7 +86,18 @@
           const row = (label, ...value) => CL.h('div.sc-row', null,
             CL.h('span.sc-label', { text: label }), CL.h('span.sc-value', null, ...value));
 
-          let expand; // the details block, set where the card tree builds it
+          let expand, tube; // the details block and the picture, set where the card tree builds them
+          // The same photo blurred, behind the glass of an open card. Made the first time a card is
+          // about to open (a pointer on it, or the tap itself), not for every card up front: a wide
+          // blur on each of the dozens of cards made the page stall coming in, and on iPhone and iPad
+          // kept a blurred layer per card in graphics memory.
+          let blur = null;
+          const makeBlur = () => {
+            if (blur) return false;
+            blur = CL.h('img.sc-blur', { src: img, alt: '', 'aria-hidden': 'true', decoding: 'async' });
+            tube.append(blur);
+            return true;
+          };
           const toggle = CL.h('button.sc-toggle', {
             type: 'button',
             'aria-expanded': 'false',
@@ -102,10 +113,8 @@
               style: { '--tint': CL.render.tintOf(design, 0.8) },
               onclick: () => setOpen(!card.classList.contains('is-open')),
             },
-              CL.h('div.sc-tube', null,
-                CL.h('img', { src: img, alt: title, loading: 'lazy', decoding: 'async' }),
-                // the same photo, blurred once; opening only fades it in (blurring live each frame lagged)
-                CL.h('img.sc-blur', { src: img, alt: '', 'aria-hidden': 'true', loading: 'lazy', decoding: 'async' })),
+              tube = CL.h('div.sc-tube', null,
+                CL.h('img', { src: img, alt: title, loading: 'lazy', decoding: 'async' })),
               // still in review: only this browser shows it, with this tag
               pending ? CL.h('span.sc-pending', { text: t('gallery.pending') }) : null,
               CL.h('div.sc-glass', null,
@@ -155,10 +164,13 @@
             if (open) root.querySelectorAll('.sc-card.is-open').forEach((c) => { if (c !== card) c._close(); });
             if (!open && expand.contains(document.activeElement)) toggle.focus({ preventScroll: true });
             expand.inert = !open;
-            card.classList.toggle('is-open', open);
+            // a blur made just now is drawn once at nothing, so it still fades in
+            if (open && makeBlur()) { void blur.offsetWidth; requestAnimationFrame(() => { if (!expand.inert) card.classList.add('is-open'); }); }
+            else card.classList.toggle('is-open', open);
             toggle.setAttribute('aria-expanded', String(open));
           }
           card._close = () => setOpen(false);
+          card.addEventListener('pointerenter', makeBlur, { once: true });
           return card;
       }
 
