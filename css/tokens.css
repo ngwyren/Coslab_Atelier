@@ -55,7 +55,11 @@
   /* Layout */
   --container: none; /* pages run the full width of the screen; the gutter below scales with it */
   --gutter: clamp(16px, 2.6vw, 56px);
-  --header-h: 68px;
+  /* the page runs under the phone's status bar and Dynamic Island (viewport-fit=cover in index.html):
+     bars that sit at the top add this room above their content, so nothing hides under the island */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --header-h: calc(68px + var(--safe-top));
 
   /* Framer Luxury Motion System (Orchard & Framer Motion Curves) */
   --ease-framer: cubic-bezier(0.16, 1, 0.3, 1);

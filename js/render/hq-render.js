@@ -1577,6 +1577,29 @@
     const zoom = zoomable(stage, pics, (fn) => modal.addEventListener('keydown', fn));
     stage.append(zoom.pill);
     let shown = false; // the dialog has been drawn once: from then on a new picture fades in
+    // Phones show the whole picture, with room at its sides. The render's paper is lit (lighter
+    // up top, the floor and its shadow below), so a flat paper colour there showed the picture's
+    // edges as a cut. The room is filled with the picture's own outer columns, row by row: the
+    // picture runs on to the stage's edges. Read again at most every 1.2 s (a GPU read).
+    const EDGE_ROWS = 24, edgeCv = document.createElement('canvas');
+    edgeCv.width = 2; edgeCv.height = EDGE_ROWS;
+    let edgeOf = null, edgeAt = 0, edgeBg = '';
+    const edgeFill = (pic) => {
+      if (pic === edgeOf && performance.now() - edgeAt < 1200) return edgeBg;
+      try {
+        const g = edgeCv.getContext('2d', { willReadFrequently: true });
+        g.drawImage(pic, 0, 0, 1, pic.height, 0, 0, 1, EDGE_ROWS);
+        g.drawImage(pic, pic.width - 1, 0, 1, pic.height, 1, 0, 1, EDGE_ROWS);
+        const d = g.getImageData(0, 0, 2, EDGE_ROWS).data;
+        const side = (x) => 'linear-gradient(' + Array.from({ length: EDGE_ROWS }, (_, y) => {
+          const i = (y * 2 + x) * 4;
+          return `rgb(${d[i]},${d[i + 1]},${d[i + 2]}) ${CL.round(((y + 0.5) / EDGE_ROWS) * 100, 2)}%`;
+        }).join(',') + ')';
+        edgeBg = `${side(0)} left / 50% 100% no-repeat, ${side(1)} right / 50% 100% no-repeat`;
+      } catch (e) { edgeBg = ''; }
+      edgeOf = pic; edgeAt = performance.now();
+      return edgeBg;
+    };
     bd._sync = () => {
       if (!job) return;
       // not the studio render after all: the one line that says so shows on phones too (editor.css)
@@ -1591,7 +1614,7 @@
       const pic = job.state === 'failed' ? null : job.canvas || job.ghost;
       // where the picture does not fill the stage (phones show all of it, with room at the sides),
       // the room around it is its own backdrop paper: no dark bars beside a light picture
-      stage.style.background = pic ? job.paper : '';
+      stage.style.background = pic ? (edgeFill(pic) || job.paper) : '';
       zoom.show(!!pic);
       if (!pic) pics.replaceChildren();
       else if (pic.parentNode !== pics) {

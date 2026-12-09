@@ -6,6 +6,8 @@
   top: 0;
   z-index: 60;
   height: var(--header-h);
+  padding-top: var(--safe-top);
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(18px) saturate(180%);
   -webkit-backdrop-filter: blur(18px) saturate(180%);

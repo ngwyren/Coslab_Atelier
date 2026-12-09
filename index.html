@@ -6,7 +6,7 @@
 try{var lite=sessionStorage.getItem("coslab.lite");if(lite===null){var gl=document.createElement("canvas").getContext("webgl"),gpu="";if(gl){var dbg=gl.getExtension("WEBGL_debug_renderer_info");gpu=dbg?String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)):"";var lose=gl.getExtension("WEBGL_lose_context");if(lose)lose.loseContext()}lite=!gl||/basic render|swiftshader|llvmpipe|softpipe|software/i.test(gpu)?"1":"0";sessionStorage.setItem("coslab.lite",lite)}if(lite==="1")document.documentElement.classList.add("is-lite")}catch(e){}</script>
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>COSLAB — Lip Tint Design Studio</title>
   <meta name="description" content="COSLAB is a Korean lip tint factory with an online design studio: pick a real container, choose Pantone colours, add your text and logo, see it in 3D, export a PDF." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111'/%3E%3Ctext x='32' y='44' font-family='Arial,Helvetica,sans-serif' font-size='34' font-weight='700' text-anchor='middle' fill='%23fff'%3EC%3C/text%3E%3C/svg%3E" />
@@ -25,12 +25,12 @@ try{var lite=sessionStorage.getItem("coslab.lite");if(lite===null){var gl=docume
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400&family=Cinzel:wght@400;600&family=Italiana&family=Instrument+Serif:ital@0;1&family=Playfair+Display:wght@400;600&family=Montserrat:wght@500;700&family=Cormorant+Garamond:wght@400;600&family=Bebas+Neue&family=Dancing+Script:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Sans+SC:wght@400;700&family=Noto+Sans+JP:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&display=swap" media="print" onload="this.media='all'" />
 
-  <link rel="stylesheet" href="css/tokens.css?v=11" />
+  <link rel="stylesheet" href="css/tokens.css?v=12" />
   <link rel="stylesheet" href="css/base.css?v=25" />
-  <link rel="stylesheet" href="css/layout.css?v=51" />
+  <link rel="stylesheet" href="css/layout.css?v=52" />
   <link rel="stylesheet" href="css/pages.css?v=47" />
   <link rel="stylesheet" href="css/home.css?v=64" />
-  <link rel="stylesheet" href="css/editor.css?v=128" />
+  <link rel="stylesheet" href="css/editor.css?v=129" />
   <link rel="stylesheet" href="css/dark.css?v=17" />
 </head>
 <body>
@@ -104,7 +104,7 @@ try{var lite=sessionStorage.getItem("coslab.lite");if(lite===null){var gl=docume
   <script src="js/render/lipstick-svg.js?v=59"></script>
   <script src="js/render/exporter.js?v=21"></script>
   <script src="js/render/preview3d.js?v=104"></script>
-  <script src="js/render/hq-render.js?v=153"></script>
+  <script src="js/render/hq-render.js?v=154"></script>
   <script src="js/components/pantone-picker.js?v=19"></script>
   <script src="js/components/color-picker.js?v=6"></script>
 
