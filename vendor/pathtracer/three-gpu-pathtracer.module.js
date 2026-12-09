@@ -7702,9 +7702,12 @@ class PhysicalPathTracingMaterial extends MaterialBase {
 
 						#endif
 
+						// COSLAB patch: NaN / Inf tested on the bits. Safari (WebGL on Metal, Mac and iPhone) compiles
+						// with fast math, which drops isnan() / isinf(): a NaN from a glossy or clear surface ran on
+						// into the pixel and those parts came out black.
 						// adjust the throughput and discard and exit if we find discard the sample if there are any NaNs
 						state.throughputColor *= scatterRec.color / scatterRec.pdf;
-						if ( any( isnan( state.throughputColor ) ) || any( isinf( state.throughputColor ) ) ) {
+						if ( any( equal( floatBitsToUint( state.throughputColor ) & uvec3( 0x7f800000u ), uvec3( 0x7f800000u ) ) ) ) {
 
 							break;
 
@@ -7718,6 +7721,8 @@ class PhysicalPathTracingMaterial extends MaterialBase {
 
 					}
 
+					// COSLAB patch: a sample that still came out NaN / Inf counts as one black sample, instead of turning the pixel black for good
+					if ( any( equal( floatBitsToUint( gl_FragColor ) & uvec4( 0x7f800000u ), uvec4( 0x7f800000u ) ) ) ) gl_FragColor = vec4( 0.0, 0.0, 0.0, 1.0 );
 					gl_FragColor.a *= opacity;
 
 					#if DEBUG_MODE == 1

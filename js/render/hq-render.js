@@ -15,7 +15,9 @@
     delete window.__THREE__;
     return Promise.all([
       import(new URL('vendor/pathtracer/three.module.js', document.baseURI).href),
-      import(new URL('vendor/pathtracer/three-gpu-pathtracer.module.js', document.baseURI).href),
+      // ?v=: the copy here is patched (NaN test that survives Safari's GPU, see the file); a phone
+      // holding the unpatched one rendered clear and glossy parts black
+      import(new URL('vendor/pathtracer/three-gpu-pathtracer.module.js?v=2', document.baseURI).href),
       import(new URL('vendor/pathtracer/Pass.js', document.baseURI).href),
       import(new URL('vendor/pathtracer/three-mesh-bvh.module.js', document.baseURI).href),
     ]).finally(() => { if (prev === undefined) delete window.__THREE__; else window.__THREE__ = prev; })
