@@ -1310,7 +1310,7 @@
   }
   /* The dialog and the corner card are two sizes of the same thing: one shrinks or grows into
      the place of the other, instead of one vanishing and the other popping up. */
-  const MORPH_MS = 340;
+  const MORPH_MS = 380;
   /** Picking another quality: the work waits this long (ms), so the highlight slides over first. */
   const SWITCH_MS = 260;
   let busyUntil = 0; // until then the render loop rests (see renderHQ's pause)
@@ -1323,21 +1323,63 @@
     try { g.getContext('2d').drawImage(canvas, 0, 0, g.width, g.height); } catch (e) { return null; }
     return g;
   }
-  function morph(from, to) {
+  /** One card turns into the other: a plain shell (the card's paper and the picture, no text) moves
+   *  and resizes from one place to the other with its corners kept round, the leaving card's text
+   *  fades at once and the arriving card's text fades in when the shell lands. Scaling the two
+   *  cards themselves squashed their text and corners and showed both, half see-through. */
+  function morph(from, to, fromPic, toPic, ghost) {
     if (!from || !to || !from.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // the cards' own come-and-go animations (a small scale) are off before measuring, or the shell lands 4% off
+    from.style.animation = 'none'; to.style.animation = 'none';
     const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
     if (!a.width || !b.width) return;
-    const timing = { duration: MORPH_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
-    busyFor(MORPH_MS);
-    from.style.transformOrigin = to.style.transformOrigin = '0 0';
-    from.animate([
-      { transform: 'none', opacity: 1 },
-      { transform: `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${b.width / a.width}, ${b.height / a.height})`, opacity: 0 },
-    ], Object.assign({ fill: 'forwards' }, timing));
-    to.animate([
-      { transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}, ${a.height / b.height})`, opacity: 0 },
-      { transform: 'none', opacity: 1 },
-    ], Object.assign({ fill: 'backwards' }, timing));
+    const pa = fromPic && fromPic.getBoundingClientRect(), pb = toPic && toPic.getBoundingClientRect();
+    const cs = getComputedStyle(to), fs = getComputedStyle(from);
+    const box = (r, rad) => ({ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: rad });
+    const ease = 'cubic-bezier(0.32, 0.72, 0, 1)';
+    busyFor(MORPH_MS + 200);
+    const shell = CL.h('div.hq-morph', { 'aria-hidden': 'true' });
+    shell.style.cssText = `position:fixed;z-index:1200;pointer-events:none;overflow:hidden;background:${cs.backgroundColor};box-shadow:${cs.boxShadow};left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;border-radius:${cs.borderTopLeftRadius}`;
+    let pic = null;
+    if (pa && pb && pa.width && pb.width) {
+      pic = CL.h('div');
+      const bg = getComputedStyle(fromPic).backgroundColor;
+      pic.style.cssText = `position:absolute;overflow:hidden;background:${bg && bg !== 'rgba(0, 0, 0, 0)' ? bg : '#f0efeb'};left:${pb.left - b.left}px;top:${pb.top - b.top}px;width:${pb.width}px;height:${pb.height}px;border-radius:${getComputedStyle(toPic).borderTopLeftRadius}`;
+      if (ghost) { ghost.style.cssText = 'display:block;width:100%;height:100%;object-fit:cover'; pic.append(ghost); }
+      shell.append(pic);
+    }
+    document.body.append(shell);
+    // 1) the leaving card's text fades (its picture stays); 2) the shell takes its place and moves;
+    // 3) the arriving card, already whole under the shell, shows as the shell fades. Never two
+    // half see-through layers at once.
+    const D = 60, T = D + MORPH_MS + 140, at = (ms) => Math.min(1, ms / T);
+    // only the text and controls fade: a large panel with its own paper (the dialog's side) keeps its paper
+    const area = a.width * a.height;
+    const fadeText = (el) => {
+      for (const kid of el.children) {
+        if (fromPic && (kid === fromPic || fromPic.contains(kid))) continue;
+        if (fromPic && kid.contains(fromPic)) { fadeText(kid); continue; }
+        const r = kid.getBoundingClientRect(), bg = getComputedStyle(kid).backgroundColor;
+        const paper = bg && bg !== 'transparent' && !/,\s*0\)$/.test(bg);
+        if (paper && r.width * r.height > area * 0.2 && kid.children.length) fadeText(kid);
+        else kid.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D, easing: 'ease-in', fill: 'forwards' });
+      }
+    };
+    fadeText(from);
+    from.animate([{ opacity: 1 }, { opacity: 1, offset: 0.999 }, { opacity: 0 }], { duration: D, fill: 'forwards' });
+    to.animate([{ opacity: 0 }, { opacity: 0, offset: at(D + MORPH_MS - 20) }, { opacity: 1, offset: at(D + MORPH_MS - 19) }, { opacity: 1 }], { duration: T, fill: 'backwards' });
+    shell.animate([box(a, fs.borderTopLeftRadius), box(b, cs.borderTopLeftRadius)], { duration: MORPH_MS, delay: D, easing: ease, fill: 'both' });
+    if (pic) {
+      pic.animate([
+        box({ left: pa.left - a.left, top: pa.top - a.top, width: pa.width, height: pa.height }, getComputedStyle(fromPic).borderTopLeftRadius),
+        box({ left: pb.left - b.left, top: pb.top - b.top, width: pb.width, height: pb.height }, getComputedStyle(toPic).borderTopLeftRadius),
+      ], { duration: MORPH_MS, delay: D, easing: ease, fill: 'both' });
+    }
+    const out = shell.animate([
+      { opacity: 0 }, { opacity: 0, offset: at(D) }, { opacity: 1, offset: at(D) },
+      { opacity: 1, offset: at(D + MORPH_MS - 10), easing: 'ease-out' }, { opacity: 0 },
+    ], { duration: T, fill: 'forwards' });
+    out.onfinish = out.oncancel = () => shell.remove();
   }
   /** The dialog opens out of the button that was pressed. */
   function growFrom(opener, el) {
@@ -1355,21 +1397,22 @@
   /** Leave the dialog: a running or finished render goes on in the corner. */
   function toDock() {
     const from = dialogEl && dialogEl.querySelector('.hq-modal'), stage = from && from.querySelector('.hq-pics');
-    const ghost = job && ghostOf(job.canvas);
+    const ghost = job && ghostOf(job.canvas), shot = job && ghostOf(job.canvas);
     showDialog(false);
     if (job && job.state !== 'failed') {
       showDock(true);
       if (stage && ghost) stage.replaceChildren(ghost);
-      morph(from, dockEl);
+      morph(from, dockEl, from && from.querySelector('.hq-stage'), dockEl.querySelector('.hq-dock-thumb'), shot);
     } else job = null;
   }
   function toDialog() {
     const from = dockEl, thumb = from && from.querySelector('.hq-dock-thumb');
-    const ghost = job && ghostOf(job.canvas);
+    const ghost = job && ghostOf(job.canvas), shot = job && ghostOf(job.canvas);
     showDock(false);
     showDialog(true);
     if (thumb && ghost) thumb.replaceChildren(ghost);
-    morph(from, dialogEl && dialogEl.querySelector('.hq-modal'));
+    const to = dialogEl && dialogEl.querySelector('.hq-modal');
+    morph(from, to, thumb, to && to.querySelector('.hq-stage'), shot);
   }
 
   /* ---- zoom on the dialog's picture: wheel or pinch toward the pointer, drag to look around, the
@@ -1570,7 +1613,8 @@
       CL.h('div.ex-side', null,
         CL.h('div.ex-head', null,
           CL.h('h3', { text: t('ui.renderTitle') }),
-          CL.h('button.icon-btn.sm', { type: 'button', 'aria-label': t('common.close'), title: t('common.close'), html: CL.icon('close'), onclick: toDock })),
+          // × stops the render and closes it; "Run in background" (and Esc / a click outside) keeps it going in the corner
+          CL.h('button.icon-btn.sm.hq-x', { type: 'button', 'aria-label': t('common.close'), title: t('common.close'), html: CL.icon('close'), onclick: cancel })),
         main,
         form));
     const bd = CL.h('div.modal-backdrop', { onclick: (e) => { if (e.target === bd) toDock(); } }, modal);

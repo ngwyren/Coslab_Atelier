@@ -1814,7 +1814,10 @@
 /* a low screen (a phone on its side): tighter gaps keep every answer in view */
 @media (max-height: 520px) { .leave-modal h3 { margin-top: 14px; } .leave-actions { margin-top: 14px; } }
 /* the render dialog shrinks into the corner card (and back), so its backdrop fades for as long */
-.modal-backdrop.is-leaving:has(.hq-modal) { animation-duration: 0.34s; }
+/* the render dialog's veil clears without fading the dialog with it: the dialog itself turns into the corner card */
+.modal-backdrop.is-leaving:has(.hq-modal) { animation: hq-veil-out 0.38s ease forwards; }
+@keyframes hq-veil-out { to { background-color: rgba(23, 22, 21, 0); -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); } }
+@media (prefers-reduced-motion: reduce) { .modal-backdrop.is-leaving:has(.hq-modal) { animation-duration: 1ms; } }
 
 /* ---------- Hover: controls change colour only, they do not move or grow ----------
    (pressing still gives a small squeeze; pictures and cards keep their own hover) */
