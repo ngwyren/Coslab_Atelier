@@ -694,8 +694,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
 html.is-lite *,
 html.is-lite *::before,
 html.is-lite *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-html.is-lite .site-header { background: rgba(255, 255, 255, 0.97); }
-html.is-lite[data-theme="dark"] .site-header { background: rgba(11, 11, 11, 0.95); }
+html.is-lite .site-header { --hdr: rgba(255, 255, 255, 0.97); }
+html.is-lite[data-theme="dark"] .site-header { --hdr: rgba(11, 11, 11, 0.95); }
 html.is-lite .gallery-badge { background: rgba(255, 255, 255, 0.9); }
 html.is-lite .modal-backdrop { background: rgba(23, 22, 21, 0.5); }
 /* the open Archive card's soft glow is blurred once when it is drawn, not on every frame */
