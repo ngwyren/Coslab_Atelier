@@ -612,6 +612,7 @@
             CL.h('a.studio-back-link', {
               href: origin.hash,
               onclick: leaveStudio,
+              'aria-label': origin.label, // phones hide the word and keep only the arrow
               html: CL.icon('arrowLeft') + `<span>${origin.label}</span>`,
             }),
             CL.h('div.editor-title-wrap', null, titleInput),
@@ -1495,6 +1496,9 @@
         // An uploaded logo is a data URL of up to a few MB: written into every redraw of the stage it
         // made each tap cost ~100 ms. The stage points at one blob: URL per logo instead (revoked on leave).
         const logoURLs = new Map();
+        // print inks offered first for type and logos
+        const TEXT_CODES = ['Opaque White', 'Black 6 C', '871 C', '877 C', 'Cool Gray 1 C', '4685 C', '7430 C', '7427 C'];
+        const tracedFrom = new Map(); // layer id -> the picture a logo was traced from (this visit only: "Detail" draws it again)
         const logoURL = (src) => {
           if (!src || !src.startsWith('data:') || src.length < 4096) return src;
           let url = logoURLs.get(src);
@@ -3342,7 +3346,6 @@
           );
 
           // --- SECTION 4: TEXT COLOUR — Pantone print colours only (no HEX) ---
-          const TEXT_CODES = ['Opaque White', 'Black 6 C', '871 C', '877 C', 'Cool Gray 1 C', '4685 C', '7430 C', '7427 C'];
           const curTxt = CL.pantone.of(curLayer ? { color: curLayer.text.color, pantone: curLayer.text.pantone } : '#ffffff', { ink: true });
           const curOpacity = Math.round((curLayer ? (curLayer.opacity ?? 1) : 1) * 100);
 
@@ -3459,7 +3462,15 @@
               const file = e.target.files && e.target.files[0];
               if (!file) return;
               try {
-                const res = await CL.readImageFile(file, 1600);
+                let res;
+                if (/svg/i.test(file.type) || /\.svg$/i.test(file.name)) {
+                  // a vector logo: given a size from its viewBox, kept as it is so it can take one ink later
+                  const n = await CL.logoVector.trim(await file.text()); // sized from its viewBox, empty margins cut
+                  const src = CL.logoVector.toDataURL(n.text);
+                  res = { src, w: n.w, h: n.h, vector: { vector: true, orig: src } };
+                } else {
+                  res = await CL.readImageFile(file, 1600);
+                }
                 const newLayer = {
                   id: CL.uid('ly_img'),
                   type: 'image',
@@ -3476,6 +3487,7 @@
                     w: 54,
                     h: (54 * res.h) / res.w,
                     ratio: res.h / res.w,
+                    ...(res.vector || {}),
                   },
                 };
                 applyLevel(newLayer, 'm');
@@ -3629,6 +3641,129 @@
               onchange: pushHistory,
             });
 
+            // ---- One-ink logos: a vector logo can print in one Pantone ink; a picture is drawn again as a vector first
+            const im = isImg ? curGraphic.image : null;
+            const isVec = !!(im && CL.logoVector.isSvg(im.src));
+            const LV = CL.logoVector;
+            const rgbHex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+            const curInk = im && im.ink ? (CL.pantone.byCode.get(im.ink.pantone) || CL.pantone.nearest(im.ink.color, { ink: true })) : null;
+            const paintInk = (p) => {
+              if (!im.orig) im.orig = im.src; // a vector logo from before one-ink logos: its colours are the original
+              im.ink = { color: p.screen, pantone: p.code };
+              im.src = LV.toDataURL(LV.recolor(LV.svgText(im.orig || im.src), p.screen));
+            };
+            const setLogoInk = (p) => { paintInk(p); fadeNext = true; pushHistory(); render2DCanvas(); renderStepPanel(); };
+            // the colour the logo sits on (a clear part shows the lip colour inside)
+            const behindLogo = () => {
+              const part = design.parts[targetPart] || {};
+              const f = part.fill || {};
+              const cols = (f.stops ? f.stops.map((st) => (st.pantone === 'Clear' ? part.product && part.product.color : st.c)) : [f.color]).filter(Boolean);
+              if (!cols.length) return { r: 255, g: 255, b: 255 };
+              const rgb = cols.map((c) => CL.color.hexToRgb(c));
+              return { r: rgb.reduce((a, c) => a + c.r, 0) / rgb.length, g: rgb.reduce((a, c) => a + c.g, 0) / rgb.length, b: rgb.reduce((a, c) => a + c.b, 0) / rgb.length };
+            };
+            // an ink that would vanish on the tube (red logo on a red tube) is swapped for white or black
+            const visibleInk = (p) => {
+              const A = CL.color.hexToRgb(p.screen), B = behindLogo();
+              const rm = (A.r + B.r) / 2, dr = A.r - B.r, dg = A.g - B.g, db = A.b - B.b;
+              const d = Math.sqrt((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db);
+              if (d >= 150) return p;
+              const dark = 0.2126 * B.r + 0.7152 * B.g + 0.0722 * B.b < 140;
+              return CL.pantone.byCode.get(dark ? 'Opaque White' : 'Black 6 C') || p;
+            };
+            let inkSection = null;
+            if (isVec) {
+              const oneInk = !!im.ink;
+              const modeRow = im.traced ? null : CL.h('div.fg-seg', { role: 'radiogroup', 'aria-label': t('ui.logoColour') },
+                [['orig', t('ui.logoOriginal')], ['one', t('ui.logoOneColour')]].map(([id, label]) => CL.h('button.fg-seg-btn' + ((id === 'one') === oneInk ? '.is-active' : ''), {
+                  type: 'button', role: 'radio', 'aria-checked': String((id === 'one') === oneInk), text: label,
+                  onclick: () => {
+                    if ((id === 'one') === oneInk) return;
+                    if (id === 'one') { setLogoInk(visibleInk(CL.pantone.byCode.get('Black 6 C') || CL.pantone.nearest('#111111', { ink: true }))); return; }
+                    im.ink = null;
+                    if (im.orig) im.src = im.orig;
+                    fadeNext = true; pushHistory(); render2DCanvas(); renderStepPanel();
+                  },
+                })));
+              let inkBits = [];
+              if (oneInk) {
+                const inkRow = CL.h('div.dots', null,
+                  TEXT_CODES.map((code) => CL.pantone.byCode.get(code)).filter(Boolean).map((p) =>
+                    colourTip(CL.h('button.dot' + (curInk.code === p.code ? '.is-active' : ''), {
+                      type: 'button', 'aria-label': CL.pantone.label(p), 'aria-pressed': String(curInk.code === p.code),
+                      style: { '--c': p.screen }, onclick: () => setLogoInk(p),
+                    }), p)));
+                const inkSaved = savedBox(curInk, (p) => CL.PantonePicker.usable(p, true, false), setLogoInk);
+                const inkPicker = CL.PantonePicker({
+                  value: curInk, ink: true,
+                  onInput: (p) => { paintInk(p); render2DCanvas(); },
+                  onCommit: () => { pushHistory(); renderStepPanel(); },
+                });
+                inkBits = [colourLine(curInk), inkRow, inkSaved, inkPicker];
+              }
+              inkSection = CL.h('div.fg-section.logo-ink', null,
+                CL.h('div.fg-section-head', null, CL.h('span.fg-section-title', { text: t('ui.logoColour') })),
+                modeRow,
+                im.traced ? CL.h('p.logo-ink-note', { text: t('ui.vectorDoneNote') }) : null,
+                ...inkBits);
+            }
+            // a picture: traced into one-colour vector paths (the picture itself is kept in memory, for "Detail")
+            const traceInto = async (raster, detail) => {
+              const r = await LV.trace(raster, { detail });
+              im.orig = LV.toDataURL(r.text);
+              im.vector = true; im.traced = true; im.detail = detail;
+              im.ratio = r.h / r.w;
+              im.h = im.w * im.ratio;
+              if (curGraphic.fit) applyLevel(curGraphic, curGraphic.fit); else keepInside(curGraphic);
+              return r;
+            };
+            let vecBtn = null;
+            if (isImg && !isVec) {
+              vecBtn = CL.h('button.btn.btn-outline.btn-rect.logo-vec-btn', {
+                type: 'button',
+                style: { flex: 1, height: '40px', fontSize: '13.5px', borderRadius: '10px' },
+                html: CL.icon('edit') + `<span>${CL.esc(t('ui.vectorize'))}</span>`,
+                onclick: async () => {
+                  if (vecBtn.disabled) return;
+                  vecBtn.disabled = true;
+                  vecBtn.setAttribute('aria-busy', 'true');
+                  vecBtn.querySelector('span').textContent = t('ui.vectorizing');
+                  await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))); // the label shows first
+                  try {
+                    const raster = im.src;
+                    const r = await traceInto(raster, 'mid');
+                    tracedFrom.set(curGraphic.id, raster);
+                    setLogoInk(visibleInk(CL.pantone.nearest(rgbHex(r.rgb), { ink: true })));
+                    CL.toast(t('ui.vectorDone'));
+                  } catch (err) {
+                    if (!err || err.message !== 'complex') console.error(err);
+                    CL.toast(t(err && err.message === 'complex' ? 'ui.vectorizeComplex' : 'ui.vectorizeFailed'), 'info');
+                    vecBtn.disabled = false;
+                    vecBtn.removeAttribute('aria-busy');
+                    vecBtn.querySelector('span').textContent = t('ui.vectorize');
+                  }
+                },
+              });
+            }
+            // after tracing (this visit): how much detail the drawing keeps
+            const detailRow = isVec && im.traced && tracedFrom.has(curGraphic.id)
+              ? CL.h('div.fg-seg.logo-detail', { role: 'radiogroup', 'aria-label': t('ui.traceDetail') },
+                  [['low', t('ui.detailLow')], ['mid', t('ui.detailMid')], ['high', t('ui.detailHigh')]].map(([id, label]) => CL.h('button.fg-seg-btn' + ((im.detail || 'mid') === id ? '.is-active' : ''), {
+                    type: 'button', role: 'radio', 'aria-checked': String((im.detail || 'mid') === id), text: label,
+                    onclick: async () => {
+                      if ((im.detail || 'mid') === id) return;
+                      try {
+                        await traceInto(tracedFrom.get(curGraphic.id), id);
+                        setLogoInk(curInk || CL.pantone.byCode.get('Black 6 C'));
+                      } catch (err) {
+                        if (!err || err.message !== 'complex') console.error(err);
+                        CL.toast(t(err && err.message === 'complex' ? 'ui.vectorizeComplex' : 'ui.vectorizeFailed'), 'info');
+                      }
+                    },
+                  })))
+              : null;
+            if (detailRow && inkSection) inkSection.insertBefore(CL.h('div.logo-detail-wrap', null, CL.h('span.logo-detail-label', { text: t('ui.traceDetail') }), detailRow), inkSection.children[1] || null);
+
             graphicSection = CL.h('div.fg-section', null,
               sizeRow(curGraphic),
               spotRow(curGraphic),
@@ -3638,9 +3773,10 @@
                 scaleSlider,
                 gRotSlider
               ),
-              CL.h('div.fg-row', { style: { marginTop: '4px' } },
-                isImg ? CL.h('button.btn.btn-primary.btn-rect', {
-                  style: { flex: 1, height: '40px', fontSize: '13.5px', borderRadius: '10px' },
+              vecBtn ? CL.h('div.logo-vec', null, vecBtn, CL.h('p.logo-vec-hint', { text: t('ui.vectorHint') })) : null,
+              CL.h('div.fg-row.logo-actions', { style: { marginTop: '4px' } },
+                isImg && !isVec ? CL.h('button.btn.btn-primary.btn-rect', {
+                  style: { flex: '1 1 auto', height: '40px', fontSize: '13.5px', borderRadius: '10px' },
                   text: t('ui.removeBg'),
                   onclick: async () => {
                     try {
@@ -3655,7 +3791,7 @@
                   },
                 }) : null,
                 CL.h('button.btn.btn-outline.btn-rect', {
-                  style: { color: 'var(--danger)', height: '40px', fontSize: '13.5px', borderRadius: '10px', flex: isImg ? '0 0 auto' : '1' },
+                  style: { color: 'var(--danger)', height: '40px', fontSize: '13.5px', borderRadius: '10px', flex: isImg && !isVec ? '0 0 auto' : '1' },
                   html: CL.icon('trash') + `<span>${t('ui.remove')}</span>`,
                   onclick: () => {
                     design.layers = design.layers.filter((x) => x.id !== curGraphic.id);
@@ -3668,10 +3804,12 @@
                 })
               )
             );
+            graphicSection._ink = inkSection;
           }
 
           stepBody.append(uploadSection);
           if (graphicSection) stepBody.append(graphicSection);
+          if (graphicSection && graphicSection._ink) stepBody.append(graphicSection._ink);
           stepBody.append(buildSummarySection());
         }
 
@@ -3690,6 +3828,8 @@
           };
           const textLayers = (design.layers || []).filter((l) => l.type === 'text' && l.visible !== false);
           const inkCodes = [...new Set(textLayers.map((l) => CL.pantone.label(CL.pantone.of({ color: l.text.color, pantone: l.text.pantone }, { ink: true }))))];
+          const logoInks = [...new Set((design.layers || []).filter((l) => l.type === 'image' && l.visible !== false && l.image && l.image.ink)
+            .map((l) => CL.pantone.label(CL.pantone.of({ color: l.image.ink.color, pantone: l.image.ink.pantone }, { ink: true }))))];
 
           return CL.h('div.fg-section', null,
             CL.h('div.flow-summary', null,
@@ -3703,6 +3843,11 @@
                 ? CL.h('div.flow-summary-row', null,
                     CL.h('span', { text: t('landing.step3') }),
                     CL.h('strong', { text: inkCodes.join(', ') }))
+                : null,
+              logoInks.length
+                ? CL.h('div.flow-summary-row', null,
+                    CL.h('span', { text: t('landing.step4') }),
+                    CL.h('strong', { text: logoInks.join(', ') }))
                 : null
             ),
             // folded to one line, as on the colour step

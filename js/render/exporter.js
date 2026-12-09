@@ -392,7 +392,9 @@
       ctx.font = `400 34px ${UI}`;
       let label = l.type === 'text'
         ? `“${l.text.content}” · ${l.text.font} ${l.text.size}pt · ${CL.pantone.label(CL.pantone.of({ color: l.text.color, pantone: l.text.pantone }, { ink: true }), true)}`
-        : l.type === 'image' ? t('landing.step4') + (l.name ? ` · ${l.name}` : '') : t('editor.shapes.' + l.shape.kind);
+        : l.type === 'image' ? t('landing.step4') + (l.name ? ` · ${l.name}` : '')
+          + (l.image && l.image.ink ? ` · ${CL.pantone.label(CL.pantone.of({ color: l.image.ink.color, pantone: l.image.ink.pantone }, { ink: true }), true)}` : '')
+        : t('editor.shapes.' + l.shape.kind);
 
       if (label.length > 74) label = label.slice(0, 72) + '…';
       ctx.fillText(label, x + 80, y);

@@ -453,6 +453,8 @@
 /* the Silhouette value: name and size wrap onto two lines rather than being cut; one piece too long still ends in an ellipsis */
 .sc-value:has(> .sc-nw) { flex-wrap: wrap; justify-content: flex-end; row-gap: 2px; white-space: normal; }
 .sc-nw { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+/* the size never gets cut: on a narrow card (French "20,2 × 20,2 × 77,2 mm" on an iPhone SE) it breaks after a × */
+.sc-nw.sc-size { white-space: normal; overflow: visible; text-overflow: clip; text-align: right; }
 .sc-swatch { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
 .sc-actions {
   display: flex;
@@ -524,6 +526,9 @@
 /* Archive | Community: two titles in one row, the other one quieter; a tap switches the grid below */
 .gallery-tabs { display: flex; align-items: baseline; gap: 0.55em; flex-wrap: wrap; }
 .gallery-tab { font: inherit; letter-spacing: inherit; line-height: inherit; color: var(--muted); opacity: 0.55; padding: 0; background: none; border: 0; cursor: pointer; transition: color 0.2s ease, opacity 0.2s ease; }
+.gallery-tab { position: relative; }
+/* the titles are only ~29px tall on phones: a wider invisible hit area makes them easy to tap */
+.gallery-tab::after { content: ''; position: absolute; inset: -8px -4px; }
 .gallery-tab:hover { opacity: 0.85; }
 .gallery-tab.is-active { color: var(--text); opacity: 1; cursor: default; }
 .gallery-tab:focus-visible { outline: 2px solid var(--text); outline-offset: 4px; border-radius: 6px; }

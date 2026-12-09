@@ -121,7 +121,7 @@
                 expand = CL.h('div.sc-expand', { onclick: (e) => e.stopPropagation() },
                   CL.h('div.sc-inner', null,
                     // name and size as two pieces: when the row is narrow the size drops to its own line, not cut off
-                    row(t('pdf.model'), CL.h('span.sc-nw', { text: m.name }), CL.h('span.sc-nw', { text: CL.models.sizeLabel(m) })),
+                    row(t('pdf.model'), CL.h('span.sc-nw', { text: m.name }), CL.h('span.sc-nw.sc-size', { text: CL.models.sizeLabel(m) })),
                     row(t('editor.tabs.colors'), swatch('cap'), swatch('base')),
                     CL.h('div.sc-actions', null,
                       CL.h('button.btn.btn-primary.btn-sm', {
