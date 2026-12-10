@@ -179,7 +179,5 @@
     sizeLabel,
     materialLabel,
     specRows,
-    PARTS: ['cap', 'base'],
-    ART_PARTS: ['cap', 'base'],
   };
 })(window.CL);

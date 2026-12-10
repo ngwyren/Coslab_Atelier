@@ -1,10 +1,27 @@
 /* ==========================================================
-   COSLAB — Figma UI3 Inspired Lipstick Design Studio
-   3 steps here (02 Color -> 03 Text -> 04 Logo); step 01 Shape is the Design page
-   - Figma-style legible Inspector with scrubbable property inputs
-   - Smooth Mouse Wheel Zoom (toward cursor, 35%–350%) & Canvas Pan
-   - Interactive Figma Blue Selection Gizmo (Move, Rotate, Corner Resize)
-   - Smart Center Alignment Guides & Strict Safe Zone Clamping
+   COSLAB — Studio page (#/editor): steps 02 Colour → 03 Text → 04 Logo
+   Step 01 (the shape) is the Design page. One render() builds the page; its parts share the
+   design and what is on show, so they live together here, in this order:
+
+     1. The design, undo history and what is on show
+     2. Top bar: way back, name, undo / redo, steps, 2D / 3D
+     3. Colours: tip, colour line, saved colours
+     4. Saving and leaving                     (dialog: js/studio/leave-dialog.js)
+     5. Stage frame: part chips, canvas, its corner buttons
+     6. Stage: zoom and pan
+     7. Part chips and the top row
+     8. Steps and the first-visit tour         (tour: js/studio/tour.js)
+     9. 3D view                                (js/render/preview3d.js)
+    10. Sizes and places: fitting text and logos inside the print area
+    11. Stage: drawing the 2D picture and the selection frame   (js/render/lipstick-svg.js)
+    12. Panel: the step header, body and footer
+    13. Step 02 · Colour
+    14. Step 03 · Text
+    15. Step 04 · Logo
+    16. Summary, first draw, keyboard and clean-up
+
+   Small form parts (number boxes, sliders): js/studio/fields.js. Look: css/editor.css.
+   Search for "N. " in a section header to jump to it.
    ========================================================== */
 (function (CL) {
   CL.pages = CL.pages || {};
@@ -17,155 +34,12 @@
   ];
   const TOTAL_STEPS = STEPS.length + 1;
 
-  // The folded colour note opens and closes with a glide: its height eases to the new one while the
-  // text fades and rises in (or out). Pressed again half way, it turns back from where it is.
-  document.addEventListener('click', (e) => {
-    const sum = e.target.closest && e.target.closest('.color-note-mini > summary');
-    if (!sum) return;
-    const box = sum.parentNode, text = box.querySelector('p');
-    if (!box.animate || !text || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    e.preventDefault();
-    const from = box.getBoundingClientRect().height;
-    const opening = !box.classList.contains('is-open');
-    (box._moves || []).forEach((a) => a.cancel());
-    box.classList.toggle('is-open', opening);
-    box.open = true;
-    const shut = sum.getBoundingClientRect().height, full = box.scrollHeight;
-    const to = opening ? full : shut;
-    const ease = 'cubic-bezier(0.22, 1, 0.36, 1)', ms = opening ? 380 : 260;
-    const height = box.animate([{ height: from + 'px', overflow: 'hidden' }, { height: to + 'px', overflow: 'hidden' }], { duration: ms, easing: ease });
-    const fade = text.animate(opening
-      ? [{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }]
-      : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-4px)' }],
-    { duration: ms, easing: ease, fill: 'forwards' });
-    box._moves = [height, fade];
-    height.finished.then(() => { box._moves = []; fade.cancel(); if (!opening) box.open = false; }, () => {});
-  });
-
   function stepLabel(s) {
     return t(s.key);
   }
 
-  // Sets a range slider and the value text a screen reader says with its unit ('-90°', '13 px'):
-  // the unit is in data-unit. Use it for every change made from code, so the two never disagree.
-  function setRange(el, v) {
-    el.value = String(v);
-    el.setAttribute('aria-valuetext', el.value + (el.dataset.unit || ''));
-  }
 
-  /* Reusable Figma-style Scrubbable Numeric Property Box */
-  function createFigmaScrubField({
-    id,
-    prefix,
-    title,
-    value,
-    min,
-    max,
-    step = 1,
-    unit = '',
-    scrubScale = 0.5,
-    showSteppers = false,
-    onInput,
-    onCommit,
-  }) {
-    const field = CL.h('div.fg-field', { title: title || '' });
-
-    const inputEl = CL.h('input.fg-num-input', {
-      'aria-label': title || prefix,
-      id: id || '',
-      type: 'number',
-      min: String(min),
-      max: String(max),
-      step: String(step),
-      value: String(value),
-    });
-
-    const clampVal = (v) => {
-      const n = Number(v);
-      if (Number.isNaN(n)) return value;
-      return CL.clamp(Math.round(n / step) * step, min, max);
-    };
-
-    inputEl.addEventListener('input', () => {
-      if (inputEl.value === '' || inputEl.value === '-') return;
-      const v = clampVal(inputEl.value);
-      if (onInput) onInput(v);
-    });
-
-    inputEl.addEventListener('change', () => {
-      const v = clampVal(inputEl.value);
-      inputEl.value = String(v);
-      if (onInput) onInput(v);
-      if (onCommit) onCommit(v);
-    });
-
-    const prefixEl = CL.h('span.fg-prefix.is-scrub', {
-      text: prefix,
-      title: title ? `${title} (${t('ui.scrubHint')})` : t('ui.scrubHint'),
-    });
-
-    prefixEl.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      const startX = e.clientX;
-      const startVal = parseFloat(inputEl.value) || 0;
-      let latestVal = startVal;
-      field.classList.add('is-scrubbing');
-      document.body.style.cursor = 'ew-resize';
-
-      const onMove = (ev) => {
-        const delta = (ev.clientX - startX) * (ev.shiftKey ? scrubScale * 2 : scrubScale);
-        latestVal = clampVal(startVal + delta);
-        inputEl.value = String(latestVal);
-        if (onInput) onInput(latestVal);
-      };
-
-      const onUp = () => {
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        window.removeEventListener('pointercancel', onUp);
-        field.classList.remove('is-scrubbing');
-        document.body.style.cursor = '';
-        if (latestVal !== startVal && onCommit) onCommit(latestVal);
-      };
-
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
-      window.addEventListener('pointercancel', onUp);
-    });
-
-    field.append(prefixEl, inputEl);
-    if (unit) field.append(CL.h('span.fg-unit', { text: unit }));
-
-    if (showSteppers) {
-      const stepWrap = CL.h('div.fg-stepper-btns', null,
-        CL.h('button.fg-step-mini', {
-          type: 'button',
-          text: '−',
-          'aria-label': (title || prefix) + ' −',
-          onclick: () => {
-            const next = clampVal((parseFloat(inputEl.value) || 0) - step);
-            inputEl.value = String(next);
-            if (onInput) onInput(next);
-            if (onCommit) onCommit(next);
-          },
-        }),
-        CL.h('button.fg-step-mini', {
-          type: 'button',
-          text: '+',
-          'aria-label': (title || prefix) + ' +',
-          onclick: () => {
-            const next = clampVal((parseFloat(inputEl.value) || 0) + step);
-            inputEl.value = String(next);
-            if (onInput) onInput(next);
-            if (onCommit) onCommit(next);
-          },
-        })
-      );
-      field.append(stepWrap);
-    }
-
-    return { el: field, input: inputEl };
-  }
+  const { setRange, scrubField, askLeave } = CL.studio; // js/studio/*.js
 
   function createStudioPage(defaultStep) {
     return {
@@ -173,6 +47,9 @@
       appMode: true,
 
       render(container, ctx = {}) {
+        /* ==========================================================
+           1. The design, undo history and what is on show
+           ========================================================== */
         let design = CL.store.getDraft();
         if (!design || !design.model || !design.parts?.cap) {
           design = CL.templates.createForModel('cl-sc01');
@@ -242,6 +119,9 @@
         let isSpaceDown = false;
         let preview3DInstance = null;
 
+        /* ==========================================================
+           2. Top bar: way back, name, undo / redo, steps, 2D / 3D
+           ========================================================== */
         const root = CL.h('div.editor-layout');
 
         // --- 1. Clean Topbar ---
@@ -301,6 +181,9 @@
           })
         );
 
+        /* ==========================================================
+           3. Colours: tip, colour line, saved colours
+           ========================================================== */
         /** The colour's name as shown above the swatches: "Pantone 7418 C" (other labels stay as they are). */
         const pantoneName = (fill) => { const s = CL.pantone.label(fill); return / C$/.test(s) ? `Pantone ${s}` : s; };
         // "no colour" (Transparent, or no lip colour): white with a red slash, like a 'no colour' swatch
@@ -432,6 +315,10 @@
           return box;
         };
 
+        /* ==========================================================
+           4. Saving and leaving
+           The dialog itself: js/studio/leave-dialog.js
+           ========================================================== */
         /* ---- Unsaved changes: leaving the Studio asks whether to save first ---- */
         const snap = (d) => JSON.stringify(Object.assign({}, d, { updatedAt: 0, createdAt: 0 }));
         // the saved copy goes through the same clean-up as the draft, so only real edits count
@@ -454,90 +341,6 @@
             visitSnap = null; // from now on any change from the saved copy counts as an edit
           }
           return res;
-        }
-        /** Resolves 'save', 'discard', 'stay' or { share: author }. kind 'save': the Save button's own
-         *  dialog (same card, no "Don't save"): saving, with the Archive switch beside it. */
-        function askLeave(kind = 'leave') {
-          const saving = kind === 'save';
-          return new Promise((resolve) => {
-            const host = document.getElementById('modalHost');
-            let release = null, ro = null;
-            // the live 3D view behind stops drawing while this is open (it is blurred there anyway)
-            const held = CL.Preview3D ? CL.Preview3D.hold : false;
-            if (CL.Preview3D) CL.Preview3D.hold = true;
-            const close = (v) => {
-              if (!release) return;
-              release(); // focus back to the way out that asked (Stay keeps working from there)
-              release = null;
-              if (ro) ro.disconnect();
-              if (CL.Preview3D) CL.Preview3D.hold = held;
-              bd.classList.add('is-leaving');
-              setTimeout(() => bd.remove(), 180);
-              resolve(v);
-            };
-            // Saving can also send the design to the Archive, with the author's name: it is rendered after leaving
-            const author = CL.h('input.input', { type: 'text', maxlength: '16', autocomplete: 'name', placeholder: t('ui.authorName'),
-              value: (CL.store.settings.author || {}).name || '', oninput: () => author.classList.remove('is-invalid') });
-            const nameField = CL.h('label.leave-author-field', null, CL.h('span', { html: CL.icon('user'), 'aria-hidden': 'true' }), author);
-            nameField.inert = true;
-            // A small card: what it does on the left, a switch on the right; on, the author's name opens inside it.
-            // Opening only slides and fades (transform, opacity), so a phone plays it at full frame rate: the
-            // layout is always the open one, and while closed the card's and the dialog's lower edges ride up
-            // on clips over the name's row (css/editor.css, .leave-clip).
-            const shareBox = CL.h('input.leave-switch', { type: 'checkbox', role: 'switch', onchange: () => {
-              modal.classList.toggle('is-sharing', shareBox.checked);
-              nameField.inert = !shareBox.checked; // under the card's edge while off: out of focus and readers
-              // a phone would pop its keyboard up halfway through the opening: there the name waits for a tap
-              if (shareBox.checked && !author.value && matchMedia('(pointer: fine)').matches) author.focus({ preventScroll: true });
-            } });
-            const shareRow = CL.h('div.leave-share', null,
-              CL.h('div.leave-share-in', null,
-                CL.h('label.leave-share-head', null,
-                  CL.h('span.leave-share-icon', { 'aria-hidden': 'true' },
-                    CL.h('span', { html: CL.icon('sparkles') }),
-                    CL.h('span.leave-share-icon-on', { html: CL.icon('sparkles') })),
-                  CL.h('span.leave-share-text', null,
-                    CL.h('strong', { text: t('ui.toArchive') }),
-                    CL.h('small', { text: t('ui.toArchiveHint') })),
-                  shareBox),
-                nameField),
-              CL.h('span.leave-share-cap', { 'aria-hidden': 'true' }));
-            const saveB = CL.h('button.btn.btn-primary', { type: 'button', text: t('editor.save'), onclick: () => {
-              if (shareBox.checked && !author.value.trim()) { author.classList.add('is-invalid'); author.focus(); return; }
-              close(shareBox.checked ? { share: author.value.trim() } : 'save');
-            } });
-            // The question heads the dialog; under it Stay, Don't save and Save share one even row.
-            const clip = CL.h('div.leave-clip', null,
-              CL.h('div.leave-body', null,
-                CL.h('h3#leaveTitle', { text: t(saving ? 'ui.saveTitle' : 'ui.leaveTitle') }),
-                CL.h('p#leaveMsg', { text: t(saving ? 'ui.saveMsg' : 'ui.leaveMsg') }),
-                shareRow,
-                CL.h('div.leave-actions' + (saving ? '.is-two' : ''), null,
-                  CL.h('button.btn.btn-ghost.leave-stay', { type: 'button', text: t(saving ? 'common.cancel' : 'ui.leaveStay'), onclick: () => close('stay') }),
-                  saving ? null : CL.h('button.btn.btn-outline', { type: 'button', text: t('ui.leaveDiscard'), onclick: () => close('discard') }),
-                  saveB)),
-              CL.h('span.leave-cap', { 'aria-hidden': 'true' }));
-            const modal = CL.h('div.modal.leave-modal', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'leaveTitle', 'aria-describedby': 'leaveMsg' },
-              CL.h('span.leave-shadow', { 'aria-hidden': 'true' }), clip);
-            const bd = CL.h('div.modal-backdrop', { onclick: (e) => { if (e.target === bd) close('stay'); } }, modal);
-            host.replaceChildren(bd);
-            // the shadow keeps to the visible height: closed, the name's row is clipped off the bottom
-            // (set at once when the dialog opens, eased when a new width wraps the text differently)
-            const shade = modal.firstChild;
-            const fit = (first) => {
-              const h = clip.offsetHeight, d = parseFloat(getComputedStyle(modal).getPropertyValue('--leave-d')) || 46;
-              if (!(h > d)) return;
-              if (first === true) shade.style.transition = 'none';
-              modal.style.setProperty('--leave-k', ((h - d) / h).toFixed(4));
-              bd.style.setProperty('--leave-half', ((h + d) / 2).toFixed(1) + 'px'); // taller on phones, where the answers stack
-              if (first === true) { shade.getBoundingClientRect(); shade.style.transition = ''; }
-            };
-            fit(true);
-            ro = new ResizeObserver(fit);
-            ro.observe(clip);
-            release = CL.trapModal(modal, () => close('stay'));
-            setTimeout(() => { if (bd.isConnected) saveB.focus(); }, 30);
-          });
         }
         // The way back leads to the page the Studio was opened from (the shape picker when unknown).
         const origin = (() => {
@@ -642,6 +445,9 @@
 
         // Floating Cap / Base switcher (Hidden on Step 1 Model; appears on Steps 2, 3, 4).
         // In the colour step a third chip, "Lip colour", colours what is inside the body.
+        /* ==========================================================
+           5. Stage frame: part chips, canvas, its corner buttons
+           ========================================================== */
         const partQuickBar = CL.h('div.canvas-part-Quickbar#canvasPartQuickbar', { style: { display: 'none' } },
           ['base', 'cap', 'lip'].map((pId) =>
             CL.h('button.canvas-part-chip', {
@@ -741,9 +547,10 @@
         root.append(topbar, workspace);
         container.appendChild(root);
 
-        // ======================================================
-        // FIGMA-STYLE CANVAS ZOOM (MOUSE WHEEL) & PAN ENGINE
-        // ======================================================
+        /* ==========================================================
+           6. Stage: zoom and pan
+           Wheel and pinch zoom toward the pointer (35%–350%), drag or Space to pan, eased glides.
+           ========================================================== */
         // Every zoom (wheel, pinch, buttons, keys, reset) glides to where it is heading on animation
         // frames, easing out. Before, a mouse wheel's notch (a 21% step) jumped at once, and the
         // buttons' CSS transition started over on each click. zoomLevel / panX / panY are what is on
@@ -943,6 +750,9 @@
           resetView();
         });
 
+        /* ==========================================================
+           7. Part chips and the top row
+           ========================================================== */
         function getPartHex(pId) {
           const pData = design.parts[pId];
           if (!pData || !pData.fill) return '#b85c66';
@@ -1010,6 +820,9 @@
         // the chips' labels change width when the web font arrives
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (canvasTop.isConnected) { fitTopRow(); chipEdges(); } });
 
+        /* ==========================================================
+           8. Steps and the first-visit tour (js/studio/tour.js)
+           ========================================================== */
         function goToStep(idx) {
           activeStepIdx = CL.clamp(idx, 0, STEPS.length - 1);
           deselected = false;
@@ -1023,146 +836,25 @@
           renderStepPanel();
         }
 
-        /* ---- First visit: a short tour of the Studio, one hint at a time (like the first-time hints
-           in a game). Everything dims except the control a hint is about, and a card beside it says
-           what it is for. Shown once (settings.seenTour); the "?" in the stage's corner (helpBtn) and
-           #/editor?tour=1 show it again. ---- */
+        /* ---- First visit: a short tour of the Studio (js/studio/tour.js) ---- */
         let endTour = null; // closes the tour while it is on show (the Studio is left or drawn again)
-        function startTour() {
-          if (!root.isConnected || document.querySelector('.modal-backdrop, .tip-veil')) return; // something else has the stage: next visit
-          const app = document.getElementById('app');
-          if (app && (app.classList.contains('is-entering') || app.getAnimations().some((a) => a.playState === 'running'))) {
-            // the page is still rising in (translateY): measure once it has come to rest
-            requestAnimationFrame(() => setTimeout(startTour, 120));
-            return;
-          }
-          const onShow = (el) => !!el && el.isConnected && el.offsetWidth > 0 && el.offsetHeight > 0;
-          // The hints, in the order of the work; one whose control is not on show is left out.
-          // els: what the light falls on (their box together); pad: how far it reaches past them
-          // (inside them when negative).
-          const steps = [
+        const startTour = () => CL.studio.tour({
+          root, helpBtn,
+          steps: [
             { els: [stepperBar], title: 'ui.tourStepsTitle', body: 'ui.tourStepsBody' },
             { els: [partQuickBar], title: 'ui.tourPartsTitle', body: 'ui.tourPartsBody' },
             { els: [studioPanel], title: 'ui.tourPanelTitle', body: 'ui.tourPanelBody', pad: -8 },
             { els: [viewToggle], title: 'ui.tip3dTitle', body: 'ui.tip3dBody' },
             { els: [viewHud], title: 'ui.tourRenderTitle', body: 'ui.tourRenderBody' },
             { els: [saveBtn, exportBtn], title: 'ui.tourSaveTitle', body: 'ui.tourSaveBody' },
-          ].filter((s) => s.els.every(onShow));
-          if (!steps.length) return;
-          CL.store.saveSettings({ seenTour: true }); // shown once, whatever the visitor does with it
-          const back = document.activeElement; // where the keyboard was (the "?" when it was pressed)
-
-          const hole = CL.h('div.tip-hole');
-          const veil = CL.h('div.tip-veil', null, hole);
-          document.body.append(veil);
-          let at = -1, card = null, shownAt = 0, open = true, raf = 0;
-
-          const close = (instant) => {
-            if (!open) return;
-            open = false;
-            endTour = null;
-            cancelAnimationFrame(raf);
-            watch.disconnect();
-            window.removeEventListener('keydown', onKey, true);
-            window.removeEventListener('resize', onResize);
-            window.removeEventListener('hashchange', onLeave);
-            if (instant === true) { veil.remove(); return; }
-            veil.classList.add('is-leaving');
-            setTimeout(() => veil.remove(), 220);
-            // the keyboard goes back where it was; a tour that came by itself ends with a ring around
-            // the "?", which is where it is from now on
-            if (back && back !== document.body && back.isConnected) back.focus({ preventScroll: true });
-            if (back !== helpBtn) { helpBtn.classList.remove('is-ping'); void helpBtn.offsetWidth; helpBtn.classList.add('is-ping'); }
-          };
-
-          /** Puts the light on the hint's control and its card beside it. */
-          const place = () => {
-            const s = steps[at];
-            if (!s.els.every(onShow)) { close(); return; } // its control left the page (the window turned or shrank)
-            const rs = s.els.map((el) => el.getBoundingClientRect()), pad = s.pad ?? 6;
-            const x0 = Math.min(...rs.map((r) => r.left)) - pad, y0 = Math.min(...rs.map((r) => r.top)) - pad;
-            const x1 = Math.max(...rs.map((r) => r.right)) + pad, y1 = Math.max(...rs.map((r) => r.bottom)) + pad;
-            const w = x1 - x0, h = y1 - y0, W = window.innerWidth, H = window.innerHeight;
-            // the control's own corner, wider by the gap (concentric); a pill stays a pill
-            const own = parseFloat(getComputedStyle(s.els[0]).borderTopLeftRadius) || 0;
-            const rad = Math.min(Math.max(own + pad, 14), Math.min(w, h) / 2);
-            Object.assign(hole.style, { left: `${CL.round(x0, 1)}px`, top: `${CL.round(y0, 1)}px`, width: `${CL.round(w, 1)}px`, height: `${CL.round(h, 1)}px`, borderRadius: `${CL.round(rad, 1)}px` });
-            // the ring around it grows by the same 20px whatever the control's size
-            hole.style.setProperty('--sx', CL.round(1 + 40 / (w + 8), 4));
-            hole.style.setProperty('--sy', CL.round(1 + 40 / (h + 8), 4));
-            // the card: under the control, else over it, else beside it where there is more room
-            const cw = card.offsetWidth, ch = card.offsetHeight, gap = 14, m = 12;
-            const side = y1 + gap + ch <= H - m ? 'below' : y0 - gap - ch >= m ? 'above' : x0 >= W - x1 ? 'left' : 'right';
-            let left, top, arrow;
-            if (side === 'below' || side === 'above') {
-              left = CL.clamp(x0 + w / 2 - cw / 2, m, Math.max(m, W - cw - m));
-              top = side === 'below' ? y1 + gap : y0 - gap - ch;
-              arrow = CL.clamp(x0 + w / 2 - left, 22, cw - 22);
-            } else {
-              left = CL.clamp(side === 'left' ? x0 - gap - cw : x1 + gap, m, Math.max(m, W - cw - m));
-              top = CL.clamp(y0 + 28, m, Math.max(m, H - ch - m));
-              arrow = CL.clamp(y0 + 58 - top, 22, ch - 22);
-            }
-            card.dataset.side = side; // which way its arrow points, and where it rises in from (CSS)
-            Object.assign(card.style, { left: `${Math.round(left)}px`, top: `${Math.round(top)}px` });
-            card.style.setProperty('--arrow', `${Math.round(arrow)}px`);
-          };
-
-          const show = (n) => {
-            at = n;
-            const s = steps[at], last = at === steps.length - 1, first = !card;
-            // the card before fades away where it is; the next one comes in beside its own control
-            if (card) { const old = card; old.classList.add('is-leaving'); old.inert = true; setTimeout(() => old.remove(), 180); }
-            const nextBtn = CL.h('button.btn.btn-primary', { type: 'button', text: t(last ? 'ui.tourDone' : 'ui.tourNext'), onclick: () => (last ? close() : show(at + 1)) });
-            card = CL.h('div.tip-card' + (first ? '' : '.is-next'), { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `tipTitle${at}`, 'aria-describedby': `tipBody${at}` },
-              CL.h(`h4#tipTitle${at}`, { text: t(s.title) }),
-              CL.h(`p#tipBody${at}`, { text: t(s.body) }),
-              CL.h('div.tip-actions', null,
-                // where the visitor is in the tour
-                CL.h('div.tip-dots', { role: 'img', 'aria-label': `${at + 1} / ${steps.length}` }, steps.map((_, k) => CL.h(k === at ? 'i.is-on' : 'i'))),
-                last ? null : CL.h('button.btn.btn-ghost', { type: 'button', text: t('ui.tourSkip'), onclick: () => close() }),
-                nextBtn));
-            veil.append(card);
-            place();
-            if (!open) return;
-            watch.disconnect();
-            s.els.forEach((el) => watch.observe(el));
-            if (first) { hole.getBoundingClientRect(); hole.classList.add('is-gliding'); } // from the second hint on, the light glides over
-            shownAt = performance.now();
-            nextBtn.focus({ preventScroll: true });
-          };
-
-          const onLeave = () => close();
-          const onResize = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (open) place(); }); };
-          // the control itself changes size under the light (its label's web font arrives): follow it
-          const watch = new ResizeObserver(onResize);
-          const onKey = (e) => {
-            e.stopPropagation(); // the Studio's own keys (undo, nudging, delete) stay out of it meanwhile
-            if (e.key === 'Escape') { e.preventDefault(); close(); return; }
-            if (e.key !== 'Tab') return;
-            // Tab stays in the card: the page under the veil is not in use
-            const btns = [...card.querySelectorAll('button')], i = btns.indexOf(document.activeElement);
-            const from = i < 0 ? (e.shiftKey ? 0 : -1) : i;
-            e.preventDefault();
-            btns[(from + (e.shiftKey ? -1 : 1) + btns.length) % btns.length].focus({ preventScroll: true });
-          };
-          veil.addEventListener('click', (e) => {
-            if (e.target.closest('.tip-card')) return;
-            // a click anywhere else, the lit control too, goes on to the next hint; not within a
-            // blink of the last one (the second click of a double click)
-            if (performance.now() - shownAt > 350) { if (at < steps.length - 1) show(at + 1); else close(); return; }
-            const b = card.querySelector('.btn-primary');
-            if (b) b.focus({ preventScroll: true });
-          });
-          window.addEventListener('keydown', onKey, true);
-          window.addEventListener('resize', onResize);
-          window.addEventListener('hashchange', onLeave);
-          endTour = close;
-          show(0);
-          if (document.fonts && document.fonts.ready) document.fonts.ready.then(onResize); // the bars settle once the fonts are in
-        }
+          ],
+          onOpen: (close) => { endTour = close; },
+        });
         if ((ctx.query && ctx.query.tour) || !(CL.store.settings || {}).seenTour) setTimeout(startTour, 1200);
 
+        /* ==========================================================
+           9. 3D view
+           ========================================================== */
         /** The 3D view (made once; the Studio keeps it, hidden, while in 2D). */
         function make3D(host) {
           const s = CL.store.settings || {};
@@ -1324,7 +1016,10 @@
           return targetLayer;
         }
 
-        /* ---------- Simple controls (no design knowledge needed) ---------- */
+        /* ==========================================================
+           10. Sizes and places: fitting text and logos inside the print area
+           ========================================================== */
+        // Simple controls first (no design knowledge needed); exact numbers stay folded away
         const LEVELS = { s: 0.45, m: 0.7, l: 1 };
         let advancedOpen = false;
         let shownStep = null;
@@ -1511,9 +1206,10 @@
           renderStepPanel();
         }
 
-        // ======================================================
-        // RENDER 2D LIPSTICK + FIGMA BLUE SELECTION GIZMO
-        // ======================================================
+        /* ==========================================================
+           11. Stage: drawing the 2D picture and the selection frame
+           Crossfades, glides between places, safe-zone guides, drag / rotate / resize handles.
+           ========================================================== */
         let fadeNext = false; // the next 2D drawing fades in from the one before (render2DCanvas)
         let typingSave = 0; // the draft is kept a moment after the last key (the text field)
         // An uploaded logo is a data URL of up to a few MB: written into every redraw of the stage it
@@ -2168,9 +1864,9 @@
           if (activeView === '3d') show3D(fadeThis);
         }
 
-        // ======================================================
-        // RENDER RIGHT PANEL: FIGMA UI3 DESIGN INSPECTOR
-        // ======================================================
+        /* ==========================================================
+           12. Panel: the step header, body and footer
+           ========================================================== */
         // A choice redraws the panel; the focused control is found again in the new one by what it is
         // (tag, role, label), not by its on/off state, so keyboard users keep their place
         const FOCUSABLE = 'button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
@@ -2196,7 +1892,7 @@
         // chosen. The one that was not chosen before settles in with a light pop instead (the
         // switches need none: their highlight slides, js/core/slide-pill.js).
         const ON_SEL = '.is-active, [aria-pressed="true"], [aria-checked="true"]';
-        const SLIDES = '.fg-seg-btn, .segmented button, .canvas-part-chip, .studio-step-pill, .cp-nav-btn';
+        const SLIDES = '.fg-seg-btn, .segmented button, .canvas-part-chip, .studio-step-pill';
         const onKey = (el) => (el.getAttribute('class') || '').replace(/\bis-active\b/g, '').trim() + '|' + (el.getAttribute('aria-label') || el.textContent.trim().slice(0, 40));
         const onKeys = () => new Set([...stepBody.querySelectorAll(ON_SEL)].map(onKey));
         function popPicked(was) {
@@ -2277,9 +1973,9 @@
           stepFooter.append(nextBtn);
         }
 
-        // ======================================================
-        // STEP 02: COLOR & FINISH (FIGMA FILL + MATERIAL)
-        // ======================================================
+        /* ==========================================================
+           13. Step 02 · Colour: parts, surfaces, Pantone colours, lip colour blend
+           ========================================================== */
         // Which colour of a 2-colour surface the palette edits (kept across panel re-renders)
         let colorSlot = 0;
         // last tap on a knob of the blend bar, for a double tap (see knobEl in blendSlider)
@@ -2937,9 +2633,9 @@
           );
         }
 
-        // ======================================================
-        // STEP 03: TEXT — FIGMA UI3 POSITION + TYPOGRAPHY + FILL
-        // ======================================================
+        /* ==========================================================
+           14. Step 03 · Text: words, font, size, place, colour
+           ========================================================== */
         function buildTextStep() {
           const targetPart = activePart === 'cap' ? 'cap' : 'base';
 
@@ -3075,7 +2771,7 @@
           const curPctY = Math.round((curLayer ? (curLayer.y ?? 0.5) : (targetPart === 'base' ? 0.5 : 0.72)) * 100);
           const curRot = curLayer ? Math.round(curLayer.rotation || 0) : (targetPart === 'base' ? -90 : 0);
 
-          const xField = createFigmaScrubField({
+          const xField = scrubField({
             id: 'fgInputX',
             prefix: 'X',
             title: t('ui.hPos'),
@@ -3093,7 +2789,7 @@
             onCommit: () => { showPos(ensureTextLayer(textInput.value || 'COSLAB')); pushHistory(); },
           });
 
-          const yField = createFigmaScrubField({
+          const yField = scrubField({
             id: 'fgInputY',
             prefix: 'Y',
             title: t('ui.vPos'),
@@ -3132,7 +2828,7 @@
             onchange: pushHistory,
           });
 
-          const rotField = createFigmaScrubField({
+          const rotField = scrubField({
             id: 'fgInputRot',
             prefix: '∠',
             title: t('ui.rotationAngle'),
@@ -3312,7 +3008,7 @@
             onchange: pushHistory,
           });
 
-          const sizeField = createFigmaScrubField({
+          const sizeField = scrubField({
             id: 'fgInputSize',
             prefix: 'Aa',
             title: t('ui.fontSizePx'),
@@ -3334,7 +3030,7 @@
             onCommit: pushHistory,
           });
 
-          const spacingField = createFigmaScrubField({
+          const spacingField = scrubField({
             id: 'fgInputSpacing',
             prefix: '↔',
             title: t('ui.letterSpacing'),
@@ -3507,9 +3203,9 @@
           placeFontList();
         }
 
-        // ======================================================
-        // STEP 04: LOGO — FIGMA UPLOAD + TRANSFORM + MARKS
-        // ======================================================
+        /* ==========================================================
+           15. Step 04 · Logo: upload, vector redraw, size, place
+           ========================================================== */
         function buildLogoStep() {
           const targetPart = activePart === 'cap' ? 'cap' : 'base';
 
@@ -3605,7 +3301,7 @@
               render2DCanvas();
             };
 
-            const gxField = createFigmaScrubField({
+            const gxField = scrubField({
               id: 'fgInputX',
               prefix: 'X',
               title: t('ui.hPos'),
@@ -3617,7 +3313,7 @@
               onInput: (v) => { curGraphic.x = CL.clamp(v / 100, ...xRange(curGraphic)); render2DCanvas(); },
               onCommit: () => { showPos(curGraphic); pushHistory(); },
             });
-            const gyField = createFigmaScrubField({
+            const gyField = scrubField({
               id: 'fgInputY',
               prefix: 'Y',
               title: t('ui.vPos'),
@@ -3629,7 +3325,7 @@
               onInput: (v) => { curGraphic.y = CL.clamp(v / 100, ...yRange(curGraphic)); render2DCanvas(); },
               onCommit: () => { showPos(curGraphic); pushHistory(); },
             });
-            const gwField = createFigmaScrubField({
+            const gwField = scrubField({
               id: 'fgInputGraphicW',
               prefix: 'W',
               title: t('ui.logoSize'),
@@ -3646,7 +3342,7 @@
               },
               onCommit: pushHistory,
             });
-            const gRotField = createFigmaScrubField({
+            const gRotField = scrubField({
               id: 'fgInputRot',
               prefix: '∠',
               title: t('ui.rotationAngle'),
@@ -3879,6 +3575,9 @@
         }
 
         // Final-step recap: every colour by Pantone code + the on-screen colour disclaimer
+        /* ==========================================================
+           16. Summary, first draw, keyboard and clean-up
+           ========================================================== */
         function buildSummarySection() {
           const m = CL.models.getModel(design.model);
           const partRow = (part) => {

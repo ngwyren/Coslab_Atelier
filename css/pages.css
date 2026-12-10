@@ -32,125 +32,6 @@
   line-height: 1.4;
 }
 
-/* ---------- Design Setup Page (5-Col & 4-Col Grids) ---------- */
-.setup-step-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 18px;
-}
-.setup-step-head h2 {
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-.setup-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 16px;
-}
-.setup-grid.grid-5 {
-  grid-template-columns: repeat(5, 1fr);
-}
-.setup-grid.grid-4 {
-  grid-template-columns: repeat(4, 1fr);
-}
-.card-choice {
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  padding: 16px;
-  cursor: pointer;
-  display: grid;
-  gap: 12px;
-  transition: transform 0.45s var(--ease-framer), box-shadow 0.45s var(--ease-framer), border-color 0.3s var(--ease-in-out-framer);
-  position: relative;
-  user-select: none;
-}
-.card-choice:hover {
-  border-color: var(--text);
-  transform: translateY(-4px);
-  box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.08);
-}
-.card-choice:active {
-  transform: scale(0.98);
-  transition-duration: 0.12s;
-}
-.card-choice.is-selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1.5px var(--accent), 0 14px 32px -10px rgba(0, 0, 0, 0.1);
-}
-.card-choice.is-selected::after {
-  content: "";
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--accent);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5 10 17 19 7'/%3E%3C/svg%3E");
-  background-size: 11px;
-  background-repeat: no-repeat;
-  background-position: center;
-}
-[dir="rtl"] .card-choice.is-selected::after { right: auto; left: 12px; }
-
-.choice-preview-box {
-  height: 185px;
-  border-radius: var(--r-md);
-  background: var(--surface-2);
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-}
-.choice-preview-box svg {
-  height: 88%;
-  width: auto;
-  transition: transform 0.55s var(--ease-framer);
-}
-.card-choice:hover .choice-preview-box svg {
-  transform: scale(1.05);
-}
-.choice-info h4 {
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.choice-info p {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.setup-floating-bar {
-  position: sticky;
-  bottom: 20px;
-  z-index: 40;
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(18px) saturate(180%);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  border: 1px solid var(--border);
-  border-radius: var(--r-pill);
-  padding: 10px 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  box-shadow: 0 14px 34px -8px rgba(0, 0, 0, 0.12);
-  max-width: 560px;
-  margin-top: 32px;
-  margin-inline: auto;
-}
-
 /* ---------- Archive & Vault (4-Column Symmetric Grid) ---------- */
 .gallery-grid {
   display: grid;
@@ -199,22 +80,7 @@
 .gallery-card:hover .gallery-tube svg {
   transform: translateY(-8px) rotate(-3deg);
 }
-.gallery-badge {
-  position: absolute;
-  top: 12px;
-  inset-inline-start: 12px;
-  z-index: 1;
-  background: rgba(255, 255, 255, 0.72);
-  -webkit-backdrop-filter: blur(8px);
-          backdrop-filter: blur(8px);
-  padding: 4px 10px;
-  border-radius: var(--r-pill);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
+
 .gallery-body {
   padding: 10px 4px 0;
   display: flex;
@@ -261,36 +127,18 @@
   }
 }
 @media (max-width: 860px) {
-  .bento-span-7,
-  .bento-span-5,
-  .bento-span-4 {
-    grid-column: span 6;
-    height: 340px;
-  }
-  .bento-span-7 {
-    grid-column: span 12;
-  }
-  .settings-bento-grid {
-    grid-template-columns: 1fr;
-  }
-  .setup-grid.grid-5,
-  .setup-grid.grid-4,
+  
+  
+  
+  
   .gallery-grid.grid-4 {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 @media (max-width: 560px) {
-  .bento-span-7,
-  .bento-span-5,
-  .bento-span-4 {
-    grid-column: span 12;
-    height: 300px;
-  }
-  .setup-grid.grid-5,
-  .setup-grid.grid-4,
-  .gallery-grid.grid-4,
-  .settings-brand-grid,
-  .lang-grid-pills {
+  
+  
+  .gallery-grid.grid-4{
     grid-template-columns: 1fr;
   }
 }
@@ -482,27 +330,6 @@
 
 /* ---------- Settings: one column, four plain groups ---------- */
 .prefs { max-width: 880px; }
-.prefs-group {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 24px;
-  padding-block: 28px;
-  border-top: 1px solid var(--border);
-}
-.prefs-label h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
-.prefs-label p { margin-top: 4px; font-size: 13px; color: var(--muted); }
-.prefs-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.prefs-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.prefs-field { display: flex; flex-direction: column; gap: 6px; }
-.prefs-field span { font-size: 12px; color: var(--muted); }
-.prefs-seg { width: max-content; }
-.prefs-seg button { min-width: 96px; justify-content: center; text-align: center; }
-.prefs-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.prefs-danger { color: var(--danger, #c0392b); }
-@media (max-width: 720px) {
-  .prefs-group { grid-template-columns: 1fr; gap: 14px; padding-block: 22px; }
-  .prefs-fields { grid-template-columns: 1fr; }
-}
 
 /* Vault without designs: one quiet line */
 .vault-empty { display: grid; place-items: center; min-height: 46vh; font-size: 17px; color: var(--muted); text-align: center; }

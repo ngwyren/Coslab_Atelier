@@ -26,7 +26,7 @@ h1, h2, h3, h4, h5, h6 {
   word-break: normal;
   overflow-wrap: break-word;
 }
-p, .hero-title-block p, .section-meta-head p, .strip-cta p {
+p{
   text-wrap: pretty;
   word-break: normal;
 }
@@ -46,43 +46,6 @@ button { cursor: pointer; background: none; border: 0; }
 }
 .muted { color: var(--muted); }
 .mono { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
-
-/* Index numbering tag: (01), (02) like Orchard/Laconic */
-.index-num {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--muted);
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-/* Minimalist Editorial pill badge: [ K-BEAUTY ATELIER ] */
-.pill-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: var(--r-pill);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-2);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-/* Hairline horizontal divider rule */
-.divider {
-  width: 100%;
-  height: 1px;
-  background: var(--border);
-  margin-block: 40px;
-}
 
 /* ---------- Framer Motion Engine & Easing System ---------- */
 @keyframes framerPageIn {
@@ -169,14 +132,7 @@ button { cursor: pointer; background: none; border: 0; }
   background: var(--surface-2);
   box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.06);
 }
-.btn-soft {
-  background: var(--surface-2);
-  color: var(--text);
-}
-.btn-soft:hover {
-  background: var(--surface-3);
-  box-shadow: 0 4px 14px -3px rgba(0, 0, 0, 0.05);
-}
+
 .btn-ghost {
   background: transparent;
   color: var(--text-2);
@@ -186,8 +142,6 @@ button { cursor: pointer; background: none; border: 0; }
   background: var(--surface-2);
 }
 .btn-sm { --h: 34px; --px: 14px; font-size: 12px; }
-.btn-lg { --h: 50px; --px: 28px; font-size: 14px; }
-.btn-block { width: 100%; }
 
 /* Pill geometry. A pill's round ends curve away from its padding:
    - a label at a round end gets back the room the curve takes, r(1 - pi/4) for r = h/2, that is
@@ -201,7 +155,7 @@ button { cursor: pointer; background: none; border: 0; }
 .btn:where(:has(> svg:first-child)) { padding-inline-start: calc((var(--h) - var(--icon)) / 2 - 1px); }
 .btn:where(:has(> svg:last-child)) { padding-inline-end: calc((var(--h) - var(--icon)) / 2 - 1px); }
 .btn:where(:has(> svg + *, > * + svg)) { gap: max((var(--h) - var(--icon)) / 2, var(--px) - 5px); gap: max((var(--h) - var(--icon)) / 2, var(--px) - (1lh - 1cap) / 2); }
-.btn:where(.btn-block) { padding-inline: var(--px); }
+
 /* square-cornered buttons (the logo panel's) are not pills: an even padding, the plain gap */
 .btn:where(.btn-rect) { padding-inline: var(--px); gap: 8px; }
 
@@ -294,7 +248,6 @@ button { cursor: pointer; background: none; border: 0; }
 .input:focus, .select:focus, .textarea:focus {
   border-color: var(--text);
 }
-.input-sm { height: 32px; font-size: 12px; }
 
 /* Range */
 input[type="range"].range {
@@ -491,81 +444,6 @@ svg.ic {
 .modal p { color: var(--muted); font-size: 13px; line-height: 1.5; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
 
-/* ---------- Smart Minimal Switches & Setting Rows (PS5 Tactile & Minimalist) ---------- */
-.setting-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 16px 4px;
-  border-bottom: 1px solid var(--border);
-  transition: background 0.2s;
-}
-.setting-row:last-child {
-  border-bottom: none;
-}
-.setting-info {
-  display: grid;
-  gap: 3px;
-  flex: 1;
-}
-.setting-info h4 {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--text);
-  white-space: nowrap;
-}
-.setting-info p {
-  font-size: 11px;
-  color: var(--muted);
-  line-height: 1.4;
-  text-wrap: pretty;
-}
-
-.smart-switch {
-  position: relative;
-  width: 46px;
-  height: 26px;
-  background: var(--surface-3);
-  border: 1px solid var(--border);
-  border-radius: var(--r-pill);
-  cursor: pointer;
-  transition: transform 0.25s var(--ease-ps5), background 0.25s var(--ease-ps5), border-color 0.2s, box-shadow 0.25s;
-  flex: none;
-  outline: none;
-}
-.smart-switch:hover {
-  transform: scale(1.04);
-  border-color: #bbbbbb;
-}
-.smart-switch:active {
-  transform: scale(0.94);
-}
-.smart-switch.is-on {
-  background: var(--text);
-  border-color: var(--text);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
-}
-.smart-switch::after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
-  transition: transform 0.3s var(--ease-ps5-spring);
-}
-.smart-switch.is-on::after {
-  transform: translateX(20px);
-}
-[dir="rtl"] .smart-switch.is-on::after {
-  transform: translateX(-20px);
-}
-
 /* Skip link waits above the page, not beside it: in Arabic (RTL) overflow to the left can be
    scrolled and widened phones to 1374px. It slides in at the start corner when focused. */
 .skip-link {
@@ -585,7 +463,6 @@ svg.ic {
 /* Hide scrollbars site-wide (page + inner panels); scrolling still works by wheel, keys and touch */
 html, body, * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
 html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
-
 
 /* ---------- Save dialog: preview + choices ---------- */
 .ex-modal { width: min(860px, 100%); max-height: calc(100dvh - 40px); padding: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, 1fr); }
@@ -696,7 +573,7 @@ html.is-lite *::before,
 html.is-lite *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 html.is-lite .site-header { --hdr: rgba(255, 255, 255, 0.97); }
 html.is-lite[data-theme="dark"] .site-header { --hdr: rgba(11, 11, 11, 0.95); }
-html.is-lite .gallery-badge { background: rgba(255, 255, 255, 0.9); }
+
 html.is-lite .modal-backdrop { background: rgba(23, 22, 21, 0.5); }
 /* the open Archive card's soft glow is blurred once when it is drawn, not on every frame */
 html.is-lite .sc-tube .sc-blur { will-change: auto; }

@@ -6,41 +6,6 @@
 
 .lp { --lp-gap: clamp(16px, 2vw, 24px); --lp-section: clamp(72px, 9vw, 128px); }
 
-/* ---------- Shared section head ---------- */
-.lp-section { padding-block: var(--lp-section) 0; }
-.lp-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: clamp(24px, 3vw, 40px);
-}
-.lp-head h1, .lp-head h2 {
-  font-size: clamp(32px, 4.4vw, 60px);
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.04em;
-}
-.lp-count {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--muted);
-  letter-spacing: 0.08em;
-}
-.lp-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-  font-size: 14px;
-  white-space: nowrap;
-  padding-bottom: 2px;
-  border-bottom: 1px solid currentColor;
-  transition: gap var(--dur-fast) var(--ease);
-}
-.lp-link:hover { gap: 10px; }
-.lp-link svg, .lp-actions svg { width: 16px; height: 16px; }
-
 /* ---------- 1. Hero: fitted wordmark + quiet info row ---------- */
 .lp-hero {
   display: flex;
@@ -117,7 +82,7 @@
 .lp-hero.has-film .lp-hero-cta { color: #fff; border-color: rgba(255,255,255,0.45); }
 .lp-hero.has-film .lp-hero-cta:hover { background: #fff; color: #000; border-color: #fff; }
 
-/* Extra room after L so its foot never touches the following A (LA is the only colliding pair) */.lp-kern-l, .footer-kern-l { letter-spacing: 0.01em; }
+/* Extra room after L so its foot never touches the following A (LA is the only colliding pair) */.lp-kern-l{ letter-spacing: 0.01em; }
 @keyframes lpRise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 
 /* Phones: stack the two words and put a smaller action in the middle */
@@ -160,21 +125,6 @@
   font-weight: 600;
   letter-spacing: -0.01em;
 }
-.lp-ss-count { font-family: var(--font-mono); font-size: 12px; color: var(--muted); letter-spacing: 0.08em; }
-.lp-ss-names { display: flex; flex-direction: column; align-items: flex-start; }
-.lp-ss-name {
-  font-size: clamp(36px, 5.2vw, 80px);
-  font-weight: 600;
-  line-height: 1.04;
-  letter-spacing: -0.05em;
-  color: #d9d6d2;
-  text-align: start;
-  white-space: nowrap;
-  transition: color 0.45s var(--ease), transform 0.6s var(--ease);
-}
-.lp-ss-name:hover { color: #9d9893; }
-.lp-ss-name.is-active { color: var(--text); transform: translateX(10px); }
-[dir="rtl"] .lp-ss-name.is-active { transform: translateX(-10px); }
 
 .lp-ss-card {
   position: relative;
@@ -182,47 +132,7 @@
   border-radius: var(--r-xl);
   background: var(--surface-2);
 }
-.lp-ss-visual {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: var(--tint, var(--surface-2));
-  opacity: 0;
-  transition: opacity 0.7s var(--ease);
-}
-.lp-ss-visual.is-active { opacity: 1; }
-.lp-ss-tube {
-  height: 72%;
-  display: grid;
-  place-items: center;
-  transform: translateY(40px) rotate(-6deg) scale(0.92);
-  transition: transform 0.9s var(--ease);
-}
-.lp-ss-visual.is-active .lp-ss-tube { transform: none; }
-.lp-ss-tube svg { height: 100%; width: auto; }
 
-.lp-ss-card-foot {
-  position: absolute;
-  inset-inline: clamp(16px, 2.4vw, 28px);
-  bottom: clamp(16px, 2.4vw, 28px);
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.lp-ss-metas { display: grid; }
-.lp-ss-meta {
-  grid-area: 1 / 1;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--text-2);
-  opacity: 0;
-  transform: translateY(6px);
-  transition: opacity 0.4s var(--ease), transform 0.5s var(--ease);
-}
-.lp-ss-meta.is-active { opacity: 1; transform: none; transition-delay: 0.1s; }
 .lp-ss-cta {
   white-space: nowrap;
   flex-shrink: 0;
@@ -257,9 +167,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lp-title, .lp-hero-note { animation: none !important; }
-  /* the active name changes colour only, it does not slide in */
-  .lp-ss-name { transition: color 0.45s var(--ease); }
-  .lp-ss-name.is-active, [dir="rtl"] .lp-ss-name.is-active { transform: none; }
+  
+  
 }
 
 /* ---------- Design route: static silhouette picker ---------- */
@@ -274,9 +183,7 @@
 .lp-ss-stage.is-static .lp-ss-head h2 { font-size: 15px; }
 /* same title scale as Archive / Saved (.page-head h1) */
 .design-pick .lp-ss-head h1 { font-size: clamp(28px, 3.8vw, 44px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; color: var(--text); }
-.lp-ss-stage.is-static .lp-ss-name { cursor: pointer; }
-/* tube entrance replays every time a visual becomes active */
-.lp-ss-visual.is-active .lp-ss-tube { animation: lpSsIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
 @keyframes lpSsIn {
   from { transform: translateY(40px) rotate(-6deg) scale(0.92); }
   to { transform: none; }
@@ -290,31 +197,12 @@
     height: calc(100svh - var(--header-h) - 28px);
     min-height: 480px;
   }
-  .lp-ss-stage.is-static .lp-ss-names { flex-direction: row; gap: 14px; overflow-x: auto; scrollbar-width: none; }
-  .lp-ss-stage.is-static .lp-ss-name { font-size: 26px; }
-  .lp-ss-stage.is-static .lp-ss-name:not(.is-active) { display: inline; color: #d9d6d2; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lp-ss-visual.is-active .lp-ss-tube { animation: none; }
+  
+  
+  
 }
 
-/* Design page: step label + illustrated names */
-.flow-step-of { display: block; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 4px; }
 .lp-ss-stage.is-static { height: calc(100vh - var(--header-h) - 48px); }
-.lp-ss-name.has-thumb { display: inline-flex; align-items: center; gap: 0.32em; }
-.lp-ss-thumb {
-  display: inline-grid;
-  place-items: center;
-  width: 0.62em;
-  height: 0.9em;
-  flex-shrink: 0;
-  opacity: 0.35;
-  filter: grayscale(0.6);
-  transition: opacity 0.4s ease, filter 0.4s ease;
-}
-.lp-ss-thumb svg { height: 100%; width: auto; }
-.lp-ss-name.is-active .lp-ss-thumb,
-.lp-ss-name:hover .lp-ss-thumb { opacity: 1; filter: none; }
 
 /* ---------- 2. Works grid: edge to edge, tight gutters, images only ---------- */
 /* #/works, #/about, #/media land below the sticky header, with a little air */

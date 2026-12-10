@@ -370,26 +370,6 @@
   justify-content: space-between;
   gap: 12px;
 }
-.studio-step-title {
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  color: var(--fg-text);
-  margin: 0;
-}
-.studio-step-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: var(--fg-field);
-  font-size: 12.5px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--fg-text-2);
-  letter-spacing: 0;
-  text-transform: none;
-}
 
 .studio-step-body {
   flex: 1;
@@ -447,17 +427,7 @@
   color: var(--fg-text);
   letter-spacing: -0.01em;
 }
-.fg-badge-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--fg-field);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--fg-text-2);
-}
+
 .fg-action-btn {
   display: inline-flex;
   align-items: center;
@@ -713,64 +683,6 @@
   box-shadow: 0 0 0 3px var(--fg-accent-soft);
 }
 
-/* ---------- Figma Fill Bar (Color Swatch + Hex + Opacity) ---------- */
-.fg-fill-row {
-  display: flex;
-  align-items: center;
-  height: 42px;
-  padding: 0 10px;
-  border-radius: 10px;
-  border: 1.5px solid transparent;
-  background: var(--fg-field);
-  gap: 10px;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-}
-.fg-fill-row:hover {
-  background: var(--fg-field-hover);
-}
-.fg-fill-row:focus-within {
-  background: var(--fg-bg);
-  border-color: var(--fg-accent);
-  box-shadow: 0 0 0 3px var(--fg-accent-soft);
-}
-.fg-swatch-trigger {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  border: 1px solid rgba(0, 0, 0, 0.18);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
-  position: relative;
-  overflow: hidden;
-  flex-shrink: 0;
-  cursor: pointer;
-}
-.fg-swatch-trigger input[type="color"] {
-  position: absolute;
-  inset: -6px;
-  width: 40px;
-  height: 40px;
-  opacity: 0;
-  cursor: pointer;
-}
-.fg-hex-input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  background: transparent;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-transform: uppercase;
-  color: var(--fg-text);
-  outline: none;
-}
-.fg-fill-sep {
-  width: 1px;
-  height: 18px;
-  background: #d8d8de;
-  flex-shrink: 0;
-}
 .fg-opacity-wrap {
   display: flex;
   align-items: center;
@@ -786,160 +698,6 @@
   border-radius: 6px;
   outline: 2px solid var(--fg-accent);
   outline-offset: 3px; /* clears the digits without moving them */
-}
-
-/* ---------- Step 02: Finish & Color Palette ---------- */
-.finish-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-}
-.finish-card-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 42px;
-  padding: 0 12px;
-  border-radius: 10px;
-  border: 1.5px solid var(--fg-border);
-  background: var(--fg-bg);
-  color: var(--fg-text);
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: color 0.2s var(--ease-framer), background-color 0.2s var(--ease-framer), border-color 0.2s var(--ease-framer), scale 0.25s var(--ease-ps5);
-}
-.finish-card-btn:hover {
-  border-color: #b4b4be;
-  background: var(--fg-field);
-}
-.finish-card-btn.is-active {
-  background: #18181b;
-  color: #ffffff;
-  border-color: #18181b;
-}
-.finish-icon-badge {
-  font-size: 14px;
-  opacity: 0.9;
-}
-
-.studio-clean-palette {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 12px;
-  justify-items: center;
-  padding: 16px 14px;
-  border-radius: 12px;
-  background: var(--fg-field);
-}
-.studio-color-dot {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.14);
-  cursor: pointer;
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  transition: transform 0.2s var(--ease-framer), box-shadow 0.2s ease;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
-}
-.studio-color-dot:hover {
-  transform: scale(1.12);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
-}
-.studio-color-dot.is-active {
-  outline: 2.5px solid var(--fg-accent);
-  outline-offset: 2.5px;
-  transform: scale(1.06);
-}
-.studio-color-dot.is-custom {
-  background: var(--fg-bg);
-  border: 1.5px dashed #a1a1aa;
-  color: var(--fg-text);
-  font-size: 18px;
-  font-weight: 600;
-  box-shadow: none;
-  overflow: hidden;
-}
-.studio-color-dot.is-custom:hover {
-  border-color: var(--fg-text);
-}
-
-/* ---------- Step 03: Figma-Grade Font Cards & Swatches ---------- */
-.studio-font-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-}
-.studio-font-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  border: 1.5px solid var(--fg-border);
-  background: var(--fg-bg);
-  cursor: pointer;
-  text-align: left;
-  transition: color 0.2s var(--ease-framer), background-color 0.2s var(--ease-framer), border-color 0.2s var(--ease-framer), scale 0.25s var(--ease-ps5);
-}
-.studio-font-card:hover {
-  border-color: #b4b4be;
-  background: var(--fg-field);
-}
-.studio-font-card.is-active {
-  border-color: #18181b;
-  background: #18181b;
-  color: #ffffff;
-}
-.studio-font-card .font-sample {
-  font-size: 22px;
-  line-height: 1;
-  width: 30px;
-  text-align: center;
-  flex-shrink: 0;
-}
-.studio-font-card .font-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-.studio-font-card .font-name {
-  font-size: 13.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.studio-font-card .font-tag {
-  font-size: 11.5px;
-  opacity: 0.68;
-}
-
-.studio-quick-swatches {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 2px 0;
-}
-.quick-color-dot {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.2);
-  cursor: pointer;
-  transition: transform 0.2s var(--ease-framer);
-}
-.quick-color-dot:hover {
-  transform: scale(1.12);
-}
-.quick-color-dot.is-active {
-  outline: 2.5px solid var(--fg-accent);
-  outline-offset: 2px;
 }
 
 /* ---------- Step 04: Upload Dropzone & Accents ---------- */
@@ -977,36 +735,6 @@
 .studio-upload-dropzone span {
   font-size: 12.5px;
   color: var(--fg-text-2);
-}
-
-.studio-accent-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-.studio-accent-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 42px;
-  padding: 0 12px;
-  border-radius: 10px;
-  border: 1.5px solid var(--fg-border);
-  background: var(--fg-bg);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--fg-text);
-  cursor: pointer;
-  transition: color 0.2s var(--ease-framer), background-color 0.2s var(--ease-framer), border-color 0.2s var(--ease-framer), scale 0.25s var(--ease-ps5);
-}
-.studio-accent-btn:hover {
-  border-color: #18181b;
-  background: var(--fg-field);
-  transform: translateY(-1px);
-}
-.accent-symbol {
-  font-size: 18px;
 }
 
 /* ==========================================================
@@ -1093,36 +821,6 @@
   pointer-events: none;
 }
 
-/* ---------- Legacy Color Picker (.cp*) Compatibility ---------- */
-.cp {
-  display: grid;
-  gap: 8px;
-  width: 100%;
-}
-.cp-nav-bar {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2px;
-  background: var(--fg-field);
-  padding: 2px;
-  border-radius: 8px;
-}
-.cp-nav-btn {
-  height: 30px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--fg-muted);
-  border: none;
-  background: transparent;
-  cursor: pointer;
-}
-.cp-nav-btn.is-active {
-  background: var(--fg-bg);
-  color: var(--fg-text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-}
-
 /* ---------- Responsive Studio ---------- */
 @media (max-width: 1020px) {
   .studio-workspace {
@@ -1183,7 +881,7 @@
   @supports (height: 100dvh) { #canvasSvgHolder { --ch: min(600px, calc((100dvh - 116px) * 0.42 - 48px)); } }
   .canvas-part-Quickbar { padding: 3px; }
   .studio-step-header, .fg-section { padding-inline: 16px; }
-  .easy-advanced, .easy-hint { padding-inline: 16px; }
+  .easy-advanced{ padding-inline: 16px; }
   .fg-section .easy-advanced { padding: 0; }
   .fg-seg-btn { height: 40px; }
   .fg-step-mini { width: 32px; height: 32px; }
@@ -1205,38 +903,9 @@
 }
 @keyframes p3dSpin { to { transform: rotate(360deg); } }
 
-/* ---------- Customer flow: shared step bar (Design page + Studio) ---------- */
-.flow-bar {
-  --fg-field: #f3f3f5;
-  --fg-border: #e6e6ea;
-  --fg-text: #18181b;
-  --fg-text-2: #71717a;
-  width: max-content;
-  max-width: 100%;
-  margin: 6px auto 14px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.studio-step-pill.is-upcoming { opacity: 0.5; cursor: default; }
-.studio-step-pill.is-upcoming:hover { background: transparent; }
 /* finished steps show a tick instead of the number */
 .studio-step-pill.is-done .step-num { font-size: 0; }
 .studio-step-pill.is-done .step-num::before { content: '✓'; font-size: 11px; }
-
-/* ---------- Finish options with an illustrated sphere ---------- */
-.finish-card-btn.has-chip { justify-content: flex-start; gap: 10px; padding-inline: 10px; }
-.finish-chip {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: var(--chip, #b85c66);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
-}
-.finish-chip--matte { background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.18), transparent 60%), var(--chip); }
-.finish-chip--satin { background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.45), transparent 55%), var(--chip); }
-.finish-chip--gloss { background: radial-gradient(circle at 32% 28%, #fff 0 12%, rgba(255,255,255,0.35) 22%, transparent 50%), var(--chip); }
-.finish-chip--metallic { background: linear-gradient(135deg, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0) 35%, rgba(0,0,0,0.25) 60%, rgba(255,255,255,0.55) 85%), var(--chip); }
 
 /* ---------- Pantone colour picking ---------- */
 .pt-selected {
@@ -1258,29 +927,6 @@
 .pt-selected-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .pt-selected-label { font-size: 11px; color: var(--fg-text-2); letter-spacing: 0.02em; }
 .pt-selected-code { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
-.pt-selected-name { font-size: 12px; color: var(--fg-text-2); }
-.pt-group { display: flex; flex-direction: column; gap: 8px; }
-.pt-group-title { font-size: 12px; font-weight: 600; color: var(--fg-text-2); }
-.pt-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-.pt-chip {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 4px;
-  border-radius: 10px;
-  border: 1.5px solid transparent;
-  text-align: center;
-  transition: border-color 0.2s ease, background 0.2s ease;
-}
-.pt-chip:hover { background: var(--fg-field); }
-.pt-chip.is-active { border-color: var(--fg-text, #18181b); }
-.pt-chip-swatch {
-  aspect-ratio: 1;
-  width: 100%;
-  border-radius: 7px;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
-}
-.pt-chip-code { font-size: 10px; font-weight: 600; line-height: 1.15; color: var(--fg-text); word-break: break-word; }
 
 /* ---------- Final step: design summary ---------- */
 .flow-summary { display: flex; flex-direction: column; gap: 8px; }
@@ -1300,8 +946,6 @@
 .flow-summary-row span { color: var(--fg-text-2); min-width: 64px; }
 .flow-summary-row strong { margin-inline-start: auto; text-align: end; }
 
-/* ---------- Surface type picker (5 options, each with a live tube preview) ---------- */
-.surface-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .surface-card {
   display: flex;
   flex-direction: column;
@@ -1318,10 +962,7 @@
 .surface-card.is-active { border-color: var(--fg-bg); background: var(--fg-field-hover); }
 .surface-thumb { display: grid; place-items: center; height: 64px; }
 .surface-thumb svg { height: 100%; width: auto; }
-.surface-name { font-size: 10.5px; font-weight: 600; line-height: 1.2; text-align: center; color: var(--fg-text); }
 
-/* Colour 1 / Colour 2 switch for gradient surfaces */
-.colour-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .colour-slot {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -1343,7 +984,7 @@
 /* ---------- Simple controls ---------- */
 .easy-row { display: grid; grid-template-columns: 78px 1fr; align-items: center; gap: 12px; }
 .easy-label { font-size: 13.5px; font-weight: 600; color: var(--fg-text-2); }
-.easy-hint { margin: 0; padding: 18px 22px; font-size: 14px; line-height: 1.5; color: var(--fg-text-2); }
+
 .easy-advanced { padding: 0 24px; }
 .easy-advanced > summary { padding: 16px 0; font-size: 13.5px; font-weight: 600; color: var(--fg-text-2); cursor: pointer; transition: color 0.15s ease; }
 .easy-advanced > summary:hover { color: var(--fg-text); }
@@ -1351,8 +992,6 @@
 .fg-section .easy-advanced { padding: 0; }
 .fg-section .easy-advanced > summary { padding: 6px 0; }
 .combo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.studio-font-grid .studio-font-card { flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
-.studio-font-grid .font-sample { width: 100%; text-align: start; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Between phone and desktop: icons only, so the whole bar fits */
 @media (max-width: 960px) {
@@ -1375,7 +1014,6 @@
   .editor-topbar .segmented button { padding-inline: 10px; }
 }
 
-.studio-font-grid .font-sample { font-size: 20px; line-height: 1.5; }
 .fg-section .fg-seg-btn { padding-inline: 4px; min-width: 0; }
 
 /* Colour disclaimer, folded to one line */
@@ -1537,7 +1175,6 @@
 .blend .colour-slot { padding: 6px 10px; }
 .blend .colour-slot.is-active { border-color: var(--c, var(--fg-text)); }
 
-
 /* Step bar as one rounded island */
 .studio-stepper { border-radius: 999px; }
 .studio-stepper .studio-step-pill { border-radius: 999px; }
@@ -1575,15 +1212,6 @@
 .fg-section-head:empty { display: none; }
 .fg-section-head:has(> .is-danger:only-child) { justify-content: flex-end; }
 .fg-section-head .is-danger { margin-inline-start: auto; }
-
-/* Shell / inside switch */
-.view-inside { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px 0 8px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--fg-text); }
-.view-inside:hover { background: var(--fg-field); }
-.view-inside[aria-pressed="true"] { background: #18181b; color: #fff; }
-.view-inside svg { width: 16px; height: 16px; }
-.view-sep { width: 1px; height: 18px; background: var(--fg-border); margin-inline: 4px; }
-[data-theme="dark"] .view-inside[aria-pressed="true"] { background: #fff; color: #000; }
-@media (max-width: 760px) { .view-inside span, .view-sep { display: none; } .view-inside { width: 32px; padding: 0; justify-content: center; } }
 
 /* "No colour" swatch: clear, with a thin red slash */
 .dot-none { background: linear-gradient(135deg, transparent calc(50% - 1px), #e0352b calc(50% - 1px), #e0352b calc(50% + 1px), transparent calc(50% + 1px)), #fff; }
@@ -1728,7 +1356,7 @@
 .blend { gap: 16px; }
 .blend-ends { gap: 10px; }
 .dots { gap: 12px; } /* same pitch across and down */
-.fg-section .pp-trigger, .fg-section .color-note-mini { margin-top: 2px; }
+ .fg-section .color-note-mini { margin-top: 2px; }
 @media (max-width: 760px) { .fg-section { padding: 20px 16px; gap: 18px; } .dots { gap: 10px; } }
 
 /* Render running in a corner card while people keep working */
@@ -1826,14 +1454,11 @@
 /* ---------- Hover: controls change colour only, they do not move or grow ----------
    (pressing still gives a small squeeze; pictures and cards keep their own hover) */
 .btn:hover, .btn:hover svg, [dir="rtl"] .btn:hover svg,
-.icon-btn:hover, .studio-back-link:hover, .studio-accent-btn:hover,
-.studio-color-dot:hover, .quick-color-dot:hover, .dot:hover,
-.smart-switch:hover, .footer-back-to-top:hover, .footer-links a:hover, [dir="rtl"] .footer-links a:hover,
-.campaign-cta-pill:hover, .card-choice:hover, .card-choice:hover .choice-preview-box svg { transform: none; }
+.icon-btn:hover, .studio-back-link:hover, .dot:hover, .footer-links a:hover, [dir="rtl"] .footer-links a:hover{ transform: none; }
 /* a mouse press is also a hover: the squeeze is restated after the reset so it still shows */
-.btn:active:not(:disabled), .footer-back-to-top:active { transform: scale(0.96); }
-.icon-btn:active:not(:disabled), .smart-switch:active { transform: scale(0.94); }
-.card-choice:active { transform: scale(0.98); }
+.btn:active:not(:disabled){ transform: scale(0.96); }
+.icon-btn:active:not(:disabled){ transform: scale(0.94); }
+
 /* small icon buttons sit among pill-shaped controls: round them to match */
 .editor-topbar .icon-btn.sm, .ex-head .icon-btn.sm, .hq-dock-head .icon-btn.sm { border-radius: 50%; }
 /* a disabled icon button looks idle and does not react to the pointer */
@@ -1843,8 +1468,8 @@
 .btn-outline:hover { box-shadow: none; }
 [data-theme="dark"] .btn-primary:hover { background: #d9d9d9; }
 /* colour dots have no colour of their own to change: a ring shows the one under the pointer */
-.studio-color-dot:not(.is-active):hover, .quick-color-dot:not(.is-active):hover, .dot:not(.is-active):hover { box-shadow: 0 0 0 2px var(--surface, #fff), 0 0 0 3.5px rgba(0, 0, 0, 0.28); }
-[data-theme="dark"] .studio-color-dot:not(.is-active):hover, [data-theme="dark"] .quick-color-dot:not(.is-active):hover, [data-theme="dark"] .dot:not(.is-active):hover { box-shadow: 0 0 0 2px #1c1c1e, 0 0 0 3.5px rgba(255, 255, 255, 0.45); }
+ .dot:not(.is-active):hover { box-shadow: 0 0 0 2px var(--surface, #fff), 0 0 0 3.5px rgba(0, 0, 0, 0.28); }
+ [data-theme="dark"] .dot:not(.is-active):hover { box-shadow: 0 0 0 2px #1c1c1e, 0 0 0 3.5px rgba(255, 255, 255, 0.45); }
 
 /* ---- 2D / 3D switch: larger and bolder than the other segmented controls, found at a glance ---- */
 .view-toggle { padding: 5px; } /* same 48px height and 6px inset as the part switch beside it */
@@ -2111,8 +1736,6 @@
   .view-toggle button { padding-inline: 19.9px; }
   .view-toggle button:has(> svg:first-child) { gap: 11px; padding-inline: 10.5px 19.9px; }
 }
-/* the shell / inside switch: 32px, 16px icon (already concentric at 8px), 10px padding */
-.view-inside { gap: 8px; padding-inline: 8px 13.4px; }
 
 /* ---------- Motion pass (2/12): ease every change, give under every press ----------
    Hover rings on swatches start from the swatch's own inset rim: shadow lists only blend when their
@@ -2122,10 +1745,9 @@
 /* Press: a small squeeze, as .btn and .icon-btn have. The `scale` property, not `transform`, so it adds
    to whatever transform a control already has; each control's transition lists `scale`. Small round
    controls give more, wide cards and rows less. */
-:is(.segmented button, .chip, .lang-btn, .studio-back-link, .studio-step-pill, .canvas-part-chip, .fg-seg-btn,
-  .finish-card-btn, .studio-accent-btn, .lp-ss-cta):active:not(:disabled) { scale: 0.96; }
+:is(.segmented button, .chip, .lang-btn, .studio-back-link, .studio-step-pill, .canvas-part-chip, .fg-seg-btn, .lp-ss-cta):active:not(:disabled) { scale: 0.96; }
 :is(.theme-btn, .sc-toggle, .dot):active:not(:disabled) { scale: 0.92; }
-:is(.surface-card, .colour-slot, .studio-font-card, .studio-upload-dropzone, .lp-ct):active:not(:disabled) { scale: 0.98; }
+:is(.surface-card, .colour-slot, .studio-upload-dropzone, .lp-ct):active:not(:disabled) { scale: 0.98; }
 /* The Studio's own theme switch stands in its top bar as one of the small round buttons
    (.icon-btn.sm.theme-btn): it gives with the theme button's squeeze, not the icon button's on top of it. */
 .icon-btn.theme-btn:active:not(:disabled) { transform: none; }

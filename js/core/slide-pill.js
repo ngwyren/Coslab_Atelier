@@ -1,7 +1,7 @@
 /* ==========================================================
    COSLAB — sliding highlight for every switch on the site
    (Body / Cap, 2D / 3D, the design steps, One colour / Gradient, Draft / Good / Studio,
-   export choices, colour-picker tabs …). The active button's own background is taken off and
+   export choices …). The active button's own background is taken off and
    one pill behind the buttons slides to it instead. It only slides (and stretches to the new
    button's size); the text never changes weight, so nothing jumps.
    Works by itself: any group in GROUPS that appears on the page is picked up, also when a panel
@@ -14,7 +14,6 @@
     ['.studio-stepper', '.studio-step-pill'],
     ['.segmented', 'button'],
     ['.fg-seg', '.fg-seg-btn'],
-    ['.cp-nav-bar', '.cp-nav-btn'],
   ];
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   // While the page is still loading (fonts arriving, the Studio drawing its panels), pills take their
@@ -148,5 +147,4 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 
-  CL.slidePills = { refresh: queue };
 })(window.CL = window.CL || {});

@@ -1,0 +1,16 @@
+{
+  "name": "coslab-tests",
+  "private": true,
+  "type": "module",
+  "description": "Browser checks for the COSLAB site (WebKit, the engine of Safari and every iPhone browser)",
+  "scripts": {
+    "studio": "node studio.mjs",
+    "save": "node save.mjs",
+    "parts": "node studio-parts.mjs",
+    "look": "node look.mjs",
+    "all": "node studio.mjs && node save.mjs && node studio-parts.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.0"
+  }
+}
