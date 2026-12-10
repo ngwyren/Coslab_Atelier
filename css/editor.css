@@ -1803,6 +1803,7 @@
 .leave-modal h3 { margin: 22px 16px 6px; font-size: 19px; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; }
 .leave-modal p { margin: 0 16px; font-size: 13.5px; text-wrap: pretty; }
 .leave-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: calc(100% - 32px); margin-top: 22px; transform: translateY(calc(-1 * var(--leave-d))); }
+.leave-actions.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .leave-actions .btn { width: 100%; min-width: 0; height: auto; min-height: var(--h, 40px); padding: 6px 10px; white-space: normal; line-height: 1.2; text-wrap: balance; }
 .leave-actions .leave-stay { background: var(--surface-2); }
 .leave-actions .leave-stay:hover { background: color-mix(in srgb, var(--text) 8%, var(--surface-2)); }
@@ -1811,6 +1812,8 @@
   .leave-actions { grid-template-columns: 1fr; }
   .leave-actions .btn-primary { order: -1; }
   .leave-actions .leave-stay { order: 1; width: 100%; }
+  /* the Save button's dialog has two short answers: side by side, Cancel first as on the desktop */
+  .leave-actions.is-two .btn-primary, .leave-actions.is-two .leave-stay { order: 0; }
 }
 /* a low screen (a phone on its side): tighter gaps keep every answer in view */
 @media (max-height: 520px) { .leave-modal h3 { margin-top: 14px; } .leave-actions { margin-top: 14px; } }

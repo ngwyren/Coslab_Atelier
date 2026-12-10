@@ -1006,8 +1006,8 @@
   /** The quick picture: the same studio shot drawn by the live 3D view's own renderer, with no path
    *  tracing, for a device that cannot trace (no real graphics card, or the tracer failed on it).
    *  Same frame, angle and backdrop paper as renderHQ, with the live view's flat true colours and
-   *  its soft floor shadow. opts: { width, height, camera, signal, backdrop, fill, lift,
-   *  onProgress } (no `size`). Resolves with a 2D canvas. */
+   *  its soft floor shadow. opts: { width, height, camera, signal, backdrop, fill, lift, size,
+   *  onProgress }. Resolves with a 2D canvas. */
   async function renderQuick(design, opts = {}) {
     await CL.loadThree();
     const W = opts.width || 1080, H = opts.height || 1350;
@@ -1037,7 +1037,13 @@
       ctx.fillStyle = opts.backdrop || setOf(design).paper;
       ctx.fillRect(0, 0, W, H);
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(r.domElement, 0, 0, W, H);
+      const s = opts.size || 1;
+      if (s < 0.999) {
+        // a smaller container (opts.size): the shot, scaled about the spot where it stands on the floor
+        const foot = view.camera.position.clone().set(0, 0, 0).project(view.camera);
+        const fx = ((foot.x + 1) / 2) * W, fy = ((1 - foot.y) / 2) * H;
+        ctx.drawImage(r.domElement, fx - fx * s, fy - fy * s, W * s, H * s);
+      } else ctx.drawImage(r.domElement, 0, 0, W, H);
       if (gl.isContextLost()) throw new Error('WebGL context lost');
       // the paper is painted first, so black there means the 3D picture itself came out black
       if (blankCanvas(out, opts.backdrop || setOf(design).paper)) throw new Error('the 3D picture came out black');
@@ -1056,7 +1062,7 @@
     const W = opts.width || 1080, H = opts.height || 1350;
     const L = CL.models.layout(design.model);
     const tube = L.baseShell.y + L.baseShell.h - L.capShell.y; // the container's height, in drawing units
-    const k = (H * (opts.fill || 0.66)) / tube; // pixels per unit
+    const k1 = (H * (opts.fill || 0.66)) / tube, k = k1 * (opts.size || 1); // pixels per unit (full size, this size)
     // renderTight keeps 34 units free beside the container, 10 above and 22 below
     const vw = L.baseShell.w + 68, vh = tube + 32, w = Math.round(vw * k), h = Math.round((w * vh) / vw);
     const fonts = await CL.exporter.fontCSS(design).catch(() => '');
@@ -1067,7 +1073,9 @@
     const ctx = out.getContext('2d');
     ctx.fillStyle = opts.backdrop || setOf(design).paper;
     ctx.fillRect(0, 0, W, H);
-    ctx.drawImage(img, Math.round((W - w) / 2), Math.round(H / 2 - (tube * k) / 2 - 10 * k - (opts.lift || 0) * H));
+    // where a full-size container would stand: a smaller one (opts.size) stands on the same line
+    const floor = H / 2 + (tube * k1) / 2 - (opts.lift || 0) * H;
+    ctx.drawImage(img, Math.round((W - w) / 2), Math.round(floor - tube * k - 10 * k));
     if (opts.onProgress) opts.onProgress(1, 1, out);
     return out;
   }
@@ -1154,7 +1162,14 @@
 
   /** The picture for an Archive entry sent from the leave dialog: rendered here, unseen, while the
    *  visitor goes on elsewhere (the studio render where the device can, else the quick picture). */
-  CL.renderForArchive = (design) => renderBest(CL.clone(design), { width: 640, height: 800, samples: 96, light: () => true });
+  //  The Archive's own recipe (docs/archive-renders.md): one fixed camera, the tallest container at
+  //  68% of the frame, all standing on one line, each at its true size. A community card then sits
+  //  among the Archive's cards like one of them (the live view's angle and fill are not used).
+  CL.renderForArchive = (design) => {
+    const tallest = Math.max(...CL.models.MODELS.map((m) => m.h));
+    const m = CL.models.getModel(design.model);
+    return renderBest(CL.clone(design), { width: 640, height: 800, samples: 96, fill: 0.68, lift: 0.08, size: m && tallest ? m.h / tallest : 1, light: () => true });
+  };
 
   /* ---------- Render: one job at a time, shown in a dialog or as a small card in a corner ----------
      Leaving the dialog (outside click, Esc, another page, "Run in background") keeps the render
@@ -1576,18 +1591,20 @@
       const author = authorIn.value.trim();
       if (!author) { authorIn.classList.add('is-invalid'); authorIn.focus(); return; }
       if (!job || !job.result || sendBtn.disabled) return;
-      const result = job.result;
-      sendBtn.disabled = true;
-      let entry = null;
-      try { entry = await CL.community.add({ name: nameIn.value || job.design.name, author, design: job.design, canvas: result }); }
-      catch (e) { console.warn('Archive send failed:', e); }
-      sendBtn.disabled = false;
-      if (!entry) { CL.toast(t(CL.community.server() ? 'ui.toArchiveOffline' : 'ui.toArchiveFail'), 'close'); return; }
+      const result = job.result, design = CL.clone(job.design), name = nameIn.value || job.design.name;
+      // the card is pictured the Archive's way (renderForArchive), not with this render's angle and
+      // size, so it stands among the Archive's cards at its true size. Made out of sight: the dialog
+      // is free at once and a note turns into the answer.
       sent = result;
       CL.store.saveSettings({ author: Object.assign({}, CL.store.settings.author, { name: author }) });
       sharing(false);
       bd._sync();
-      CL.toast(t(entry.pending ? 'ui.sentForReview' : 'ui.sentToArchive'));
+      const note = CL.toast(t('ui.toArchiveSending'), 'sparkles', true);
+      let entry = null;
+      try { entry = await CL.community.add({ name, author, design, canvas: await CL.renderForArchive(design) }); }
+      catch (e) { console.warn('Archive send failed:', e); }
+      if (!entry) { sent = null; bd._sync(); note.update(t(CL.community.server() ? 'ui.toArchiveOffline' : 'ui.toArchiveFail'), 'close'); return; }
+      note.update(t(entry.pending ? 'ui.sentForReview' : 'ui.sentToArchive'));
     }
     const pick = CL.h('div.segmented.block.hq-quality', { role: 'radiogroup', 'aria-label': t('ui.quality') },
       ...QUALITIES().map(([id, label, w, h]) => CL.h('button', {

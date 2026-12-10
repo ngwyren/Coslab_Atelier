@@ -455,8 +455,10 @@
           }
           return res;
         }
-        /** Resolves 'save', 'discard' or 'stay'. */
-        function askLeave() {
+        /** Resolves 'save', 'discard', 'stay' or { share: author }. kind 'save': the Save button's own
+         *  dialog (same card, no "Don't save"): saving, with the Archive switch beside it. */
+        function askLeave(kind = 'leave') {
+          const saving = kind === 'save';
           return new Promise((resolve) => {
             const host = document.getElementById('modalHost');
             let release = null, ro = null;
@@ -507,12 +509,12 @@
             // The question heads the dialog; under it Stay, Don't save and Save share one even row.
             const clip = CL.h('div.leave-clip', null,
               CL.h('div.leave-body', null,
-                CL.h('h3#leaveTitle', { text: t('ui.leaveTitle') }),
-                CL.h('p#leaveMsg', { text: t('ui.leaveMsg') }),
+                CL.h('h3#leaveTitle', { text: t(saving ? 'ui.saveTitle' : 'ui.leaveTitle') }),
+                CL.h('p#leaveMsg', { text: t(saving ? 'ui.saveMsg' : 'ui.leaveMsg') }),
                 shareRow,
-                CL.h('div.leave-actions', null,
-                  CL.h('button.btn.btn-ghost.leave-stay', { type: 'button', text: t('ui.leaveStay'), onclick: () => close('stay') }),
-                  CL.h('button.btn.btn-outline', { type: 'button', text: t('ui.leaveDiscard'), onclick: () => close('discard') }),
+                CL.h('div.leave-actions' + (saving ? '.is-two' : ''), null,
+                  CL.h('button.btn.btn-ghost.leave-stay', { type: 'button', text: t(saving ? 'common.cancel' : 'ui.leaveStay'), onclick: () => close('stay') }),
+                  saving ? null : CL.h('button.btn.btn-outline', { type: 'button', text: t('ui.leaveDiscard'), onclick: () => close('discard') }),
                   saveB)),
               CL.h('span.leave-cap', { 'aria-hidden': 'true' }));
             const modal = CL.h('div.modal.leave-modal', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'leaveTitle', 'aria-describedby': 'leaveMsg' },
@@ -556,17 +558,22 @@
             if (!saveNow()) { CL.toast(t('editor.quotaWarning'), 'info'); return false; }
             CL.toast(t('editor.saved'));
           }
-          if (answer.share && CL.renderForArchive) {
-            const author = answer.share, sent = CL.clone(design);
-            CL.store.saveSettings({ author: Object.assign({}, CL.store.settings.author, { name: author }) });
-            // rendered after the Studio closes, out of sight; the Archive gets it when it is done
-            CL.renderForArchive(sent)
-              .then((canvas) => CL.community.add({ name: sent.name, author, design: sent, canvas }))
-              .then((entry) => CL.toast(t(!entry ? 'ui.toArchiveFail' : entry.pending ? 'ui.sentForReview' : 'ui.sentToArchive'), entry ? 'check' : 'close'))
-              .catch((e) => { console.warn('Archive send failed:', e); CL.toast(t('ui.toArchiveOffline'), 'close'); });
-          }
+          if (answer.share) sendToArchive(answer.share);
           return true;
         });
+        /** Send a copy of the design as it is now to the Archive: pictured the Archive's way after this,
+         *  out of sight (also once the Studio is closed); a note turns into the answer. */
+        function sendToArchive(author) {
+          if (!CL.renderForArchive) return;
+          const sent = CL.clone(design);
+          CL.store.saveSettings({ author: Object.assign({}, CL.store.settings.author, { name: author }) });
+          // rendered after the Studio closes, out of sight; the Archive gets it when it is done
+          const note = CL.toast(t('ui.toArchiveSending'), 'sparkles', true);
+          CL.renderForArchive(sent)
+            .then((canvas) => CL.community.add({ name: sent.name, author, design: sent, canvas }))
+            .then((entry) => note.update(t(!entry ? 'ui.toArchiveFail' : entry.pending ? 'ui.sentForReview' : 'ui.sentToArchive'), entry ? 'check' : 'close'))
+            .catch((e) => { console.warn('Archive send failed:', e); note.update(t('ui.toArchiveOffline'), 'close'); });
+        }
         // The router asks this on every way out of the Studio (browser Back, menu, links): true goes at once,
         // a promise answers after the dialog. The shape picker keeps the draft, so going there never asks.
         const leaveGuard = (toHash) => {
@@ -595,11 +602,13 @@
         const saveBtn = CL.h('button.btn.btn-sm.btn-outline', {
           html: CL.icon('save') + `<span>${t('editor.save')}</span>`,
           'aria-label': t('editor.save'),
-          onclick: () => {
-            const res = saveNow();
-            if (res) CL.toast(t('editor.saved'));
-            else CL.toast(t('editor.quotaWarning'), 'info');
-          },
+          // the leave dialog's card: Save, and on its switch the Archive too (pictured for them)
+          onclick: () => askLeave('save').then((answer) => {
+            if (answer === 'stay') return;
+            if (!saveNow()) { CL.toast(t('editor.quotaWarning'), 'info'); return; }
+            CL.toast(t('editor.saved'));
+            if (answer.share) sendToArchive(answer.share);
+          }),
         });
 
         const exportBtn = CL.h('button.btn.btn-sm.btn-primary', {

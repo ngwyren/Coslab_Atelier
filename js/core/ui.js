@@ -16,15 +16,16 @@
     });
   };
 
-  /** Returns { update(msg, icon) }: a progress toast turns into its result in place (no second one). */
-  CL.toast = function (msg, icon = 'check') {
+  /** Returns { update(msg, icon) }: a progress toast turns into its result in place (no second one).
+   *  stay: the toast waits for its update instead of going after a few seconds (slow work). */
+  CL.toast = function (msg, icon = 'check', stay = false) {
     const host = document.getElementById('toastHost');
     const el = CL.h('div.toast', { html: CL.icon(icon) + '<span></span>' });
     el.querySelector('span').textContent = msg;
     slideStack(host, () => host.appendChild(el));
     let timer = 0;
     const later = () => { clearTimeout(timer); timer = setTimeout(() => { el.classList.add('out'); setTimeout(() => slideStack(host, () => el.remove()), 260); }, 2600); };
-    later();
+    if (!stay) later();
     return {
       update(next, nextIcon = 'check') {
         if (!el.isConnected || el.classList.contains('out')) { CL.toast(next, nextIcon); return; }
