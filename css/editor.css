@@ -1364,7 +1364,8 @@
   .editor-topbar { gap: 8px; padding-inline: 12px; }
 }
 @media (max-width: 760px) {
-  .canvas-floating-controls { flex-direction: column; inset-inline-start: auto; inset-inline-end: 8px; bottom: 8px; padding: 2px; }
+  /* a row in the bottom end corner (the view pill hangs under the 2D / 3D switch, up in the same side) */
+  .canvas-floating-controls { flex-direction: row; inset-inline-start: auto; inset-inline-end: 8px; bottom: 8px; padding: 2px; }
   .canvas-floating-controls > :not(button) { display: none; }
 }
 @media (max-width: 360px) {
@@ -1902,28 +1903,25 @@
   .tip-hole.is-gliding { transition: none; }
 }
 
-/* The stage's top row (editor.js #canvasTop), balanced: the view pill in the start corner, the part
-   chips in the exact middle, the 2D / 3D switch in the end corner. One grid, so the bars cannot run
-   into each other; where the chips don't get their full width they scroll (the fade further down
-   shows the cut). editor.js (fitTopRow) measures the bars and adds .is-even when the row is too
-   narrow for chips in the exact middle (the three then stand at even gaps), and .is-tight when
-   the three don't fit side by side (the pill drops under the chips, in its corner). Presses between
-   the bars reach the canvas. */
+/* The stage's top row (editor.js #canvasTop): the part chips in the exact middle, the 2D / 3D
+   switch in the end corner, and the view pill (reset, Render) right under the switch, in the same
+   corner, so the two view controls sit together. One grid, so the bars cannot run into each other;
+   where the chips don't get their full width they scroll (the fade further down shows the cut).
+   editor.js (fitTopRow) adds .is-even when the row is too narrow for the chips in the exact middle:
+   then the chips start at the start edge. Presses between the bars reach the canvas. */
 .canvas-top {
   position: absolute; top: 20px; inset-inline: 24px; z-index: 20;
   display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; column-gap: 12px; align-items: start;
   pointer-events: none;
 }
 .canvas-top > * { pointer-events: auto; }
-.canvas-hud { grid-column: 1; justify-self: start; }
+.canvas-hud { position: absolute; top: calc(100% + 8px); inset-inline-end: 0; }
 .canvas-part-Quickbar { grid-column: 2; overflow-x: auto; scrollbar-width: none; }
 .canvas-part-Quickbar::-webkit-scrollbar { display: none; }
 .view-toggle { grid-column: 3; justify-self: end; }
-.canvas-top.is-even { grid-template-columns: auto minmax(0, auto) auto; justify-content: space-between; }
-.canvas-top.is-tight { grid-template-columns: minmax(0, auto) auto; justify-content: space-between; }
-.canvas-top.is-tight .canvas-part-Quickbar { grid-column: 1; }
-.canvas-top.is-tight .view-toggle { grid-column: 2; }
-.canvas-top.is-tight .canvas-hud { grid-column: auto; position: absolute; top: calc(100% + 8px); inset-inline-start: 0; }
+.canvas-top.is-even { grid-template-columns: minmax(0, auto) auto; justify-content: space-between; }
+.canvas-top.is-even .canvas-part-Quickbar { grid-column: 1; }
+.canvas-top.is-even .view-toggle { grid-column: 2; }
 .view-toggle {
   background: rgba(255, 255, 255, 0.96);
   -webkit-backdrop-filter: blur(14px);
@@ -1934,7 +1932,7 @@
 /* phones: a tighter row and a smaller switch */
 @media (max-width: 760px) {
   .canvas-top { top: 8px; inset-inline: 8px; column-gap: 6px; }
-  .canvas-top.is-tight .canvas-hud { top: calc(100% + 6px); }
+  .canvas-hud { top: calc(100% + 6px); }
   .view-toggle { padding: 3px; }
   .view-toggle button { height: 30px; min-width: 40px; padding-inline: 10px; }
 }

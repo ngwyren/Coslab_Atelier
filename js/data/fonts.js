@@ -14,8 +14,8 @@
   // Lettering fonts, loaded only where lettering is shown (Studio, Saved): index.html loads just the UI
   // faces, so other pages don't pay for ~900 @font-face rules they never use
   const EXTRA = [
-    'Cinzel:wght@400;600', 'Italiana', 'Instrument+Serif:ital@0;1', 'Playfair+Display:ital,wght@0,400;0,600;1,400',
-    'Montserrat:wght@500;700', 'Cormorant+Garamond:wght@400;600', 'Bebas+Neue', 'Dancing+Script:wght@400;700',
+    'Cinzel:wght@400;600;700', 'Italiana', 'Instrument+Serif:ital@0;1', 'Playfair+Display:ital,wght@0,400;0,600;0,700;1,400',
+    'Montserrat:wght@400;500;600;700', 'Cormorant+Garamond:wght@400;600;700', 'Bebas+Neue', 'Dancing+Script:wght@400;600;700',
     'Be+Vietnam+Pro:wght@400;600;700', 'Raleway:wght@400;600;700', 'Josefin+Sans:wght@400;600;700', 'Quicksand:wght@400;600;700',
     'Bodoni+Moda:wght@400;600;700', 'Lora:wght@400;600;700', 'Prata', 'Great+Vibes', 'Style+Script', 'Charm:wght@400;700', 'Pacifico', 'Lobster',
     'Oswald:wght@400;600;700', 'Anton', 'Abril+Fatface', 'Righteous', 'Paytone+One',
@@ -56,5 +56,19 @@
     } catch (e) { /* fallback font is used */ }
   }
 
-  CL.fonts = { GROUPS, load, loadIntl, ready };
+  // The weights each face really has (and are loaded above): the Studio offers only these, so no
+  // weight is ever faked by the browser. A face missing here has one weight, 400.
+  const THREE = [400, 600, 700], TWO = [400, 700];
+  const WEIGHTS = {
+    'Plus Jakarta Sans': THREE, Montserrat: THREE, 'Be Vietnam Pro': THREE, Raleway: THREE, 'Josefin Sans': THREE,
+    Quicksand: THREE, Lexend: THREE, Nunito: THREE, Outfit: THREE, Jost: THREE, Manrope: THREE, Poppins: THREE,
+    'Playfair Display': THREE, 'Cormorant Garamond': THREE, Cinzel: THREE, 'Bodoni Moda': THREE, Lora: THREE, 'EB Garamond': THREE,
+    'Dancing Script': THREE, Caveat: THREE, Oswald: THREE, Syne: THREE, Unbounded: THREE,
+    Charm: TWO, 'Noto Sans KR': TWO, 'Nanum Myeongjo': TWO, 'Nanum Gothic': TWO, 'Gowun Batang': TWO, Gaegu: TWO,
+  };
+  const weights = (family) => WEIGHTS[family] || [400];
+  /** The face's own weight nearest to `w` (a heavier one on a tie). */
+  const snapWeight = (family, w = 400) => weights(family).reduce((best, x) => (Math.abs(x - w) < Math.abs(best - w) || (Math.abs(x - w) === Math.abs(best - w) && x > best) ? x : best));
+
+  CL.fonts = { GROUPS, load, loadIntl, ready, weights, snapWeight };
 })(window.CL);

@@ -655,7 +655,7 @@
           CL.h('div#canvasSvgHolder')
         );
 
-        // The view pill, in the start corner of the stage: put the view back, and Render. One pill for both
+        // The view pill, under the 2D / 3D switch: put the view back, and Render. One pill for both
         // views: in 3D it turns the tube back and renders from the angle on show; in 2D it goes back
         // to 100% in the middle and renders from the usual product angle.
         const viewHud = CL.h('div.canvas-hud#canvasHud', null,
@@ -671,9 +671,9 @@
             html: CL.icon('image') + `<span>${CL.esc(t('ui.render'))}</span>`,
             onclick: () => CL.openRender(design, activeView === '3d' && preview3DInstance ? preview3DInstance.camera : null),
           }));
-        // The stage's top row, balanced: the view pill in the start corner, the part chips in the
-        // middle, the 2D / 3D switch in the end corner. In this order, so Tab follows the row.
-        const canvasTop = CL.h('div.canvas-top#canvasTop', null, viewHud, partQuickBar, viewToggle);
+        // The stage's top row: the part chips in the middle, the 2D / 3D switch in the end corner and
+        // the view pill right under it. In this order, so Tab follows the eye.
+        const canvasTop = CL.h('div.canvas-top#canvasTop', null, partQuickBar, viewToggle, viewHud);
 
         // The "?" in the stage's other bottom corner (the zoom bar's twin, on show in 2D and 3D):
         // shows the tour again. One round button; inside it the same small round button as the bar's.
@@ -971,21 +971,18 @@
           bar.classList.toggle('is-clip-end', max > 1 && x < max - 1);
           bar.classList.toggle('is-clip-start', max > 1 && x > 1);
         }
-        /** The top row never overlaps (editor.css .canvas-top): the view pill, the chips, the switch.
-            Too narrow for the chips in the exact middle: the three stand at even gaps (is-even). Too
-            narrow for the three side by side: the pill drops under the chips (is-tight). Worked out
-            from the bars' full widths, which the two classes don't change, so the row can't flip
-            back and forth. */
+        /** The top row never overlaps (editor.css .canvas-top): the chips, the switch (the view pill
+            hangs under the switch). Too narrow for the chips in the exact middle: they start at the
+            start edge (is-even). Worked out from the bars' full widths, which the class doesn't
+            change, so the row can't flip back and forth. */
         function fitTopRow() {
           const W = canvasTop.clientWidth;
           if (!W) return; // not on the page yet: the observer below calls again
           const gap = parseFloat(getComputedStyle(canvasTop).columnGap) || 0;
           // the chips' full width, also while they are cut and scrolling (0 while hidden)
           const chips = partQuickBar.offsetWidth ? partQuickBar.scrollWidth + partQuickBar.offsetWidth - partQuickBar.clientWidth : 0;
-          const sw = viewToggle.offsetWidth, hud = viewHud.offsetWidth;
-          const tight = hud + gap + chips + gap + sw > W - 2; // 2px: the widths are rounded
-          canvasTop.classList.toggle('is-tight', tight);
-          canvasTop.classList.toggle('is-even', !tight && chips + 2 * (gap + Math.max(hud, sw)) > W - 2);
+          const sw = viewToggle.offsetWidth;
+          canvasTop.classList.toggle('is-even', chips + 2 * (gap + sw) > W - 2); // 2px: the widths are rounded
         }
         // only the row is watched: its size never depends on the two classes
         const topFit = new ResizeObserver(() => { fitTopRow(); chipEdges(); });
@@ -1525,14 +1522,22 @@
         // layer twice for half a second. render2DCanvas() tells such a redraw by placeKey() (the design
         // without each layer's place, turn and size), reads where the layers and the blue frame stand
         // in the old picture (layerPlaces) and lets the new ones run from there (glideLayers).
+        // A text layer that only changed its face (font, weight, italic, letter spacing) glides too, and
+        // its old letters fade out on top of it (lookOf, render2DCanvas): only that word changes.
         let drawnKey = ''; // placeKey() of the design as it was last drawn
+        let drawnLooks = new Map(); // layer id -> lookOf() as last drawn
+        const LOOK = ['font', 'weight', 'italic', 'spacing'];
+        const lookOf = (d) => new Map((d.layers || []).filter((l) => l.type === 'text').map((l) => [l.id, LOOK.map((k) => l.text[k]).join('|')]));
+        // the keys are taken out, not set to 0: a layer that just got its first `fit` would put it
+        // elsewhere in the JSON and every size level faded the whole tube instead of gliding
+        const omit = (o, keys) => { const c = Object.assign({}, o); keys.forEach((k) => delete c[k]); return c; };
         const placeKey = (d) => JSON.stringify(Object.assign({}, d, {
           updatedAt: 0, createdAt: 0,
           layers: (d.layers || []).map((l) => {
-            const c = Object.assign({}, l, { x: 0, y: 0, rotation: 0, free: 0, fit: 0 });
+            const c = omit(l, ['x', 'y', 'rotation', 'free', 'fit']);
             const own = l[l.type];
             if (own) {
-              c[l.type] = Object.assign({}, own, l.type === 'text' ? { size: 0 } : { w: 0, h: 0, ratio: 0 });
+              c[l.type] = omit(own, l.type === 'text' ? ['size', ...LOOK] : ['w', 'h', 'ratio']);
               // an uploaded logo can be megabytes long: its length and both ends tell two apart
               if (typeof own.src === 'string' && own.src.length > 256) c[l.type].src = own.src.length + own.src.slice(0, 64) + own.src.slice(-64);
             }
@@ -1637,9 +1642,12 @@
           const oldRoot = holder.querySelector('svg.canvas-svg-root:not(.canvas-ghost)');
           const blend = fadeNext && !matchMedia('(prefers-reduced-motion: reduce)').matches && oldRoot;
           // ... unless all the change did was put layers somewhere else: they glide there instead
-          const key = placeKey(design);
+          const key = placeKey(design), looks = lookOf(design);
           const stood = blend && activeView === '2d' && key === drawnKey ? layerPlaces(oldRoot) : null;
-          drawnKey = key;
+          // the old letters of words whose face changed, to fade out over the new ones
+          const oldWords = stood ? [...looks].filter(([id, lk]) => drawnLooks.has(id) && drawnLooks.get(id) !== lk)
+            .map(([id]) => oldRoot.querySelector(`[data-layer="${id}"]`)).filter(Boolean).map((el) => el.cloneNode(true)) : [];
+          drawnKey = key; drawnLooks = looks;
           glideRun++; glideHome = null; // a glide in flight ends with the picture it ran in
           const oldSvg = stood ? null : blend;
           fadeNext = false;
@@ -2121,6 +2129,16 @@
           });
 
           if (stood) glideLayers(svgEl, stood);
+          oldWords.forEach((w) => {
+            const now = svgEl.querySelector(`[data-layer="${w.getAttribute('data-layer')}"]`);
+            if (!now) return;
+            w.removeAttribute('data-layer'); // never picked up as the layer itself
+            w.setAttribute('aria-hidden', 'true');
+            w.style.pointerEvents = 'none';
+            now.after(w);
+            w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }).onfinish = () => w.remove();
+            now.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+          });
           if (activeView === '3d') show3D(fadeThis);
         }
 
@@ -3151,6 +3169,7 @@
           const pickFont = (font) => {
             const lyr = ensureTextLayer(textInput.value || 'COSLAB');
             lyr.text.font = font;
+            lyr.text.weight = CL.fonts.snapWeight(font, lyr.text.weight || 400); // a weight the new face has
             refit(lyr);
             fadeNext = true; // a one-tap change: the tube blends into it
             pushHistory();
@@ -3164,6 +3183,7 @@
               refit(lyr);
               history[historyIdx] = CL.clone(design);
               persistDraft();
+              fadeNext = true; // the real letters came: the word glides to its measured size, no jump
               render2DCanvas();
             });
           };
@@ -3296,15 +3316,18 @@
             onCommit: pushHistory,
           });
 
-          const curWeight = curLayer ? (curLayer.text.weight || 600) : 600;
+          // only the weights the face really has (a one-weight face shows none): the browser never fakes one
+          const faceWeights = CL.fonts.weights(curLayer ? curLayer.text.font : 'Plus Jakarta Sans');
+          if (curLayer && !faceWeights.includes(curLayer.text.weight || 400)) {
+            curLayer.text.weight = CL.fonts.snapWeight(curLayer.text.font, curLayer.text.weight || 400);
+            persistDraft(); render2DCanvas();
+          }
+          const curWeight = curLayer ? (curLayer.text.weight || 400) : CL.fonts.snapWeight('Plus Jakarta Sans', 600);
           const curItalic = !!(curLayer && curLayer.text.italic);
+          const WEIGHT_LABEL = { 400: t('ui.wRegular'), 600: t('ui.wSemiBold'), 700: t('ui.wBold') };
           const styleBar = CL.h('div.fg-row', null,
-            CL.h('div.fg-seg', { style: { flex: '1' } },
-              [
-                { w: 400, label: t('ui.wRegular') },
-                { w: 600, label: t('ui.wSemiBold') },
-                { w: 700, label: t('ui.wBold') },
-              ].map((wt) =>
+            faceWeights.length < 2 ? CL.h('span', { style: { flex: '1' } }) : CL.h('div.fg-seg', { style: { flex: '1' } },
+              faceWeights.map((w) => ({ w, label: WEIGHT_LABEL[w] })).map((wt) =>
                 CL.h('button.fg-seg-btn' + (curWeight === wt.w ? '.is-active' : ''), {
                   type: 'button',
                   'aria-pressed': String(curWeight === wt.w),
@@ -3731,7 +3754,13 @@
                   await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))); // the label shows first
                   try {
                     const raster = im.src;
-                    const r = await traceInto(raster, 'mid');
+                    // the most detail first; a picture too busy for it is drawn one step simpler, not refused
+                    let r;
+                    try { r = await traceInto(raster, 'high'); } catch (e1) {
+                      if (!e1 || e1.message !== 'complex') throw e1;
+                      // still nothing at the simpler step: the picture was too busy, say that
+                      r = await traceInto(raster, 'mid').catch(() => { throw e1; });
+                    }
                     tracedFrom.set(curGraphic.id, raster);
                     setLogoInk(visibleInk(CL.pantone.nearest(rgbHex(r.rgb), { ink: true })));
                     CL.toast(t('ui.vectorDone'));
@@ -3748,10 +3777,10 @@
             // after tracing (this visit): how much detail the drawing keeps
             const detailRow = isVec && im.traced && tracedFrom.has(curGraphic.id)
               ? CL.h('div.fg-seg.logo-detail', { role: 'radiogroup', 'aria-label': t('ui.traceDetail') },
-                  [['low', t('ui.detailLow')], ['mid', t('ui.detailMid')], ['high', t('ui.detailHigh')]].map(([id, label]) => CL.h('button.fg-seg-btn' + ((im.detail || 'mid') === id ? '.is-active' : ''), {
-                    type: 'button', role: 'radio', 'aria-checked': String((im.detail || 'mid') === id), text: label,
+                  [['low', t('ui.detailLow')], ['mid', t('ui.detailMid')], ['high', t('ui.detailHigh')]].map(([id, label]) => CL.h('button.fg-seg-btn' + ((im.detail || 'high') === id ? '.is-active' : ''), {
+                    type: 'button', role: 'radio', 'aria-checked': String((im.detail || 'high') === id), text: label,
                     onclick: async () => {
-                      if ((im.detail || 'mid') === id) return;
+                      if ((im.detail || 'high') === id) return;
                       try {
                         await traceInto(tracedFrom.get(curGraphic.id), id);
                         setLogoInk(curInk || CL.pantone.byCode.get('Black 6 C'));

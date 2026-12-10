@@ -109,11 +109,17 @@
     const cosA = Math.abs(Math.cos(rad));
     const sinA = Math.abs(Math.sin(rad));
     const chord = Math.min(cosA > 0.001 ? safe.w / cosA : Infinity, sinA > 0.001 ? safe.h / sinA : Infinity);
-    const maxSpan = Math.max(24, chord - 6);
+    const maxSpan = Math.max(24, chord - 1); // the Studio's Large fills the safe zone right to its edge
 
     let size = tx.size || 13;
     let spacing = tx.spacing || 0;
-    const estWidth = maxChars * (size * 0.62) + Math.max(0, maxChars - 1) * spacing;
+    const fam0 = `'${tx.font}',${FONT_FALLBACK}`;
+    // the letters' real width (the Studio's size levels measure the same way): a guessed 0.62 em a
+    // letter shrank narrow faces well below the size chosen, so Medium and Large came out alike
+    inkCtx.font = `${tx.italic ? 'italic ' : ''}${tx.weight || 400} 100px ${fam0}`;
+    const em = Math.max(...lines.map((l) => inkCtx.measureText(l).width)) / 100;
+    const perSize = Number.isFinite(em) && em > 0 ? em : maxChars * 0.62;
+    const estWidth = perSize * size + Math.max(0, maxChars - 1) * spacing;
     // sized by hand ("free"): drawn at exactly the size chosen, cut only at the edge of the print band
     if (!free && estWidth > maxSpan && estWidth > 0) {
       const ratio = maxSpan / estWidth;
