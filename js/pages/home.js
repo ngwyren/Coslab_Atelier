@@ -33,12 +33,14 @@
         CL.h('span.lp-title-word', { text: 'ATELIER' }));
       // Full-screen film behind the wordmark: muted, looping, inline on phones
       const film = CL.h('video.lp-hero-film', { muted: '', autoplay: '', loop: '', playsinline: '', preload: 'auto', 'aria-hidden': 'true',
-        src: 'assets/video/hero.mp4?v=2' });
+        src: 'assets/video/hero.mp4?v=4' });
       film.muted = true; // the attribute alone does not satisfy every autoplay policy
-      // Loop without the pause the browser leaves at the end: jump back just before the last frame
+      // The film plays forwards then backwards (f0 … fLast … f1), so its end runs straight into its start.
+      // Loop without the pause the browser leaves at the end: once the last frame is on show, back to
+      // the first (1.5 frames at 60 fps: jumping earlier would skip frames and jolt)
       const rewind = () => {
         if (!film.isConnected) return;
-        if (film.duration && film.currentTime > film.duration - 0.12) film.currentTime = 0;
+        if (film.duration && film.currentTime > film.duration - 0.025) film.currentTime = 0;
         film.requestVideoFrameCallback ? film.requestVideoFrameCallback(rewind) : requestAnimationFrame(rewind);
       };
       film.addEventListener('loadedmetadata', rewind, { once: true });
