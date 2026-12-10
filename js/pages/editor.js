@@ -579,6 +579,9 @@
         visitSnap = snap(design);
         const onUnload = (e) => { if (editedHere()) { e.preventDefault(); e.returnValue = ''; } };
         window.addEventListener('beforeunload', onUnload);
+        // a phone closing or hiding the tab: whatever is on the stage is kept, also mid-edit
+        const onHide = () => persistDraft();
+        window.addEventListener('pagehide', onHide);
         async function leaveStudio(e) {
           // nothing to lose (the shape picker keeps the draft): the link works as usual
           if (!isDirty() || /^#\/design(\?|$)/.test(origin.hash)) return;
@@ -709,6 +712,14 @@
 
         const stepHeader = CL.h('div.studio-step-header');
         const stepBody = CL.h('div.studio-step-body#studioStepBody');
+        // a finger or button held down on the panel (the text field waits for it: onchange there)
+        let pressedInPanel = false;
+        stepBody.addEventListener('pointerdown', () => {
+          pressedInPanel = true;
+          const up = () => { pressedInPanel = false; };
+          window.addEventListener('pointerup', up, { once: true, capture: true });
+          window.addEventListener('pointercancel', up, { once: true, capture: true });
+        }, true);
         const stepFooter = CL.h('div.studio-step-footer');
 
         const studioPanel = CL.h('aside.studio-panel', null,
@@ -1326,7 +1337,12 @@
               const m = measureCtx.measureText(l);
               return Math.max(m.width, m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / 100;
             })) * (SCRIPT.includes(tx.font) ? 1.08 : 1),
-            h: 1.05 + (lines.length - 1) * (tx.lineHeight || 1.2),
+            // the letters' own height (the drawing centres on it): some faces reach past 1.05 em
+            h: (() => {
+              const a = measureCtx.measureText(lines[0] || 'x'), z = measureCtx.measureText(lines[lines.length - 1] || 'x');
+              const ink = (a.actualBoundingBoxAscent + z.actualBoundingBoxDescent) / 100;
+              return Math.max(Number.isFinite(ink) ? ink : 0, 1.05) + (lines.length - 1) * (tx.lineHeight || 1.2);
+            })(),
             gaps: Math.max(0, ...lines.map((l) => l.length - 1)),
           };
         }
@@ -1490,6 +1506,7 @@
         // RENDER 2D LIPSTICK + FIGMA BLUE SELECTION GIZMO
         // ======================================================
         let fadeNext = false; // the next 2D drawing fades in from the one before (render2DCanvas)
+        let typingSave = 0; // the draft is kept a moment after the last key (the text field)
         // An uploaded logo is a data URL of up to a few MB: written into every redraw of the stage it
         // made each tap cost ~100 ms. The stage points at one blob: URL per logo instead (revoked on leave).
         const logoURLs = new Map();
@@ -3014,6 +3031,9 @@
               lyr.name = val.replace(/\s*\n\s*/g, ' '); // layer lists stay on one line
               refit(lyr);
               render2DCanvas();
+              // kept while typing too: a phone closing the tab never fires the change that commits
+              clearTimeout(typingSave);
+              typingSave = setTimeout(() => { if (root.isConnected) persistDraft(); }, 400);
               if (isNew) {
                 // Show the remaining controls without losing the cursor
                 renderStepPanel();
@@ -3023,7 +3043,14 @@
               }
             },
             // redraw once focus has moved on (Tab), so the control it moved to is the one found again
-            onchange: () => { pushHistory(); setTimeout(() => { if (root.isConnected) renderStepPanel(); }); },
+            // ... but not under a press: a tap on Small right after typing blurs this field first, and a
+            // panel drawn again between the finger going down and up swallowed that tap
+            onchange: () => {
+              pushHistory();
+              const redraw = () => setTimeout(() => { if (root.isConnected) renderStepPanel(); });
+              if (stepBody.matches(':active') || pressedInPanel) window.addEventListener('pointerup', redraw, { once: true });
+              else redraw();
+            },
           });
           queueMicrotask(() => { if (textInput.isConnected) autosize(); }); // once the panel is in the page
 
@@ -4021,6 +4048,8 @@
           window.removeEventListener('keyup', onKeyUp);
           window.removeEventListener('hashchange', onTipRoute);
           window.removeEventListener('beforeunload', onUnload);
+          window.removeEventListener('pagehide', onHide);
+          clearTimeout(typingSave);
           if (CL.leaveGuard === leaveGuard) CL.leaveGuard = null;
           hideColourTip(true);
           window.removeEventListener('scroll', onTipScroll, true);

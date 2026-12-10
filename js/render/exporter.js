@@ -485,7 +485,7 @@
   /** view: '2d' | '3d' — how the tube is pictured (SVG artwork is always 2D) */
   async function exportDesign(design, fmt, view = '2d') {
     const base = CL.slug(design.name || ('coslab-liptint-' + design.model)) + (view === '3d' && fmt !== 'svg' ? '-3d' : '');
-    CL.toast(t('editor.exporting'), 'download');
+    const note = CL.toast(t('editor.exporting'), 'download');
     try {
       if (fmt === 'svg') {
         const svg = CL.render.renderSVG(design, {
@@ -514,11 +514,11 @@
         pdf.setProperties({ title: design.name || 'COSLAB Liptint Spec', creator: 'COSLAB KOREA Liptint Studio' });
         pdf.save(base + '.pdf');
       }
-      CL.toast(t('editor.exported'));
+      note.update(t('editor.exported'));
       return true;
     } catch (e) {
       console.error(e);
-      CL.toast(t('editor.exportFailed'), 'info');
+      note.update(t('editor.exportFailed'), 'info');
       return false;
     }
   }
