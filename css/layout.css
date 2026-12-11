@@ -45,10 +45,10 @@
   text-transform: uppercase;
   transition: opacity 0.3s var(--ease-in-out-framer), transform 0.3s var(--ease-framer);
 }
-.brand:hover {
+@media (hover: hover) { .brand:hover {
   opacity: 0.75;
   transform: scale(0.985);
-}
+} }
 .brand-mark {
   width: 14px;
   height: 14px;
@@ -57,9 +57,9 @@
   position: relative;
   transition: transform 0.4s var(--ease-spring);
 }
-.brand:hover .brand-mark {
+@media (hover: hover) { .brand:hover .brand-mark {
   transform: scale(1.15);
-}
+} }
 .brand-word {
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -97,7 +97,7 @@
   transition: color 0.35s var(--ease-framer);
   white-space: nowrap;
 }
-.main-nav a:hover { color: var(--text); }
+@media (hover: hover) { .main-nav a:hover { color: var(--text); } }
 .main-nav a.is-active { color: var(--text); } /* same weight as the others, so the label keeps its width */
 /* Text over the sliding black pill turns white */
 .main-nav a.is-lit { color: #fff; }
@@ -324,13 +324,13 @@ body.nav-ov-open .nav-ov-foot { opacity: 1; }
   white-space: nowrap;
   width: fit-content;
 }
-.footer-links a:hover {
+@media (hover: hover) { .footer-links a:hover {
   color: var(--text);
   transform: translateX(4px);
-}
-[dir="rtl"] .footer-links a:hover {
+} }
+@media (hover: hover) { [dir="rtl"] .footer-links a:hover {
   transform: translateX(-4px);
-}
+} }
 
 body.app-mode .site-header,
 body.app-mode .site-footer { display: none !important; }
@@ -403,7 +403,7 @@ body.route-entering .site-header, body.route-entering .site-footer { transition:
 
 /* ---------- Light / dark switch ---------- */
 .theme-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--text); transition: background-color 0.18s ease, color 0.18s ease, scale 0.25s var(--ease-ps5); }
-.theme-btn:hover { background: var(--surface-2); }
+@media (hover: hover) { .theme-btn:hover { background: var(--surface-2); } }
 .theme-btn svg { width: 17px; height: 17px; }
 
 /* tiny © line right under the hairline, as on ngwyren.framer.website */

@@ -100,17 +100,17 @@ button { cursor: pointer; background: none; border: 0; }
   white-space: nowrap;
   flex-shrink: 0;
   border: 1px solid transparent;
-  transition: transform 0.28s var(--ease-ps5), background 0.2s var(--ease), box-shadow 0.28s var(--ease-ps5), border-color 0.2s;
+  transition: transform 0.28s var(--ease-ps5), background 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.28s var(--ease-ps5), border-color 0.2s;
   position: relative;
   overflow: hidden;
   user-select: none;
 }
 .btn svg { width: 15px; height: 15px; flex: none; transition: transform 0.22s var(--ease-ps5); }
-.btn:hover {
+@media (hover: hover) { .btn:hover {
   transform: translateY(-2px);
-}
-.btn:hover svg { transform: translateX(3px); }
-[dir="rtl"] .btn:hover svg { transform: translateX(-3px); }
+} }
+@media (hover: hover) { .btn:hover svg { transform: translateX(3px); } }
+@media (hover: hover) { [dir="rtl"] .btn:hover svg { transform: translateX(-3px); } }
 .btn:active {
   transform: scale(0.96) translateY(0);
 }
@@ -119,28 +119,32 @@ button { cursor: pointer; background: none; border: 0; }
   background: var(--accent);
   color: var(--on-accent);
 }
-.btn-primary:hover {
+@media (hover: hover) { .btn-primary:hover {
   background: #111111;
   box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.24);
-}
+} }
+/* a destructive answer (delete): the danger colour, so it never looks like the safe choice */
+.btn-danger { background: var(--danger); color: #fff; }
+@media (hover: hover) { .btn-danger:hover { background: var(--danger); filter: brightness(1.08); box-shadow: 0 8px 24px -6px var(--danger-soft); } }
+[data-theme="dark"] .btn-danger { color: #1a0507; }
 .btn-outline {
   border-color: var(--border-strong);
   background: transparent;
   color: var(--text);
 }
-.btn-outline:hover {
+@media (hover: hover) { .btn-outline:hover {
   background: var(--surface-2);
   box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.06);
-}
+} }
 
 .btn-ghost {
   background: transparent;
   color: var(--text-2);
 }
-.btn-ghost:hover {
+@media (hover: hover) { .btn-ghost:hover {
   color: var(--text);
   background: var(--surface-2);
-}
+} }
 .btn-sm { --h: 34px; --px: 14px; font-size: 12px; }
 
 /* Pill geometry. A pill's round ends curve away from its padding:
@@ -170,10 +174,16 @@ button { cursor: pointer; background: none; border: 0; }
   flex-shrink: 0;
 }
 .icon-btn svg { width: 16px; height: 16px; }
-.icon-btn:hover { background: var(--surface-2); color: var(--text); transform: scale(1.06); }
+@media (hover: hover) { .icon-btn:hover { background: var(--surface-2); color: var(--text); transform: scale(1.06); } }
 .icon-btn:active { transform: scale(0.94); }
 .icon-btn.is-active { background: var(--accent); color: var(--on-accent); }
-.icon-btn.sm { width: 30px; height: 30px; border-radius: var(--r-xs); }
+.icon-btn.sm { width: 30px; height: 30px; border-radius: 7px; } /* the 36px button's 8px corner, scaled */
+/* a finger needs about 44px: on touch screens the small icon buttons reach out invisibly round themselves */
+@media (pointer: coarse) {
+  :where(.icon-btn) { position: relative; } /* no weight: a button placed absolute elsewhere stays so */
+  .icon-btn::after { content: ''; position: absolute; inset: -4px; }
+  .icon-btn.sm::after { inset: -7px; }
+}
 .icon-btn.sm svg { width: 14px; height: 14px; }
 
 /* Segmented Control */
@@ -217,7 +227,7 @@ button { cursor: pointer; background: none; border: 0; }
   background: var(--surface);
   transition: color 0.18s var(--ease), background-color 0.18s var(--ease), border-color 0.18s var(--ease), scale 0.25s var(--ease-ps5);
 }
-.chip:hover { border-color: var(--text); }
+@media (hover: hover) { .chip:hover { border-color: var(--text); } }
 .chip.is-active {
   background: var(--accent);
   color: var(--on-accent);
@@ -269,9 +279,9 @@ input[type="range"].range::-webkit-slider-thumb {
   cursor: pointer;
   transition: transform 0.12s;
 }
-input[type="range"].range::-webkit-slider-thumb:hover {
+@media (hover: hover) { input[type="range"].range::-webkit-slider-thumb:hover {
   transform: scale(1.15);
-}
+} }
 
 /* Global stroke icon standard */
 svg.ic {
@@ -305,7 +315,7 @@ svg.ic {
   gap: 8px;
   width: 100%;
   padding: 7px 10px;
-  border-radius: 6px;
+  border-radius: calc(var(--r-md) - 5px); /* concentric in the menu: its 14px corner less its 5px padding */
   font-size: 12px;
   color: var(--text);
   text-align: start;
@@ -315,7 +325,7 @@ svg.ic {
   cursor: pointer;
   transition: background 0.12s, color 0.12s;
 }
-.menu button:hover { background: var(--surface-2); }
+@media (hover: hover) { .menu button:hover { background: var(--surface-2); } }
 .menu button.is-active { font-weight: 600; background: var(--surface-2); }
 .menu .menu-sep { height: 1px; background: var(--border); margin: 3px 2px; }
 .menu .menu-icon-left {
@@ -344,7 +354,7 @@ svg.ic {
   justify-content: space-between;
   width: 100%;
   padding: 7px 10px;
-  border-radius: 6px;
+  border-radius: calc(var(--r-md) - 5px); /* concentric in the menu: its 14px corner less its 5px padding */
   font-size: 12px;
   font-weight: 400;
   color: var(--muted);
@@ -355,10 +365,10 @@ svg.ic {
   white-space: nowrap;
   text-align: start;
 }
-.menu-lang-opt:hover {
+@media (hover: hover) { .menu-lang-opt:hover {
   background: var(--surface-2);
   color: var(--text);
-}
+} }
 .menu-lang-opt.is-active {
   background: var(--surface-2);
   color: var(--text);
@@ -405,7 +415,9 @@ svg.ic {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 16px;
+  /* pill geometry: the icon sits concentric in the round start, the text gets the round end's room */
+  padding-block: 9px;
+  padding-inline: 11px 18px;
   border-radius: var(--r-pill);
   background: var(--text);
   color: var(--on-accent);
@@ -505,7 +517,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
 .ex-view button.is-active { background: #111; color: #fff; }
 .ex-formats { display: grid; gap: 8px; }
 .ex-formats button { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px; border: 1.5px solid var(--border); border-radius: 12px; text-align: start; }
-.ex-formats button:hover { background: var(--surface-2); }
+@media (hover: hover) { .ex-formats button:hover { background: var(--surface-2); } }
 .ex-formats button.is-active { border-color: #111; background: var(--surface-2); }
 .ex-formats i { display: inline-flex; }
 .ex-formats i svg { width: 18px; height: 18px; }

@@ -31,6 +31,8 @@
   --accent-hover: #1f1f1f;
   --accent-soft: #f2f2f2;
   --focus: #000000;
+  --danger: #b42832; /* delete, wrong input: 6:1 on white */
+  --danger-soft: rgb(200 50 60 / 0.14);
 
   /* Radius */
   --r-xs: 4px;
@@ -39,6 +41,7 @@
   --r-lg: 20px;
   --r-xl: 32px;
   --r-pill: 9999px;
+  --r-card: 16px; /* cards of the Archive, Saved and the owner's review */
 
   /* Shadows: Soft editorial glow */
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.03);
@@ -48,6 +51,7 @@
 
   /* Typography */
   --font-ui: "Plus Jakarta Sans", "Noto Sans KR", -apple-system, sans-serif;
+  --font-sans: var(--font-ui);
   --font-mono: "SF Mono", "Consolas", monospace;
   --font-display: "Plus Jakarta Sans", sans-serif;
   --font-serif: "Italiana", "Cinzel", Georgia, serif;
@@ -98,6 +102,8 @@
   --text: #f4f4f4;
   --text-2: #d6d6d6;
   --muted: #8f8f8f;
+  --danger: #ff8a92; /* 7:1 on the dark surfaces */
+  --danger-soft: rgb(255 138 146 / 0.16);
   --muted-2: #555555;
   --on-accent: #000000;
   --accent: #ffffff;

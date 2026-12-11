@@ -75,11 +75,11 @@
   color: var(--fg-text);
   transition: color 0.2s var(--ease-framer), background-color 0.2s var(--ease-framer), border-color 0.2s var(--ease-framer), scale 0.25s var(--ease-ps5);
 }
-.studio-back-link:hover {
+@media (hover: hover) { .studio-back-link:hover {
   border-color: #c8c8ce;
   background: var(--fg-field);
   transform: translateX(-1px);
-}
+} }
 .studio-back-link svg {
   width: 15px;
   height: 15px;
@@ -102,9 +102,9 @@
   text-overflow: ellipsis;
   transition: border-color 0.15s, background 0.15s;
 }
-.editor-title-input:hover {
+@media (hover: hover) { .editor-title-input:hover {
   background: var(--fg-field);
-}
+} }
 .editor-title-input:focus {
   background: var(--fg-bg);
   border-color: var(--fg-accent);
@@ -144,10 +144,10 @@
   transition: color 0.2s var(--ease-framer), background-color 0.2s var(--ease-framer), box-shadow 0.2s var(--ease-framer), scale 0.25s var(--ease-ps5);
   white-space: nowrap;
 }
-.studio-step-pill:hover {
+@media (hover: hover) { .studio-step-pill:hover {
   color: var(--fg-text);
   background: rgba(0, 0, 0, 0.04);
-}
+} }
 .studio-step-pill .step-num {
   font-size: 11.5px;
   font-weight: 700;
@@ -237,10 +237,10 @@
   cursor: pointer;
   transition: color 0.2s var(--ease-framer), background-color 0.2s var(--ease-framer), box-shadow 0.2s var(--ease-framer), scale 0.25s var(--ease-ps5);
 }
-.canvas-part-chip:hover {
+@media (hover: hover) { .canvas-part-chip:hover {
   color: var(--fg-text);
   background: var(--fg-field);
-}
+} }
 .canvas-part-chip.is-active {
   background: #18181b;
   color: #ffffff;
@@ -447,10 +447,10 @@
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
-.fg-action-btn:hover {
+@media (hover: hover) { .fg-action-btn:hover {
   background: var(--fg-field);
   color: var(--fg-text);
-}
+} }
 .fg-action-btn.is-danger { color: var(--danger); }
 .fg-action-btn svg {
   width: 14px;
@@ -490,9 +490,9 @@
   color: var(--fg-muted);
   font-weight: 400;
 }
-.fg-text-input:hover {
+@media (hover: hover) { .fg-text-input:hover {
   background: var(--fg-field-hover);
-}
+} }
 .fg-text-input:focus {
   background: var(--fg-bg);
   border-color: var(--fg-accent);
@@ -511,9 +511,9 @@
   gap: 6px;
   min-width: 0;
 }
-.fg-field:hover {
+@media (hover: hover) { .fg-field:hover {
   background: var(--fg-field-hover);
-}
+} }
 .fg-field:focus-within {
   background: var(--fg-bg);
   border-color: var(--fg-accent);
@@ -588,10 +588,10 @@
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
-.fg-step-mini:hover {
+@media (hover: hover) { .fg-step-mini:hover {
   background: rgba(0, 0, 0, 0.08);
   color: var(--fg-text);
-}
+} }
 
 /* ---------- Figma Segmented Control ---------- */
 .fg-seg {
@@ -620,9 +620,9 @@
   transition: color 0.18s var(--ease-framer), background-color 0.18s var(--ease-framer), box-shadow 0.18s var(--ease-framer), scale 0.25s var(--ease-ps5);
   white-space: nowrap;
 }
-.fg-seg-btn:hover {
+@media (hover: hover) { .fg-seg-btn:hover {
   color: var(--fg-text);
-}
+} }
 /* Rotation presets: four buttons fit half a row, so their edges line up with the 1fr 1fr rows around them */
 .fg-seg.is-tight { grid-auto-columns: minmax(0, 1fr); }
 .fg-seg.is-tight .fg-seg-btn { padding: 0; }
@@ -655,10 +655,10 @@
   cursor: grab;
   transition: transform 0.15s ease, border-color 0.15s ease;
 }
-.fg-range::-webkit-slider-thumb:hover {
+@media (hover: hover) { .fg-range::-webkit-slider-thumb:hover {
   transform: scale(1.12);
   border-color: var(--fg-accent);
-}
+} }
 .fg-range::-webkit-slider-thumb:active {
   cursor: grabbing;
   transform: scale(1.06);
@@ -717,10 +717,10 @@
   text-align: center;
   transition: background-color 0.2s var(--ease-framer), border-color 0.2s var(--ease-framer), scale 0.25s var(--ease-ps5);
 }
-.studio-upload-dropzone:hover {
+@media (hover: hover) { .studio-upload-dropzone:hover {
   border-color: var(--fg-accent);
   background: rgba(13, 153, 255, 0.04);
-}
+} }
 .upload-icon-circle {
   width: 42px;
   height: 42px;
@@ -783,12 +783,12 @@
   filter: drop-shadow(0 2px 6px rgba(13, 153, 255, 0.28));
   transition: r 0.12s ease, fill 0.12s ease;
 }
-.cl-transform-gizmo .gizmo-rot-handle:hover .gizmo-rot-bg {
+@media (hover: hover) { .cl-transform-gizmo .gizmo-rot-handle:hover .gizmo-rot-bg {
   fill: #0d99ff;
-}
-.cl-transform-gizmo .gizmo-rot-handle:hover .gizmo-rot-icon {
+} }
+@media (hover: hover) { .cl-transform-gizmo .gizmo-rot-handle:hover .gizmo-rot-icon {
   stroke: #ffffff;
-}
+} }
 
 .cl-transform-gizmo .gizmo-corner-wrap {
   pointer-events: all;
@@ -800,9 +800,9 @@
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.2));
   transition: fill 0.12s ease;
 }
-.cl-transform-gizmo .gizmo-corner-wrap:hover .gizmo-corner {
+@media (hover: hover) { .cl-transform-gizmo .gizmo-corner-wrap:hover .gizmo-corner {
   fill: #0d99ff;
-}
+} }
 
 .cl-transform-gizmo .gizmo-hud-pill rect {
   fill: #0d99ff;
@@ -961,7 +961,7 @@
   background: var(--fg-bg);
   transition: border-color 0.2s ease, background 0.2s ease, scale 0.25s var(--ease-ps5);
 }
-.surface-card:hover { background: var(--fg-field); }
+@media (hover: hover) { .surface-card:hover { background: var(--fg-field); } }
 /* chosen: a white rim (the panel's colour) round a fill a shade deeper than the hover one, no black frame */
 .surface-card.is-active { border-color: var(--fg-bg); background: var(--fg-field-hover); }
 .surface-thumb { display: grid; place-items: center; height: 64px; }
@@ -991,7 +991,7 @@
 
 .easy-advanced { padding: 0 24px; }
 .easy-advanced > summary { padding: 16px 0; font-size: 13.5px; font-weight: 600; color: var(--fg-text-2); cursor: pointer; transition: color 0.15s ease; }
-.easy-advanced > summary:hover { color: var(--fg-text); }
+@media (hover: hover) { .easy-advanced > summary:hover { color: var(--fg-text); } }
 .easy-advanced > * + * { margin-bottom: 12px; }
 .fg-section .easy-advanced { padding: 0; }
 .fg-section .easy-advanced > summary { padding: 6px 0; }
@@ -1028,7 +1028,7 @@
 .color-note-mini > summary::before { transition: transform 0.3s var(--ease-ps5), background-color 0.2s ease, color 0.2s ease; }
 .color-note-mini.is-open > summary { color: var(--fg-text); }
 .color-note-mini > summary::before { content: 'i'; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid currentColor; font-size: 10px; font-weight: 700; }
-.color-note-mini > summary:hover { color: var(--fg-text); }
+@media (hover: hover) { .color-note-mini > summary:hover { color: var(--fg-text); } }
 .color-note-mini p { margin: 4px 0 0; line-height: 1.5; }
 
 /* Scrolling font list */
@@ -1038,7 +1038,7 @@
 .font-list { position: relative; height: 264px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--fg-border); border-radius: 10px; scrollbar-width: thin; }
 .font-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 12px; text-align: start; color: var(--fg-text); }
 .font-row[hidden], .font-list section[hidden] { display: none; }
-.font-row:hover { background: var(--fg-field); }
+@media (hover: hover) { .font-row:hover { background: var(--fg-field); } }
 .font-row.is-active { background: #e4e4e7; }
 .font-row:focus-visible { outline: 2px solid var(--fg-text); outline-offset: -2px; }
 .font-row-name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1118,7 +1118,7 @@
 /* paste a code copied in the Studio: its swatch + a clipboard */
 .pp-paste { flex: none; display: inline-flex; align-items: center; gap: 2px; height: 30px; margin-inline-end: -6px; padding-block: 0; padding-inline: 5px 2px; /* the clipboard glyph has ~3px of air at its end: the swatch and its ink sit 5px in */ border-radius: 999px; background: var(--fg-field); color: var(--fg-text); cursor: pointer; transition: background 0.15s ease, transform 0.15s ease; }
 .pp-paste[hidden] { display: none; }
-.pp-paste:hover { background: var(--fg-field-hover); }
+@media (hover: hover) { .pp-paste:hover { background: var(--fg-field-hover); } }
 .pp-paste:active { transform: scale(0.94); }
 .pp-paste i { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
 .pp-paste span { display: inline-flex; }
@@ -1172,7 +1172,7 @@
 .combo-grid .surface-thumb { height: 56px; }
 .dots { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
 .dot { position: relative; aspect-ratio: 1; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); transition: box-shadow 0.2s ease, scale 0.25s var(--ease-ps5); }
-.dot:hover { transform: scale(1.06); }
+@media (hover: hover) { .dot:hover { transform: scale(1.06); } }
 /* the chosen swatch: a ring in its own colour around a thin gap (a faint edge keeps a white ring seen) */
 .dot.is-active { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 0 0 2px var(--fg-bg), 0 0 0 4px var(--c, var(--fg-text)), 0 0 0 4.5px rgba(0, 0, 0, 0.1); }
 .dot:focus-visible { outline: 2px solid var(--fg-focus); outline-offset: 4px; }
@@ -1246,6 +1246,7 @@
 /* The view pill (editor.js #canvasHud), in the start corner of the stage's top row: a round ghost
    button that puts the view back and a solid one that opens Render, for whichever view is on show.
    The same surface and height as the chips and the 2D / 3D switch in that row. */
+.gizmo-hud-pill text { font-variant-numeric: tabular-nums; } /* x · y readout: digits keep their place */
 .canvas-hud {
   display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 999px;
   background: rgba(255, 255, 255, 0.96); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
@@ -1262,9 +1263,9 @@
    up under it (the stage ends just above the row), starting at the pill's own edge: the pill stands
    in the stage's corner, where a label centred on the button would be cut */
 .hud-reset:not(.hud-render) { width: 36px; color: var(--fg-text-2, #555); }
-.hud-reset:not(.hud-render):hover { background: rgba(0, 0, 0, 0.06); color: var(--fg-text, #111); }
+@media (hover: hover) { .hud-reset:not(.hud-render):hover { background: rgba(0, 0, 0, 0.06); color: var(--fg-text, #111); } }
 .hud-reset:not(.hud-render) svg { width: 16px; height: 16px; transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
-.hud-reset:not(.hud-render):hover svg { transform: rotate(-200deg); }
+@media (hover: hover) { .hud-reset:not(.hud-render):hover svg { transform: rotate(-200deg); } }
 .hud-reset:not(.hud-render) span {
   position: absolute; top: calc(100% + 10px); inset-inline-start: -6px; padding: 5px 10px; border-radius: 8px;
   background: #111; color: #fff; font-size: 11.5px; font-weight: 600; line-height: 1.2; pointer-events: none;
@@ -1278,7 +1279,7 @@
 .hud-reset:not(.hud-render):hover span, .hud-reset:not(.hud-render):focus-visible span { opacity: 1; transform: none; }
 @media (hover: none) { .hud-reset:not(.hud-render):hover span { opacity: 0; } }
 [data-theme="dark"] .hud-reset:not(.hud-render) { color: #bbb; }
-[data-theme="dark"] .hud-reset:not(.hud-render):hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+@media (hover: hover) { [data-theme="dark"] .hud-reset:not(.hud-render):hover { background: rgba(255, 255, 255, 0.1); color: #fff; } }
 [data-theme="dark"] .hud-reset:not(.hud-render) span { background: #fff; color: #000; }
 [data-theme="dark"] .hud-reset:not(.hud-render) span::after { border-bottom-color: #fff; }
 /* Render: 36px high, a 15px icon concentric with its round end, 16px of padding plus what the curve
@@ -1288,7 +1289,7 @@
   background: linear-gradient(180deg, #2a2a2a, #0d0d0d); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 6px rgba(0, 0, 0, 0.18);
 }
 .hud-render svg { width: 15px; height: 15px; transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); will-change: transform; }
-.hud-render:hover svg { transform: rotate(-10deg) scale(1.18); }
+@media (hover: hover) { .hud-render:hover svg { transform: rotate(-10deg) scale(1.18); } }
 [data-theme="dark"] .hud-render { background: linear-gradient(180deg, #fff, #e9e9e9); color: #000; }
 /* phones: Render is its icon alone, and both buttons are as high as the switch's (36px under a finger) */
 @media (max-width: 760px) {
@@ -1315,7 +1316,7 @@
 .hq-zoom .icon-btn { border-radius: 50%; }
 .hq-zoom .icon-btn[aria-disabled="true"] { opacity: 0.35; pointer-events: none; }
 .hq-zoom-level { min-width: 46px; height: 30px; padding: 0 4px; border-radius: 999px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); transition: background 0.15s ease; }
-.hq-zoom-level:hover { background: var(--surface-2); }
+@media (hover: hover) { .hq-zoom-level:hover { background: var(--surface-2); } }
 [data-theme="dark"] .hq-zoom { background: rgba(28, 28, 28, 0.94); }
 @media (max-width: 760px) { .hq-zoom { inset-inline-start: 8px; bottom: 8px; } }
 /* (laid over one another, so a new picture can fade in over the one before it) */
@@ -1438,7 +1439,7 @@
 .leave-actions.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .leave-actions .btn { width: 100%; min-width: 0; height: auto; min-height: var(--h, 40px); padding: 6px 10px; white-space: normal; line-height: 1.2; text-wrap: balance; }
 .leave-actions .leave-stay { background: var(--surface-2); }
-.leave-actions .leave-stay:hover { background: color-mix(in srgb, var(--text) 8%, var(--surface-2)); }
+@media (hover: hover) { .leave-actions .leave-stay:hover { background: color-mix(in srgb, var(--text) 8%, var(--surface-2)); } }
 /* a phone: the two answers stack (the longest, FR, needs 153px each), Save on top (DOM order and focus unchanged) */
 @media (max-width: 440px) {
   .leave-actions { grid-template-columns: 1fr; }
@@ -1457,8 +1458,8 @@
 
 /* ---------- Hover: controls change colour only, they do not move or grow ----------
    (pressing still gives a small squeeze; pictures and cards keep their own hover) */
-.btn:hover, .btn:hover svg, [dir="rtl"] .btn:hover svg,
-.icon-btn:hover, .studio-back-link:hover, .dot:hover, .footer-links a:hover, [dir="rtl"] .footer-links a:hover{ transform: none; }
+@media (hover: hover) { .btn:hover, .btn:hover svg, [dir="rtl"] .btn:hover svg,
+.icon-btn:hover, .studio-back-link:hover, .dot:hover, .footer-links a:hover, [dir="rtl"] .footer-links a:hover{ transform: none; } }
 /* a mouse press is also a hover: the squeeze is restated after the reset so it still shows */
 .btn:active:not(:disabled){ transform: scale(0.96); }
 .icon-btn:active:not(:disabled){ transform: scale(0.94); }
@@ -1467,13 +1468,13 @@
 .editor-topbar .icon-btn.sm, .ex-head .icon-btn.sm, .hq-dock-head .icon-btn.sm { border-radius: 50%; }
 /* a disabled icon button looks idle and does not react to the pointer */
 .icon-btn:disabled { opacity: 0.35; cursor: default; }
-.icon-btn:disabled:hover { background: transparent; }
-.btn-primary:hover { background: #333; box-shadow: none; }
-.btn-outline:hover { box-shadow: none; }
-[data-theme="dark"] .btn-primary:hover { background: #d9d9d9; }
+@media (hover: hover) { .icon-btn:disabled:hover { background: transparent; } }
+@media (hover: hover) { .btn-primary:hover { background: #333; box-shadow: none; } }
+@media (hover: hover) { .btn-outline:hover { box-shadow: none; } }
+@media (hover: hover) { [data-theme="dark"] .btn-primary:hover { background: #d9d9d9; } }
 /* colour dots have no colour of their own to change: a ring shows the one under the pointer */
- .dot:not(.is-active):hover { box-shadow: 0 0 0 2px var(--surface, #fff), 0 0 0 3.5px rgba(0, 0, 0, 0.28); }
- [data-theme="dark"] .dot:not(.is-active):hover { box-shadow: 0 0 0 2px #1c1c1e, 0 0 0 3.5px rgba(255, 255, 255, 0.45); }
+ @media (hover: hover) { .dot:not(.is-active):hover { box-shadow: 0 0 0 2px var(--surface, #fff), 0 0 0 3.5px rgba(0, 0, 0, 0.28); } }
+ @media (hover: hover) { [data-theme="dark"] .dot:not(.is-active):hover { box-shadow: 0 0 0 2px #1c1c1e, 0 0 0 3.5px rgba(255, 255, 255, 0.45); } }
 
 /* ---- 2D / 3D switch: larger and bolder than the other segmented controls, found at a glance ---- */
 .view-toggle { padding: 5px; } /* same 48px height and 6px inset as the part switch beside it */
@@ -1589,8 +1590,8 @@
 .canvas-help .icon-btn { border-radius: 50%; }
 .canvas-help .icon-btn svg { width: 16px; height: 16px; transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
 /* the whole circle is the button: its inside answers wherever the pointer is on it */
-.canvas-help:hover .icon-btn { background: var(--surface-2); color: var(--text); transform: scale(1.06); }
-.canvas-help:hover .icon-btn svg { transform: rotate(12deg) scale(1.12); }
+@media (hover: hover) { .canvas-help:hover .icon-btn { background: var(--surface-2); color: var(--text); transform: scale(1.06); } }
+@media (hover: hover) { .canvas-help:hover .icon-btn svg { transform: rotate(12deg) scale(1.12); } }
 .canvas-help:active .icon-btn { transform: scale(0.94); }
 /* once a tour that came by itself is over, a ring leaves the button twice: the guide is here now */
 .canvas-help.is-ping::after {
@@ -1662,7 +1663,7 @@
 /* Lip colour (what is inside the body): its row on the body's panel, and the note shown when the
    body is solid plastic and so hides it */
 .lip-slot { width: 100%; border-radius: 16px; cursor: pointer; transition: border-color 0.18s ease, background-color 0.18s ease, scale 0.25s var(--ease-ps5); }
-.lip-slot:hover { border-color: var(--fg-text); background: var(--fg-field); }
+@media (hover: hover) { .lip-slot:hover { border-color: var(--fg-text); background: var(--fg-field); } }
 .lip-slot i { border-radius: 50%; }
 .lip-hint { display: grid; gap: 10px; padding: 12px 14px; border-radius: 16px; background: var(--fg-field); font-size: 12.5px; line-height: 1.5; color: var(--fg-text-2); }
 .lip-hint p { margin: 0; }
@@ -1744,8 +1745,8 @@
 /* ---------- Motion pass (2/12): ease every change, give under every press ----------
    Hover rings on swatches start from the swatch's own inset rim: shadow lists only blend when their
    inset shadows line up, otherwise the ring snaps in (light and dark). */
-.dot:not(.is-active):hover { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 0 0 2px var(--surface, #fff), 0 0 0 3.5px rgba(0, 0, 0, 0.28); }
-[data-theme="dark"] .dot:not(.is-active):hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 0 0 2px #1c1c1e, 0 0 0 3.5px rgba(255, 255, 255, 0.45); }
+@media (hover: hover) { .dot:not(.is-active):hover { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 0 0 2px var(--surface, #fff), 0 0 0 3.5px rgba(0, 0, 0, 0.28); } }
+@media (hover: hover) { [data-theme="dark"] .dot:not(.is-active):hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 0 0 2px #1c1c1e, 0 0 0 3.5px rgba(255, 255, 255, 0.45); } }
 /* Press: a small squeeze, as .btn and .icon-btn have. The `scale` property, not `transform`, so it adds
    to whatever transform a control already has; each control's transition lists `scale`. Small round
    controls give more, wide cards and rows less. */
@@ -1760,9 +1761,8 @@
 .hq-main, .hq-share { display: contents; }
 .hq-main[hidden], .hq-share[hidden] { display: none; }
 .hq-share .field { gap: 6px; }
-.hq-share .input.is-invalid { border-color: #c8323c; box-shadow: 0 0 0 3px rgb(200 50 60 / 0.14); }
-.field-error { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.4; color: #b42832; }
-[data-theme="dark"] .field-error { color: #ff8a92; }
+.hq-share .input.is-invalid { border-color: var(--danger); box-shadow: 0 0 0 3px var(--danger-soft); }
+.field-error { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.4; color: var(--danger); }
 @media (max-width: 760px) { .hq-share .hq-note { display: block; font-size: 11.5px; line-height: 1.4; } }
 
 /* Leave dialog: "Add to Archive" as a small card under the question (icon, two lines, a switch);
@@ -1796,7 +1796,7 @@
 .leave-author-field:focus-within { border-color: color-mix(in srgb, var(--text) 55%, var(--border)); }
 .leave-author-field:focus-within svg { color: var(--text); }
 .leave-author-field .input, .leave-author-field .input:focus { height: 40px; padding-left: 0; border: 0; border-radius: 0 14px 14px 0; background: none; box-shadow: none; }
-.leave-author-field:has(.is-invalid) { border-color: #c8323c; animation: leave-shake 0.35s ease; }
+.leave-author-field:has(.is-invalid) { border-color: var(--danger); animation: leave-shake 0.35s ease; }
 @keyframes leave-shake { 20%, 60% { translate: -4px 0; } 40%, 80% { translate: 4px 0; } }
 /* a phone keeps the moving parts on layers of their own while the dialog is open: the switch then starts
    and ends without making or dropping layers (that cost a slow phone a 150-200 ms hitch on the first tap) */

@@ -116,7 +116,7 @@
       };
       const titleId = CL.uid('dlg');
       const cancelB = CL.h('button.btn.btn-ghost', { type: 'button', onclick: () => close(false), text: cancelText || t('common.cancel') });
-      const okB = CL.h('button.btn.btn-primary', { type: 'button', onclick: () => close(true), text: okText || t('common.confirm') });
+      const okB = CL.h(danger ? 'button.btn.btn-danger' : 'button.btn.btn-primary', { type: 'button', onclick: () => close(true), text: okText || t('common.confirm') });
       const modal = CL.h('div.modal', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId },
         CL.h('h3', { id: titleId, text: title }),
         message ? CL.h('p', { text: message }) : null,

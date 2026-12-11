@@ -16,7 +16,7 @@
 [data-theme="dark"] body.nav-ov-open .site-header { --hdr: var(--bg); }
 [data-theme="dark"] .nav-ov-lang.is-active { background: #fff; border-color: #fff; color: #000; }
 [data-theme="dark"] .menu { background: rgba(24, 24, 24, 0.98); }
-[data-theme="dark"] .btn-primary:hover { background: #e6e6e6; }
+@media (hover: hover) { [data-theme="dark"] .btn-primary:hover { background: #e6e6e6; } }
 [data-theme="dark"] .modal { background: var(--surface); }
 [data-theme="dark"] .ex-preview { background: #1b1b1b; }
 [data-theme="dark"] .toast { background: #fff; color: #000; }
@@ -27,12 +27,12 @@
 [data-theme="dark"] .lp-ct-text { color: #6e6e6e; }
 [data-theme="dark"] .lp-ct-specs dt { color: var(--muted); }
 [data-theme="dark"] .is-locked .lp-ct.is-active { box-shadow: inset 0 0 0 1.5px #fff; }
-[data-theme="dark"] .is-locked .lp-ct:not(.is-active):hover { background: #161616; }
+@media (hover: hover) { [data-theme="dark"] .is-locked .lp-ct:not(.is-active):hover { background: #161616; } }
 /* Archive: the cards keep their tint colour, so their words stay dark */
 [data-theme="dark"] .sc-card { color: #111; --muted: #666; }
 /* ...and their Customize button stays the light-theme black pill, or it vanishes on the light glass */
 [data-theme="dark"] .sc-card .btn-primary { background: #111; color: #fff; }
-[data-theme="dark"] .sc-card .btn-primary:hover { background: #333; }
+@media (hover: hover) { [data-theme="dark"] .sc-card .btn-primary:hover { background: #333; } }
 
 /* Studio */
 [data-theme="dark"] .editor-layout {

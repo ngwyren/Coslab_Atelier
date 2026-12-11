@@ -62,8 +62,8 @@
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform 0.28s var(--ease-ps5);
 }
 .lp-hero-cta svg { width: 11px; height: 11px; transition: transform var(--dur-fast) var(--ease); }
-.lp-hero-cta:hover { background: var(--text); color: var(--bg); border-color: var(--text); box-shadow: none; }
-.lp-hero-cta:hover svg { transform: translateX(3px); }
+@media (hover: hover) { .lp-hero-cta:hover { background: var(--text); color: var(--bg); border-color: var(--text); box-shadow: none; } }
+@media (hover: hover) { .lp-hero-cta:hover svg { transform: translateX(3px); } }
 
 /* Full-screen film behind the hero: covers the first screen, light type on top */
 .lp-hero.has-film { position: relative; isolation: isolate; background: #000; margin-bottom: 6px; } /* same gutter as the works grid */
@@ -135,11 +135,11 @@
   border-radius: inherit;
   pointer-events: none;
 }
-.lp-hero.has-film .lp-hero-cta:hover {
+@media (hover: hover) { .lp-hero.has-film .lp-hero-cta:hover {
   color: #fff;
   border-color: transparent;
   background: linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0.12));
-}
+} }
 .lp-hero.has-film .lp-hero-cta:hover::before,
 .lp-hero.has-film .lp-hero-cta:active::before { opacity: 1; }
 .lp-hero.has-film .lp-hero-cta:active:not(:disabled) {
@@ -220,10 +220,11 @@
   color: #fff;
   font-weight: 600;
   font-size: 14px;
-  transition: gap var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), scale 0.25s var(--ease-ps5);
+  transition: background-color var(--dur-fast) var(--ease), scale 0.25s var(--ease-ps5);
 }
-.lp-ss-cta:hover { gap: 12px; }
-.lp-ss-cta svg { width: 16px; height: 16px; }
+/* the arrow moves on hover, not the gap: a gap change shifts the label and lays the row out again */
+.lp-ss-cta svg { width: 16px; height: 16px; transition: transform var(--dur-fast) var(--ease); }
+@media (hover: hover) { .lp-ss-cta:hover svg { transform: translateX(4px); } [dir="rtl"] .lp-ss-cta:hover svg { transform: translateX(-4px); } }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 640px) {
@@ -311,7 +312,7 @@
   transition: transform 1.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.9s ease;
 }
 .lp-work.is-in img { transform: scale(1); opacity: 1; }
-.lp-work:hover img { transform: scale(1.025); }
+@media (hover: hover) { .lp-work:hover img { transform: scale(1.025); } }
 
 @media (max-width: 640px) {
   .lp-works { gap: 4px; }
@@ -348,7 +349,7 @@
 .lp-ct-text { display: flex; flex-direction: column; gap: 2px; color: #a19c97; transition: color 0.3s var(--ease); }
 .lp-ct-text strong { font-size: clamp(17px, 1.55vw, 24px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; white-space: nowrap; }
 .lp-ct-text small { font-size: 13px; }
-.lp-ct:hover { background: var(--surface-2); }
+@media (hover: hover) { .lp-ct:hover { background: var(--surface-2); } }
 .lp-ct.is-active { background: var(--surface-2); }
 .lp-ct.is-active .lp-ct-text { color: var(--text); }
 .lp-ct-card { display: flex; flex-direction: column; background: #e9ebee; }
@@ -386,8 +387,8 @@
 }
 /* locked choice: black outline; hover is then only a soft highlight */
 .is-locked .lp-ct.is-active { box-shadow: inset 0 0 0 1.5px #000; }
-.is-locked .lp-ct:not(.is-active):hover { background: #fafafa; }
-.is-locked .lp-ct:not(.is-active):hover .lp-ct-text { color: var(--text-2); }
+@media (hover: hover) { .is-locked .lp-ct:not(.is-active):hover { background: #fafafa; } }
+@media (hover: hover) { .is-locked .lp-ct:not(.is-active):hover .lp-ct-text { color: var(--text-2); } }
 
 /* Home action sits in the middle */
 .lp-hero-note { justify-content: center; }

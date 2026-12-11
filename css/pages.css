@@ -78,9 +78,9 @@
   width: auto;
   transition: transform 0.7s var(--ease-framer);
 }
-.gallery-card:hover .gallery-tube svg {
+@media (hover: hover) { .gallery-card:hover .gallery-tube svg {
   transform: translateY(-8px) rotate(-3deg);
-}
+} }
 
 .gallery-body {
   padding: 10px 4px 0;
@@ -186,7 +186,7 @@
    size meanwhile, so nothing moves): coming into the Archive, only the first cards are drawn */
 .sc-media { content-visibility: auto; }
 .sc-tube img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.sc-card:hover .sc-tube { transform: scale(1.04); }
+@media (hover: hover) { .sc-card:hover .sc-tube { transform: scale(1.04); } }
 .sc-card.is-open .sc-tube { transform: scale(1.08); }
 /* open: the picture softens behind the glass (a blurred copy fading in).
    A wide, soft blur (a small one showed grainy steps); scaled up a little so its edges stay filled */
@@ -277,7 +277,7 @@
    from the bar's end: the rows' 18px inset - 11px = the toggle's 7px inset) */
 .sc-glass .sc-actions .btn { flex: 1; --h: 36px; }
 .sc-glass .sc-actions .icon-btn { width: 32px; height: 32px; margin-inline-end: -11px; border-radius: var(--r-btn); color: #111; background: rgba(0, 0, 0, 0.07); }
-.sc-glass .sc-actions .icon-btn:hover { background: rgba(0, 0, 0, 0.13); }
+@media (hover: hover) { .sc-glass .sc-actions .icon-btn:hover { background: rgba(0, 0, 0, 0.13); } }
 /* open: the pill's rim goes; the line between the details and the name is the action row's own
    (above), inset and coloured as the rows' lines */
 .sc-card.is-open .sc-bar { box-shadow: none; }
@@ -341,7 +341,7 @@
 .gallery-shot { height: 100%; width: auto; max-width: 100%; object-fit: contain; transition: transform 0.7s var(--ease-framer); }
 /* only a picture just made fades in; cached ones are there at once when the list is rebuilt */
 .gallery-shot.is-new { animation: framerFadeIn 0.35s var(--ease-framer) both; }
-.gallery-card:hover .gallery-shot { transform: translateY(-6px) scale(1.02); }
+@media (hover: hover) { .gallery-card:hover .gallery-shot { transform: translateY(-6px) scale(1.02); } }
 @media (prefers-reduced-motion: reduce) { .gallery-shot { transition: none; } .gallery-card:hover .gallery-shot { transform: none; } }
 .gallery-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 
@@ -357,7 +357,7 @@
 .gallery-tab { position: relative; }
 /* the titles are only ~29px tall on phones: a wider invisible hit area makes them easy to tap */
 .gallery-tab::after { content: ''; position: absolute; inset: -8px -4px; }
-.gallery-tab:hover { opacity: 0.85; }
+@media (hover: hover) { .gallery-tab:hover { opacity: 0.85; } }
 .gallery-tab.is-active { color: var(--text); opacity: 1; cursor: default; }
 .gallery-tab:focus-visible { outline: 2px solid var(--text); outline-offset: 4px; border-radius: 6px; }
 .gallery-page > .page-head ~ div:not([hidden]) { animation: gallery-in 0.32s ease both; }
@@ -376,7 +376,7 @@
 /* #/admin: the owner's review of community designs */
 .admin-signin { display: flex; gap: 10px; max-width: 420px; }
 .admin-msg { margin: 6px 0 28px; font-size: 14px; color: var(--muted); }
-.admin-msg.is-error { color: #c8323c; }
+.admin-msg.is-error { color: var(--danger); }
 .admin-head { margin: 8px 0 14px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
 .admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-bottom: 40px; }
 .admin-card { display: grid; gap: 10px; padding: 10px; border-radius: var(--r-card); background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
