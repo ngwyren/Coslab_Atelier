@@ -831,6 +831,11 @@
     renderer.setPixelRatio(1);
     renderer.setSize(W, H, false);
 
+    // Everything below holds GPU memory. The clean-up at the end runs however this ends: finished,
+    // cancelled, or failed while still setting up (a render cancelled during "Preparing…" used to
+    // leave its WebGL context behind; enough of them and the browser shut the Studio's 3D view)
+    let env = null, scene = null, textures = [], pt = null, dn = null;
+    try {
     // product-shot framing (aimShot): the angle from the live view, the container centred in the frame
     const camera = new T.PerspectiveCamera(26, W / H, 0.1, 200);
     const facing = aimShot(camera, design, opts, W, H);
@@ -839,13 +844,13 @@
     const look = LOOKS[opts.look] ? opts.look : set.look;
     if (opts.onLook) opts.onLook(look);
     const backdrop = opts.backdrop || set.paper;
-    const env = await studioEnv(T, look, facing);
+    env = await studioEnv(T, look, facing);
     await breathe();
-    const { scene, textures } = await buildScene(T, design, backdrop, facing, env.userData.floor, opts.size || 1);
+    ({ scene, textures } = await buildScene(T, design, backdrop, facing, env.userData.floor, opts.size || 1));
     scene.environment = env;
     scene.background = paperLight(T, backdrop); // same as the wall, should the frame ever look past it
 
-    const pt = new PT.WebGLPathTracer(renderer);
+    pt = new PT.WebGLPathTracer(renderer);
     // phones and other small GPUs: the same light and print sharpness as a computer (the picture must
     // look the same), only traced in smaller pieces so each one stays short for their GPU
     const weak = weakDevice();
@@ -879,7 +884,7 @@
 
     const stop = () => opts.signal && opts.signal.aborted;
     // edge-aware denoise, drawn over every frame shown (not only the finished one); keeps outlines and print sharp
-    const dn = new Pass.FullScreenQuad(new PT.DenoiseMaterial({ map: pt.target.texture, blending: T.NoBlending }));
+    dn = new Pass.FullScreenQuad(new PT.DenoiseMaterial({ map: pt.target.texture, blending: T.NoBlending }));
     dn.material.kSigma = 1.2;
     // stronger while few passes are in (grainy), down to the fine setting at 256+ passes
     // GPUs without float blending (every iPhone: no EXT_float_blend) make the tracer add its passes
@@ -897,7 +902,7 @@
       renderer.setRenderTarget(null);
       dn.render(renderer);
     };
-    try {
+    { // the render itself
       // The picture is traced in small pieces. A batch of pieces goes to the GPU only after the
       // batch before it is really finished (a fence tells us when), with a pause in between, so
       // the GPU never has a queue of render work in front of the page itself. The fence answers
@@ -985,17 +990,18 @@
       // a phone short of memory can hand the GPU picture over as a black one
       if (blankCanvas(out, backdrop)) throw tracerError('the finished render came out black');
       return out;
+    }
     } finally {
       // The path tracer compiles its shader in the background (three.js polls the program
       // every 10 ms). Disposing in the middle of that leaves the poll with no program
       // ("reading 'isReady'"), so let a pending compile settle first (bounded wait).
-      for (let i = 0; i < 300 && pt.isCompiling; i++) await new Promise((r) => setTimeout(r, 20));
+      for (let i = 0; i < 300 && pt && pt.isCompiling; i++) await new Promise((r) => setTimeout(r, 20));
       const safe = (fn) => { try { fn(); } catch (e) { /* the library's own clean-up can trip on parts it never built */ } };
-      safe(() => dn.material.dispose());
-      safe(() => pt.dispose());
-      safe(() => env.dispose());
-      textures.forEach((t) => safe(() => t.dispose()));
-      scene.traverse((o) => { if (o.geometry) safe(() => o.geometry.dispose()); if (o.material) safe(() => o.material.dispose()); });
+      if (dn) safe(() => dn.material.dispose());
+      if (pt) safe(() => pt.dispose());
+      if (env) safe(() => env.dispose());
+      (textures || []).forEach((t) => safe(() => t.dispose()));
+      if (scene) scene.traverse((o) => { if (o.geometry) safe(() => o.geometry.dispose()); if (o.material) safe(() => o.material.dispose()); });
       safe(() => renderer.dispose());
       safe(() => renderer.forceContextLoss());
     }

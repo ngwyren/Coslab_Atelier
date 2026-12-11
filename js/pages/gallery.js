@@ -56,14 +56,20 @@
           const list = [...mine.filter((e) => !sharedIds.has(e.id)), ...shared];
           ownGrid.hidden = !list.length;
           empty.hidden = !!list.length;
-          ownGrid.replaceChildren(...list.map((e) => makeCard({
-            design: e.design, title: e.name || t('gallery.community'), img: e.image, author: e.author,
-            pending: e.pending && !sharedIds.has(e.id),
-            onRemove: mineIds.has(e.id) ? () => CL.community.remove(e.id).catch(() => CL.toast(t('ui.toArchiveOffline'), 'close')) : null,
-          })));
+          // one card that cannot be built is left out; it does not take the others with it
+          const card = (e) => {
+            try {
+              return makeCard({
+                design: e.design, title: e.name || t('gallery.community'), img: e.image, author: e.author,
+                pending: e.pending && !sharedIds.has(e.id),
+                onRemove: mineIds.has(e.id) ? () => CL.community.remove(e.id).catch(() => CL.toast(t('ui.toArchiveOffline'), 'close')) : null,
+              });
+            } catch (err) { console.warn('[gallery] skipped a community design', e.id, err); return null; }
+          };
+          ownGrid.replaceChildren(...list.map(card).filter(Boolean));
         };
         draw([]);
-        draw(await CL.community.shared());
+        draw(await CL.community.shared().catch(() => []));
       }
       // once per visit: designs of this browser that were approved or deleted in review
       if (CL.community.server()) CL.community.refresh();
@@ -175,7 +181,9 @@
       }
 
       renderCards();
-      show(sessionStorage.getItem('coslab.galleryTab') === 'community' ? 'community' : 'archive');
+      let lastTab = null;
+      try { lastTab = sessionStorage.getItem('coslab.galleryTab'); } catch (e) { /* storage blocked */ }
+      show(lastTab === 'community' ? 'community' : 'archive');
 
       // a click anywhere outside the open card (or Escape) folds it again
       const closeOpen = () => root.querySelectorAll('.sc-card.is-open').forEach((c) => c._close());

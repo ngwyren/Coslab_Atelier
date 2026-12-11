@@ -52,3 +52,15 @@ Khóa chỉ được giữ trong tab đó; đóng tab hoặc bấm **Thoát** l�
   Hai lần duyệt cùng lúc từ hai tab có thể ghi đè nhau; duyệt từ một tab là an toàn.
 - **Chưa chạy trên Cloudflare thật:** `worker.js` đã được thử bằng cách chạy chính nó trong trình duyệt với
   một kho KV giả (gửi, chờ duyệt, duyệt, xóa của mình, sai khóa bị chặn). Nếu lần đầu báo lỗi, xem log của Worker.
+
+## Bảo mật
+
+- Mọi thiết kế gửi lên đều được làm sạch trước khi lưu (chỉ giữ chữ, mã màu, tên font, số), nên
+  một thiết kế giả không chèn được mã vào trang của người xem. Trang web cũng làm sạch lần nữa
+  khi vẽ.
+- Logo dạng ảnh không được chia sẻ: thiết kế gửi lên bỏ các lớp logo (logo là của thương hiệu
+  người gửi, và ảnh render đã có logo). Nhờ vậy thiết kế luôn nhỏ hơn giới hạn 96 KB.
+- Ảnh nhận WebP, JPEG hoặc PNG (Safari có thể không tạo được WebP).
+- Mỗi thiết kế chờ duyệt là một khóa riêng (`wait:<id>`), nên hai người gửi cùng lúc không làm
+  mất bài của nhau.
+

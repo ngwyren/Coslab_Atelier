@@ -9,11 +9,25 @@
   const MAX = 30;
   const api = () => (((window.COSLAB_CONFIG || {}).archiveApi) || '').trim().replace(/\/+$/, '');
 
-  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  const ENTRY_ID = /^[\w-]{4,40}$/;
+  /** An entry from storage or the server, cleaned (js/core/design-safe.js); null when unusable. */
+  function safeEntry(e) {
+    if (!e || typeof e !== 'object' || typeof e.id !== 'string' || !ENTRY_ID.test(e.id)) return null;
+    const design = CL.safeDesign(e.design);
+    if (!design) return null;
+    return Object.assign(e, {
+      design,
+      name: String(e.name || '').slice(0, 60),
+      author: String(e.author || '').slice(0, 16),
+      image: typeof e.image === 'string' ? e.image : '',
+    });
+  }
+  const safeList = (list) => (Array.isArray(list) ? list.map(safeEntry).filter(Boolean) : []);
+  const read = () => { try { return safeList(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) { return []; } };
   // an open Archive page shows a change at once (a design sent on leaving the Studio arrives later)
   const changed = () => window.dispatchEvent(new Event('coslab:community'));
   function write(list) {
-    if (!list.length) { localStorage.removeItem(KEY); changed(); return true; }
+    if (!list.length) { try { localStorage.removeItem(KEY); } catch (e) { return false; } changed(); return true; }
     // a full storage drops the oldest entries until the list fits
     for (let l = list.slice(0, MAX); l.length; l = l.slice(0, -1)) {
       try { localStorage.setItem(KEY, JSON.stringify(l)); changed(); return true; } catch (e) { /* quota: try with fewer */ }
@@ -29,7 +43,18 @@
     const g = c.getContext('2d');
     g.imageSmoothingQuality = 'high';
     g.drawImage(canvas, 0, 0, W, H);
-    return c.toDataURL('image/webp', 0.86);
+    // Safari may not write WebP from a canvas (it hands back a PNG instead): JPEG there, which is
+    // far smaller than the PNG and accepted by the server too
+    const webp = c.toDataURL('image/webp', 0.86);
+    return webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/jpeg', 0.88);
+  }
+
+  /** The copy of a design that is shared: without logo pictures (a brand's logo stays with its
+   *  owner, and the render already shows it), which also keeps it small enough for the server. */
+  function shareable(design) {
+    const d = CL.clone(design);
+    d.layers = (d.layers || []).filter((l) => l && l.type !== 'image');
+    return d;
   }
 
   const call = (path, body, key) => fetch(api() + path, {
@@ -41,7 +66,7 @@
     if (!r.ok) throw Object.assign(new Error(j.error || 'HTTP ' + r.status), { status: r.status });
     return j;
   });
-  const withImage = (list) => list.map((e) => Object.assign(e, { image: `${api()}/img/${e.id}` }));
+  const withImage = (list) => safeList(list).map((e) => Object.assign(e, { image: `${api()}/img/${encodeURIComponent(e.id)}` }));
 
   let shared = null; // the approved designs, fetched once per page view
   CL.community = {
@@ -56,7 +81,10 @@
       let state;
       try { state = await call('/status?ids=' + waiting.map((e) => e.id).join(',')); } catch (e) { return; }
       const list = read();
-      const next = list.filter((e) => state[e.id] !== 'gone').map((e) => (state[e.id] === 'live' ? Object.assign(e, { pending: false }) : e));
+      // a design sent in the last few minutes may not have reached every server copy yet: it is
+      // kept even when one answers "gone", so a fresh entry and its delete token are never lost
+      const settled = (e) => Date.now() - (e.at || 0) > 10 * 60 * 1000;
+      const next = list.filter((e) => state[e.id] !== 'gone' || !settled(e)).map((e) => (state[e.id] === 'live' ? Object.assign(e, { pending: false }) : e));
       if (next.length !== list.length || waiting.some((e) => state[e.id] === 'live')) write(next);
     },
     /** Approved designs everyone sees (empty without a server). */
@@ -75,10 +103,13 @@
         at: Date.now(),
       };
       if (api()) {
-        const res = await call('/submit', { name: entry.name, author: entry.author, design: entry.design, image: entry.image });
+        const res = await call('/submit', { name: entry.name, author: entry.author, design: shareable(entry.design), image: entry.image });
         Object.assign(entry, { id: res.id, token: res.token, pending: true });
       } else entry.id = CL.uid('cm');
-      return write([entry, ...read()]) ? entry : null;
+      if (write([entry, ...read()])) return entry;
+      // storage full: once sent, the delete token must be kept, so keep it without the picture and logos
+      if (entry.token && write([Object.assign({}, entry, { image: '', design: shareable(entry.design) }), ...read()])) return entry;
+      return null;
     },
     /** Delete one of this browser's own designs (the server checks its token). */
     async remove(id) {

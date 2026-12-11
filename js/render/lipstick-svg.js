@@ -4,6 +4,9 @@
    Zero protruding ring/lines; strict Safe Zone clipping & auto-fit text.
    ========================================================== */
 (function (CL) {
+  // a number for SVG markup: anything that is not a finite number becomes the fallback
+  const num = (v, fallback = 0) => (Number.isFinite(+v) ? +v : fallback);
+
   const FONT_FALLBACK = "'Noto Sans KR','Noto Serif KR','Noto Sans SC','Noto Sans JP','Noto Naskh Arabic',sans-serif";
 
   // Soft form shading across the tube, left to right: [offset, opacity]. No light streaks:
@@ -171,7 +174,7 @@
   function textMarkup(tx, rect, rotation = 0, free = false) {
     const { lines, size, spacing, lh, anchor, fam, y0, dx } = textLayout(tx, rect, rotation, free);
     const spans = lines.map((ln, i) => `<tspan x="${CL.round(dx, 2)}" y="${CL.round(y0 + i * lh, 2)}">${CL.esc(ln) || ' '}</tspan>`).join('');
-    return `<text text-anchor="${anchor}" dominant-baseline="alphabetic" font-family="${fam}" font-size="${size}" font-weight="${tx.weight || 400}" font-style="${tx.italic ? 'italic' : 'normal'}" letter-spacing="${spacing}" fill="${tx.color || '#171615'}" xml:space="preserve">${spans}</text>`;
+    return `<text text-anchor="${anchor}" dominant-baseline="alphabetic" font-family="${CL.esc(fam)}" font-size="${num(size)}" font-weight="${num(tx.weight, 400)}" font-style="${tx.italic ? 'italic' : 'normal'}" letter-spacing="${num(spacing)}" fill="${CL.esc(tx.color || '#171615')}" xml:space="preserve">${spans}</text>`;
   }
 
   /* Clamp layer center inside Safe Zone */
@@ -201,12 +204,13 @@
       const w = CL.round(im.w * scale, 1), h = CL.round(im.h * scale, 1);
       // the live Studio writes the picture once; files and the PDF keep xlink:href for older readers
       const src = imageSrc ? imageSrc(im.src) : im.src;
-      inner = `<image href="${src}"${interactive ? '' : ` xlink:href="${src}"`} x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`;
+      const href = CL.esc(src); // a data URL or blob: URL; escaped in case one is not
+      inner = `<image href="${href}"${interactive ? '' : ` xlink:href="${href}"`} x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`;
     } else if (layer.type === 'shape') {
       inner = shapeMarkup(layer.shape);
     }
-    const data = interactive ? ` data-layer="${layer.id}" class="cl-layer${layer.locked ? ' is-locked' : ''}"` : '';
-    return `<g transform="${layerTransform(layer, rect)}" opacity="${layer.opacity ?? 1}"${data}>${inner}</g>`;
+    const data = interactive ? ` data-layer="${CL.esc(layer.id)}" class="cl-layer${layer.locked ? ' is-locked' : ''}"` : '';
+    return `<g transform="${layerTransform(layer, rect)}" opacity="${num(layer.opacity, 1)}"${data}>${inner}</g>`;
   }
 
   /* ---------- Surface types ----------

@@ -20,6 +20,11 @@
     return nav.find((l) => supported.includes(l)) || 'vi';
   }
 
+  const designs = () => {
+    const list = read(K.designs, []);
+    return Array.isArray(list) ? list.map((d) => CL.safeDesign(d)).filter(Boolean) : [];
+  };
+
   const defaults = () => ({
     lang: detectLang(),
     theme: 'light',
@@ -36,11 +41,12 @@
       write(K.settings, this.settings);
     },
 
-    listDesigns() { return read(K.designs, []).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); },
-    getDesign(id) { return read(K.designs, []).find((d) => d.id === id) || null; },
+    // every design read back is cleaned first (js/core/design-safe.js): storage is not trusted
+    listDesigns() { return designs().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); },
+    getDesign(id) { return designs().find((d) => d.id === id) || null; },
     /** Returns false when storage quota is exceeded. */
     saveDesign(design) {
-      const list = read(K.designs, []);
+      const list = designs();
       const now = Date.now();
       const d = CL.clone(design);
       d.updatedAt = now;
@@ -50,16 +56,16 @@
       if (i >= 0) list[i] = d; else list.unshift(d);
       return write(K.designs, list) ? d : false;
     },
-    deleteDesign(id) { write(K.designs, read(K.designs, []).filter((d) => d.id !== id)); },
+    deleteDesign(id) { write(K.designs, designs().filter((d) => d.id !== id)); },
     duplicateDesign(id) {
       const d = this.getDesign(id); if (!d) return null;
       const c = CL.clone(d); c.id = null; c.createdAt = null; c.name = (c.name || '') + t('myDesigns.copySuffix');
       return this.saveDesign(c);
     },
 
-    getDraft() { return read(K.draft, null); },
+    getDraft() { return CL.safeDesign(read(K.draft, null)); },
     saveDraft(d) { return write(K.draft, d); },
-    clearDraft() { localStorage.removeItem(K.draft); },
+    clearDraft() { try { localStorage.removeItem(K.draft); } catch (e) { /* storage blocked */ } },
 
     /** Colour codes kept with the bookmark in the Studio ("7506 C"): oldest first, at most SAVED_MAX. */
     SAVED_MAX,

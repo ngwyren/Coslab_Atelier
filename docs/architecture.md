@@ -39,6 +39,15 @@ selected layer, zoom), so they stay in one file, in the order of the table of co
 - **Motion.** Transitions name the properties that change (never `transition: all`). A new
   animation gets its own `@media (prefers-reduced-motion: reduce)` rule next to it.
 - **Comments** say why, not what: what the visitor sees, and what would go wrong otherwise.
+- **Designs are not trusted.** A design is drawn by writing SVG markup as text, and designs come back
+  from storage and from other people (the community Archive). Every design read from either goes
+  through `CL.safeDesign` (`js/core/design-safe.js`) first: `CL.store` and `CL.community` do this, so
+  a new way of loading designs must too. The community worker cleans designs by the same rules.
+- **Content Security Policy** (the `<meta http-equiv>` at the top of `index.html`). Only the site's
+  own scripts run: no `onclick="…"` attributes and no inline `<script>`, apart from the first one
+  in `<head>`, allowed by its sha256. Change that script and the hash must change with it:
+  `printf '%s' "<the script's text>" | openssl dgst -sha256 -binary | base64`. A worker on an address
+  other than `*.workers.dev` must be added to `connect-src`.
 
 ## Checks
 

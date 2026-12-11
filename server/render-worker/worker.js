@@ -9,6 +9,14 @@
  *   GEMINI_API_KEY  (secret, required)  key from https://aistudio.google.com/apikey
  *   GEMINI_MODEL    (optional)          defaults to gemini-nano-banana-2.1
  *   ALLOWED_ORIGINS (optional)          comma separated, defaults to https://ngwyren.github.io
+ *   LIMITS          (KV namespace binding, strongly advised)  counts calls, so the paid key cannot be
+ *                   run up: at most PER_HOUR per address each hour and PER_DAY in all each day
+ *   PER_HOUR        (optional)          defaults to 10
+ *   PER_DAY         (optional)          defaults to 300
+ *
+ * The Origin check only stops other web pages; a script can send any Origin, so the counts are
+ * what really holds the cost. Without the LIMITS binding a rougher count held in this worker's
+ * memory is used (it resets whenever Cloudflare starts a new copy of the worker).
  */
 const API = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const MAX_BYTES = 3 * 1024 * 1024;
@@ -23,6 +31,30 @@ const PROMPT = [
   'reflections and refraction on glass and clear plastic, a soft contact shadow, a clean seamless light',
   'backdrop, and a noise-free, sharp, high-end commercial finish.',
 ].join(' ');
+
+const memory = new Map(); // the rough fallback count, when LIMITS is not bound
+
+/** Counts one call; false when this address or the day has used its share. */
+async function allow(env, ip) {
+  const hour = Math.floor(Date.now() / 3600000), day = Math.floor(hour / 24);
+  const perHour = Number(env.PER_HOUR) || 10, perDay = Number(env.PER_DAY) || 300;
+  const ipKey = `rl:${ip}:${hour}`, dayKey = `day:${day}`;
+  if (env.LIMITS) {
+    const [a, b] = await Promise.all([env.LIMITS.get(ipKey), env.LIMITS.get(dayKey)]);
+    const nIp = Number(a) || 0, nDay = Number(b) || 0;
+    if (nIp >= perHour || nDay >= perDay) return false;
+    await Promise.all([
+      env.LIMITS.put(ipKey, String(nIp + 1), { expirationTtl: 3700 }),
+      env.LIMITS.put(dayKey, String(nDay + 1), { expirationTtl: 90000 }),
+    ]);
+    return true;
+  }
+  const nIp = memory.get(ipKey) || 0, nDay = memory.get(dayKey) || 0;
+  if (nIp >= perHour || nDay >= perDay) return false;
+  if (memory.size > 5000) memory.clear();
+  memory.set(ipKey, nIp + 1); memory.set(dayKey, nDay + 1);
+  return true;
+}
 
 const json = (body, status, cors) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...cors } });
@@ -64,8 +96,12 @@ export default {
     } catch (e) {
       return json({ error: 'bad request' }, 400, cors);
     }
-    const m = /^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/=]+)$/.exec(image || '');
+    const m = /^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/=]+)$/.exec(typeof image === 'string' ? image : '');
     if (!m) return json({ error: 'image must be a JPEG or PNG data URL' }, 400, cors);
+    // counted only once the request is otherwise good, so a bad one does not use up a share
+    if (!(await allow(env, request.headers.get('CF-Connecting-IP') || 'unknown'))) {
+      return json({ error: 'too many renders, try again later' }, 429, { ...cors, 'Retry-After': '3600' });
+    }
 
     let res, body;
     try {
@@ -84,7 +120,11 @@ export default {
     } catch (e) {
       return json({ error: 'image service unreachable' }, 502, cors);
     }
-    if (!res.ok) return json({ error: (body && body.error && body.error.message) || `image service error ${res.status}` }, 502, cors);
+    if (!res.ok) {
+      // Google's own message can name the key or the project: it goes to the worker's log only
+      console.error('image service error', res.status, body && body.error && body.error.message);
+      return json({ error: `image service error ${res.status}` }, 502, cors);
+    }
 
     const out = findImage(body);
     if (!out) return json({ error: 'the image service returned no picture' }, 502, cors);

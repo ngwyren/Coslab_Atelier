@@ -18,10 +18,13 @@
       const C = CL.community;
       let alive = true;
 
-      const key = () => sessionStorage.getItem(KEY) || '';
+      // the key lives in this tab's sessionStorage; where storage is blocked, in memory for this visit
+      let held = '';
+      const keep = (v) => { held = v; try { if (v) sessionStorage.setItem(KEY, v); else sessionStorage.removeItem(KEY); } catch (e) { /* blocked */ } };
+      const key = () => { try { return sessionStorage.getItem(KEY) || held; } catch (e) { return held; } };
       function signIn(error) {
         const input = CL.h('input.input', { type: 'password', autocomplete: 'current-password', placeholder: t('admin.key') });
-        const form = CL.h('form.admin-signin', { onsubmit: (e) => { e.preventDefault(); if (!input.value) return; sessionStorage.setItem(KEY, input.value); load(); } },
+        const form = CL.h('form.admin-signin', { onsubmit: (e) => { e.preventDefault(); if (!input.value) return; keep(input.value); load(); } },
           input, CL.h('button.btn.btn-primary', { type: 'submit', text: t('admin.enter') }));
         body.replaceChildren(form, error ? CL.h('p.admin-msg.is-error', { text: error }) : null);
         input.focus();
@@ -47,7 +50,7 @@
         let pending, live;
         try { [pending, live] = await Promise.all([C.admin.pending(key()), C.shared(true)]); }
         catch (err) {
-          if (err.status === 401) { sessionStorage.removeItem(KEY); signIn(t('admin.wrongKey')); return; }
+          if (err.status === 401) { keep(''); signIn(t('admin.wrongKey')); return; }
           body.replaceChildren(CL.h('p.admin-msg.is-error', { text: err.message }));
           return;
         }
@@ -67,7 +70,7 @@
         body.replaceChildren(
           ...section(t('admin.pending'), pending, (e) => [del(e), ok(e)]),
           ...section(t('admin.live'), live, (e) => [del(e)]),
-          CL.h('button.btn.btn-ghost.btn-sm.admin-out', { type: 'button', text: t('admin.signOut'), onclick: () => { sessionStorage.removeItem(KEY); signIn(); } }));
+          CL.h('button.btn.btn-ghost.btn-sm.admin-out', { type: 'button', text: t('admin.signOut'), onclick: () => { keep(''); signIn(); } }));
       }
       load();
       return () => { alive = false; };

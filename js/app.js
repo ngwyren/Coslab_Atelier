@@ -3,6 +3,11 @@
    ========================================================== */
 (function (CL) {
   CL.pages = CL.pages || {};
+  // stylesheets loaded without holding up the first paint (media="print" until now): switched on
+  // here instead of an onload="" attribute, which the Content Security Policy does not allow
+  document.querySelectorAll('link[data-async-css]').forEach((l) => {
+    if (l.sheet) l.media = 'all'; else l.addEventListener('load', () => { l.media = 'all'; }, { once: true });
+  });
   const app = document.getElementById('app');
   let cleanup = null;
   let current = null;
@@ -205,7 +210,16 @@
     if (routed) document.documentElement.classList.add('is-routed');
     current = { route, r, hash: location.hash || '#/' };
     CL.leaveGuardPass = false;
-    cleanup = page.render(app, { query: r.query, sub: r.sub, anchor: route.anchor, rerender: !!opts.rerender });
+    try {
+      cleanup = page.render(app, { query: r.query, sub: r.sub, anchor: route.anchor, rerender: !!opts.rerender });
+    } catch (err) {
+      // a page that fails to build leaves a way on instead of a blank screen
+      console.error('[router] page failed to render', route.page, err);
+      cleanup = null;
+      app.replaceChildren(CL.h('div.page.container', { style: { padding: '120px 0', textAlign: 'center' } },
+        CL.h('h1', { text: 'COSLAB' }),
+        CL.h('p', null, CL.h('a.btn.btn-outline', { href: '#/', text: t('nav.home') }))));
+    }
     I18N.apply(document);
     CL.rollLetters();
     // place the black pill again once the new page is laid out

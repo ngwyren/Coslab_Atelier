@@ -38,12 +38,18 @@ Sau đó hộp Render có thêm mức **AI** và mở sẵn ở mức này.
 |---|---|---|
 | `GEMINI_MODEL` | `gemini-nano-banana-2.1` | Mô hình tạo ảnh. Đổi sang mô hình rẻ hơn hoặc mới hơn tại đây. |
 | `ALLOWED_ORIGINS` | `https://ngwyren.github.io` | Các trang được phép gọi, cách nhau bằng dấu phẩy. Thêm `http://localhost:8080` khi thử trên máy. |
+| `LIMITS` (KV binding) | không có | **Nên đặt.** Một kho KV để đếm lượt gọi (tạo kho như bước KV của server Cộng đồng, rồi **Settings → Bindings → Add → KV namespace**, tên biến `LIMITS`). Thiếu nó, worker chỉ đếm tạm trong bộ nhớ. |
+| `PER_HOUR` | `10` | Số lần render AI tối đa cho mỗi địa chỉ IP trong một giờ. |
+| `PER_DAY` | `300` | Tổng số lần render AI tối đa mỗi ngày, cho mọi người cộng lại. |
 
 ## Rủi ro cần biết
 
 - **Chi phí:** mỗi lần bấm render AI là một lần gọi tính tiền. Worker chỉ nhận yêu cầu từ
-  trang trong `ALLOWED_ORIGINS`, nhưng người rành kỹ thuật vẫn giả mạo được nguồn gọi.
-  Hãy đặt hạn mức chi tiêu ở phía Google, và cân nhắc bật Rate Limiting của Cloudflare cho Worker.
+  trang trong `ALLOWED_ORIGINS`, nhưng người rành kỹ thuật vẫn giả mạo được nguồn gọi, nên
+  worker đếm lượt gọi (`PER_HOUR`, `PER_DAY`, cần binding `LIMITS`). Vẫn nên đặt thêm hạn mức chi
+  tiêu ở phía Google.
+- **Lỗi từ Google** chỉ ghi vào log của Worker; trình duyệt chỉ nhận mã lỗi, vì thông báo của
+  Google có thể nhắc tên khóa hoặc dự án.
 - **Độ chính xác:** AI vẽ lại ảnh nên chữ, logo hoặc màu Pantone có thể lệch nhẹ. Bản in
   và file xuất (PNG, PDF, SVG) vẫn lấy từ thiết kế gốc, không qua AI.
 - **Chưa thử với API thật:** `worker.js` được viết theo tài liệu Interactions API của Google

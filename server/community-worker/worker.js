@@ -12,12 +12,20 @@
  *   ALLOWED_ORIGINS  (optional)          comma separated, defaults to https://ngwyren.github.io
  *
  * Keys in KV:
- *   img:<id>        the picture (WebP bytes)
+ *   img:<id>        the picture (WebP, JPEG or PNG bytes; its type in the key's metadata)
  *   own:<id>        SHA-256 of the sender's delete token (never listed)
- *   live / pending  JSON lists of entries { id, name, author, design, at }, newest first
+ *   wait:<id>       one design waiting for review { id, name, author, design, at }: one key each,
+ *                   so designs sent at the same moment never overwrite one another
+ *   live            JSON list of approved entries, newest first (only the owner's review and a
+ *                   sender's own delete change it)
  *   rl:<ip>:<hour>  how many designs one address sent in that hour
+ *
+ * Every design is cleaned before it is kept (cleanDesign below, the same rules as the site's
+ * js/core/design-safe.js): it is drawn as SVG markup on other people's screens.
  */
 const LIMITS = { image: 400 * 1024, design: 96 * 1024, name: 60, author: 16, perHour: 6, live: 300, pending: 200 };
+const IMAGE = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/;
+const ID = /^[a-z0-9-]{6,40}$/;
 
 const json = (body, status, cors) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...cors } });
@@ -38,13 +46,55 @@ async function sha256(text) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Take a design out of both lists and delete its picture and token. */
+/** The designs waiting for review, newest first. */
+async function waiting(env) {
+  const keys = [];
+  let cursor;
+  do {
+    const page = await env.ARCHIVE.list({ prefix: 'wait:', cursor });
+    keys.push(...page.keys);
+    cursor = page.list_complete ? null : page.cursor;
+  } while (cursor && keys.length < LIMITS.pending);
+  const entries = await Promise.all(keys.slice(0, LIMITS.pending).map((k) => env.ARCHIVE.get(k.name, 'json')));
+  return entries.filter(Boolean).sort((a, b) => b.at - a.at);
+}
+
+/** Take a design out of review and the live list, and delete its picture and token. */
 async function drop(env, id) {
-  const pending = await readList(env, 'pending'), live = await readList(env, 'live');
-  await writeList(env, 'pending', pending.filter((e) => e.id !== id), LIMITS.pending);
-  await writeList(env, 'live', live.filter((e) => e.id !== id), LIMITS.live);
+  await env.ARCHIVE.delete('wait:' + id);
+  const live = await readList(env, 'live');
+  if (live.some((e) => e.id === id)) await writeList(env, 'live', live.filter((e) => e.id !== id), LIMITS.live);
   await env.ARCHIVE.delete('img:' + id);
   await env.ARCHIVE.delete('own:' + id);
+}
+
+/* ---- Design clean-up (same rules as js/core/design-safe.js) ----
+   Free text only where the site shows it as text; logos are not shared (a picture of someone's
+   brand is theirs, and the render already shows it), so image layers are left out; every other
+   string may hold only the letters codes, colours, fonts and ids use; numbers must be finite. */
+const FREE_TEXT = new Set(['content', 'name']);
+const PLAIN = /^[\w#%.,:() +\/-]{0,80}$/;
+const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+function cleanValue(v, key, depth) {
+  if (v === null || typeof v === 'boolean') return true;
+  if (typeof v === 'number') return Number.isFinite(v);
+  if (typeof v === 'string') return FREE_TEXT.has(key) ? v.length <= 2000 : PLAIN.test(v);
+  if (typeof v !== 'object' || depth > 8) return false;
+  if (Array.isArray(v)) {
+    for (let i = v.length - 1; i >= 0; i--) if (!cleanValue(v[i], key, depth + 1)) v.splice(i, 1);
+    return true;
+  }
+  for (const k of Object.keys(v)) if (BAD_KEYS.has(k) || !cleanValue(v[k], k, depth + 1)) delete v[k];
+  return true;
+}
+function cleanDesign(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+  d.layers = Array.isArray(d.layers)
+    ? d.layers.filter((l) => l && typeof l === 'object' && (l.type === 'text' || l.type === 'shape')).slice(0, 60) : [];
+  cleanValue(d, '', 0);
+  if (!d.parts || typeof d.parts !== 'object' || !d.parts.cap || !d.parts.base) return null;
+  if (typeof d.model !== 'string') return null;
+  return d;
 }
 
 const clean = (s, max) => String(s || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max);
@@ -75,16 +125,21 @@ export default {
     }
     // a sender's browser asks what became of its designs: 'pending', 'live' or 'gone' (deleted in review)
     if (request.method === 'GET' && path === '/status') {
-      const ids = (url.searchParams.get('ids') || '').split(',').filter((id) => /^[a-z0-9-]{6,40}$/.test(id)).slice(0, 50);
-      const pending = new Set((await readList(env, 'pending')).map((e) => e.id)), live = new Set((await readList(env, 'live')).map((e) => e.id));
-      return json(Object.fromEntries(ids.map((id) => [id, live.has(id) ? 'live' : pending.has(id) ? 'pending' : 'gone'])), 200, cors);
+      const ids = (url.searchParams.get('ids') || '').split(',').filter((id) => ID.test(id)).slice(0, 50);
+      const live = new Set((await readList(env, 'live')).map((e) => e.id));
+      const state = await Promise.all(ids.map(async (id) => [id,
+        live.has(id) ? 'live' : (await env.ARCHIVE.get('wait:' + id)) ? 'pending' : (await env.ARCHIVE.get('own:' + id)) ? 'pending' : 'gone']));
+      return json(Object.fromEntries(state), 200, cors);
     }
     if (request.method === 'GET' && path.startsWith('/img/')) {
       const id = path.slice(5);
-      if (!/^[a-z0-9-]{6,40}$/.test(id)) return json({ error: 'bad id' }, 400, cors);
-      const bytes = await env.ARCHIVE.get('img:' + id, 'arrayBuffer');
+      if (!ID.test(id)) return json({ error: 'bad id' }, 400, cors);
+      const { value: bytes, metadata } = await env.ARCHIVE.getWithMetadata('img:' + id, 'arrayBuffer');
       if (!bytes) return json({ error: 'not found' }, 404, cors);
-      return new Response(bytes, { headers: { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=31536000, immutable', ...cors } });
+      const type = /^image\/(webp|jpeg|png)$/.test(metadata && metadata.type) ? metadata.type : 'image/webp';
+      return new Response(bytes, { headers: {
+        'Content-Type': type, 'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': 'public, max-age=31536000, immutable', ...cors } });
     }
     if (request.method === 'POST' && path === '/submit') {
       if (!ok) return json({ error: 'origin not allowed' }, 403, cors);
@@ -99,21 +154,21 @@ export default {
       try { body = await request.json(); } catch (e) { return json({ error: 'bad json' }, 400, cors); }
       const author = clean(body.author, LIMITS.author);
       const name = clean(body.name, LIMITS.name);
-      const m = /^data:image\/webp;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.image || ''));
+      // WebP from most browsers; Safari may only give JPEG (or PNG) from a canvas
+      const m = IMAGE.exec(String(body.image || ''));
       if (!author) return json({ error: 'author required' }, 400, cors);
-      if (!m) return json({ error: 'image must be a WebP data URL' }, 400, cors);
-      const bytes = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0));
+      if (!m) return json({ error: 'image must be a WebP, JPEG or PNG data URL' }, 400, cors);
+      const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
       if (bytes.length > LIMITS.image) return json({ error: 'image too large' }, 413, cors);
-      const designText = JSON.stringify(body.design || null);
-      if (!body.design || typeof body.design !== 'object' || designText.length > LIMITS.design) return json({ error: 'bad design' }, 400, cors);
+      if (JSON.stringify(body.design || null).length > LIMITS.design) return json({ error: 'design too large' }, 413, cors);
+      const design = cleanDesign(body.design);
+      if (!design) return json({ error: 'bad design' }, 400, cors);
 
       const id = crypto.randomUUID().slice(0, 18);
       const token = crypto.randomUUID() + crypto.randomUUID();
-      await env.ARCHIVE.put('img:' + id, bytes);
+      await env.ARCHIVE.put('img:' + id, bytes, { metadata: { type: m[1] } });
       await env.ARCHIVE.put('own:' + id, await sha256(token));
-      const entry = { id, name, author, design: body.design, at: Date.now() };
-      const pending = await readList(env, 'pending');
-      await writeList(env, 'pending', [entry, ...pending], LIMITS.pending);
+      await env.ARCHIVE.put('wait:' + id, JSON.stringify({ id, name, author, design, at: Date.now() }));
       await env.ARCHIVE.put(rlKey, String(sent + 1), { expirationTtl: 3700 });
       return json({ id, token, status: 'pending' }, 201, cors);
     }
@@ -122,6 +177,7 @@ export default {
       let body;
       try { body = await request.json(); } catch (e) { return json({ error: 'bad json' }, 400, cors); }
       const id = String(body.id || '');
+      if (!ID.test(id)) return json({ error: 'bad id' }, 400, cors);
       const want = await env.ARCHIVE.get('own:' + id);
       if (!want || !sameSecret(await sha256(String(body.token || '')), want)) return json({ error: 'not yours' }, 403, cors);
       await drop(env, id);
@@ -133,17 +189,18 @@ export default {
       if (!env.ADMIN_KEY) return json({ error: 'ADMIN_KEY is not set' }, 500, cors);
       const key = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
       if (!sameSecret(key, env.ADMIN_KEY)) return json({ error: 'wrong key' }, 401, cors);
-      if (request.method === 'GET' && path === '/admin/pending') return json(await readList(env, 'pending'), 200, cors);
+      if (request.method === 'GET' && path === '/admin/pending') return json(await waiting(env), 200, cors);
       if (request.method === 'POST' && (path === '/admin/approve' || path === '/admin/remove')) {
         let body;
         try { body = await request.json(); } catch (e) { return json({ error: 'bad json' }, 400, cors); }
         const id = String(body.id || '');
+        if (!ID.test(id)) return json({ error: 'bad id' }, 400, cors);
         if (path === '/admin/remove') { await drop(env, id); return json({ ok: true }, 200, cors); }
-        const pending = await readList(env, 'pending'), live = await readList(env, 'live');
-        const entry = pending.find((e) => e.id === id);
+        const entry = await env.ARCHIVE.get('wait:' + id, 'json');
         if (!entry) return json({ error: 'not pending' }, 404, cors);
-        await writeList(env, 'pending', pending.filter((e) => e.id !== id), LIMITS.pending);
+        const live = await readList(env, 'live');
         await writeList(env, 'live', [entry, ...live.filter((e) => e.id !== id)], LIMITS.live);
+        await env.ARCHIVE.delete('wait:' + id);
         return json({ ok: true }, 200, cors);
       }
     }
