@@ -24,7 +24,9 @@
     el.querySelector('span').textContent = msg;
     slideStack(host, () => host.appendChild(el));
     let timer = 0;
-    const later = () => { clearTimeout(timer); timer = setTimeout(() => { el.classList.add('out'); setTimeout(() => slideStack(host, () => el.remove()), 260); }, 2600); };
+    // long enough to read (WCAG 2.2.1): from 2.6 s for a word to 8 s for a long sentence
+    const readTime = () => Math.min(8000, Math.max(2600, 1400 + 55 * (el.textContent || '').length));
+    const later = () => { clearTimeout(timer); timer = setTimeout(() => { el.classList.add('out'); setTimeout(() => slideStack(host, () => el.remove()), 260); }, readTime()); };
     if (!stay) later();
     return {
       update(next, nextIcon = 'check') {
@@ -34,6 +36,29 @@
         later();
       },
     };
+  };
+
+  /** Mark a form field as wrong, or right again, for eyes (.is-invalid) and screen readers alike:
+   *  aria-invalid, and the reason read out with the field (aria-describedby). quiet: the reason is
+   *  for screen readers only (a row with no room under it: the red edge shows it). Returns the field. */
+  CL.fieldError = function (input, msg, quiet = false) {
+    let note = input._errNote;
+    if (!msg) {
+      input.classList.remove('is-invalid');
+      input.removeAttribute('aria-invalid');
+      if (note) note.hidden = true;
+      return input;
+    }
+    if (!note) {
+      note = input._errNote = CL.h('span.field-error' + (quiet ? '.sr-only' : ''), { id: CL.uid('err'), role: 'alert' });
+      input.setAttribute('aria-describedby', note.id);
+      input.insertAdjacentElement('afterend', note);
+    }
+    note.textContent = msg;
+    note.hidden = false;
+    input.classList.add('is-invalid');
+    input.setAttribute('aria-invalid', 'true');
+    return input;
   };
 
   /** Take an element away with its leave animation (CSS: .is-leaving) instead of at once. */
@@ -323,4 +348,45 @@
     sync();
     saveBtn.focus();
   };
+
+  /* Every radio group of the site (role="radiogroup" of role="radio" buttons) works as the keyboard
+     expects (WAI-ARIA radio group): one stop in the Tab order, on the chosen one, and the arrow keys
+     (Home, End too) move the choice along. Done once here for all of them, wherever they are built. */
+  const radios = (g) => [...g.querySelectorAll('[role="radio"]')].filter((r) => !r.disabled && r.closest('[role="radiogroup"]') === g);
+  document.addEventListener('focusin', (e) => {
+    const r = e.target.closest && e.target.closest('[role="radio"]');
+    const g = r && r.closest('[role="radiogroup"]');
+    if (!g) return;
+    const all = radios(g);
+    const on = all.find((x) => x.getAttribute('aria-checked') === 'true') || all[0];
+    all.forEach((x) => { x.tabIndex = x === on ? 0 : -1; });
+    // coming in from outside the group: land on the chosen one, not the first
+    if (r !== on && !(e.relatedTarget && g.contains(e.relatedTarget))) on.focus();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const r = e.target.closest && e.target.closest('[role="radio"]');
+    const g = r && r.closest('[role="radiogroup"]');
+    if (!g) return;
+    const all = radios(g), i = all.indexOf(r), n = all.length;
+    if (i < 0 || n < 2) return;
+    const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: n - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    const next = all[(to + n) % n];
+    all.forEach((x) => { x.tabIndex = x === next ? 0 : -1; });
+    next.focus();
+    next.click(); // choosing is what the arrow does in a radio group
+    // a panel that is drawn again on a choice (the Studio's) takes the focused button away: focus
+    // the chosen one of the same group in the new panel
+    const label = g.getAttribute('aria-label');
+    const refocus = () => {
+      if (next.isConnected || !label) return;
+      const ng = [...document.querySelectorAll('[role="radiogroup"]')].find((x) => x.getAttribute('aria-label') === label);
+      const pick = ng && (ng.querySelector('[role="radio"][aria-checked="true"]') || ng.querySelector('[role="radio"]'));
+      if (pick) pick.focus();
+    };
+    refocus();
+    requestAnimationFrame(refocus);
+  });
 })(window.CL);

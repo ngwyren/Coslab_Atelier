@@ -41,6 +41,7 @@
       studio: 'Studio',
     },
     home: {
+      filmPause: "Mettre la vidéo en pause", filmPlay: "Lire la vidéo",
       alt1: "Pots de gloss sur une table basse dans un salon ensoleillé",
       alt2: "Deux palettes de fards à paupières dans des boîtiers transparents",
       alt3: "Pot de gloss géant dans une pièce chaude et ensoleillée",
@@ -250,6 +251,9 @@
       preparing: "Préparation de la lumière et des matières… la première fois peut prendre environ 30 secondes.",
       renderFail: "L’image n’a pas pu être créée. Réessayez.",
       studioFail: "Impossible d’ouvrir le Studio. Vérifiez votre connexion et réessayez.",
+      stageLabel: "Zone de création. Les flèches déplacent le calque choisi, Suppr l’efface",
+      authorNeeded: "Indiquez votre nom pour l’envoyer à l’Archive.",
+      language: "Langue",
       renderTitle: "Rendu haute qualité",
       renderNote: "Lumière de studio, réfraction réelle dans le plastique transparent et ombres douces, comme un rendu Blender. L'image s'affine à chaque passe.",
       quickNote: "Image rapide : rendu studio indisponible ici.",

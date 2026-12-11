@@ -73,6 +73,19 @@
   object-fit: cover;
   pointer-events: none;
 }
+/* stop / play the film (WCAG 2.2.2): a quiet round glass button in the corner, 44px to tap */
+.lp-film-toggle {
+  position: absolute; right: clamp(14px, 2vw, 28px); bottom: clamp(14px, 2vw, 28px); z-index: 2;
+  width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  color: #fff; background: rgba(20,14,12,0.34); border: 1px solid rgba(255,255,255,0.28); /* dark glass: the icon reads on the film's light parts too (3:1) */
+  -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
+  cursor: pointer; opacity: 0.9; transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lp-film-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.lp-film-toggle[aria-pressed="true"] svg { fill: currentColor; stroke: none; }
+@media (hover: hover) { .lp-film-toggle:hover { opacity: 1; } }
+.lp-film-toggle:active { transform: scale(0.94); }
+.lp-film-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 3px; opacity: 1; }
 .lp-hero.has-film::after { /* a soft veil so the wordmark always reads over the film */
   content: ''; position: absolute; inset: 0; z-index: -1;
   background: radial-gradient(ellipse at center, rgba(0,0,0,0.28), rgba(0,0,0,0.05) 70%);
@@ -392,3 +405,6 @@
 /* (the letters start ~0.0135em = 0.375vw below their line box, so that much is taken back) */
 #app:has(.page-home) + .site-footer { padding-top: calc(6px - 0.375vw); }
 @media (max-width: 640px) { #app:has(.page-home) + .site-footer { padding-top: calc(4px - 0.375vw); } }
+
+/* the glass button sits on the film: the page's dark focus ring would vanish there */
+.lp-hero.has-film .lp-hero-cta:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }

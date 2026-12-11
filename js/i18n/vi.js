@@ -41,6 +41,7 @@
       studio: 'Studio',
     },
     home: {
+      filmPause: "Dừng video", filmPlay: "Phát video",
       alt1: "Hũ son bóng trên bàn cà phê trong phòng khách ngập nắng",
       alt2: "Hai bảng phấn mắt trong hộp trong suốt",
       alt3: "Hũ son bóng cỡ lớn trong căn phòng ấm áp đầy nắng",
@@ -250,6 +251,9 @@
       preparing: "Đang chuẩn bị ánh sáng và chất liệu… lần đầu có thể mất khoảng 30 giây.",
       renderFail: "Chưa tạo được ảnh. Bạn thử lại nhé.",
       studioFail: "Chưa mở được Studio. Kiểm tra kết nối rồi thử lại nhé.",
+      stageLabel: "Khung thiết kế. Phím mũi tên di chuyển lớp đang chọn, Delete để xoá",
+      authorNeeded: "Điền tên của bạn để gửi vào Archive.",
+      language: "Ngôn ngữ",
       renderTitle: "Render chất lượng cao",
       renderNote: "Ánh sáng studio, nhựa trong khúc xạ thật và bóng đổ mềm, như render bằng Blender. Ảnh mịn dần qua từng lượt.",
       quickNote: "Ảnh nhanh: máy này không render studio được.",

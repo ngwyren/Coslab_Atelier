@@ -53,10 +53,25 @@
         film.requestVideoFrameCallback ? film.requestVideoFrameCallback(rewind) : requestAnimationFrame(rewind);
       };
       film.addEventListener('loadedmetadata', rewind, { once: true });
-      film.play && film.play().catch(() => {});
+      // A moving picture that runs on by itself can be stopped (WCAG 2.2.2): a small button in the
+      // corner, remembered for later visits. With "reduce motion" set on the device it starts stopped,
+      // on its first frame
+      let still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      try { const kept = localStorage.getItem('coslab.filmStill'); if (kept !== null) still = kept === '1'; } catch (e) { /* private mode */ }
+      const filmBtn = CL.h('button.lp-film-toggle', { type: 'button' });
+      const setStill = (on, keep) => {
+        still = on;
+        if (on) { film.removeAttribute('autoplay'); film.pause(); } else film.play && film.play().catch(() => {});
+        filmBtn.innerHTML = CL.icon(on ? 'play' : 'pause');
+        filmBtn.setAttribute('aria-label', t(on ? 'home.filmPlay' : 'home.filmPause'));
+        filmBtn.setAttribute('aria-pressed', String(on));
+        if (keep) try { localStorage.setItem('coslab.filmStill', on ? '1' : '0'); } catch (e) { /* not kept */ }
+      };
+      filmBtn.addEventListener('click', () => setStill(!still, true));
+      setStill(still, false);
       let cta;
       const hero = CL.h('section.lp-hero.has-film', null,
-        film,
+        film, filmBtn,
         CL.h('div.container.lp-hero-grid', null,
           title,
           // One quiet action, centred under the wordmark

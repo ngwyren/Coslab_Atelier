@@ -14,6 +14,7 @@
       studio: 'Studio',
     },
     home: {
+      filmPause: "Pause the film", filmPlay: "Play the film",
       alt1: "Lip gloss jars on a coffee table in a sunlit living room",
       alt2: "Two eyeshadow palettes in clear cases",
       alt3: "Oversized lip gloss jar in a warm, sunlit room",
@@ -234,6 +235,9 @@
       preparing: "Preparing light and materials… the first time can take about 30 seconds.",
       renderFail: "The picture could not be made. Please try again.",
       studioFail: "Could not open the Studio. Check your connection and try again.",
+      stageLabel: "Design stage. Arrow keys move the selected layer, Delete removes it",
+      authorNeeded: "Add your name to send it to the Archive.",
+      language: "Language",
       renderTitle: "High quality render",
       renderNote: "Studio light, true refraction through clear plastic and soft shadows, like a Blender render. The image clears up pass by pass.",
       quickNote: "Quick picture: no studio render on this device.",

@@ -31,7 +31,8 @@
       };
       // Saving can also send the design to the Archive, with the author's name: it is rendered after leaving
       const author = CL.h('input.input', { type: 'text', maxlength: '16', autocomplete: 'name', placeholder: t('ui.authorName'),
-        value: (CL.store.settings.author || {}).name || '', oninput: () => author.classList.remove('is-invalid') });
+        'aria-label': t('ui.authorName'), 'aria-required': 'true', // the placeholder alone names it poorly and goes on typing
+        value: (CL.store.settings.author || {}).name || '', oninput: () => CL.fieldError(author, null) });
       const nameField = CL.h('label.leave-author-field', null, CL.h('span', { html: CL.icon('user'), 'aria-hidden': 'true' }), author);
       nameField.inert = true;
       // A small card: what it does on the left, a switch on the right; on, the author's name opens inside it.
@@ -57,7 +58,7 @@
           nameField),
         CL.h('span.leave-share-cap', { 'aria-hidden': 'true' }));
       const saveB = CL.h('button.btn.btn-primary', { type: 'button', text: t('editor.save'), onclick: () => {
-        if (shareBox.checked && !author.value.trim()) { author.classList.add('is-invalid'); author.focus(); return; }
+        if (shareBox.checked && !author.value.trim()) { CL.fieldError(author, t('ui.authorNeeded'), true).focus(); return; }
         close(shareBox.checked ? { share: author.value.trim() } : 'save');
       } });
       // The question heads the dialog; under it Stay, Don't save and Save share one even row.

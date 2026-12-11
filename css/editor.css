@@ -198,6 +198,10 @@
   background: #f4f4f5;
   user-select: none;
 }
+/* the stage takes keyboard focus (arrows move, Delete removes the selected layer): its ring sits inside,
+   where overflow: hidden cannot cut it off; a click (mouse focus) draws none */
+.editor-canvas-container:focus { outline: none; }
+.editor-canvas-container:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
 .editor-canvas-container::before {
   content: "";
   position: absolute;
@@ -1757,6 +1761,8 @@
 .hq-main[hidden], .hq-share[hidden] { display: none; }
 .hq-share .field { gap: 6px; }
 .hq-share .input.is-invalid { border-color: #c8323c; box-shadow: 0 0 0 3px rgb(200 50 60 / 0.14); }
+.field-error { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.4; color: #b42832; }
+[data-theme="dark"] .field-error { color: #ff8a92; }
 @media (max-width: 760px) { .hq-share .hq-note { display: block; font-size: 11.5px; line-height: 1.4; } }
 
 /* Leave dialog: "Add to Archive" as a small card under the question (icon, two lines, a switch);

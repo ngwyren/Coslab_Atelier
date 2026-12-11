@@ -41,6 +41,7 @@
       studio: '设计工坊',
     },
     home: {
+      filmPause: "暂停视频", filmPlay: "播放视频",
       alt1: "阳光客厅咖啡桌上的唇彩罐",
       alt2: "透明盒中的两盘眼影",
       alt3: "温暖阳光房间里的超大唇彩罐",
@@ -250,6 +251,9 @@
       preparing: "正在准备灯光和材质……首次可能需要约 30 秒。",
       renderFail: "未能生成图片，请重试。",
       studioFail: "无法打开 Studio，请检查网络后重试。",
+      stageLabel: "设计画布。方向键移动所选图层，Delete 删除",
+      authorNeeded: "填写你的名字后即可发送到 Archive。",
+      language: "语言",
       renderTitle: "高质量渲染",
       renderNote: "影棚灯光、透明塑料的真实折射和柔和阴影，效果如同 Blender 渲染。画面会逐轮变得清晰。",
       quickNote: "快速图片：此设备无法运行影棚渲染。",

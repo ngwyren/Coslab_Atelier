@@ -17,12 +17,32 @@
       const ownGrid = CL.h('div.gallery-grid.grid-4');
       const empty = CL.h('p.gallery-empty', { text: t('gallery.communityEmpty') });
       const own = CL.h('div', null, ownGrid, empty);
-      const tabs = [['archive', t('gallery.title'), grid], ['community', t('gallery.community'), own]].map(([id, label, panel]) =>
-        CL.h('button.gallery-tab', { type: 'button', role: 'tab', 'data-id': id, onclick: () => show(id) }, label));
+      // a real heading for the page (screen readers list it; a tablist cannot be one), and tabs that
+      // move with the arrow keys, Home and End, one stop in the Tab order (WAI-ARIA tabs pattern)
+      grid.id = 'galleryGrid'; own.id = 'galleryOwn';
+      [grid, own].forEach((panel, i) => { panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', i ? 'galleryTabCommunity' : 'galleryTabArchive'); });
+      const tabs = [['archive', t('gallery.title'), 'galleryGrid'], ['community', t('gallery.community'), 'galleryOwn']].map(([id, label, panel]) =>
+        CL.h('button.gallery-tab', { type: 'button', role: 'tab', id: id === 'archive' ? 'galleryTabArchive' : 'galleryTabCommunity', 'aria-controls': panel, 'data-id': id, onclick: () => show(id) }, label));
+      const onTabKey = (e) => {
+        const at = tabs.indexOf(document.activeElement);
+        if (at < 0) return;
+        const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        const next = tabs[(to + tabs.length) % tabs.length];
+        next.focus();
+        show(next.dataset.id);
+      };
       const head = CL.h('div.page-head', null,
-        CL.h('h1.gallery-tabs', { role: 'tablist', 'aria-label': t('gallery.title') }, ...tabs));
+        CL.h('h1.sr-only', { text: t('gallery.title') }),
+        CL.h('div.gallery-tabs', { role: 'tablist', 'aria-label': t('gallery.title'), onkeydown: onTabKey }, ...tabs));
       function show(id) {
-        tabs.forEach((b) => { const on = b.dataset.id === id; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', String(on)); });
+        tabs.forEach((b) => {
+          const on = b.dataset.id === id;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', String(on));
+          b.tabIndex = on ? 0 : -1;
+        });
         grid.hidden = id !== 'archive';
         own.hidden = id !== 'community';
         if (!own.hidden) { own.style.animation = 'none'; void own.offsetWidth; own.style.animation = ''; }

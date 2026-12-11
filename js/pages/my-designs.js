@@ -73,20 +73,27 @@
         }
       }
 
-      function renderList() {
+      // focus: where keyboard focus goes once the list is built again, so a copy or a delete does not
+      // drop it to the top of the page: { id, act } a card's button, or { at } the card in that place
+      function renderList(focus) {
         content.innerHTML = '';
         queue = [];
         const id = ++pass;
         const list = CL.store.listDesigns();
 
         if (!list || !list.length) {
-          content.appendChild(CL.h('p.vault-empty', { text: t('myDesigns.emptyTitle') }));
+          const none = CL.h('p.vault-empty', { text: t('myDesigns.emptyTitle'), tabindex: '-1' });
+          content.appendChild(none);
+          if (focus) none.focus();
           return;
         }
 
         const grid = CL.h('div.gallery-grid.grid-4'); // the Archive's grid: same gap and breakpoints
         list.forEach((dsn) => {
-          const card = CL.h('div.gallery-card', null,
+          const name = dsn.name || t('editor.untitled');
+          // each button says which design it acts on (a screen reader lists them all, out of their cards)
+          const act = (key, label) => ({ 'data-act': key, title: label, 'aria-label': `${label}: ${name}` });
+          const card = CL.h('div.gallery-card', { 'data-id': dsn.id },
             CL.h('div.gallery-media', {
               title: t('myDesigns.editDesign'),
               style: { '--tint': CL.render.tintOf(dsn) },
@@ -99,13 +106,12 @@
             ),
             CL.h('div.gallery-body', null,
               CL.h('div.gallery-meta', null,
-                CL.h('h2', { text: dsn.name || t('editor.untitled'), title: dsn.name || null }), // full name when cut short
+                CL.h('h2', { text: name, title: dsn.name || null }), // full name when cut short
                 CL.h('p', { text: t('myDesigns.lastModified', { date: CL.formatDate(dsn.updatedAt || dsn.createdAt || Date.now()) }) })
               ),
               CL.h('div.gallery-actions', null,
                 CL.h('button.icon-btn.sm', {
-                  title: t('common.edit'),
-                  'aria-label': t('common.edit'),
+                  ...act('edit', t('common.edit')),
                   html: CL.icon('edit'),
                   onclick: () => {
                     CL.store.saveDraft(dsn);
@@ -113,23 +119,23 @@
                   },
                 }),
                 CL.h('button.icon-btn.sm', {
-                  title: t('common.copy'),
+                  ...act('copy', t('common.copy')),
                   html: CL.icon('copy'),
                   onclick: () => {
                     if (CL.store.duplicateDesign(dsn.id)) CL.toast(t('myDesigns.duplicated'));
                     else CL.toast(t('editor.quotaWarning'), 'info');
-                    renderList();
+                    renderList({ id: dsn.id, act: 'copy' });
                   },
                 }),
                 CL.h('button.icon-btn.sm', {
-                  title: t('common.download'),
+                  ...act('download', t('common.download')),
                   html: CL.icon('download'),
                   onclick: () => {
                     CL.openExport(dsn);
                   },
                 }),
                 CL.h('button.icon-btn.sm', {
-                  title: t('common.delete'),
+                  ...act('delete', t('common.delete')),
                   html: CL.icon('trash'),
                   onclick: async () => {
                     const ok = await CL.confirm({
@@ -139,10 +145,11 @@
                       danger: true,
                     });
                     if (ok) {
+                      const at = [...content.querySelectorAll('.gallery-card')].findIndex((c) => c.dataset.id === dsn.id);
                       CL.store.deleteDesign(dsn.id);
                       CL.toast(t('myDesigns.deleted'));
-                      renderList();
-                    }
+                      renderList({ at });
+                    } else if (card.isConnected) card.querySelector('[data-act="delete"]').focus();
                   },
                 })
               )
@@ -152,6 +159,13 @@
         });
         content.appendChild(grid);
         fillShots(queue, id);
+        if (focus) {
+          const cards = [...grid.children];
+          const target = focus.id
+            ? grid.querySelector(`.gallery-card[data-id="${CSS.escape(focus.id)}"] [data-act="${focus.act}"]`)
+            : (cards[Math.min(focus.at, cards.length - 1)] || cards[0]).querySelector('[data-act="edit"]');
+          if (target) target.focus({ preventScroll: false });
+        }
       }
 
       renderList();

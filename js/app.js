@@ -26,13 +26,13 @@
   // when it changes, as for the scripts in index.html). Other pages do not pay for them: about 100 KB
   // compressed that every visit used to download and parse before the home page could start
   const STUDIO = [
-    'js/render/hq-render.js?v=162',
+    'js/render/hq-render.js?v=163',
     'js/render/logo-vector.js?v=4',
     'js/components/pantone-picker.js?v=19',
     'js/studio/fields.js?v=1',
-    'js/studio/leave-dialog.js?v=1',
+    'js/studio/leave-dialog.js?v=2',
     'js/studio/tour.js?v=1',
-    'js/pages/editor.js?v=166',
+    'js/pages/editor.js?v=168',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
@@ -291,6 +291,9 @@
   }
 
   /* ---------- Language switcher (Minimalist K-Beauty Style) ---------- */
+  // a language picked from the menu: the switch is built anew in it, and keyboard focus goes back to
+  // the new button instead of falling to the top of the page
+  let langRefocus = false;
   function buildLangSwitch() {
     const host = document.getElementById('langSwitch');
     if (!host) return;
@@ -300,6 +303,7 @@
       type: 'button',
       'aria-haspopup': 'menu',
       'aria-expanded': 'false',
+      'aria-label': `${t('ui.language')}: ${meta.name}`,
       html: `<span class="lang-code-pill">${meta.code.toUpperCase()}</span><span class="lang-label">${meta.name}</span><svg class="lang-chevron" viewBox="0 0 10 6" fill="none"><path d="M1 1L5 5L9 1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
     });
     btn.addEventListener('click', (e) => {
@@ -308,10 +312,11 @@
         label: l.name,
         code: l.code.toUpperCase(),
         active: l.code === I18N.lang,
-        onClick: () => CL.setLang(l.code),
+        onClick: () => { langRefocus = true; CL.setLang(l.code); },
       })), { align: 'end', type: 'lang' });
     });
     host.appendChild(btn);
+    if (langRefocus) { langRefocus = false; btn.focus({ preventScroll: true }); }
   }
 
   // Korean, Chinese and Japanese UI text needs the Noto faces (index.html loads only Latin ones)

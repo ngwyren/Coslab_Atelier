@@ -41,6 +41,7 @@
       studio: 'Estudio',
     },
     home: {
+      filmPause: "Pausar el vídeo", filmPlay: "Reproducir el vídeo",
       alt1: "Tarros de brillo labial sobre una mesa de centro en un salón soleado",
       alt2: "Dos paletas de sombras en estuches transparentes",
       alt3: "Tarro de brillo labial gigante en una sala cálida y soleada",
@@ -250,6 +251,9 @@
       preparing: "Preparando luz y materiales… la primera vez puede tardar unos 30 segundos.",
       renderFail: "No se pudo crear la imagen. Inténtalo de nuevo.",
       studioFail: "No se pudo abrir el Studio. Revisa tu conexión e inténtalo de nuevo.",
+      stageLabel: "Lienzo de diseño. Las flechas mueven la capa elegida, Supr la borra",
+      authorNeeded: "Escribe tu nombre para enviarlo al Archive.",
+      language: "Idioma",
       renderTitle: "Render de alta calidad",
       renderNote: "Luz de estudio, refracción real en el plástico transparente y sombras suaves, como un render de Blender. La imagen se aclara pasada a pasada.",
       quickNote: "Imagen rápida: aquí no hay render de estudio.",

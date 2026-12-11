@@ -503,7 +503,8 @@
           onanimationend: (e) => { if (e.animationName === 'helpPing') helpBtn.classList.remove('is-ping'); },
         }, CL.h('span.icon-btn.sm', { html: CL.icon('help') }));
 
-        const canvasContainer = CL.h('div.editor-canvas-container', null,
+        // focusable, so the keyboard can move and delete the selected layer from here (onKeyDown)
+        const canvasContainer = CL.h('div.editor-canvas-container', { tabindex: '0', role: 'region', 'aria-label': t('ui.stageLabel') },
           canvasTop,
           canvasViewport,
           CL.h('div.preview-3d-host#preview3dHost', { style: { display: 'none' } }),
@@ -3676,8 +3677,13 @@
 
           if (isEditingInput) return;
 
-          // Plain +/- zoom too, as the zoom button tooltips say (not on a slider knob, whose own keys win)
-          if (!e.ctrlKey && !e.metaKey && !e.altKey && !ae?.closest?.('[role="slider"]')) {
+          // Single keys with no modifier (+ - Delete Backspace arrows) act on the stage only while focus
+          // is on the stage or nowhere in particular: on a button, a list or a radio they are that
+          // control's own keys (an arrow on the font list moved the text, Backspace on "Small" deleted it)
+          const onStage = !ae || ae === document.body || canvasContainer.contains(ae) && !ae.closest('button, a[href], [role="slider"], [role="radio"], [role="listbox"], [role="option"]');
+
+          // Plain +/- zoom too, as the zoom button tooltips say
+          if (!e.ctrlKey && !e.metaKey && !e.altKey && onStage) {
             if (e.key === '+' || e.key === '=') {
               zoomBy(1.2);
               e.preventDefault();
@@ -3699,19 +3705,23 @@
             return;
           }
 
+          // Backspace off a text field never means "go back a page" here (some browsers did, leaving the Studio)
+          if (e.key === 'Backspace') e.preventDefault();
+
           // Delete the selected text / logo
-          if ((e.key === 'Delete' || e.key === 'Backspace') && activeView === '2d' && STEPS[activeStepIdx].id !== 'colors') {
+          if ((e.key === 'Delete' || e.key === 'Backspace') && onStage && activeView === '2d' && STEPS[activeStepIdx].id !== 'colors') {
             const lyr = getActiveTargetLayer();
-            if (lyr) {
+            if (lyr && !lyr.locked) {
               e.preventDefault();
               removeLayer(lyr);
+              CL.toast(t('myDesigns.deleted') + ' · ' + (navigator.platform.includes('Mac') ? '⌘Z' : 'Ctrl+Z'), 'trash');
             }
             return;
           }
 
           // Arrow nudge active layer (not in the colour step: no layer is shown selected there, so the
           // arrows belong to the panel's dots, radios and knobs)
-          if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && STEPS[activeStepIdx].id !== 'colors') {
+          if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && onStage && STEPS[activeStepIdx].id !== 'colors') {
             const lyr = getActiveTargetLayer();
             if (lyr && !lyr.locked) {
               const step = e.shiftKey ? 0.04 : 0.01;

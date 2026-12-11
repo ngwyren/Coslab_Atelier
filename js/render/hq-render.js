@@ -1573,7 +1573,7 @@
     // Add to Archive: the side of the dialog turns into a short form (design name, author) and back
     const shareBtn = CL.h('button.btn.btn-outline', { type: 'button', text: t('ui.toArchive'), onclick: () => sharing(true) });
     const nameIn = CL.h('input.input', { type: 'text', maxlength: '60', autocomplete: 'off' });
-    const authorIn = CL.h('input.input', { type: 'text', maxlength: '16', autocomplete: 'name', oninput: () => authorIn.classList.remove('is-invalid') });
+    const authorIn = CL.h('input.input', { type: 'text', maxlength: '16', autocomplete: 'name', 'aria-required': 'true', oninput: () => CL.fieldError(authorIn, null) });
     const field = (label, input) => CL.h('label.field.hq-field', null, CL.h('span.label', { text: label }), input);
     const sendBtn = CL.h('button.btn.btn-primary', { type: 'submit', text: t('ui.send') });
     const form = CL.h('form.hq-share', { hidden: true, novalidate: true, onsubmit: (e) => { e.preventDefault(); send(); } },
@@ -1590,12 +1590,12 @@
       if (!on) { (shareBtn.hidden ? stopBtn : shareBtn).focus(); return; }
       nameIn.value = nameIn.value || job.design.name || '';
       authorIn.value = authorIn.value || (CL.store.settings.author || {}).name || '';
-      authorIn.classList.remove('is-invalid');
+      CL.fieldError(authorIn, null);
       (authorIn.value ? nameIn : authorIn).focus();
     }
     async function send() {
       const author = authorIn.value.trim();
-      if (!author) { authorIn.classList.add('is-invalid'); authorIn.focus(); return; }
+      if (!author) { CL.fieldError(authorIn, t('ui.authorNeeded')).focus(); return; }
       if (!job || !job.result || sendBtn.disabled) return;
       const result = job.result, design = CL.clone(job.design), name = nameIn.value || job.design.name;
       // the card is pictured the Archive's way (renderForArchive), not with this render's angle and

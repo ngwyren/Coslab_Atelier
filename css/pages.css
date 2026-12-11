@@ -18,7 +18,8 @@
   gap: 16px;
   flex-wrap: wrap;
 }
-.page-head h1 {
+.page-head h1,
+.page-head .gallery-tabs { /* Archive's tabs are its visible title (the h1 itself is for screen readers) */
   font-size: clamp(28px, 3.8vw, 44px);
   font-weight: 700;
   letter-spacing: -0.03em;
