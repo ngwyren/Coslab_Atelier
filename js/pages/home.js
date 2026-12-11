@@ -31,9 +31,18 @@
         // the L gets its own span: with tight tracking its foot would touch the next A
         CL.h('span.lp-title-word', null, 'COS', CL.h('span.lp-kern-l', { text: 'L' }), 'AB'), ' ',
         CL.h('span.lp-title-word', { text: 'ATELIER' }));
-      // Full-screen film behind the wordmark: muted, looping, inline on phones
+      // Full-screen film behind the wordmark: muted, looping, inline on phones. Each screen gets the
+      // smallest copy that still fills it sharply: a portrait phone a 540 x 960 cut of the middle
+      // (2.8 MB; the sides would be cropped away anyway), a screen up to about 3000 device pixels
+      // wide (a 1440 px laptop at 2x) the 1280 copy (6.4 MB; the film is soft focus, so it holds up),
+      // only larger ones the full 2048 film (14.7 MB). Its first frame
+      // shows at once as the poster (preloaded in index.html) until the film can play.
+      const portrait = window.innerHeight > window.innerWidth;
+      const wide = window.innerWidth * (window.devicePixelRatio || 1) > 3000;
+      const cut = portrait ? '720' : '1280';
       const film = CL.h('video.lp-hero-film', { muted: '', autoplay: '', loop: '', playsinline: '', preload: 'auto', 'aria-hidden': 'true',
-        src: 'assets/video/hero.mp4?v=4' });
+        poster: `assets/video/hero-poster-${cut}.jpg?v=1`,
+        src: portrait ? 'assets/video/hero-720.mp4?v=1' : wide ? 'assets/video/hero.mp4?v=4' : 'assets/video/hero-1280.mp4?v=1' });
       film.muted = true; // the attribute alone does not satisfy every autoplay policy
       // The film plays forwards then backwards (f0 … fLast … f1), so its end runs straight into its start.
       // Loop without the pause the browser leaves at the end: once the last frame is on show, back to
@@ -64,12 +73,15 @@
       /* ---------- 2. Works grid ----------
          Tight gutters, thin page margin, square corners; images only, no labels. */
       const tile = (w, full) => CL.h('figure.lp-work', null,
+        // attributes are set in this order, and an <img> starts loading the moment it has a src: so
+        // lazy, sizes and srcset come first, or every picture loaded at once (and twice: the src,
+        // then the srcset's own pick), even those far below the first screen
         CL.h('img', {
-          src: `${w.src}-2560.webp`,
+          loading: 'lazy', decoding: 'async', width: 2560, height: 1440, alt: t(w.altKey),
+          sizes: full ? '100vw' : '(max-width: 760px) 100vw, 50vw',
           // sharp on retina: 1280 / 2560 / 3840 wide (exported from the full-size originals)
           srcset: [1280, 2560, 3840].filter((x) => x <= (w.max || 3840)).map((x) => `${w.src}-${x}.webp ${x}w`).join(', '),
-          sizes: full ? '100vw' : '(max-width: 760px) 100vw, 50vw',
-          width: 2560, height: 1440, alt: t(w.altKey), loading: 'lazy', decoding: 'async',
+          src: `${w.src}-1280.webp`,
         }));
       const works = CL.h('section.lp-works#worksSection', { 'aria-label': t('home.worksLabel') },
         WORKS.map((row) => CL.h('div.lp-works-row' + (row.length === 1 ? '.is-full' : ''), null, row.map((w) => tile(w, row.length === 1)))));

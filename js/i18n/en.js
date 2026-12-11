@@ -233,6 +233,7 @@
       quality: "Quality",
       preparing: "Preparing light and materials… the first time can take about 30 seconds.",
       renderFail: "The picture could not be made. Please try again.",
+      studioFail: "Could not open the Studio. Check your connection and try again.",
       renderTitle: "High quality render",
       renderNote: "Studio light, true refraction through clear plastic and soft shadows, like a Blender render. The image clears up pass by pass.",
       quickNote: "Quick picture: no studio render on this device.",

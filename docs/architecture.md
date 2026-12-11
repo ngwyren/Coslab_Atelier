@@ -33,12 +33,19 @@ selected layer, zoom), so they stay in one file, in the order of the table of co
 ## Rules the code keeps
 
 - **Cache stamps.** Every `<script>` and `<link>` in `index.html` has `?v=N`. Raise N for each file
-  you change, or visitors keep the old copy.
+  you change, or visitors keep the old copy. The Studio's own scripts (`js/pages/editor.js`,
+  `js/studio/*`, `hq-render.js`, `logo-vector.js`, `pantone-picker.js`) are not in `index.html`:
+  they load when the Studio first opens, and their list and stamps are `STUDIO` in `js/app.js`.
+  `sw.js` keeps every file with `?v=` on the visitor's device for good, so a changed file whose
+  stamp was not raised stays old there.
 - **Text.** No words in code: every visible string is a key in `js/i18n/en.js`. A language that lacks
   a key shows the English one; `tools/check-i18n.js` lists what each language still lacks.
 - **Motion.** Transitions name the properties that change (never `transition: all`). A new
   animation gets its own `@media (prefers-reduced-motion: reduce)` rule next to it.
 - **Comments** say why, not what: what the visitor sees, and what would go wrong otherwise.
+- **The home film** has three copies in `assets/video/`: `hero-720.mp4` (portrait phones, a cut of
+  the middle), `hero-1280.mp4` and `hero.mp4` (2048, very wide screens), each with a poster of its
+  first frame. A new film needs all of them again, made the same way (the first frame as poster).
 - **Designs are not trusted.** A design is drawn by writing SVG markup as text, and designs come back
   from storage and from other people (the community Archive). Every design read from either goes
   through `CL.safeDesign` (`js/core/design-safe.js`) first: `CL.store` and `CL.community` do this, so

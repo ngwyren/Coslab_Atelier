@@ -33,11 +33,17 @@ try{var lite=sessionStorage.getItem("coslab.lite");if(lite===null){var gl=docume
   <meta property="og:url" content="https://ngwyren.github.io/Coslab_Atelier/" />
   <meta property="og:image" content="https://ngwyren.github.io/Coslab_Atelier/assets/og.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
+  <!-- the first frame of the home page's film, so the first screen is not black while the film loads
+       (js/pages/home.js picks the same copy: portrait screens the 720 cut, others the 1280) -->
+  <link rel="preload" as="image" href="assets/video/hero-poster-720.jpg?v=1" media="(orientation: portrait)" fetchpriority="high" />
+  <link rel="preload" as="image" href="assets/video/hero-poster-1280.jpg?v=1" media="(orientation: landscape)" fetchpriority="high" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <!-- Primary UI font (fast non-blocking load) + async decorative/international fonts -->
+  <!-- Primary UI font -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400&family=Cinzel:wght@400;600;700&family=Italiana&family=Instrument+Serif:ital@0;1&family=Playfair+Display:wght@400;600;700&family=Montserrat:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;600;700&family=Bebas+Neue&family=Dancing+Script:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Sans+SC:wght@400;700&family=Noto+Sans+JP:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&display=swap" media="print" data-async-css />
+  <!-- Inter only for the footer's marquee, and only its letters (a few KB); the lettering fonts load
+       with the Studio and Saved (js/data/fonts.js), the Korean/Chinese/Japanese/Arabic faces with those languages -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400&text=COSLAB%20ATELIER%2F&display=swap" media="print" data-async-css />
 
   <link rel="stylesheet" href="css/tokens.css?v=13" />
   <link rel="stylesheet" href="css/base.css?v=28" />
@@ -93,17 +99,17 @@ try{var lite=sessionStorage.getItem("coslab.lite");if(lite===null){var gl=docume
 
   <!-- i18n -->
   <script src="js/i18n/i18n.js?v=11"></script>
-  <script src="js/i18n/en.js?v=50"></script>
-  <script src="js/i18n/vi.js?v=47"></script>
-  <script src="js/i18n/zh.js?v=42"></script>
-  <script src="js/i18n/ko.js?v=42"></script>
-  <script src="js/i18n/ja.js?v=42"></script>
-  <script src="js/i18n/fr.js?v=42"></script>
-  <script src="js/i18n/es.js?v=42"></script>
+  <script src="js/i18n/en.js?v=51"></script>
+  <script src="js/i18n/vi.js?v=48"></script>
+  <script src="js/i18n/zh.js?v=43"></script>
+  <script src="js/i18n/ko.js?v=43"></script>
+  <script src="js/i18n/ja.js?v=43"></script>
+  <script src="js/i18n/fr.js?v=43"></script>
+  <script src="js/i18n/es.js?v=43"></script>
 
   <!-- Core -->
   <script src="js/core/config.js?v=2"></script>
-  <script src="js/core/utils.js?v=8"></script>
+  <script src="js/core/utils.js?v=9"></script>
   <script src="js/core/design-safe.js?v=1"></script>
   <script src="js/core/slide-pill.js?v=6"></script>
   <script src="js/core/icons.js?v=9"></script>
@@ -119,24 +125,18 @@ try{var lite=sessionStorage.getItem("coslab.lite");if(lite===null){var gl=docume
   <script src="js/render/lipstick-svg.js?v=61"></script>
   <script src="js/render/exporter.js?v=23"></script>
   <script src="js/render/preview3d.js?v=104"></script>
-  <script src="js/render/hq-render.js?v=162"></script>
-  <script src="js/render/logo-vector.js?v=4"></script>
-  <script src="js/components/pantone-picker.js?v=19"></script>
   <script src="js/components/glass-rim.js?v=3"></script>
 
-  <!-- Studio parts (used by pages/editor.js) -->
-  <script src="js/studio/fields.js?v=1"></script>
-  <script src="js/studio/leave-dialog.js?v=1"></script>
-  <script src="js/studio/tour.js?v=1"></script>
+  <!-- The Studio's own scripts (js/pages/editor.js and what only it uses) are not here: they load
+       the first time the Studio opens. Their list and cache stamps are in js/app.js (STUDIO) -->
 
   <!-- Pages -->
-  <script src="js/pages/home.js?v=45"></script>
-  <script src="js/pages/design.js?v=28"></script>
-  <script src="js/pages/editor.js?v=166"></script>
+  <script src="js/pages/home.js?v=46"></script>
+  <script src="js/pages/design.js?v=29"></script>
   <script src="js/pages/gallery.js?v=59"></script>
   <script src="js/pages/my-designs.js?v=16"></script>
   <script src="js/pages/admin.js?v=2"></script>
 
-  <script src="js/app.js?v=29"></script>
+  <script src="js/app.js?v=30"></script>
 </body>
 </html>

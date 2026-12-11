@@ -12,6 +12,9 @@
     appMode: false,
 
     render(container) {
+      // the Studio is the next step from here: its scripts load in the background meanwhile
+      // (js/app.js), so it opens at once
+      const warmStudio = setTimeout(() => { if (CL.loadStudio) CL.loadStudio().catch(() => {}); }, 1200);
       const FORMS = CL.models.MODELS;
       // Start on the container of the current draft when there is one
       const draft = CL.store.getDraft();
@@ -210,6 +213,7 @@
       setActive(Math.max(0, active));
 
       return () => {
+        clearTimeout(warmStudio);
         alive = false;
         clearTimeout(timer);
         window.removeEventListener('keydown', onKey);

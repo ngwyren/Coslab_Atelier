@@ -249,6 +249,7 @@
       quality: "质量",
       preparing: "正在准备灯光和材质……首次可能需要约 30 秒。",
       renderFail: "未能生成图片，请重试。",
+      studioFail: "无法打开 Studio，请检查网络后重试。",
       renderTitle: "高质量渲染",
       renderNote: "影棚灯光、透明塑料的真实折射和柔和阴影，效果如同 Blender 渲染。画面会逐轮变得清晰。",
       quickNote: "快速图片：此设备无法运行影棚渲染。",

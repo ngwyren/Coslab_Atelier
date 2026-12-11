@@ -249,6 +249,7 @@
       quality: "Qualité",
       preparing: "Préparation de la lumière et des matières… la première fois peut prendre environ 30 secondes.",
       renderFail: "L’image n’a pas pu être créée. Réessayez.",
+      studioFail: "Impossible d’ouvrir le Studio. Vérifiez votre connexion et réessayez.",
       renderTitle: "Rendu haute qualité",
       renderNote: "Lumière de studio, réfraction réelle dans le plastique transparent et ombres douces, comme un rendu Blender. L'image s'affine à chaque passe.",
       quickNote: "Image rapide : rendu studio indisponible ici.",

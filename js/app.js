@@ -22,13 +22,34 @@
     return history.state.id;
   }
 
+  // The Studio's scripts, loaded in this order the first time the Studio opens (raise a file's ?v= here
+  // when it changes, as for the scripts in index.html). Other pages do not pay for them: about 100 KB
+  // compressed that every visit used to download and parse before the home page could start
+  const STUDIO = [
+    'js/render/hq-render.js?v=162',
+    'js/render/logo-vector.js?v=4',
+    'js/components/pantone-picker.js?v=19',
+    'js/studio/fields.js?v=1',
+    'js/studio/leave-dialog.js?v=1',
+    'js/studio/tour.js?v=1',
+    'js/pages/editor.js?v=166',
+  ];
+  let studioLoad = null;
+  CL.loadStudio = () => {
+    if (!studioLoad) {
+      studioLoad = STUDIO.reduce((p, src) => p.then(() => CL.loadScript(src)), Promise.resolve())
+        .catch((err) => { studioLoad = null; throw err; }); // a failed load may be tried again
+    }
+    return studioLoad;
+  };
+
   const ROUTES = {
     '': { page: 'home', nav: 'home' },
     works: { page: 'home', nav: 'home', anchor: 'worksSection' },
     about: { page: 'home', nav: 'home', anchor: 'about' },
     media: { page: 'home', nav: 'home', anchor: 'media' },
     design: { page: 'design', nav: 'design' },
-    editor: { page: 'editor', nav: 'design' },
+    editor: { page: 'editor', nav: 'design', studio: true, appMode: true },
     gallery: { page: 'gallery', nav: 'gallery' },
     'my-designs': { page: 'my-designs', nav: 'my-designs' },
     admin: { page: 'admin', nav: 'gallery' }, // the owner's review of community designs (not in the menu)
@@ -156,8 +177,9 @@
     app.classList.add('is-leaving');
     // the header and footer live outside #app: when the Studio's app-mode is about to hide or show
     // them, fade them with the page instead of letting them pop at the swap (layout.css)
-    const nextPage = CL.pages[(ROUTES[parse().key] || ROUTES['']).page];
-    const modeFlips = !!(nextPage && nextPage.appMode) !== body.classList.contains('app-mode');
+    const nextRoute = ROUTES[parse().key] || ROUTES[''];
+    const nextPage = CL.pages[nextRoute.page];
+    const modeFlips = !!(nextPage ? nextPage.appMode : nextRoute.appMode) !== body.classList.contains('app-mode');
     if (modeFlips) body.classList.add('route-leaving');
     // swap once the old page has fully faded (#app's 0.28 s opacity transition, layout.css), not
     // on a fixed timer that cut the last ~15% to blank in one frame; 320 ms covers a missed event
@@ -188,6 +210,23 @@
     }
     const route = ROUTES[r.key] || ROUTES[''];
     const page = CL.pages[route.page];
+    if (!page && route.studio) {
+      // the Studio's scripts are not loaded yet: the old page goes, then the Studio comes once they are
+      if (typeof cleanup === 'function') { try { cleanup(); } catch (e) { console.error(e); } }
+      cleanup = null;
+      app.innerHTML = '';
+      const want = location.hash;
+      CL.loadStudio().then(
+        () => { if (location.hash === want) render(opts); },
+        (err) => {
+          console.error('[router] the Studio could not load', err);
+          if (location.hash !== want) return;
+          app.replaceChildren(CL.h('div.page.container', { style: { padding: '120px 0', textAlign: 'center' } },
+            CL.h('p', { text: t('ui.studioFail') }),
+            CL.h('p', null, CL.h('button.btn.btn-outline', { type: 'button', text: 'Studio', onclick: () => render(opts) }))));
+        });
+      return;
+    }
     curId = entryId();
     const savedY = opts.rerender ? null : scrollPos.get(curId) || 0;
     if (typeof cleanup === 'function') { try { cleanup(); } catch (e) { console.error(e); } }
@@ -361,4 +400,10 @@
   }
 
   document.addEventListener('DOMContentLoaded', init);
+
+  // Keeps the site's files on the device between visits (sw.js). Only on the real site: on a
+  // computer running it locally, kept copies would hide the edits being made
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  }
 })(window.CL);

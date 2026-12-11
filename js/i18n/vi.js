@@ -249,6 +249,7 @@
       quality: "Chất lượng",
       preparing: "Đang chuẩn bị ánh sáng và chất liệu… lần đầu có thể mất khoảng 30 giây.",
       renderFail: "Chưa tạo được ảnh. Bạn thử lại nhé.",
+      studioFail: "Chưa mở được Studio. Kiểm tra kết nối rồi thử lại nhé.",
       renderTitle: "Render chất lượng cao",
       renderNote: "Ánh sáng studio, nhựa trong khúc xạ thật và bóng đổ mềm, như render bằng Blender. Ảnh mịn dần qua từng lượt.",
       quickNote: "Ảnh nhanh: máy này không render studio được.",

@@ -249,6 +249,7 @@
       quality: "Calidad",
       preparing: "Preparando luz y materiales… la primera vez puede tardar unos 30 segundos.",
       renderFail: "No se pudo crear la imagen. Inténtalo de nuevo.",
+      studioFail: "No se pudo abrir el Studio. Revisa tu conexión e inténtalo de nuevo.",
       renderTitle: "Render de alta calidad",
       renderNote: "Luz de estudio, refracción real en el plástico transparente y sombras suaves, como un render de Blender. La imagen se aclara pasada a pasada.",
       quickNote: "Imagen rápida: aquí no hay render de estudio.",

@@ -9,7 +9,7 @@ for (const [dn, dev] of Object.entries({ web: { viewport: { width: 1440, height:
   await ctx.addInitScript(() => localStorage.setItem('coslab.settings', JSON.stringify({ lang: 'vi' })));
   const p = await ctx.newPage(); const errs = [], F = [];
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
-  await p.goto(`${BASE}/#/gallery`); await p.waitForFunction(() => window.CL && CL.studio);
+  await p.goto(`${BASE}/#/gallery`); await p.waitForFunction(() => window.CL && CL.loadStudio); await p.evaluate(() => CL.loadStudio()); // the Studio's scripts load on demand
   await p.evaluate(() => { CL.studioOrigin = { nav: 'gallery', hash: '#/gallery' }; CL.store.saveDraft(CL.templates.createDesign('cherry-jelly', 'cl-sc01')); location.hash = '#/editor'; });
   // tour comes by itself (seenTour not set)
   await p.waitForSelector('.tip-card', { timeout: 6000 }).catch(() => F.push('tour did not open'));

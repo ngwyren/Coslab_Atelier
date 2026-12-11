@@ -1,0 +1,83 @@
+/* ==========================================================
+   COSLAB — service worker: keeps the site's files on the visitor's device
+   ==========================================================
+   GitHub Pages lets a browser keep any file for 10 minutes only, so each later visit asked again for
+   every script, style and picture. Here:
+     - the page itself (index.html) always comes from the network first, so a new version shows at
+       once; the kept copy is used only offline
+     - a file whose address carries ?v=N never changes (a new version gets a new N, see
+       docs/architecture.md): kept and served from the device
+     - other files of the site (pictures, 3D models) are served from the device and refreshed
+       in the background for next time
+     - Google's font files never change: kept; its font stylesheets are refreshed in the background
+     - videos are left to the browser (it asks for them in ranges, which a kept copy cannot answer),
+       and so is everything else (the Cloudflare workers)
+   Raise VERSION to throw every kept file away (for example after renaming many files).
+   ========================================================== */
+const VERSION = 'coslab-v1';
+const KEEP = 400; // files kept at most; the oldest go first
+
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k !== VERSION) await caches.delete(k);
+    await self.clients.claim();
+  })());
+});
+
+async function trim(cache) {
+  const keys = await cache.keys();
+  for (let i = 0; i < keys.length - KEEP; i++) await cache.delete(keys[i]);
+}
+
+/** Keep a good answer (not an error, not part of a file) for next time. */
+async function keep(req, res) {
+  if (!res || !(res.ok || res.type === 'opaque') || res.status === 206) return;
+  const cache = await caches.open(VERSION);
+  await cache.put(req, res);
+  trim(cache);
+}
+
+async function fromDevice(req, event) {
+  const hit = await caches.match(req);
+  if (hit) return hit;
+  const res = await fetch(req);
+  event.waitUntil(keep(req, res.clone()));
+  return res;
+}
+
+async function refreshed(req, event) {
+  const hit = await caches.match(req);
+  const net = fetch(req).then((res) => { event.waitUntil(keep(req, res.clone())); return res; });
+  if (hit) { event.waitUntil(net.catch(() => {})); return hit; }
+  return net;
+}
+
+async function networkFirst(req, event) {
+  try {
+    const res = await fetch(req);
+    event.waitUntil(keep(req, res.clone()));
+    return res;
+  } catch (err) {
+    const hit = await caches.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+    throw err;
+  }
+}
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET' || req.headers.has('range')) return;
+  const url = new URL(req.url);
+  if (/\.(mp4|webm|mov)$/i.test(url.pathname)) return;
+
+  if (url.origin === self.location.origin) {
+    if (!url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
+    if (req.mode === 'navigate') { event.respondWith(networkFirst(req, event)); return; }
+    if (url.searchParams.has('v')) { event.respondWith(fromDevice(req, event)); return; }
+    event.respondWith(refreshed(req, event));
+    return;
+  }
+  if (url.hostname === 'fonts.gstatic.com') { event.respondWith(fromDevice(req, event)); return; }
+  if (url.hostname === 'fonts.googleapis.com') { event.respondWith(refreshed(req, event)); return; }
+});

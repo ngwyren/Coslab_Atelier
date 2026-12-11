@@ -39,7 +39,12 @@
     const el = document.createElement((m && m[1]) || 'div');
     if (m && m[2]) m[2].replace(/([.#])([\w-]+)/g, (_, s, n) => (s === '.' ? el.classList.add(n) : (el.id = n)));
     if (attrs) {
-      for (const [k, v] of Object.entries(attrs)) {
+      // src goes last: an <img> starts loading the moment it has one, before a later loading="lazy",
+      // sizes or srcset could have their say (every picture then loaded at once, some twice)
+      const entries = Object.entries(attrs);
+      const at = entries.findIndex(([k]) => k === 'src');
+      if (at >= 0) entries.push(entries.splice(at, 1)[0]);
+      for (const [k, v] of entries) {
         if (v === undefined || v === null || v === false) continue;
         if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
         else if (k === 'html') el.innerHTML = v;
