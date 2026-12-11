@@ -45,13 +45,14 @@
       };
       film.addEventListener('loadedmetadata', rewind, { once: true });
       film.play && film.play().catch(() => {});
+      let cta;
       const hero = CL.h('section.lp-hero.has-film', null,
         film,
         CL.h('div.container.lp-hero-grid', null,
           title,
           // One quiet action, centred under the wordmark
           CL.h('div.lp-hero-note', null,
-            CL.h('a.btn.lp-hero-cta', {
+            cta = CL.h('a.btn.lp-hero-cta', {
               href: '#/design',
               html: `<span data-i18n="nav.start">${t('nav.start')}</span>`
                 + '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg>',
@@ -83,6 +84,17 @@
         works.querySelectorAll('.lp-work').forEach((el) => el.classList.add('is-in'));
       }
 
+      // The glass button's light follows the pointer (home.css reads --mx / --my)
+      const glint = (e) => {
+        const r = cta.getBoundingClientRect();
+        cta.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        cta.style.setProperty('--my', `${e.clientY - r.top}px`);
+      };
+      cta.addEventListener('pointermove', glint);
+      cta.addEventListener('pointerdown', glint);
+      // and light travels round its rim, the film behind bent through it as through a lens (js/components/glass-rim.js)
+      const rim = CL.glassRim ? CL.glassRim(cta, { backdrop: film }) : null;
+
       root.append(hero, works);
       container.appendChild(root);
 
@@ -106,6 +118,7 @@
       return () => {
         observers.forEach((io) => io && io.disconnect());
         window.removeEventListener('resize', onResize);
+        if (rim) rim.stop();
       };
     },
   };
