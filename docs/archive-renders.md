@@ -56,3 +56,11 @@ strawberry-milk, rose-quartz, honey-glow, silver-mist, velvet-wine, plum-noir, p
 ruby-glass, champagne-toast) after the soft-coat fix in hq-render.js: a mirror-smooth coat
 showed the studio floor as a hard light block on solid caps. Any later change to FINISH means
 re-rendering every card whose parts use that finish.
+
+12 December 2026: Archive II, 50 new cards (milk-rose … velvet-noir in `js/data/templates.js`), drawn
+after the lip tint looks pinned most on Pinterest at the time, made with the same recipe. Rendered
+in Playwright's WebKit with a window (`headless: false`): headless WebKit traces far slower, and a
+hidden tab is held back. About 8 minutes a picture there, against about 45 seconds in Safari.
+16 of the 50 are rendered (milk-rose to wine-glass). The other 34 are listed in `UNRENDERED` in
+`js/data/templates.js`, which keeps them out of the Archive: render each, put it in `assets/archive/`,
+and take its id out of that list.
