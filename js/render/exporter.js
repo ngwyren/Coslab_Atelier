@@ -66,6 +66,12 @@
   }
 
   async function fontCSS(design) {
+    // The faces must be in the page as well, not only in the picture: the lettering is sized by measuring
+    // it in the page, and a face not loaded yet measures as the fallback (about 30% narrower for Shrikhand),
+    // so a word fitted to the safe zone came out too big and was cut at its edges (3D view and HQ render)
+    if (CL.fonts && CL.fonts.ready) {
+      await Promise.all((design.layers || []).filter((l) => l.type === 'text' && l.visible).map((l) => CL.fonts.ready(l.text)));
+    }
     const text = usedText(design);
     const cps = [...new Set([...text].map((c) => c.codePointAt(0)))];
     const fams = new Map();

@@ -28,6 +28,7 @@ commit.
 // ids to render; leave empty to render every card
 const only = [];
 
+await CL.loadStudio(); // the renderer is one of the Studio's scripts, loaded on demand
 const T = CL.templates;
 const tallest = Math.max(...CL.models.MODELS.map((m) => m.h));
 for (let i = 0; i < T.TEMPLATES.length; i++) {
@@ -66,5 +67,26 @@ the script was run in a loop that starts it again; it skips pictures already wri
 
 14 December 2026: Archive III, 50 cute logos (cute-jelly … cute-flutter in `js/data/templates.js`): a
 bubbly word in one of the new Cute fonts plus, where it belongs to the word, ears, eyes, a snout or an
-orbit ring, all in one ink, with a plain cap. None rendered yet: all 50 are listed in `UNRENDERED`.
-Render each with the same recipe, put it in `assets/archive/<id>.webp`, and take its id out of that list.
+orbit ring, all in one ink, with a plain cap. All 50 rendered the same day with the same recipe, in
+headless Edge on a desktop RTX 3070 (`--headless=new --use-angle=d3d11 --ignore-gpu-blocklist`), about
+30 seconds a picture, and taken out of `UNRENDERED`. A new card stays in that list until its picture is
+in `assets/archive/`. The first test cut its word at both sides: the lettering was sized while its font
+was still loading, so it was measured in the narrower fallback face and drawn in the real one.
+`CL.exporter.fontCSS` now waits for each text layer's face first (exporter.js v=24).
+
+Still the same day, a few letters were cut at the edge of the safe zone, which clips the artwork in 2D,
+3D and HQ alike:
+- A heavy or script face swings past its own letter width (the y of Shrikhand, Dancing Script's tails),
+  and the fit that fills the safe zone measured only the letter widths. `textLayout` in lipstick-svg.js
+  (v=62) now makes room for that overhang. strawberry-milk, strawberry-syrup, velvet-wine,
+  champagne-toast and cinnamon-roll came out a little smaller and were rendered again.
+- A word filling the whole width of a wide container put its last letter where the round body turns
+  away from the camera. The 18 cute logos on cl-sc01, cl-sc02, cl-ss01 and cl-ss02 now have their own
+  size, about 85% of the safe width measured on their ink. cute-bunny's ears and cute-piggy's snout
+  moved down inside the safe zone.
+- Four vertical words ran past the bottom of the safe zone: wine-glass read "VINE GLASS", and
+  midnight-berry, cotton-candy and melon-water lost a sliver. They moved up (`y`).
+
+All of these were rendered again; the image address went to `?v=32`. To check that no lettering or
+drawing in any template reaches past its safe zone, measure each text layer with `CL.render.textInk`
+and each drawing's ink, then compare both with `CL.models.layout(model)[part].safe`.

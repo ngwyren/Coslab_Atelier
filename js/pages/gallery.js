@@ -59,7 +59,7 @@
           const design = CL.templates.createDesign(tplId, modelId);
           const m = CL.models.getModel(modelId);
           design.name = `${t('templates.' + tplId)} (${m.name})`;
-          grid.appendChild(makeCard({ design, title: t('templates.' + tplId), img: `assets/archive/${tplId}.webp?v=31` }));
+          grid.appendChild(makeCard({ design, title: t('templates.' + tplId), img: `assets/archive/${tplId}.webp?v=32` }));
         });
         renderOwn();
       }

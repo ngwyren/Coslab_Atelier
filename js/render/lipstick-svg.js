@@ -120,9 +120,16 @@
     // the letters' real width (the Studio's size levels measure the same way): a guessed 0.62 em a
     // letter shrank narrow faces well below the size chosen, so Medium and Large came out alike
     inkCtx.font = `${tx.italic ? 'italic ' : ''}${tx.weight || 400} 100px ${fam0}`;
-    const em = Math.max(...lines.map((l) => inkCtx.measureText(l).width)) / 100;
+    const ms = lines.map((l) => inkCtx.measureText(l));
+    const em = Math.max(...ms.map((m) => m.width)) / 100;
     const perSize = Number.isFinite(em) && em > 0 ? em : maxChars * 0.62;
-    const estWidth = perSize * size + Math.max(0, maxChars - 1) * spacing;
+    let estWidth = perSize * size + Math.max(0, maxChars - 1) * spacing;
+    // a letter that swings past its own width (a script tail, the y of a heavy italic) was cut at the
+    // safe zone when the word filled it: a centred line needs its width plus twice its larger overhang
+    ms.forEach((m, i) => {
+      const over = Math.max(0, m.actualBoundingBoxLeft, m.actualBoundingBoxRight - m.width) / 100;
+      if (over > 0) estWidth = Math.max(estWidth, (m.width / 100 + 2 * over) * size + Math.max(0, lines[i].length - 1) * spacing);
+    });
     // sized by hand ("free"): drawn at exactly the size chosen, cut only at the edge of the print band
     if (!free && estWidth > maxSpan && estWidth > 0) {
       const ratio = maxSpan / estWidth;
