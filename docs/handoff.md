@@ -283,10 +283,10 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 - Trả lời bằng tiếng Việt, ngắn gọn.
 - Đẩy thẳng lên `main`. Sửa file JS/CSS nào thì tăng `?v=` của file đó trong `index.html`. Hiện tại:
-  `lipstick-svg.js` v=63, `preview3d.js` v=104, `hq-render.js` v=163, `editor.js` v=169,
-  `design.js` v=29, `pantone-picker.js` v=19, `gallery.js` v=64, `base.css` v=30, `layout.css` v=56, `pages.css` v=53,
-  `home.css` v=71, `editor.css` v=145, `dark.css` v=20, `exporter.js` v=25, `templates.js` v=30,
-  `app.js` v=32, `ui.js` v=18, `fonts.js` v=8, `nav.js` v=11, `slide-pill.js` v=6. Script của Studio (`hq-render.js`, `editor.js`...)
+  `lipstick-svg.js` v=63, `preview3d.js` v=104, `hq-render.js` v=163, `editor.js` v=170,
+  `design.js` v=29, `pantone-picker.js` v=19, `gallery.js` v=64, `base.css` v=31, `layout.css` v=57, `pages.css` v=53,
+  `home.css` v=71, `editor.css` v=145, `dark.css` v=20, `exporter.js` v=26, `templates.js` v=30,
+  `app.js` v=33, `ui.js` v=18, `fonts.js` v=8, `nav.js` v=11, `slide-pill.js` v=6. Script của Studio (`hq-render.js`, `editor.js`...)
   nạp theo danh sách `STUDIO` trong `app.js`: tăng `?v=` ở đó.
 - Thanh blend, 2D, 3D và HQ phải khớp nhau.
 - Video đầu trang chủ `assets/video/hero.mp4` giữ bản gốc (16 MB, 1080p): đã thử nén (1080p 4,3 MB,

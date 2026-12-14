@@ -1042,17 +1042,29 @@
         const faceKey = (tx) => `${tx.font}|${tx.weight || 400}|${tx.italic ? 1 : 0}`;
         const waitFace = (tx) => {
           const k = faceKey(tx);
-          if (!faceWait.has(k)) faceWait.set(k, CL.fonts.ready(tx).then(() => { faceReady.add(k); }));
+          // a copy: ready() reads the face again once the sheet is in, and the layer may have another by then
+          if (!faceWait.has(k)) faceWait.set(k, CL.fonts.ready({ ...tx }).then(() => { faceReady.add(k); }));
           return faceWait.get(k);
+        };
+        // A redraw the faces ask for waits while a finger or the mouse is down on the Studio (a drag moves
+        // the layer it holds: a new drawing would leave it behind) and while a tap's blend (260 ms) runs
+        let held = false, lastDraw = 0;
+        root.addEventListener('pointerdown', () => { held = true; }, true);
+        const letGo = () => { held = false; };
+        window.addEventListener('pointerup', letGo, true);
+        window.addEventListener('pointercancel', letGo, true);
+        const whenFree = (fn) => {
+          if (!root.isConnected) { window.removeEventListener('pointerup', letGo, true); window.removeEventListener('pointercancel', letGo, true); return; }
+          if (held || performance.now() - lastDraw < 320) { setTimeout(() => whenFree(fn), 120); return; }
+          fn();
         };
         function drawWhenFacesReady() {
           const fresh = design.layers.filter((l) => l.type === 'text' && l.visible !== false && !faceWait.has(faceKey(l.text)));
           if (!fresh.length) return;
-          Promise.all(fresh.map((l) => waitFace(l.text))).then(() => {
-            if (!root.isConnected) return;
+          Promise.all(fresh.map((l) => waitFace(l.text))).then(() => whenFree(() => {
             fadeNext = true; // the real letters blend in, no jump
             render2DCanvas();
-          });
+          }));
         }
         const isVertical = (lyr) => Math.abs(Math.sin(((lyr.rotation || 0) * Math.PI) / 180)) > 0.7;
 
@@ -1373,6 +1385,7 @@
           requestAnimationFrame(step);
         }
         function render2DCanvas() {
+          lastDraw = performance.now();
           const holder = document.getElementById('canvasSvgHolder');
           if (!holder) return;
 
@@ -2726,14 +2739,14 @@
           function refitWhenReady(lyr) {
             const key = faceKey(lyr.text);
             if (faceReady.has(key)) return; // measured with the real letters already
-            waitFace(lyr.text).then(() => {
-              if (!root.isConnected || faceKey(lyr.text) !== key || !design.layers.includes(lyr)) return;
+            waitFace(lyr.text).then(() => whenFree(() => {
+              if (faceKey(lyr.text) !== key || !design.layers.includes(lyr)) return;
               refit(lyr);
               history[historyIdx] = CL.clone(design);
               persistDraft();
               fadeNext = true; // the real letters came: the word glides to its measured size, no jump
               render2DCanvas();
-            });
+            }));
           }
 
           // --- SECTION 1: CONTENT ---

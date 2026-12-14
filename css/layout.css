@@ -394,7 +394,9 @@ a.is-rolled > .roll .roll-ch > span + span, a:focus-visible > .roll .roll-ch > s
 #app.is-entering { opacity: 0; transform: translateY(14px); transition: none; }
 /* the Studio's scripts still on their way (a first visit): a quiet ring in the middle, shown only when
    the wait is long enough to need it */
-.studio-wait { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
+/* in the page's flow, a screen tall: #app rises in (a transform), and a fixed ring would be placed in
+   #app's empty box at the top until the rise ended, then jump to the middle */
+.studio-wait { height: 100dvh; display: grid; place-items: center; pointer-events: none; }
 .studio-wait::after {
   content: ''; width: 26px; height: 26px; border-radius: 50%;
   border: 2px solid var(--border); border-top-color: var(--text);
