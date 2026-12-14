@@ -32,7 +32,7 @@
     'js/studio/fields.js?v=1',
     'js/studio/leave-dialog.js?v=2',
     'js/studio/tour.js?v=1',
-    'js/pages/editor.js?v=168',
+    'js/pages/editor.js?v=169',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
@@ -168,7 +168,11 @@
     // keep the outgoing page's spot (curId is still its entry; scroll events can lag a frame behind)
     if (curId) scrollPos.set(curId, window.scrollY);
     if (guardLeave()) return;
-    markNav(ROUTES[parse().key] || ROUTES['']);
+    const nextRoute = ROUTES[parse().key] || ROUTES[''];
+    // Into the Studio (Customize in the Archive, a saved design) the menu fades out with the page as it
+    // stands: its pill sliding over to Design first looked like a stop on the Design page on the way in.
+    // The Studio has no menu; render() marks it once it is hidden.
+    if (nextRoute.appMode && !document.body.classList.contains('app-mode')) { if (CL.nav) CL.nav.close(); } else markNav(nextRoute);
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const body = document.body;
     body.classList.remove('route-leaving', 'route-entering');
@@ -177,7 +181,6 @@
     app.classList.add('is-leaving');
     // the header and footer live outside #app: when the Studio's app-mode is about to hide or show
     // them, fade them with the page instead of letting them pop at the swap (layout.css)
-    const nextRoute = ROUTES[parse().key] || ROUTES[''];
     const nextPage = CL.pages[nextRoute.page];
     const modeFlips = !!(nextPage ? nextPage.appMode : nextRoute.appMode) !== body.classList.contains('app-mode');
     if (modeFlips) body.classList.add('route-leaving');
@@ -214,13 +217,26 @@
       // the Studio's scripts are not loaded yet: the old page goes, then the Studio comes once they are
       if (typeof cleanup === 'function') { try { cleanup(); } catch (e) { console.error(e); } }
       cleanup = null;
-      app.innerHTML = '';
+      // Meanwhile the page is already the Studio's: no menu or footer (they came back with the menu on
+      // Design, as if the way in stopped there), and a quiet ring if the wait is long. The Studio then
+      // rises in as any page does.
+      document.body.classList.toggle('app-mode', !!route.appMode);
+      markNav(route);
+      app.replaceChildren(CL.h('div.studio-wait', { role: 'status', 'aria-label': 'Studio' }));
       const want = location.hash;
       CL.loadStudio().then(
-        () => { if (location.hash === want) render(opts); },
+        () => {
+          if (location.hash !== want) return;
+          app.classList.add('is-entering');
+          render(opts);
+          requestAnimationFrame(() => requestAnimationFrame(() => app.classList.remove('is-entering')));
+        },
         (err) => {
           console.error('[router] the Studio could not load', err);
           if (location.hash !== want) return;
+          // the menu back, so there is a way on
+          document.body.classList.remove('app-mode');
+          markNav(route);
           app.replaceChildren(CL.h('div.page.container', { style: { padding: '120px 0', textAlign: 'center' } },
             CL.h('p', { text: t('ui.studioFail') }),
             CL.h('p', null, CL.h('button.btn.btn-outline', { type: 'button', text: 'Studio', onclick: () => render(opts) }))));

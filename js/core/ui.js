@@ -236,10 +236,15 @@
   window.addEventListener('hashchange', () => CL.closeMenu());
 
   /** Save dialog: pick 2D/3D and a file format, see the result, then save. */
-  CL.openExport = function (source) {
+  /** opts.photo: the design's finished photo (an Archive card's render), offered as one more choice and
+   *  saved as it is shown, as a JPG; opts.name names that file. Only a photo of this site (or a data
+   *  URL): one from elsewhere could not be read back to save it. */
+  CL.openExport = function (source, opts = {}) {
     const design = CL.clone(source);
     const saved = CL.store.settings;
-    const FORMATS = [['png', 'image', 'editor.exportPng'], ['jpg', 'image', 'editor.exportJpg'], ['pdf', 'file', 'editor.exportPdf'], ['svg', 'shapes', 'editor.exportSvg']];
+    const photo = opts.photo && (/^data:image\//.test(opts.photo) || new URL(opts.photo, location.href).origin === location.origin) ? opts.photo : null;
+    const FORMATS = [['png', 'image', 'editor.exportPng'], ['jpg', 'image', 'editor.exportJpg'], ['pdf', 'file', 'editor.exportPdf'], ['svg', 'shapes', 'editor.exportSvg']]
+      .concat(photo ? [['render', 'sparkles', 'editor.exportRender']] : []);
     let view = saved.exportView === '3d' ? '3d' : '2d';
     let fmt = FORMATS.some(([id]) => id === saved.exportFormat) ? saved.exportFormat : 'png';
     let dpi = [150, 300, 600].includes(saved.exportDPI) ? saved.exportDPI : 300;
@@ -268,9 +273,10 @@
       });
       return el;
     };
-    const viewPick = choice('.segmented.block.ex-view', '2D / 3D', [['2d', '2D'], ['3d', '3D']], () => (fmt === 'svg' ? '2d' : view), (v) => { view = v; });
+    // the photo is neither 2D nor 3D: the switch has nothing to choose for it
+    const viewPick = choice('.segmented.block.ex-view', '2D / 3D', [['2d', '2D'], ['3d', '3D']], () => (fmt === 'svg' ? '2d' : fmt === 'render' ? '' : view), (v) => { view = v; });
     const fmtPick = choice('.ex-formats', t('editor.export'),
-      FORMATS.map(([id, icon, key]) => [id, CL.h('i', { html: CL.icon(icon), 'aria-hidden': 'true' }), CL.h('span', null, CL.h('strong', { text: id.toUpperCase() }), CL.h('small', { text: t(key) }))]),
+      FORMATS.map(([id, icon, key]) => [id, CL.h('i', { html: CL.icon(icon), 'aria-hidden': 'true' }), CL.h('span', null, CL.h('strong', { text: id === 'render' ? t('ui.render') : id.toUpperCase() }), CL.h('small', { text: t(key) }))]),
       () => fmt, (v) => { fmt = v; });
     const dpiPick = choice('.segmented.block', t('prefs.pdfQuality'), [[150, t('prefs.q150')], [300, t('prefs.q300')], [600, t('prefs.q600')]], () => dpi, (v) => { dpi = v; });
     const dpiRow = CL.h('div.ex-quality', null, CL.h('span', { text: t('prefs.pdfQuality') }), dpiPick);
@@ -279,16 +285,46 @@
     const stage = CL.h('div.ex-preview', { 'aria-live': 'polite' });
     const cache = new Map();
     let shown = '';
+    // the photo, loaded once: shown as it is, and drawn on a canvas to save it
+    let photoLoad = null;
+    const loadPhoto = () => photoLoad || (photoLoad = new Promise((resolve, reject) => {
+      const im = new Image();
+      im.alt = '';
+      im.onload = () => resolve(im);
+      im.onerror = () => { photoLoad = null; reject(new Error('photo did not load')); };
+      im.src = photo;
+    }));
+    async function savePhoto() {
+      const note = CL.toast(t('editor.exporting'), 'download');
+      try {
+        const im = await loadPhoto();
+        const c = document.createElement('canvas');
+        c.width = im.naturalWidth;
+        c.height = im.naturalHeight;
+        c.getContext('2d').drawImage(im, 0, 0);
+        // named after the card (a name in letters slug() drops, Korean say, gives way to the next one)
+        const base = [opts.name, design.name, design.templateId].map((s) => (s ? CL.slug(s) : '')).find((s) => s && s !== 'coslab') || 'coslab';
+        // a JPG: the photo has its own backdrop, and a WebP does not open everywhere
+        CL.download(c.toDataURL('image/jpeg', 0.95), `${base}-render.jpg`);
+        note.update(t('editor.exported'));
+        return true;
+      } catch (e) {
+        console.error(e);
+        note.update(t('editor.exportFailed'), 'info');
+        return false;
+      }
+    }
     const draw = (v, f) => {
       const X = CL.exporter;
+      if (f === 'render') return loadPhoto().then((im) => [im]);
       if (f === 'pdf') return X.buildSpecPages(design, v, 150);
       if (f === 'svg') return X.renderCanvas(design, { scale: 1.5, dieline: (CL.store.settings || {}).outlineVector !== false }).then((c) => [c]);
       if (v === '3d') return X.renderCanvas3D(design, { pixelRatio: 1 }).then((c) => [c]);
       return X.renderCanvas(design, { scale: 1.5 }).then((c) => [c]);
     };
     async function preview() {
-      const v = fmt === 'svg' ? '2d' : view;
-      const kind = fmt === 'pdf' || fmt === 'svg' ? fmt : 'image';
+      const v = fmt === 'svg' || fmt === 'render' ? '2d' : view;
+      const kind = fmt === 'pdf' || fmt === 'svg' || fmt === 'render' ? fmt : 'image';
       const key = v + kind;
       stage.dataset.format = fmt;
       if (shown === key && !stage.classList.contains('is-loading')) return;
@@ -311,8 +347,9 @@
 
     function sync() {
       viewPick._sync(); fmtPick._sync(); dpiPick._sync();
-      // SVG artwork is flat by nature
-      viewPick.querySelector('[data-id="3d"]').disabled = fmt === 'svg';
+      // SVG artwork is flat by nature; the photo is what it is
+      viewPick.querySelector('[data-id="3d"]').disabled = fmt === 'svg' || fmt === 'render';
+      viewPick.querySelector('[data-id="2d"]').disabled = fmt === 'render';
       dpiRow.hidden = fmt !== 'pdf';
       preview();
     }
@@ -322,8 +359,9 @@
       html: CL.icon('download') + `<span>${t('common.download')}</span>`,
       onclick: async () => {
         saveBtn.disabled = true;
-        CL.store.saveSettings({ exportView: view, exportFormat: fmt, exportDPI: dpi });
-        const ok = await CL.exporter.exportDesign(design, fmt, view);
+        // the photo is not kept as the choice: the Studio, which has none, opens on the last format
+        CL.store.saveSettings(fmt === 'render' ? { exportDPI: dpi } : { exportView: view, exportFormat: fmt, exportDPI: dpi });
+        const ok = fmt === 'render' ? await savePhoto() : await CL.exporter.exportDesign(design, fmt, view);
         saveBtn.disabled = false;
         if (ok && open) close();
       },

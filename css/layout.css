@@ -392,6 +392,14 @@ a.is-rolled > .roll .roll-ch > span + span, a:focus-visible > .roll .roll-ch > s
 #app { transition: opacity 0.28s cubic-bezier(0.33, 0, 0.67, 1), transform 0.5s cubic-bezier(0.33, 0, 0.67, 1); }
 #app.is-leaving { opacity: 0; }
 #app.is-entering { opacity: 0; transform: translateY(14px); transition: none; }
+/* the Studio's scripts still on their way (a first visit): a quiet ring in the middle, shown only when
+   the wait is long enough to need it */
+.studio-wait { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.studio-wait::after {
+  content: ''; width: 26px; height: 26px; border-radius: 50%;
+  border: 2px solid var(--border); border-top-color: var(--text);
+  animation: exSpin 0.8s linear infinite, fadeIn 0.3s ease 0.4s both;
+}
 @media (prefers-reduced-motion: reduce) { #app, #app.is-entering { transition: none; transform: none; } }
 /* entering or leaving the Studio (app-mode): the header and footer fade with #app, on its curve,
    instead of popping in or out at the swap (app.js navigate) */

@@ -104,6 +104,22 @@
   }
 
   /** Size, spacing and line positions of a text block, exactly as textMarkup draws it. */
+  /** The canvas font of a text layer at `px` pixels, with the faces the drawing falls back to. */
+  const fontOf = (tx, px) => `${tx.italic ? 'italic ' : ''}${tx.weight || 400} ${px}px '${tx.font}',${FONT_FALLBACK}`;
+
+  /** Each line's width at font size 1, as textLayout fits it: `adv` its advance, `over` its larger
+   *  overhang (a script tail, the y of a heavy italic), `span` the room it needs centred (the advance
+   *  plus twice the overhang), `n` its letters. The Studio sizes lettering with it too, so its Large
+   *  is the size the picture draws: never shrunk there, never cut. */
+  function lineSpans(tx) {
+    inkCtx.font = fontOf(tx, 100);
+    return String(tx.content || '').split('\n').map((l) => {
+      const m = inkCtx.measureText(l);
+      const over = Math.max(0, m.actualBoundingBoxLeft, m.actualBoundingBoxRight - m.width) / 100;
+      return { adv: m.width / 100, over, span: m.width / 100 + 2 * over, n: l.length };
+    });
+  }
+
   function textLayout(tx, rect, rotation = 0, free = false) {
     const lines = String(tx.content || '').split('\n');
     const maxChars = Math.max(1, ...lines.map((l) => l.length));
@@ -116,19 +132,16 @@
 
     let size = tx.size || 13;
     let spacing = tx.spacing || 0;
-    const fam0 = `'${tx.font}',${FONT_FALLBACK}`;
-    // the letters' real width (the Studio's size levels measure the same way): a guessed 0.62 em a
-    // letter shrank narrow faces well below the size chosen, so Medium and Large came out alike
-    inkCtx.font = `${tx.italic ? 'italic ' : ''}${tx.weight || 400} 100px ${fam0}`;
-    const ms = lines.map((l) => inkCtx.measureText(l));
-    const em = Math.max(...ms.map((m) => m.width)) / 100;
+    // the letters' real width (the Studio's size levels measure with this same helper): a guessed
+    // 0.62 em a letter shrank narrow faces well below the size chosen, so Medium and Large came out alike
+    const spans = lineSpans(tx);
+    const em = Math.max(...spans.map((s) => s.adv));
     const perSize = Number.isFinite(em) && em > 0 ? em : maxChars * 0.62;
     let estWidth = perSize * size + Math.max(0, maxChars - 1) * spacing;
     // a letter that swings past its own width (a script tail, the y of a heavy italic) was cut at the
     // safe zone when the word filled it: a centred line needs its width plus twice its larger overhang
-    ms.forEach((m, i) => {
-      const over = Math.max(0, m.actualBoundingBoxLeft, m.actualBoundingBoxRight - m.width) / 100;
-      if (over > 0) estWidth = Math.max(estWidth, (m.width / 100 + 2 * over) * size + Math.max(0, lines[i].length - 1) * spacing);
+    spans.forEach((s) => {
+      if (s.over > 0) estWidth = Math.max(estWidth, s.span * size + Math.max(0, s.n - 1) * spacing);
     });
     // sized by hand ("free"): drawn at exactly the size chosen, cut only at the edge of the print band
     if (!free && estWidth > maxSpan && estWidth > 0) {
@@ -630,6 +643,8 @@
     layerCenter,
     layerTransform,
     textInk,
+    lineSpans,
+    fontOf,
     fillPaint,
     FONT_FALLBACK,
     clearFade,

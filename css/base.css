@@ -490,12 +490,14 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
   gap: 12px;
   background: #ecebe8;
 }
-.ex-preview canvas { max-width: 100%; max-height: 100%; transition: opacity 0.2s ease; }
+.ex-preview canvas, .ex-preview img { max-width: 100%; max-height: 100%; transition: opacity 0.2s ease; }
+/* the Archive photo, as it is on its card */
+.ex-preview[data-format='render'] img { border-radius: 10px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1); }
 /* transparent background shown as a checkerboard */
 .ex-preview[data-format='png'] canvas, .ex-preview[data-format='svg'] canvas { background: repeating-conic-gradient(#fff 0 25%, #f0efed 0 50%) 0 0 / 20px 20px; }
 .ex-preview[data-format='jpg'] canvas { background: #faf9f6; }
 .ex-preview[data-format='pdf'] canvas { width: 100%; height: auto; max-height: none; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12); }
-.ex-preview.is-loading canvas { opacity: 0.25; }
+.ex-preview.is-loading canvas, .ex-preview.is-loading img { opacity: 0.25; }
 .ex-preview.is-loading::after {
   content: '';
   position: absolute;
@@ -588,4 +590,4 @@ html.is-lite[data-theme="dark"] .site-header { --hdr: rgba(11, 11, 11, 0.95); }
 
 html.is-lite .modal-backdrop { background: rgba(23, 22, 21, 0.5); }
 /* the open Archive card's soft glow is blurred once when it is drawn, not on every frame */
-html.is-lite .sc-tube .sc-blur { will-change: auto; }
+html.is-lite .sc-glass .sc-blur { will-change: auto; }

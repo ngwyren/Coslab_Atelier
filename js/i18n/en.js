@@ -124,7 +124,7 @@
       upPart: 'Up Liptint (Cap)', btnPart: 'Button Liptint (Body)',
       save: 'Save', export: 'Export',
       exportPng: 'Transparent background', exportJpg: 'Solid background',
-      exportPdf: 'Production Spec Sheet', exportSvg: 'Editable vector artwork',
+      exportPdf: 'Production Spec Sheet', exportSvg: 'Editable vector artwork', exportRender: 'Studio photo, JPG',
       exporting: 'Rendering...', exported: 'File exported!',
       exportFailed: 'Export failed.', saved: 'Saved!',
       quotaWarning: 'Storage space low.',

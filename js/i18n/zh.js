@@ -75,7 +75,7 @@
       upPart: '上盖设计 (Up Liptint)', btnPart: '底座管身 (Button Liptint)',
       save: '保存设计', export: '导出图纸',
       exportPng: '透明背景', exportJpg: '纯色背景',
-      exportPdf: '生产规格书', exportSvg: '可编辑矢量图',
+      exportPdf: '生产规格书', exportSvg: '可编辑矢量图', exportRender: '影棚照片，JPG',
       exporting: '正在生成生产级工程文件...', exported: '文件导出成功！',
       exportFailed: '导出失败，请重试。', saved: '设计已成功保存至“我的设计”！',
       quotaWarning: '浏览器存储空间紧张，建议导出 PDF/SVG 备份。',

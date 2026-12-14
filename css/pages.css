@@ -188,10 +188,29 @@
 .sc-tube img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 @media (hover: hover) { .sc-card:hover .sc-tube { transform: scale(1.04); } }
 .sc-card.is-open .sc-tube { transform: scale(1.08); }
-/* open: the picture softens behind the glass (a blurred copy fading in).
-   A wide, soft blur (a small one showed grainy steps); scaled up a little so its edges stay filled */
-.sc-tube .sc-blur { filter: blur(32px) saturate(1.15); transform: scale(1.15); opacity: 0; transition: opacity 0.55s ease; will-change: opacity; }
-.sc-card.is-open .sc-tube .sc-blur { opacity: 1; }
+/* open: the glass frosts the picture behind it, and only there; the picture above it stays sharp
+   (blurring the whole picture read as a broken photo). The frost is a ready-blurred copy of the picture
+   inside the glass, as large as the picture and zoomed as it is, fading in (a live backdrop blur
+   re-blurred the moving picture every frame and lagged). A wide, soft blur (a small one showed grainy
+   steps); scaled up a little so its edges stay filled. The glass's clip shows only what is under it. */
+.sc-glass .sc-blur {
+  position: absolute;
+  z-index: 0;
+  inset-inline-start: calc(-1 * var(--sc-gap));
+  bottom: calc(-1 * var(--sc-gap));
+  width: calc(100% + 2 * var(--sc-gap));
+  max-width: none;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  pointer-events: none;
+  filter: blur(32px) saturate(1.15);
+  transform: scale(1.24); /* the open picture's 1.08 times 1.15, as when this copy sat inside it */
+  opacity: 0;
+  transition: opacity 0.55s ease;
+  will-change: opacity;
+}
+.sc-card.is-open .sc-glass .sc-blur { opacity: 1; }
 
 /* The glass over the picture is always its full size; closed, only its bottom (the pill with the
    name) is uncovered, and opening uncovers the rest from the bottom up. Nothing is laid out again
@@ -210,13 +229,23 @@
   border-radius: var(--r-glass);
   color: #111;
   /* glass look without a live backdrop blur (that re-blurred the moving picture every frame and
-     lagged): frosted white with a soft sheen; the picture behind is a ready-blurred copy */
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.1) 46%, rgba(255, 255, 255, 0.32)),
-    rgba(255, 255, 255, 0.55);
+     lagged): frosted white with a soft sheen over a ready-blurred copy of the picture (above). The
+     white is a layer of its own, between that copy and the details */
   clip-path: inset(calc(100% - var(--pill)) 0 0 0 round var(--r-bar));
   transition: clip-path 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
+.sc-glass::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.1) 46%, rgba(255, 255, 255, 0.32)),
+    rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}
+.sc-glass > .sc-expand, .sc-glass > .sc-bar { position: relative; z-index: 2; }
 .sc-card.is-open .sc-glass {
   clip-path: inset(0 0 0 0 round var(--r-glass));
 }
@@ -326,7 +355,7 @@
 .sc-card.is-open .sc-actions { transition-delay: 0.28s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .sc-card, .sc-row, .sc-actions, .sc-toggle i, .sc-tube, .sc-tube .sc-blur, .sc-glass, .sc-bar { transition: none !important; }
+  .sc-card, .sc-row, .sc-actions, .sc-toggle i, .sc-tube, .sc-glass .sc-blur, .sc-glass, .sc-bar { transition: none !important; }
 }
 
 /* ---------- Settings: one column, four plain groups ---------- */

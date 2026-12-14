@@ -59,7 +59,7 @@
           const design = CL.templates.createDesign(tplId, modelId);
           const m = CL.models.getModel(modelId);
           design.name = `${t('templates.' + tplId)} (${m.name})`;
-          grid.appendChild(makeCard({ design, title: t('templates.' + tplId), img: `assets/archive/${tplId}.webp?v=32` }));
+          grid.appendChild(makeCard({ design, title: t('templates.' + tplId), img: `assets/archive/${tplId}.webp?v=33` }));
         });
         renderOwn();
       }
@@ -112,16 +112,17 @@
           const row = (label, ...value) => CL.h('div.sc-row', null,
             CL.h('span.sc-label', { text: label }), CL.h('span.sc-value', null, ...value));
 
-          let expand, tube; // the details block and the picture, set where the card tree builds them
-          // The same photo blurred, behind the glass of an open card. Made the first time a card is
-          // about to open (a pointer on it, or the tap itself), not for every card up front: a wide
-          // blur on each of the dozens of cards made the page stall coming in, and on iPhone and iPad
-          // kept a blurred layer per card in graphics memory.
+          let expand, glass; // the details block and the glass over the picture, set where the card tree builds them
+          // The same photo blurred, frosting the glass of an open card (and only the glass: blurring the
+          // whole picture looked like a broken photo). Made the first time a card is about to open (a
+          // pointer on it, or the tap itself), not for every card up front: a wide blur on each of the
+          // dozens of cards made the page stall coming in, and on iPhone and iPad kept a blurred layer
+          // per card in graphics memory.
           let blur = null;
           const makeBlur = () => {
             if (blur) return false;
             blur = CL.h('img.sc-blur', { src: img, alt: '', 'aria-hidden': 'true', decoding: 'async' });
-            tube.append(blur);
+            glass.prepend(blur);
             return true;
           };
           const toggle = CL.h('button.sc-toggle', {
@@ -139,11 +140,11 @@
               style: { '--tint': CL.render.tintOf(design, 0.8) },
               onclick: () => setOpen(!card.classList.contains('is-open')),
             },
-              tube = CL.h('div.sc-tube', null,
+              CL.h('div.sc-tube', null,
                 CL.h('img', { src: img, alt: title, loading: 'lazy', decoding: 'async' })),
               // still in review: only this browser shows it, with this tag
               pending ? CL.h('span.sc-pending', { text: t('gallery.pending') }) : null,
-              CL.h('div.sc-glass', null,
+              glass = CL.h('div.sc-glass', null,
                 expand = CL.h('div.sc-expand', { onclick: (e) => e.stopPropagation() },
                   CL.h('div.sc-inner', null,
                     // name and size as two pieces: when the row is narrow the size drops to its own line, not cut off
@@ -159,7 +160,8 @@
                         type: 'button',
                         title: t('common.download'),
                         html: CL.icon('download'),
-                        onclick: () => CL.openExport(design),
+                        // the card's photo can be saved too, as it is shown here
+                        onclick: () => CL.openExport(design, { photo: img, name: title }),
                       }),
                       onRemove ? CL.h('button.icon-btn.sm', {
                         type: 'button',
@@ -190,6 +192,8 @@
             if (open) root.querySelectorAll('.sc-card.is-open').forEach((c) => { if (c !== card) c._close(); });
             if (!open && expand.contains(document.activeElement)) toggle.focus({ preventScroll: true });
             expand.inert = !open;
+            // Customize is one tap away now: fetch the Studio meanwhile, so it opens at once
+            if (open && CL.loadStudio) CL.loadStudio().catch(() => {});
             // a blur made just now is drawn once at nothing, so it still fades in
             if (open && makeBlur()) { void blur.offsetWidth; requestAnimationFrame(() => { if (!expand.inert) card.classList.add('is-open'); }); }
             else card.classList.toggle('is-open', open);

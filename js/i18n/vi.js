@@ -75,7 +75,7 @@
       upPart: 'Up Liptint (Nắp)', btnPart: 'Button Liptint (Thân)',
       save: 'Lưu', export: 'Xuất file',
       exportPng: 'Nền trong suốt', exportJpg: 'Nền sáng',
-      exportPdf: 'Hồ sơ kỹ thuật sản xuất', exportSvg: 'Bản vẽ vector, sửa được',
+      exportPdf: 'Hồ sơ kỹ thuật sản xuất', exportSvg: 'Bản vẽ vector, sửa được', exportRender: 'Ảnh chụp studio, JPG',
       exporting: 'Đang kết xuất...', exported: 'Đã xuất file!',
       exportFailed: 'Lỗi xuất file.', saved: 'Đã lưu!',
       quotaWarning: 'Bộ nhớ trình duyệt gần đầy.',

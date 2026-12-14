@@ -1285,6 +1285,7 @@
 /* Render: 36px high, a 15px icon concentric with its round end, 16px of padding plus what the curve
    takes from the label (pill geometry, further down); on hover only its picture icon moves (a tilt and a pop) */
 .hud-render {
+  flex: 1 1 auto; /* the view pill is as wide as the switch above it (editor.js fitTopRow): Render takes the rest */
   gap: 11px; padding-inline: 10.5px 19.9px; font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: #fff;
   background: linear-gradient(180deg, #2a2a2a, #0d0d0d); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 6px rgba(0, 0, 0, 0.18);
 }
@@ -1478,6 +1479,9 @@
 
 /* ---- 2D / 3D switch: larger and bolder than the other segmented controls, found at a glance ---- */
 .view-toggle { padding: 5px; } /* same 48px height and 6px inset as the part switch beside it */
+/* two even halves, each as wide as the wider one needs, and the switch as wide as the view pill under it
+   (editor.js fitTopRow sets the pair to the wider one's width; Render takes the rest there) */
+.view-toggle { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .view-toggle button { height: 36px; min-width: 56px; padding-inline: 16px; justify-content: center; font-size: 13px; font-weight: 600; letter-spacing: 0.02em; }
 .view-toggle button svg { width: 15px; height: 15px; }
 .view-toggle button.is-active { background: #111; color: #fff; box-shadow: none; }

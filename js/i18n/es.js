@@ -75,7 +75,7 @@
       upPart: 'Tapa (Up Liptint)', btnPart: 'Cuerpo (Button Liptint)',
       save: 'Guardar', export: 'Exportar',
       exportPng: 'Fondo transparente', exportJpg: 'Fondo liso',
-      exportPdf: 'Ficha de producción', exportSvg: 'Vector editable',
+      exportPdf: 'Ficha de producción', exportSvg: 'Vector editable', exportRender: 'Foto de estudio, JPG',
       exporting: 'Generando archivos de producción...', exported: '¡Archivo exportado con éxito!',
       exportFailed: 'Error al exportar, inténtalo de nuevo.', saved: '¡Diseño guardado en Mis diseños!',
       quotaWarning: 'Espacio del navegador limitado; por favor exporta tus archivos.',

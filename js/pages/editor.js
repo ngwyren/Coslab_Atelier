@@ -809,6 +809,11 @@
         function fitTopRow() {
           const W = canvasTop.clientWidth;
           if (!W) return; // not on the page yet: the observer below calls again
+          // the 2D / 3D switch and the view pill under it are one width, the wider one's, so their edges
+          // line up (editor.css: the switch's halves and Render take up the difference)
+          viewToggle.style.minWidth = viewHud.style.minWidth = '';
+          const pair = Math.max(viewToggle.offsetWidth, viewHud.offsetWidth);
+          viewToggle.style.minWidth = viewHud.style.minWidth = pair + 'px';
           const gap = parseFloat(getComputedStyle(canvasTop).columnGap) || 0;
           // the chips' full width, also while they are cut and scrolling (0 while hidden)
           const chips = partQuickBar.offsetWidth ? partQuickBar.scrollWidth + partQuickBar.offsetWidth - partQuickBar.clientWidth : 0;
@@ -1028,20 +1033,39 @@
         let fontQuery = '';
         let fontScroll = null; // kept while the panel re-renders
         CL.fonts.load();
-        const SCRIPT = CL.fonts.GROUPS.find((g) => g.id === 'script').fonts;
         const measureCtx = document.createElement('canvas').getContext('2d');
+
+        // Faces (font, weight, italic) are each waited for once. Lettering drawn before its face came was
+        // sized and drawn in a fallback face, and stayed so (a design opened from the Archive or Saved):
+        // once the face is here, the tube is drawn again.
+        const faceWait = new Map(), faceReady = new Set();
+        const faceKey = (tx) => `${tx.font}|${tx.weight || 400}|${tx.italic ? 1 : 0}`;
+        const waitFace = (tx) => {
+          const k = faceKey(tx);
+          if (!faceWait.has(k)) faceWait.set(k, CL.fonts.ready(tx).then(() => { faceReady.add(k); }));
+          return faceWait.get(k);
+        };
+        function drawWhenFacesReady() {
+          const fresh = design.layers.filter((l) => l.type === 'text' && l.visible !== false && !faceWait.has(faceKey(l.text)));
+          if (!fresh.length) return;
+          Promise.all(fresh.map((l) => waitFace(l.text))).then(() => {
+            if (!root.isConnected) return;
+            fadeNext = true; // the real letters blend in, no jump
+            render2DCanvas();
+          });
+        }
         const isVertical = (lyr) => Math.abs(Math.sin(((lyr.rotation || 0) * Math.PI) / 180)) > 0.7;
 
         /** Size of a text block at font size 1 (letter spacing excluded). */
         function textUnit(tx) {
           const lines = String(tx.content || '').split('\n');
-          measureCtx.font = `${tx.italic ? 'italic ' : ''}${tx.weight || 400} 100px '${tx.font}', sans-serif`;
+          // measured as the drawing fits it (lipstick-svg.js lineSpans: the same faces, and a line that
+          // swings past its letters, a script tail, needs twice that swing, being centred); measured
+          // otherwise, Large was a size the drawing then shrank, and a nudge from it cut the tail
+          const spans = CL.render.lineSpans(tx);
+          measureCtx.font = CL.render.fontOf(tx, 100);
           return {
-            // scripts swing past their letter widths, so use whichever is larger and keep a little air
-            w: Math.max(0.3, ...lines.map((l) => {
-              const m = measureCtx.measureText(l);
-              return Math.max(m.width, m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / 100;
-            })) * (SCRIPT.includes(tx.font) ? 1.08 : 1),
+            w: Math.max(0.3, ...spans.map((s) => s.span)),
             // the letters' own height (the drawing centres on it): some faces reach past 1.05 em
             h: (() => {
               const a = measureCtx.measureText(lines[0] || 'x'), z = measureCtx.measureText(lines[lines.length - 1] || 'x');
@@ -1058,7 +1082,12 @@
           const [along, across] = isVertical(lyr) ? [safe.h, safe.w] : [safe.w, safe.h];
           if (lyr.type === 'text') {
             const u = textUnit(lyr.text);
-            return Math.max(8, Math.min((along - u.gaps * (lyr.text.spacing || 0)) / u.w, across / u.h));
+            // the room the drawing gives a line (lipstick-svg.js textLayout): the safe zone's chord along
+            // the line, less 1, so Large is the very size it draws
+            const rad = ((lyr.rotation || 0) * Math.PI) / 180, cos = Math.abs(Math.cos(rad)), sin = Math.abs(Math.sin(rad));
+            const chord = Math.min(cos > 0.001 ? safe.w / cos : Infinity, sin > 0.001 ? safe.h / sin : Infinity);
+            const room = Math.max(24, Math.min(along, chord) - 1);
+            return Math.max(8, Math.min((room - u.gaps * (lyr.text.spacing || 0)) / u.w, across / u.h));
           }
           const box = lyr[lyr.type];
           return Math.min(along / box.w, across / box.h);
@@ -1863,6 +1892,7 @@
             now.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
           });
           if (activeView === '3d') show3D(fadeThis);
+          drawWhenFacesReady();
         }
 
         /* ==========================================================
@@ -2690,6 +2720,22 @@
             else keepInside(lyr);
           }
 
+          /** A new face for the layer (font, weight, italic): if it is not here yet, size the layer again
+           *  once it is (a size level is a size for the real letters) and draw the tube with them. Called
+           *  before the tube is drawn, so the drawing does not wait for the face as well. */
+          function refitWhenReady(lyr) {
+            const key = faceKey(lyr.text);
+            if (faceReady.has(key)) return; // measured with the real letters already
+            waitFace(lyr.text).then(() => {
+              if (!root.isConnected || faceKey(lyr.text) !== key || !design.layers.includes(lyr)) return;
+              refit(lyr);
+              history[historyIdx] = CL.clone(design);
+              persistDraft();
+              fadeNext = true; // the real letters came: the word glides to its measured size, no jump
+              render2DCanvas();
+            });
+          }
+
           // --- SECTION 1: CONTENT ---
           const deleteTextBtn = CL.h('button.fg-action-btn.is-danger', {
             type: 'button',
@@ -2906,19 +2952,11 @@
             refit(lyr);
             fadeNext = true; // a one-tap change: the tube blends into it
             pushHistory();
+            refitWhenReady(lyr); // measure again once the real letter shapes are there
             render2DCanvas();
             renderStepPanel();
             const row = stepBody.querySelector('.font-row.is-active');
             if (row) row.focus({ preventScroll: true });
-            // Measure again once the real letter shapes are there
-            CL.fonts.ready(lyr.text).then(() => {
-              if (!root.isConnected || lyr.text.font !== font || !design.layers.includes(lyr)) return;
-              refit(lyr);
-              history[historyIdx] = CL.clone(design);
-              persistDraft();
-              fadeNext = true; // the real letters came: the word glides to its measured size, no jump
-              render2DCanvas();
-            });
           };
           const fontList = CL.h('div.font-list', { role: 'group', 'aria-label': t('ui.fonts') },
             CL.fonts.GROUPS.map((g) => CL.h('section', null,
@@ -3068,8 +3106,10 @@
                   onclick: () => {
                     const lyr = ensureTextLayer(textInput.value || 'COSLAB');
                     lyr.text.weight = wt.w;
+                    refit(lyr); // a bolder face is wider: its size level is a new size
                     fadeNext = true; // a one-tap change: the tube blends into it
                     pushHistory();
+                    refitWhenReady(lyr);
                     render2DCanvas();
                     renderStepPanel();
                   },
@@ -3087,8 +3127,10 @@
                 onclick: () => {
                   const lyr = ensureTextLayer(textInput.value || 'COSLAB');
                   lyr.text.italic = !lyr.text.italic;
+                  refit(lyr); // a slanted face swings further: its size level is a new size
                   fadeNext = true; // a one-tap change: the tube blends into it
                   pushHistory();
+                  refitWhenReady(lyr);
                   render2DCanvas();
                   renderStepPanel();
                 },

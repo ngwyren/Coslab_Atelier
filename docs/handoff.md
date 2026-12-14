@@ -264,6 +264,14 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
   - 4 chữ dọc cũ (wine-glass từng hiện "VINE GLASS", midnight-berry, cotton-candy, melon-water) được nâng lên.
 
   Đã render lại các ảnh bị ảnh hưởng, ảnh Archive lên `?v=32`. Cách dò lại cả bộ có trong `docs/archive-renders.md`.
+- **Sửa theo góp ý, đợt 2** (14/12):
+  - Customize vào thẳng Studio: menu không còn trượt sang "Design" trước khi đổi trang (`navigate`, `app.js`). Lần đầu, khi script Studio chưa tải, trang đã là Studio ngay, có vòng chờ nhỏ nếu lâu. Mở một thẻ Archive là tải trước Studio.
+  - Thẻ Archive đang mở: chỉ phần ảnh sau tấm kính bị mờ, phần trên giữ nét (bản mờ nằm trong `.sc-glass`).
+  - Hộp Tải về mở từ thẻ Archive có thêm mục "Render": tải ảnh studio của thẻ, dạng JPG (`CL.openExport(design, { photo, name })`).
+  - Studio: công tắc 2D/3D và cụm ↻ Render cùng bề ngang, hai nửa 2D/3D đều nhau (`fitTopRow`, `editor.js`).
+  - Studio đo chữ bằng cùng hàm với lúc vẽ (`CL.render.lineSpans`). Cỡ Lớn giờ đúng bằng cỡ được vẽ, nên bấm − không còn làm chữ to ra và cắt đuôi. Đổi độ đậm hay nghiêng cũng tính lại cỡ, và chữ được vẽ lại khi phông tải xong.
+  - Phông: mỗi chữ chỉ tải phần phông nó cần, Archive không còn kéo cả hai bảng phông lớn. Ảnh xuất chờ phông tối đa 2,5 s.
+  - `jelly-heart`: ký tự ♡ (nét viền mảnh, lấy từ phông khác) thay bằng hình trái tim đặc. Tai Bear và Kitty hạ sát chữ như Panda. Đã render lại 4 ảnh (Panda 640 samples cho hết lấm tấm), ảnh Archive lên `?v=33`.
 
 ## Việc còn dở
 
@@ -275,10 +283,10 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 - Trả lời bằng tiếng Việt, ngắn gọn.
 - Đẩy thẳng lên `main`. Sửa file JS/CSS nào thì tăng `?v=` của file đó trong `index.html`. Hiện tại:
-  `lipstick-svg.js` v=62, `preview3d.js` v=104, `hq-render.js` v=163, `editor.js` v=168,
-  `design.js` v=29, `pantone-picker.js` v=19, `gallery.js` v=61, `base.css` v=29, `layout.css` v=55, `pages.css` v=52,
-  `home.css` v=71, `editor.css` v=144, `dark.css` v=20, `exporter.js` v=24, `templates.js` v=27,
-  `app.js` v=31, `nav.js` v=11, `slide-pill.js` v=6. Script của Studio (`hq-render.js`, `editor.js`...)
+  `lipstick-svg.js` v=63, `preview3d.js` v=104, `hq-render.js` v=163, `editor.js` v=169,
+  `design.js` v=29, `pantone-picker.js` v=19, `gallery.js` v=63, `base.css` v=30, `layout.css` v=56, `pages.css` v=53,
+  `home.css` v=71, `editor.css` v=145, `dark.css` v=20, `exporter.js` v=25, `templates.js` v=29,
+  `app.js` v=32, `ui.js` v=18, `fonts.js` v=8, `nav.js` v=11, `slide-pill.js` v=6. Script của Studio (`hq-render.js`, `editor.js`...)
   nạp theo danh sách `STUDIO` trong `app.js`: tăng `?v=` ở đó.
 - Thanh blend, 2D, 3D và HQ phải khớp nhau.
 - Video đầu trang chủ `assets/video/hero.mp4` giữ bản gốc (16 MB, 1080p): đã thử nén (1080p 4,3 MB,

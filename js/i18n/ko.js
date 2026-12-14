@@ -75,7 +75,7 @@
       upPart: '캡 아트워크 (Up Liptint)', btnPart: '바디 아트워크 (Button Liptint)',
       save: '디자인 저장', export: '파일 내보내기',
       exportPng: '투명 배경', exportJpg: '단색 배경',
-      exportPdf: '생산 사양서', exportSvg: '편집 가능한 벡터',
+      exportPdf: '생산 사양서', exportSvg: '편집 가능한 벡터', exportRender: '스튜디오 사진, JPG',
       exporting: '제작용 에셋 생성 중...', exported: '파일이 성공적으로 내보내졌습니다!',
       exportFailed: '내보내기에 실패했습니다. 다시 시도해주세요.', saved: '내 디자인에 저장되었습니다!',
       quotaWarning: '브라우저 저장공간이 부족합니다. PDF/SVG로 백업하세요.',

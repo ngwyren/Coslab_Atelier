@@ -75,7 +75,7 @@
       upPart: 'Capot (Up Liptint)', btnPart: 'Corps (Button Liptint)',
       save: 'Enregistrer', export: 'Exporter',
       exportPng: 'Fond transparent', exportJpg: 'Fond uni',
-      exportPdf: 'Fiche de production', exportSvg: 'Vectoriel modifiable',
+      exportPdf: 'Fiche de production', exportSvg: 'Vectoriel modifiable', exportRender: 'Photo studio, JPG',
       exporting: 'Génération des fichiers...', exported: 'Fichier exporté avec succès !',
       exportFailed: 'Échec de l’export, veuillez réessayer.', saved: 'Création enregistrée dans Mes créations !',
       quotaWarning: 'Mémoire locale saturée ; pensez à exporter vos PDF.',

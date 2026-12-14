@@ -51,9 +51,26 @@
   const loadIntl = () => addSheet('intl', INTL);
   const load = () => Promise.all([addSheet('extra', EXTRA), loadIntl()]);
 
+  // The sheets one piece of lettering needs, and no more (a save from the Archive pulled in both big
+  // sheets): Plus Jakarta Sans comes with the page (index.html), the Noto faces with the international
+  // sheet, any other face with its own entry of the lettering sheet, or that whole sheet once it is
+  // asked for anyway (the Studio, Saved). Korean, Chinese, Japanese or Arabic letters in any face are
+  // drawn from the international faces (lipstick-svg.js FONT_FALLBACK).
+  const INTL_FACE = /^Noto (Sans (KR|SC|JP)|Naskh Arabic)$/;
+  const INTL_TEXT = /[؀-ۿݐ-ݿᄀ-ᇿ⺀-鿿가-힯豈-﫿＀-￯]/;
+  const specOf = (family) => EXTRA.find((s) => s.split(':')[0].replace(/\+/g, ' ') === family);
+  function sheetsFor(tx) {
+    const want = [];
+    const intlFace = INTL_FACE.test(tx.font);
+    if (intlFace || INTL_TEXT.test(tx.content || '')) want.push(loadIntl());
+    const spec = intlFace ? null : specOf(tx.font);
+    if (spec) want.push(sheets.extra || addSheet('face:' + tx.font, [spec]));
+    return Promise.all(want);
+  }
+
   /** Resolves when `tx.font` can be measured (or could not be loaded). */
   async function ready(tx) {
-    await load();
+    await sheetsFor(tx);
     try {
       await document.fonts.load(`${tx.italic ? 'italic ' : ''}${tx.weight || 400} 20px '${tx.font}'`, tx.content || 'A');
     } catch (e) { /* fallback font is used */ }

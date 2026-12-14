@@ -90,3 +90,10 @@ Still the same day, a few letters were cut at the edge of the safe zone, which c
 All of these were rendered again; the image address went to `?v=32`. To check that no lettering or
 drawing in any template reaches past its safe zone, measure each text layer with `CL.render.textInk`
 and each drawing's ink, then compare both with `CL.models.layout(model)[part].safe`.
+
+Later on 14 December, four more were rendered again and the image address went to `?v=33`:
+- jelly-heart: its "♡" was a thin outline taken from a fallback face and looked out of place next to the
+  bold word. It is now a solid heart drawing (`D(..., 'heart', ...)`) above the word.
+- cute-bear and cute-kitty: their ears stood about one font size above the word, twice the gap of
+  cute-panda. `topY` brings them down to the same gap as the panda (about 0.57 of the font size).
+- cute-panda: the right half of its white body showed grain, so it was rendered with 640 samples.

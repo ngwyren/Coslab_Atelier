@@ -70,7 +70,9 @@
     // it in the page, and a face not loaded yet measures as the fallback (about 30% narrower for Shrikhand),
     // so a word fitted to the safe zone came out too big and was cut at its edges (3D view and HQ render)
     if (CL.fonts && CL.fonts.ready) {
-      await Promise.all((design.layers || []).filter((l) => l.type === 'text' && l.visible).map((l) => CL.fonts.ready(l.text)));
+      const faces = Promise.all((design.layers || []).filter((l) => l.type === 'text' && l.visible).map((l) => CL.fonts.ready(l.text)));
+      // a slow network does not hold the picture up for long: after 2.5 s it is drawn with what is there
+      await Promise.race([faces, new Promise((resolve) => setTimeout(resolve, 2500))]);
     }
     const text = usedText(design);
     const cps = [...new Set([...text].map((c) => c.codePointAt(0)))];
