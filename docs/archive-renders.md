@@ -92,8 +92,8 @@ drawing in any template reaches past its safe zone, measure each text layer with
 and each drawing's ink, then compare both with `CL.models.layout(model)[part].safe`.
 
 Later on 14 December, four more were rendered again and the image address went to `?v=33`:
-- jelly-heart: its "♡" was a thin outline taken from a fallback face and looked out of place next to the
-  bold word. It is now a solid heart drawing (`D(..., 'heart', ...)`) above the word.
+- jelly-heart and bow-pink: their "♡" (a thin outline from a fallback face) is gone, at the owner's
+  request; jelly-heart is the word alone (image address `?v=34`).
 - cute-bear and cute-kitty: their ears stood about one font size above the word, twice the gap of
   cute-panda. `topY` brings them down to the same gap as the panda (about 0.57 of the font size).
 - cute-panda: the right half of its white body showed grain, so it was rendered with 640 samples.

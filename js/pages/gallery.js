@@ -55,12 +55,16 @@
 
       function renderCards() {
         grid.innerHTML = '';
-        CL.templates.SAMPLES.forEach(([tplId, modelId]) => {
+        // the first row or two at once and first in line; the rest are fetched while the page is idle,
+        // so they are there before they are scrolled to (each is about 10 KB)
+        CL.templates.SAMPLES.forEach(([tplId, modelId], i) => {
           const design = CL.templates.createDesign(tplId, modelId);
           const m = CL.models.getModel(modelId);
           design.name = `${t('templates.' + tplId)} (${m.name})`;
-          grid.appendChild(makeCard({ design, title: t('templates.' + tplId), img: `assets/archive/${tplId}.webp?v=33` }));
+          grid.appendChild(makeCard({ design, title: t('templates.' + tplId), img: `assets/archive/${tplId}.webp?v=34`, first: i < 8 }));
         });
+        const idle = window.requestIdleCallback || ((f) => setTimeout(f, 300));
+        idle(() => grid.querySelectorAll('.sc-tube img[loading="lazy"]').forEach((im) => { im.loading = 'eager'; }));
         renderOwn();
       }
 
@@ -95,7 +99,7 @@
       if (CL.community.server()) CL.community.refresh();
 
       /** One Archive card: picture, name bar, and the details that open over it. */
-      function makeCard({ design, title, img, author, pending, onRemove }) {
+      function makeCard({ design, title, img, author, pending, onRemove, first }) {
           const m = CL.models.getModel(design.model) || CL.models.getModel('cl-sc01');
 
           /* Showcase card: closed = image + overlaid name bar with "+";
@@ -141,7 +145,7 @@
               onclick: () => setOpen(!card.classList.contains('is-open')),
             },
               CL.h('div.sc-tube', null,
-                CL.h('img', { src: img, alt: title, loading: 'lazy', decoding: 'async' })),
+                CL.h('img', { src: img, alt: title, loading: first ? 'eager' : 'lazy', fetchpriority: first ? 'high' : null, decoding: 'async' })),
               // still in review: only this browser shows it, with this tag
               pending ? CL.h('span.sc-pending', { text: t('gallery.pending') }) : null,
               glass = CL.h('div.sc-glass', null,
