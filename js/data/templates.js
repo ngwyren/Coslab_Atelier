@@ -335,17 +335,7 @@
     return CL.pantone.normalizeDesign(d);
   }
 
-  // Archive II designs whose photo (assets/archive/<id>.webp) is not rendered yet: kept out of the
-  // Archive until it is, so no card shows a broken picture. Take an id out once its photo is in.
-  const UNRENDERED = new Set([
-    'bare-mauve', 'coral-soda', 'bow-pink', 'midnight-berry', 'apricot-tea', 'jelly-heart',
-    'velvet-cocoa', 'pastel-prism', 'tomato-glaze', 'hanbok-pink', 'smoky-plum', 'sheer-petal',
-    'golden-hour', 'ink-red', 'blueberry-milk', 'guava-pop', 'nude-silk', 'raspberry-ripple',
-    'crimson-no7', 'cloud-lilac', 'chili-oil', 'mint-blush', 'dusty-dahlia', 'first-love',
-    'onyx-rouge', 'melon-water', 'satin-ribbon', 'cinnamon-roll', 'neon-orchid', 'quiet-rose',
-    'sakura-dew', 'brick-velvet', 'sunny-peach', 'velvet-noir',
-  ]);
-  const SAMPLES = TEMPLATES.filter((x) => x.layers.length && !UNRENDERED.has(x.templateId)).map((x) => [x.templateId, x.model]);
+  const SAMPLES = TEMPLATES.filter((x) => x.layers.length).map((x) => [x.templateId, x.model]);
 
   CL.templates = {
     TEMPLATES,

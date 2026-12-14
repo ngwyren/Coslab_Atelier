@@ -61,6 +61,5 @@ re-rendering every card whose parts use that finish.
 after the lip tint looks pinned most on Pinterest at the time, made with the same recipe. Rendered
 in Playwright's WebKit with a window (`headless: false`): headless WebKit traces far slower, and a
 hidden tab is held back. About 8 minutes a picture there, against about 45 seconds in Safari.
-16 of the 50 are rendered (milk-rose to wine-glass). The other 34 are listed in `UNRENDERED` in
-`js/data/templates.js`, which keeps them out of the Archive: render each, put it in `assets/archive/`,
-and take its id out of that list.
+All 50 rendered by 14 December 2026. The headed WebKit window closed by itself every few pictures, so
+the script was run in a loop that starts it again; it skips pictures already written.
