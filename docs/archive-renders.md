@@ -63,3 +63,8 @@ in Playwright's WebKit with a window (`headless: false`): headless WebKit traces
 hidden tab is held back. About 8 minutes a picture there, against about 45 seconds in Safari.
 All 50 rendered by 14 December 2026. The headed WebKit window closed by itself every few pictures, so
 the script was run in a loop that starts it again; it skips pictures already written.
+
+14 December 2026: Archive III, 50 cute logos (cute-jelly … cute-flutter in `js/data/templates.js`): a
+bubbly word in one of the new Cute fonts plus, where it belongs to the word, ears, eyes, a snout or an
+orbit ring, all in one ink, with a plain cap. None rendered yet: all 50 are listed in `UNRENDERED`.
+Render each with the same recipe, put it in `assets/archive/<id>.webp`, and take its id out of that list.

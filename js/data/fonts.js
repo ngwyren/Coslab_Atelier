@@ -8,6 +8,7 @@
     { id: 'elegant', en: 'Elegant', vi: 'Sang', fonts: ['Playfair Display', 'Cormorant Garamond', 'Cinzel', 'Italiana', 'Instrument Serif', 'Bodoni Moda', 'Lora', 'Prata', 'Marcellus', 'EB Garamond', 'Gilda Display', 'Forum'] },
     { id: 'script', en: 'Script', vi: 'Viết tay', fonts: ['Dancing Script', 'Great Vibes', 'Style Script', 'Charm', 'Pacifico', 'Lobster', 'Allura', 'Parisienne', 'Sacramento', 'Caveat', 'Alex Brush', 'Satisfy'] },
     { id: 'bold', en: 'Bold', vi: 'Đậm', fonts: ['Bebas Neue', 'Oswald', 'Anton', 'Abril Fatface', 'Righteous', 'Paytone One', 'Archivo Black', 'Syne', 'Unbounded', 'Bungee', 'Alfa Slab One', 'Monoton'] },
+    { id: 'cute', en: 'Cute', vi: 'Dễ thương', fonts: ['Fredoka', 'Chewy', 'Modak', 'Rubik Bubbles', 'Baloo 2', 'Shrikhand', 'Lilita One', 'Titan One', 'Bagel Fat One', 'Sniglet', 'Grandstander', 'Gluten'] },
     { id: 'korean', en: 'Korean', vi: 'Hàn', fonts: ['Noto Sans KR', 'Nanum Myeongjo', 'Gowun Dodum', 'Jua', 'Black Han Sans', 'Nanum Pen Script', 'Nanum Gothic', 'Gowun Batang', 'Do Hyeon', 'Gaegu', 'Song Myung', 'Hi Melody'] },
   ];
 
@@ -25,6 +26,8 @@
     'Unbounded:wght@400;600;700', 'Bungee', 'Alfa+Slab+One', 'Monoton', 'Nanum+Gothic:wght@400;700', 'Gowun+Batang:wght@400;700',
     'Do+Hyeon', 'Gaegu:wght@400;700', 'Song+Myung', 'Hi+Melody',
     'Nanum+Myeongjo:wght@400;700', 'Gowun+Dodum', 'Jua', 'Black+Han+Sans', 'Nanum+Pen+Script',
+    'Fredoka:wght@400;600;700', 'Chewy', 'Modak', 'Rubik+Bubbles', 'Baloo+2:wght@600;700;800', 'Shrikhand', 'Lilita+One',
+    'Titan+One', 'Bagel+Fat+One', 'Sniglet:wght@400;800', 'Grandstander:wght@600;800;900', 'Gluten:wght@600;800',
   ];
 
   // Korean, Chinese, Japanese and Arabic faces: the UI needs them only in those languages, lettering always
@@ -64,6 +67,7 @@
     Quicksand: THREE, Lexend: THREE, Nunito: THREE, Outfit: THREE, Jost: THREE, Manrope: THREE, Poppins: THREE,
     'Playfair Display': THREE, 'Cormorant Garamond': THREE, Cinzel: THREE, 'Bodoni Moda': THREE, Lora: THREE, 'EB Garamond': THREE,
     'Dancing Script': THREE, Caveat: THREE, Oswald: THREE, Syne: THREE, Unbounded: THREE,
+    Fredoka: THREE, 'Baloo 2': [600, 700, 800], Sniglet: [400, 800], Grandstander: [600, 800, 900], Gluten: [600, 800],
     Charm: TWO, 'Noto Sans KR': TWO, 'Nanum Myeongjo': TWO, 'Nanum Gothic': TWO, 'Gowun Batang': TWO, Gaegu: TWO,
   };
   const weights = (family) => WEIGHTS[family] || [400];
