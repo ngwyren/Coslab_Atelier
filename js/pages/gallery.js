@@ -61,7 +61,7 @@
           const design = CL.templates.createDesign(tplId, modelId);
           const m = CL.models.getModel(modelId);
           design.name = `${t('templates.' + tplId)} (${m.name})`;
-          grid.appendChild(makeCard({ design, title: t('templates.' + tplId), img: `assets/archive/${tplId}.webp?v=36`, first: i < 8 }));
+          grid.appendChild(makeCard({ design, title: t('templates.' + tplId), img: `assets/archive/${tplId}.webp?v=36`, large: `assets/archive/4k/${tplId}.webp?v=1`, first: i < 8 }));
         });
         const idle = window.requestIdleCallback || ((f) => setTimeout(f, 300));
         idle(() => grid.querySelectorAll('.sc-tube img[loading="lazy"]').forEach((im) => { im.loading = 'eager'; }));
@@ -99,7 +99,7 @@
       if (CL.community.server()) CL.community.refresh();
 
       /** One Archive card: picture, name bar, and the details that open over it. */
-      function makeCard({ design, title, img, author, pending, onRemove, first }) {
+      function makeCard({ design, title, img, large, author, pending, onRemove, first }) {
           const m = CL.models.getModel(design.model) || CL.models.getModel('cl-sc01');
 
           /* Showcase card: closed = image + overlaid name bar with "+";
@@ -164,8 +164,8 @@
                         type: 'button',
                         title: t('common.download'),
                         html: CL.icon('download'),
-                        // the card's photo can be saved too, as it is shown here
-                        onclick: () => CL.openExport(design, { photo: img, name: title }),
+                        // the card's photo can be saved too (in 4K where that picture exists)
+                        onclick: () => CL.openExport(design, { photo: img, photoLarge: large, name: title }),
                       }),
                       onRemove ? CL.h('button.icon-btn.sm', {
                         type: 'button',

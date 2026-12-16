@@ -273,7 +273,7 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
   - Phông: mỗi chữ chỉ tải phần phông nó cần, Archive không còn kéo cả hai bảng phông lớn. Ảnh xuất chờ phông tải xong hẳn (bỏ hạn 2,5 s).
   - `jelly-heart`: bỏ hẳn trái tim (cả ♡ trên nắp `bow-pink`), theo ý chủ dự án. Tai Bear và Kitty hạ sát chữ như Panda. Đã render lại 4 ảnh (Panda 640 samples cho hết lấm tấm), ảnh Archive lên `?v=34`. Ảnh Archive: 8 ảnh đầu tải ngay (ưu tiên cao), các ảnh còn lại tải sẵn khi trang rảnh.
 - **Bộ Cute, sửa theo góp ý** (16/12): bỏ `cute-bunny` và `cute-piggy` (Archive còn 134 mẫu, tên vẫn giữ trong `en.js` cho thiết kế đã lưu). 13 mẫu trùng màu có màu mới. Bỏ vòng tròn đè lên chữ ở Bubbly, Twinkle, Starry. Sau đó bỏ nốt tai, mắt ở Kitty, Mochi, Bear, Panda, Froggy: logo Cute giờ chỉ còn chữ, phần vẽ hình (`DECO`, `D`) đã xoá khỏi `templates.js`. Đã render lại 21 ảnh, ảnh Archive lên `?v=36`.
-- **Ảnh tải về 4K** (đang tạm dừng): chủ dự án muốn nút Render tải ảnh 3072×3840. Mới render 7 ảnh, chưa nối vào trang.
+- **Ảnh tải về 4K** (đang tạm dừng, 84/134 ảnh): nút Render trong hộp Tải về lấy ảnh 3072×3840 ở `assets/archive/4k/<id>.webp` (`photoLarge` của `CL.openExport`). Mẫu chưa có ảnh 4K tự tải ảnh nhỏ 960×1200. Render thêm thì chỉ cần chép ảnh vào thư mục này.
 
 ## Việc còn dở
 

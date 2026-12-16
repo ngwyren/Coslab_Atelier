@@ -237,7 +237,7 @@
 
   /** Save dialog: pick 2D/3D and a file format, see the result, then save. */
   /** opts.photo: the design's finished photo (an Archive card's render), offered as one more choice and
-   *  saved as it is shown, as a JPG; opts.name names that file. Only a photo of this site (or a data
+   *  saved as a JPG (from opts.photoLarge, the same photo in 4K, if it loads); opts.name names that file. Only a photo of this site (or a data
    *  URL): one from elsewhere could not be read back to save it. */
   CL.openExport = function (source, opts = {}) {
     const design = CL.clone(source);
@@ -285,19 +285,20 @@
     const stage = CL.h('div.ex-preview', { 'aria-live': 'polite' });
     const cache = new Map();
     let shown = '';
-    // the photo, loaded once: shown as it is, and drawn on a canvas to save it
-    let photoLoad = null;
-    const loadPhoto = () => photoLoad || (photoLoad = new Promise((resolve, reject) => {
+    // the photo, loaded once: shown as it is. Saving takes the large (4K) one where the card has it, else this one
+    const readPhoto = (src) => new Promise((resolve, reject) => {
       const im = new Image();
       im.alt = '';
       im.onload = () => resolve(im);
-      im.onerror = () => { photoLoad = null; reject(new Error('photo did not load')); };
-      im.src = photo;
-    }));
+      im.onerror = () => reject(new Error('photo did not load'));
+      im.src = src;
+    });
+    let photoLoad = null;
+    const loadPhoto = () => photoLoad || (photoLoad = readPhoto(photo).catch((e) => { photoLoad = null; throw e; }));
     async function savePhoto() {
       const note = CL.toast(t('editor.exporting'), 'download');
       try {
-        const im = await loadPhoto();
+        const im = await (opts.photoLarge ? readPhoto(opts.photoLarge).catch(loadPhoto) : loadPhoto());
         const c = document.createElement('canvas');
         c.width = im.naturalWidth;
         c.height = im.naturalHeight;
