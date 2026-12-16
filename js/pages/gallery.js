@@ -61,7 +61,7 @@
           const design = CL.templates.createDesign(tplId, modelId);
           const m = CL.models.getModel(modelId);
           design.name = `${t('templates.' + tplId)} (${m.name})`;
-          grid.appendChild(makeCard({ design, title: t('templates.' + tplId), img: `assets/archive/${tplId}.webp?v=34`, first: i < 8 }));
+          grid.appendChild(makeCard({ design, title: t('templates.' + tplId), img: `assets/archive/${tplId}.webp?v=35`, first: i < 8 }));
         });
         const idle = window.requestIdleCallback || ((f) => setTimeout(f, 300));
         idle(() => grid.querySelectorAll('.sc-tube img[loading="lazy"]').forEach((im) => { im.loading = 'eager'; }));

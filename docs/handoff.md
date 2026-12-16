@@ -270,8 +270,10 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
   - Hộp Tải về mở từ thẻ Archive có thêm mục "Render": tải ảnh studio của thẻ, dạng JPG (`CL.openExport(design, { photo, name })`).
   - Studio: công tắc 2D/3D và cụm ↻ Render cùng bề ngang, hai nửa 2D/3D đều nhau (`fitTopRow`, `editor.js`).
   - Studio đo chữ bằng cùng hàm với lúc vẽ (`CL.render.lineSpans`). Cỡ Lớn giờ đúng bằng cỡ được vẽ, nên bấm − không còn làm chữ to ra và cắt đuôi. Đổi độ đậm hay nghiêng cũng tính lại cỡ, và chữ được vẽ lại khi phông tải xong.
-  - Phông: mỗi chữ chỉ tải phần phông nó cần, Archive không còn kéo cả hai bảng phông lớn. Ảnh xuất chờ phông tối đa 2,5 s.
+  - Phông: mỗi chữ chỉ tải phần phông nó cần, Archive không còn kéo cả hai bảng phông lớn. Ảnh xuất chờ phông tải xong hẳn (bỏ hạn 2,5 s).
   - `jelly-heart`: bỏ hẳn trái tim (cả ♡ trên nắp `bow-pink`), theo ý chủ dự án. Tai Bear và Kitty hạ sát chữ như Panda. Đã render lại 4 ảnh (Panda 640 samples cho hết lấm tấm), ảnh Archive lên `?v=34`. Ảnh Archive: 8 ảnh đầu tải ngay (ưu tiên cao), các ảnh còn lại tải sẵn khi trang rảnh.
+- **Bộ Cute, sửa theo góp ý** (16/12): bỏ `cute-bunny` và `cute-piggy` (Archive còn 134 mẫu, tên vẫn giữ trong `en.js` cho thiết kế đã lưu). 13 mẫu trùng màu có màu mới. Bỏ vòng tròn đè lên chữ ở Bubbly, Twinkle, Starry. Đã render lại 16 ảnh, ảnh Archive lên `?v=35`.
+- **Ảnh tải về 4K** (đang tạm dừng): chủ dự án muốn nút Render tải ảnh 3072×3840. Mới render 7 ảnh, chưa nối vào trang.
 
 ## Việc còn dở
 
@@ -284,8 +286,8 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 - Trả lời bằng tiếng Việt, ngắn gọn.
 - Đẩy thẳng lên `main`. Sửa file JS/CSS nào thì tăng `?v=` của file đó trong `index.html`. Hiện tại:
   `lipstick-svg.js` v=63, `preview3d.js` v=104, `hq-render.js` v=163, `editor.js` v=170,
-  `design.js` v=29, `pantone-picker.js` v=19, `gallery.js` v=64, `base.css` v=31, `layout.css` v=57, `pages.css` v=53,
-  `home.css` v=71, `editor.css` v=145, `dark.css` v=20, `exporter.js` v=26, `templates.js` v=30,
+  `design.js` v=29, `pantone-picker.js` v=19, `gallery.js` v=65, `base.css` v=31, `layout.css` v=57, `pages.css` v=53,
+  `home.css` v=71, `editor.css` v=145, `dark.css` v=20, `exporter.js` v=26, `templates.js` v=31,
   `app.js` v=33, `ui.js` v=18, `fonts.js` v=8, `nav.js` v=11, `slide-pill.js` v=6. Script của Studio (`hq-render.js`, `editor.js`...)
   nạp theo danh sách `STUDIO` trong `app.js`: tăng `?v=` ở đó.
 - Thanh blend, 2D, 3D và HQ phải khớp nhau.

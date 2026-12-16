@@ -97,3 +97,8 @@ Later on 14 December, four more were rendered again and the image address went t
 - cute-bear and cute-kitty: their ears stood about one font size above the word, twice the gap of
   cute-panda. `topY` brings them down to the same gap as the panda (about 0.57 of the font size).
 - cute-panda: the right half of its white body showed grain, so it was rendered with 640 samples.
+
+16 December 2026: cute-bunny and cute-piggy were removed and 16 cute designs were rendered again (image address `?v=35`):
+- 13 had the same cap and body colours as another design (four were white over yellow, four white over
+  pale pink, …) and got colours of their own. Before adding a design, compare its cap and body with the others.
+- cute-bubbly, cute-twinkle and cute-starry lost the ring around the word: its line ran through the letters.
