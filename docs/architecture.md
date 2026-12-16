@@ -38,6 +38,8 @@ selected layer, zoom), so they stay in one file, in the order of the table of co
   they load when the Studio first opens, and their list and stamps are `STUDIO` in `js/app.js`.
   `sw.js` keeps every file with `?v=` on the visitor's device for good, so a changed file whose
   stamp was not raised stays old there.
+- **Scripts in `index.html` carry `defer`.** The CSP `<meta>` turns off the browser's look-ahead loading:
+  without `defer` the scripts download one after another (a first visit showed an empty page for 6 to 8 s).
 - **Text.** No words in code: every visible string is a key in `js/i18n/en.js`. A language that lacks
   a key shows the English one; `tools/check-i18n.js` lists what each language still lacks.
 - **Motion.** Transitions name the properties that change (never `transition: all`). A new

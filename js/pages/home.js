@@ -146,6 +146,10 @@
         observers.forEach((io) => io && io.disconnect());
         window.removeEventListener('resize', onResize);
         if (rim) rim.stop();
+        // a film still downloading goes on taking the line from the next page unless it is let go
+        film.pause();
+        film.removeAttribute('src');
+        film.load();
       };
     },
   };

@@ -37,6 +37,8 @@
   let studioLoad = null;
   CL.loadStudio = () => {
     if (!studioLoad) {
+      // asked for together, run one by one in order
+      STUDIO.forEach((src) => document.head.append(CL.h('link', { rel: 'preload', as: 'script', href: src })));
       studioLoad = STUDIO.reduce((p, src) => p.then(() => CL.loadScript(src)), Promise.resolve())
         .catch((err) => { studioLoad = null; throw err; }); // a failed load may be tried again
     }
