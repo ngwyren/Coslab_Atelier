@@ -102,3 +102,5 @@ Later on 14 December, four more were rendered again and the image address went t
 - 13 had the same cap and body colours as another design (four were white over yellow, four white over
   pale pink, …) and got colours of their own. Before adding a design, compare its cap and body with the others.
 - cute-bubbly, cute-twinkle and cute-starry lost the ring around the word: its line ran through the letters.
+- cute-kitty, cute-mochi, cute-bear, cute-panda (640 samples) and cute-froggy then lost their ears and eyes
+  (image address `?v=36`). Every cute logo is now the word alone; keep it so.
