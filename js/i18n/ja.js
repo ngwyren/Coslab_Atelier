@@ -41,7 +41,6 @@
       studio: 'スタジオ',
     },
     home: {
-      filmPause: "動画を一時停止", filmPlay: "動画を再生",
       alt1: "日差しの入るリビングのコーヒーテーブルに置かれたリップグロスのジャー",
       alt2: "透明ケースに入ったアイシャドウパレット2つ",
       alt3: "暖かな日差しの部屋に置かれた特大のリップグロスジャー",
@@ -129,6 +128,8 @@
       zoomOut: "縮小 (-)",
       zoomIn: "拡大 (+)",
       zoomReset: "100% に戻す",
+      fullScreen: "全画面 (F)",
+      fullScreenExit: "全画面を終了 (F)",
       small: "小",
       medium: "中",
       large: "大",

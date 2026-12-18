@@ -41,7 +41,6 @@
       studio: 'Studio',
     },
     home: {
-      filmPause: "Dừng video", filmPlay: "Phát video",
       alt1: "Hũ son bóng trên bàn cà phê trong phòng khách ngập nắng",
       alt2: "Hai bảng phấn mắt trong hộp trong suốt",
       alt3: "Hũ son bóng cỡ lớn trong căn phòng ấm áp đầy nắng",
@@ -129,6 +128,8 @@
       zoomOut: "Thu nhỏ (-)",
       zoomIn: "Phóng to (+)",
       zoomReset: "Về 100%",
+      fullScreen: "Toàn màn hình (F)",
+      fullScreenExit: "Thoát toàn màn hình (F)",
       small: "Nhỏ",
       medium: "Vừa",
       large: "Lớn",

@@ -41,7 +41,6 @@
       studio: 'Studio',
     },
     home: {
-      filmPause: "Mettre la vidéo en pause", filmPlay: "Lire la vidéo",
       alt1: "Pots de gloss sur une table basse dans un salon ensoleillé",
       alt2: "Deux palettes de fards à paupières dans des boîtiers transparents",
       alt3: "Pot de gloss géant dans une pièce chaude et ensoleillée",
@@ -129,6 +128,8 @@
       zoomOut: "Zoom arrière (-)",
       zoomIn: "Zoom avant (+)",
       zoomReset: "Revenir à 100 %",
+      fullScreen: "Plein écran (F)",
+      fullScreenExit: "Quitter le plein écran (F)",
       small: "Petit",
       medium: "Moyen",
       large: "Grand",

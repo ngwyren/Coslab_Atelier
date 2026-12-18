@@ -14,7 +14,6 @@
       studio: 'Studio',
     },
     home: {
-      filmPause: "Pause the film", filmPlay: "Play the film",
       alt1: "Lip gloss jars on a coffee table in a sunlit living room",
       alt2: "Two eyeshadow palettes in clear cases",
       alt3: "Oversized lip gloss jar in a warm, sunlit room",
@@ -178,6 +177,8 @@
       zoomOut: "Zoom out (-)",
       zoomIn: "Zoom in (+)",
       zoomReset: "Reset zoom (100%)",
+      fullScreen: "Full screen (F)",
+      fullScreenExit: "Exit full screen (F)",
       small: "Small",
       medium: "Medium",
       large: "Large",

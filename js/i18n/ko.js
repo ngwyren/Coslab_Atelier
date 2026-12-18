@@ -41,7 +41,6 @@
       studio: '스튜디오',
     },
     home: {
-      filmPause: "영상 일시정지", filmPlay: "영상 재생",
       alt1: "햇살 가득한 거실 커피 테이블 위의 립글로스 용기",
       alt2: "투명 케이스에 담긴 아이섀도 팔레트 두 개",
       alt3: "따뜻한 햇살이 드는 방 안의 대형 립글로스 용기",
@@ -129,6 +128,8 @@
       zoomOut: "축소 (-)",
       zoomIn: "확대 (+)",
       zoomReset: "100%로 되돌리기",
+      fullScreen: "전체 화면 (F)",
+      fullScreenExit: "전체 화면 종료 (F)",
       small: "작게",
       medium: "보통",
       large: "크게",

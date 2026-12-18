@@ -1306,6 +1306,10 @@
 .hq-stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; }
 /* phones: the dialog is stacked and the stage is short and wide, so show the whole picture */
 @media (max-width: 760px) { .hq-stage { height: 42dvh; } .hq-stage canvas { object-fit: contain; } }
+/* full screen: the whole picture, nothing cut; where the browser has no full screen (iPhone) it fills the window */
+.hq-stage:fullscreen canvas, .hq-stage.is-full canvas { object-fit: contain; }
+.hq-modal .hq-stage.is-full { position: fixed; inset: 0; z-index: 1000; width: auto; height: auto; border-radius: 0; }
+.hq-zoom .hq-full { margin-inline-start: 2px; }
 /* phones: a compact dialog — the picture first, then one tight block of controls. A card with
    air around it rather than the whole screen: about a ninth smaller each way than it was (4/12) */
 @media (max-width: 760px) {

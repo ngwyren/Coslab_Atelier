@@ -41,7 +41,6 @@
       studio: '设计工坊',
     },
     home: {
-      filmPause: "暂停视频", filmPlay: "播放视频",
       alt1: "阳光客厅咖啡桌上的唇彩罐",
       alt2: "透明盒中的两盘眼影",
       alt3: "温暖阳光房间里的超大唇彩罐",
@@ -129,6 +128,8 @@
       zoomOut: "缩小 (-)",
       zoomIn: "放大 (+)",
       zoomReset: "重置缩放 (100%)",
+      fullScreen: "全屏 (F)",
+      fullScreenExit: "退出全屏 (F)",
       small: "小",
       medium: "中",
       large: "大",

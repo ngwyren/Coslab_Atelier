@@ -1185,10 +1185,12 @@
   const QUALITIES = () => [
     // AI: a quick 3D picture from this device, finished (light, reflections, clean-up) by the render worker
     ...(aiUrl() ? [['ai', 'AI', 1024, 1280, 1]] : []),
-    // phones get the computer's Draft and Good as they are; only Studio is smaller there (a picture
-    // of 2160 × 2700 needs more graphics memory than an iPhone lets a tab have), with the same passes
-    ['draft', t('ui.draft'), 640, 800, 64], ['good', t('ui.good'), 1080, 1350, 256],
-    weakDevice() ? ['studio', t('ui.qualityStudio'), 1280, 1600, 512] : ['studio', t('ui.qualityStudio'), 2160, 2700, 512],
+    // Draft 1080, Good 2K, Studio 4K (4:5, as the Archive's 4K pictures). Phones and other small
+    // GPUs keep Good and Studio at 1280 × 1600: a picture of 2K or more needs more graphics memory
+    // than an iPhone lets a tab have. The passes are the same everywhere.
+    ['draft', t('ui.draft'), 1080, 1350, 64],
+    weakDevice() ? ['good', t('ui.good'), 1280, 1600, 256] : ['good', t('ui.good'), 2048, 2560, 256],
+    weakDevice() ? ['studio', t('ui.qualityStudio'), 1280, 1600, 512] : ['studio', t('ui.qualityStudio'), 3072, 3840, 512],
   ];
   let job = null; // { design, cam, q, ctrl, W, H, canvas, result, n, all, t0, state: 'running' | 'done' | 'failed' }
   let mode = null; // 'dialog' | 'dock' | null
@@ -1446,7 +1448,29 @@
     const lvl = CL.h('button.hq-zoom-level', { type: 'button', title: t('ui.zoomReset'), 'aria-label': t('ui.zoomReset'), onclick: () => to(1, 0, 0) });
     const outB = CL.h('button.icon-btn.sm', { type: 'button', title: t('ui.zoomOut'), 'aria-label': t('ui.zoomOut'), html: CL.icon('zoomOut'), onclick: () => by(1 / ZOOM_STEP) });
     const inB = CL.h('button.icon-btn.sm', { type: 'button', title: t('ui.zoomIn'), 'aria-label': t('ui.zoomIn'), html: CL.icon('zoomIn'), onclick: () => by(ZOOM_STEP) });
-    const pill = CL.h('div.hq-zoom', null, outB, lvl, inB);
+    // full screen: the picture alone on the whole screen (where the browser cannot, e.g. iPhone, it fills the window)
+    const isFull = () => document.fullscreenElement === stage || stage.classList.contains('is-full');
+    const fullB = CL.h('button.icon-btn.sm.hq-full', { type: 'button' });
+    const syncFull = () => {
+      const on = isFull(), label = t(on ? 'ui.fullScreenExit' : 'ui.fullScreen');
+      fullB.innerHTML = CL.icon(on ? 'shrink' : 'expand');
+      fullB.title = label; fullB.setAttribute('aria-label', label);
+      to(1, 0, 0, true); // the stage changed size: start again from the whole picture
+    };
+    const toggleFull = () => {
+      if (document.fullscreenElement === stage) document.exitFullscreen();
+      else if (stage.classList.contains('is-full')) { stage.classList.remove('is-full'); syncFull(); }
+      else if (stage.requestFullscreen) {
+        // refused, or left waiting (some in-app browsers): fill the window instead
+        const fallback = () => { if (document.fullscreenElement !== stage && !stage.classList.contains('is-full')) { stage.classList.add('is-full'); syncFull(); } };
+        stage.requestFullscreen().catch(fallback);
+        setTimeout(fallback, 500);
+      }
+      else { stage.classList.add('is-full'); syncFull(); }
+    };
+    fullB.addEventListener('click', toggleFull);
+    stage.addEventListener('fullscreenchange', () => { if (document.fullscreenElement === stage) stage.classList.remove('is-full'); syncFull(); });
+    const pill = CL.h('div.hq-zoom', null, outB, lvl, inB, fullB);
     const clamp = (nz, nx, ny) => {
       const r = stage.getBoundingClientRect(), mx = (nz - 1) * r.width / 2, my = (nz - 1) * r.height / 2;
       return [nz, Math.max(-mx, Math.min(mx, nx)), Math.max(-my, Math.min(my, ny))];
@@ -1532,10 +1556,12 @@
       if (e.key === '+' || e.key === '=') by(ZOOM_STEP);
       else if (e.key === '-' || e.key === '_') by(1 / ZOOM_STEP);
       else if (e.key === '0') to(1, 0, 0);
+      else if (e.key === 'f' || e.key === 'F') toggleFull();
       else return;
       e.preventDefault();
     });
     apply();
+    syncFull();
     pill.hidden = true;
     return { pill, show: (on) => { pill.hidden = !on; } };
   }

@@ -41,7 +41,6 @@
       studio: 'Estudio',
     },
     home: {
-      filmPause: "Pausar el vídeo", filmPlay: "Reproducir el vídeo",
       alt1: "Tarros de brillo labial sobre una mesa de centro en un salón soleado",
       alt2: "Dos paletas de sombras en estuches transparentes",
       alt3: "Tarro de brillo labial gigante en una sala cálida y soleada",
@@ -129,6 +128,8 @@
       zoomOut: "Alejar (-)",
       zoomIn: "Acercar (+)",
       zoomReset: "Volver al 100 %",
+      fullScreen: "Pantalla completa (F)",
+      fullScreenExit: "Salir de pantalla completa (F)",
       small: "Pequeño",
       medium: "Mediano",
       large: "Grande",
