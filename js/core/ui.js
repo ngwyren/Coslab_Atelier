@@ -190,6 +190,30 @@
     // grow from the trigger, whichever side the menu landed on
     m.style.transformOrigin = CL.clamp(r.left + r.width / 2 - left, 0, mw) + 'px ' + (top < r.top ? 'bottom' : 'top');
     openMenu = m;
+    if (isLang) {
+      // the names drop in one after another, and one soft pill glides to the name under the
+      // pointer (or focused by keys), back to the current language when the pointer leaves
+      const rows = [...m.querySelectorAll('.menu-lang-opt')];
+      rows.forEach((b, i) => b.style.setProperty('--i', i));
+      const pill = CL.h('span.menu-glide', { 'aria-hidden': 'true' });
+      m.prepend(pill);
+      const glide = (b, now) => {
+        if (!b) { pill.style.opacity = '0'; return; }
+        if (now) pill.classList.add('no-anim');
+        pill.style.width = b.offsetWidth + 'px';
+        pill.style.height = b.offsetHeight + 'px';
+        pill.style.transform = `translate(${b.offsetLeft}px, ${b.offsetTop}px)`;
+        pill.style.opacity = '1';
+        if (now) { void pill.offsetWidth; pill.classList.remove('no-anim'); }
+      };
+      const home = () => rows.find((b) => b.classList.contains('is-active'));
+      glide(home(), true);
+      rows.forEach((b) => {
+        b.addEventListener('pointerenter', () => glide(b));
+        b.addEventListener('focus', () => glide(b));
+      });
+      m.addEventListener('pointerleave', () => glide(m.contains(document.activeElement) && document.activeElement !== m ? document.activeElement : home()));
+    }
     // keyboard: focus lands in the menu, arrows/Home/End move, Escape and Tab close it from the trigger
     const opts2 = [...m.querySelectorAll('button:not([disabled])')];
     const first = opts2.find((b) => b.classList.contains('is-active')) || opts2[0];

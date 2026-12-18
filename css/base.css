@@ -346,6 +346,25 @@ svg.ic {
   color: var(--text);
 }
 
+/* Opening: the menu unfolds from the button, the names drop in one after another, and one soft
+   pill glides under the pointer (js/core/ui.js); it stands in for each name's own background */
+.menu-simple-lang { animation: langMenuIn 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+.menu-simple-lang > .menu-lang-opt { position: relative; z-index: 1; animation: langRowIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 22ms + 30ms); }
+.menu-simple-lang > .menu-lang-opt, .menu-simple-lang > .menu-lang-opt.is-active { background: transparent; }
+.menu-simple-lang > .menu-lang-opt:focus-visible { outline: none; }
+.menu-glide {
+  position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none;
+  border-radius: calc(var(--r-md) - 5px); background: var(--surface-2); opacity: 0;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1), height 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+}
+.menu-glide.no-anim { transition: none; }
+.menu-simple-lang:has(.menu-lang-opt:focus-visible) .menu-glide { box-shadow: inset 0 0 0 1.5px var(--text); }
+@keyframes langMenuIn { from { opacity: 0; transform: scale(0.94) translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes langRowIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .menu-simple-lang > .menu-lang-opt { animation: none; }
+  .menu-glide { transition: opacity 0.12s ease; }
+}
 /* Toast */
 .toast-host {
   position: fixed;

@@ -53,6 +53,22 @@
       root.append(head, grid, own);
       container.appendChild(root);
 
+      // Scrolling down, the cards rise into place as they come on screen, a row's cards one after another
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const revealer = !still && 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
+        let n = 0;
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          revealer.unobserve(e.target);
+          e.target.style.setProperty('--rd', `${Math.min(n++, 6) * 70}ms`);
+          e.target.classList.add('is-in');
+        });
+      }, { rootMargin: '0px 0px -6% 0px' }) : null;
+      const reveal = (box) => {
+        if (!revealer) return;
+        box.querySelectorAll('.sc-card:not(.sc-rise)').forEach((c) => { c.classList.add('sc-rise'); revealer.observe(c); });
+      };
+
       function renderCards() {
         grid.innerHTML = '';
         // the first row or two at once and first in line; the rest are fetched while the page is idle,
@@ -64,6 +80,7 @@
           grid.appendChild(makeCard({ design, title: t('templates.' + tplId), img: `assets/archive/${tplId}.webp?v=36`, large: `assets/archive/4k/${tplId}.webp?v=1`, first: i < 8 }));
         });
         const idle = window.requestIdleCallback || ((f) => setTimeout(f, 300));
+        reveal(grid);
         idle(() => grid.querySelectorAll('.sc-tube img[loading="lazy"]').forEach((im) => { im.loading = 'eager'; }));
         renderOwn();
       }
@@ -92,6 +109,7 @@
             } catch (err) { console.warn('[gallery] skipped a community design', e.id, err); return null; }
           };
           ownGrid.replaceChildren(...list.map(card).filter(Boolean));
+          reveal(ownGrid);
         };
         draw([]);
         draw(await CL.community.shared().catch(() => []));
@@ -243,6 +261,7 @@
         document.removeEventListener('click', onOutside);
         document.removeEventListener('keydown', onKey);
         window.removeEventListener('coslab:community', renderOwn);
+        if (revealer) revealer.disconnect();
       };
     },
   };
