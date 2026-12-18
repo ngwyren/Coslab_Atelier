@@ -1054,6 +1054,9 @@
 /* always whole rows, never a cut-off one */
 .font-list { position: relative; height: 282px; scroll-snap-type: y mandatory; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--fg-border); border-radius: 10px; scrollbar-width: thin; }
 .font-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; height: 40px; min-height: 40px; padding: 0 12px; text-align: start; color: var(--fg-text); scroll-snap-align: start; }
+/* rows out of sight are not laid out: each sample is in its own face, and laying out all 72 at once
+   held the Text step coming in about 50 ms (a fast desktop) */
+.font-row { content-visibility: auto; contain-intrinsic-size: auto 40px; }
 .font-row[hidden], .font-list section[hidden] { display: none; }
 @media (hover: hover) { .font-row:hover { background: var(--fg-field); } }
 .font-row.is-active { background: #e4e4e7; }

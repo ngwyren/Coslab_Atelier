@@ -69,19 +69,37 @@
         box.querySelectorAll('.sc-card:not(.sc-rise)').forEach((c) => { c.classList.add('sc-rise'); revealer.observe(c); });
       };
 
+      let cardsTurn = 0; // a newer drawing of the cards stops an older one still adding its batches
       function renderCards() {
         grid.innerHTML = '';
+        const turn = ++cardsTurn;
         // the first row or two at once and first in line; the rest are fetched while the page is idle,
         // so they are there before they are scrolled to (each is about 10 KB)
-        CL.templates.SAMPLES.forEach(([tplId, modelId], i) => {
-          const design = CL.templates.createDesign(tplId, modelId);
-          const m = CL.models.getModel(modelId);
-          design.name = `${t('templates.' + tplId)} (${m.name})`;
-          grid.appendChild(makeCard({ design, title: t('templates.' + tplId), img: `assets/archive/${tplId}.webp?v=36`, large: `assets/archive/4k/${tplId}.webp?v=1`, first: i < 8 }));
-        });
-        const idle = window.requestIdleCallback || ((f) => setTimeout(f, 300));
-        reveal(grid);
-        idle(() => grid.querySelectorAll('.sc-tube img[loading="lazy"]').forEach((im) => { im.loading = 'eager'; }));
+        const all = CL.templates.SAMPLES;
+        const build = (from, to) => {
+          const part = document.createDocumentFragment();
+          all.slice(from, to).forEach(([tplId, modelId], k) => {
+            const design = CL.templates.createDesign(tplId, modelId);
+            const m = CL.models.getModel(modelId);
+            design.name = `${t('templates.' + tplId)} (${m.name})`;
+            part.appendChild(makeCard({ design, title: t('templates.' + tplId), img: `assets/archive/${tplId}.webp?v=36`, large: `assets/archive/4k/${tplId}.webp?v=1`, first: from + k < 8 }));
+          });
+          grid.appendChild(part);
+          reveal(grid);
+        };
+        // The cards in sight are built with the page; the rest a few at a time, one batch a frame.
+        // All 134 at once held the page's entrance about 50-75 ms (a fast desktop; far more on a phone).
+        const FIRST = 16, STEP = 18;
+        build(0, FIRST);
+        let at = FIRST;
+        const more = () => {
+          if (turn !== cardsTurn || !grid.isConnected) return;
+          build(at, at + STEP);
+          at += STEP;
+          if (at < all.length) requestAnimationFrame(more);
+          else (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => grid.querySelectorAll('.sc-tube img[loading="lazy"]').forEach((im) => { im.loading = 'eager'; }));
+        };
+        if (at < all.length) requestAnimationFrame(() => requestAnimationFrame(more)); // after the entrance's first frames
         renderOwn();
       }
 
