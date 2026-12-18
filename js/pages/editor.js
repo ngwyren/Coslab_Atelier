@@ -3629,6 +3629,27 @@
           renderStepPanel();
         }
 
+        // A design opened with lettering (Customize in the Archive, Saved): its letters wait, unseen,
+        // for their own face, then fade in. Drawn at once in a stand-in face they were sized for it
+        // and jumped a moment later (wider letters, a new size, then settling).
+        const openFaces = design.layers.filter((l) => l.type === 'text' && l.visible !== false);
+        const faceHolder = root.querySelector('#canvasSvgHolder');
+        if (openFaces.length && faceHolder) {
+          faceHolder.classList.add('faces-pending');
+          let late = false;
+          const faces = Promise.all(openFaces.map((l) => waitFace(l.text)));
+          Promise.race([faces, new Promise((r) => setTimeout(() => { late = true; r(); }, 1500))]).then(() => {
+            if (!faceHolder.isConnected) return;
+            render2DCanvas();
+            requestAnimationFrame(() => {
+              faceHolder.classList.add('faces-in');
+              faceHolder.classList.remove('faces-pending');
+              setTimeout(() => faceHolder.classList.remove('faces-in'), 400);
+            });
+          });
+          // a face slower than that (a slow line) blends in when it comes
+          faces.then(() => { if (late && faceHolder.isConnected) whenFree(() => { fadeNext = true; render2DCanvas(); }); });
+        }
         refreshAll();
         updateUndoRedoUI();
         // Using the panel selects the text / logo again

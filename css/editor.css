@@ -296,6 +296,9 @@
 #canvasSvgHolder { --z: 1; --ch: min(600px, 78vh); position: relative; width: calc(var(--ch) * 440 / 600); height: var(--ch); }
 /* while a zoom glides: the picture as drawn last, scaled on a layer of its own (editor.js applyCanvasTransform) */
 #canvasSvgHolder.is-zooming { will-change: transform; }
+/* a design opened with lettering: the letters wait unseen for their own face, then fade in (editor.js) */
+#canvasSvgHolder.faces-pending [data-layer] { opacity: 0; }
+#canvasSvgHolder.faces-in [data-layer] { transition: opacity 0.26s cubic-bezier(0.4, 0, 0.2, 1); }
 .canvas-svg-root {
   display: block;
   position: absolute;
