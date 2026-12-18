@@ -11,19 +11,50 @@ object, `window.CL`. There is no build step and no framework. Routes are hashes 
 | `js/core/` | Helpers every page uses: `utils` (`CL.h` builds elements, `CL.clamp`…), `store` (designs, draft, settings in localStorage), `ui` (toasts, dialogs), `nav`, `icons`, `slide-pill` (the sliding highlight in switches), `community` (Archive uploads), `config` | i18n |
 | `js/data/` | Fixed data: containers and their print areas, models, Archive templates, fonts, Pantone colours | core |
 | `js/render/` | Pictures of a design: `lipstick-svg` (the 2D drawing), `preview3d` (live 3D), `hq-render` (studio render, Archive recipe), `exporter` (PNG, JPG, SVG, PDF), `logo-vector` (redraws a logo as vectors) | data |
-| `js/components/` | `pantone-picker` (colour list, copy and bookmark buttons) | data |
-| `js/studio/` | Parts of the Studio that stand on their own: `fields` (number boxes, sliders), `leave-dialog`, `tour` | core |
+| `js/components/` | `pantone-picker` (colour list, copy and bookmark buttons), `glass-rim` (the moving light round the glass panes) | data |
+| `js/studio/` | Parts of the Studio that stand on their own: `fit` (sizes and places of text and logos in the print area), `fields` (number boxes, sliders), `leave-dialog`, `tour` | core, data |
 | `js/pages/` | One file per page; each sets `CL.pages.<name> = { render(container, ctx) }` and `render` returns a clean-up function | everything above |
 | `js/app.js` | Router (`ROUTES`), page change, header | pages |
 | `css/` | `tokens` (colours, sizes, easing) → `base` (type, buttons, dialogs) → `layout` (header, footer) → `pages`, `home`, `editor` → `dark` (dark theme last) | — |
 
 Load order in `index.html` follows this table from top to bottom: a file only uses what is above it.
 
+### File by file
+
+| File | What to open it for |
+| :--- | :--- |
+| `index.html` | Script and style list with their `?v=` stamps, the CSP, the page shell |
+| `sw.js` | Offline copy: keeps every file with `?v=` on the device |
+| `js/core/config.js` | Addresses of the two servers (`archiveApi`, `renderApi`); empty means off |
+| `js/core/utils.js` | `CL.h` (build an element), `CL.clone`, `CL.clamp`, `CL.color` (hex, mix, contrast) |
+| `js/core/store.js` | Saved designs, the Studio draft, settings, bookmarked colours (localStorage) |
+| `js/core/design-safe.js` | `CL.safeDesign`: cleans any design read from storage or from the server |
+| `js/core/community.js` | The shared Archive: send, list, open one full design |
+| `js/core/ui.js` | Toasts, menus, dialogs, the export dialog |
+| `js/core/nav.js`, `slide-pill.js`, `icons.js` | Menu, the sliding switch highlight, the icon set |
+| `js/data/containers.js`, `models.js` | Container sizes, print areas, catalogue specs |
+| `js/data/templates.js` | The Archive's ready-made designs (`SAMPLES`) |
+| `js/data/pantone.js`, `fonts.js` | Colour list, fonts |
+| `js/render/lipstick-svg.js` | The 2D drawing; colour fades used by every view (`fadeColour`, `CLEAR_INK`) |
+| `js/render/preview3d.js` | Live 3D view |
+| `js/render/hq-render.js`, `bvh-worker.js` | Studio render (path traced), the quick and flat fallbacks |
+| `js/render/exporter.js` | PNG, JPG, SVG, PDF files |
+| `js/render/logo-vector.js` | Turns an uploaded logo into vectors |
+| `js/pages/home.js`, `design.js`, `gallery.js`, `my-designs.js`, `admin.js` | Home, shape picker, Archive, Saved, Archive review (owner only) |
+| `js/pages/editor.js` | The Studio (see below) |
+| `server/community-worker/` | Server for the shared Archive (Cloudflare Worker + KV); README says how to put it up |
+| `server/render-worker/` | Server for AI renders (Cloudflare Worker); README says how to put it up |
+| `tools/`, `tests/` | Checks (see the last section) |
+| `docs/archive-renders.md` | How the Archive pictures are made |
+| `vendor/` | Third-party code, unchanged: three.js, the path tracer, jsPDF |
+
 ## The Studio (`js/pages/editor.js`)
 
 One `render()` builds the page. Its parts share the design and what is on show (step, part,
 selected layer, zoom), so they stay in one file, in the order of the table of contents at its top
-(sections are headed `N. Title`). The parts that need none of that shared state are in `js/studio/`.
+(sections are headed `N. Title`). The parts that need none of that shared state are in `js/studio/`;
+the geometry of a layer (largest size that fits, Small/Medium/Large, Top/Middle/Bottom) is
+`CL.studio.fit`, which takes the container and the layer and touches nothing else.
 
 - A change to the design: change `design`, then `pushHistory()` (undo step + saves the draft),
   then `render2DCanvas()` and, if the panel shows it, `renderStepPanel()`.
