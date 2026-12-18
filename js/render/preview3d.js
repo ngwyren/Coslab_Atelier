@@ -333,7 +333,7 @@
       diffuseColor.rgb = mix(diffuseColor.rgb, clN, clFade * smoothstep(0.8, 1.0, clClear));`);
   }
 
-  const isClear = (part) => !!part && (part.surface === 'clear' || part.surface === 'clear-gradient');
+  const { isClear } = CL.render;
   const isClearMaterial = (part) => isClear(part) && colorsOf(part.fill).every((c) => CL.pantone.nearest(c).code === 'Clear');
 
   /* What stands inside the tube (the wand, its tip, the stopper, the cavity floor) under a part whose

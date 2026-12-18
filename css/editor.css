@@ -124,7 +124,7 @@
   gap: 4px;
   background: var(--fg-field);
   padding: 4px;
-  border-radius: 12px;
+  border-radius: 999px;
   border: 1px solid var(--fg-border);
 }
 .studio-step-pill {
@@ -163,8 +163,11 @@
 .studio-step-pill.is-done {
   color: var(--fg-text);
 }
+/* finished step: blue circle with a drawn, centred tick (::before below) */
 .studio-step-pill.is-done .step-num {
-  background: #18181b;
+  position: relative;
+  font-size: 0;
+  background: #0a7cff;
   color: #ffffff;
 }
 .studio-step-pill.is-active {
@@ -212,8 +215,11 @@
 
 /* Floating Top Quick Part Selector (Figma Toolbar Pill); .canvas-top (the stage's top row) places it */
 .canvas-part-Quickbar {
+  grid-column: 2;
   display: flex;
   gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(14px);
   padding: 5px;
@@ -223,6 +229,8 @@
 }
 .canvas-part-chip {
   display: inline-flex;
+  flex: none;
+  white-space: nowrap; /* one line: they wrapped to 2-5 lines in FR, ES, JA, VI */
   align-items: center;
   gap: 8px;
   height: 36px;
@@ -365,13 +373,13 @@
   box-shadow: -4px 0 24px rgba(0, 0, 0, 0.03);
 }
 
+/* no panel header: just the row, no padding or line */
 .studio-step-header {
-  padding: 18px 22px 16px;
-  border-bottom: 1px solid var(--fg-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-height: 0;
 }
 
 .studio-step-body {
@@ -409,11 +417,11 @@
 
 /* ---------- Figma Stacked Inspector Sections ---------- */
 .fg-section {
-  padding: 18px 22px;
+  padding: 24px;
   border-bottom: 1px solid var(--fg-border);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 22px;
 }
 .fg-section:last-child {
   border-bottom: none;
@@ -635,6 +643,7 @@
 .fg-range {
   -webkit-appearance: none;
   appearance: none;
+  touch-action: pan-y;
   width: 100%;
   height: 5px;
   border-radius: 999px;
@@ -883,7 +892,6 @@
   #canvasSvgHolder { --ch: min(600px, calc((100vh - 116px) * 0.42 - 48px)); }
   @supports (height: 100dvh) { #canvasSvgHolder { --ch: min(600px, calc((100dvh - 116px) * 0.42 - 48px)); } }
   .canvas-part-Quickbar { padding: 3px; }
-  .studio-step-header, .fg-section { padding-inline: 16px; }
   .easy-advanced{ padding-inline: 16px; }
   .fg-section .easy-advanced { padding: 0; }
   .fg-seg-btn { height: 40px; }
@@ -891,7 +899,6 @@
   .fg-field:has(.fg-stepper-btns) .fg-unit { display: none; } /* room for 3-digit values next to the steppers */
   .fg-num-input, .fg-text-input { font-size: 16px; } /* stops iOS zooming in on focus */
 }
-.fg-range { touch-action: pan-y; }
 #preview3dHost.is-loading::after {
   content: '';
   position: absolute;
@@ -905,10 +912,6 @@
   animation: p3dSpin 0.8s linear infinite;
 }
 @keyframes p3dSpin { to { transform: rotate(360deg); } }
-
-/* finished steps show a tick instead of the number */
-.studio-step-pill.is-done .step-num { font-size: 0; }
-.studio-step-pill.is-done .step-num::before { content: '✓'; font-size: 11px; }
 
 /* ---------- Pantone colour picking ---------- */
 .pt-selected {
@@ -994,7 +997,7 @@
 .easy-advanced > * + * { margin-bottom: 12px; }
 .fg-section .easy-advanced { padding: 0; }
 .fg-section .easy-advanced > summary { padding: 6px 0; }
-.combo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.combo-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 
 /* Between phone and desktop: icons only, so the whole bar fits */
 @media (max-width: 960px) {
@@ -1020,13 +1023,11 @@
 .fg-section .fg-seg-btn { padding-inline: 4px; min-width: 0; }
 
 /* Colour disclaimer, folded to one line */
-.color-note-mini { font-size: 12.5px; color: var(--fg-text-2); }
+.color-note-mini { display: block; font-size: 12.5px; color: var(--fg-text-2); }
 .color-note-mini > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-weight: 600; cursor: pointer; list-style: none; transition: color 0.15s ease; }
 .color-note-mini > summary::-webkit-details-marker { display: none; }
-.color-note-mini { display: block; }
-.color-note-mini > summary::before { transition: transform 0.3s var(--ease-ps5), background-color 0.2s ease, color 0.2s ease; }
 .color-note-mini.is-open > summary { color: var(--fg-text); }
-.color-note-mini > summary::before { content: 'i'; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid currentColor; font-size: 10px; font-weight: 700; }
+.color-note-mini > summary::before { content: 'i'; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid currentColor; font-size: 10px; font-weight: 700; transition: transform 0.3s var(--ease-ps5), background-color 0.2s ease, color 0.2s ease; }
 @media (hover: hover) { .color-note-mini > summary:hover { color: var(--fg-text); } }
 .color-note-mini p { margin: 4px 0 0; line-height: 1.5; }
 
@@ -1034,8 +1035,9 @@
 .font-current { font-size: 15px; font-weight: 600; letter-spacing: 0.02em; color: var(--fg-text); }
 .font-search { width: 100%; height: 38px; padding: 0 12px; border: 1px solid var(--fg-border); border-radius: 10px; background: var(--fg-bg); font: inherit; font-size: 13.5px; color: var(--fg-text); }
 .font-search:focus { outline: none; border-color: var(--fg-text); }
-.font-list { position: relative; height: 264px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--fg-border); border-radius: 10px; scrollbar-width: thin; }
-.font-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 12px; text-align: start; color: var(--fg-text); }
+/* always whole rows, never a cut-off one */
+.font-list { position: relative; height: 282px; scroll-snap-type: y mandatory; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--fg-border); border-radius: 10px; scrollbar-width: thin; }
+.font-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; height: 40px; min-height: 40px; padding: 0 12px; text-align: start; color: var(--fg-text); scroll-snap-align: start; }
 .font-row[hidden], .font-list section[hidden] { display: none; }
 @media (hover: hover) { .font-row:hover { background: var(--fg-field); } }
 .font-row.is-active { background: #e4e4e7; }
@@ -1044,7 +1046,7 @@
 .font-row-sample { font-size: 18px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .font-none { display: none; margin: 0; padding: 16px 12px; font-size: 13px; color: var(--fg-text-2); }
 .font-list.is-empty .font-none { display: block; }
-@media (max-width: 760px) { .font-search { font-size: 16px; } .font-row { min-height: 44px; } .font-list { height: 232px; } }
+@media (max-width: 760px) { .font-search { font-size: 16px; } .font-row { height: 44px; min-height: 44px; } .font-list { height: 222px; } }
 
 .studio-step-body.is-still > * { animation: none; }
 
@@ -1053,18 +1055,11 @@
 /* ---------- Drag a colour → closest Pantone ---------- */
 .pp { border: 1px solid var(--fg-border); border-radius: 22px; } /* round: a pill while folded (44px tall) */
 .pp > summary { position: relative; z-index: 0; display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 12px; font-size: 13.5px; font-weight: 600; cursor: pointer; list-style: none; border-radius: 21px; }
-/* under the pointer the header row takes a light fill, as the surface cards do (no darker rim); its
-   corners sit inside the panel's (22 - 1px rim). Folded, the fill is the whole pill. Open, it draws
-   in around the title (6px from the round icon on every side), so it never lies against the colour
-   field right under it. */
-.pp > summary::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 21px; background: var(--fg-field); opacity: 0; pointer-events: none; transition: opacity 0.18s ease, inset 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
 /* no grey fill behind the header at all (the owner asked for none) */
 .pp > summary::before { display: none; }
-.pp[open]:not(.is-closing) > summary::before { inset: 4px 6px; border-radius: 17px; }
 .pp > summary::-webkit-details-marker { display: none; }
-.pp > summary i { width: 22px; height: 22px; border-radius: 50%; background: conic-gradient(#e4002b, #ffcd00, #00b140, #00a3e0, #753bbd, #e4002b); }
+.pp > summary i { width: 22px; height: 22px; border-radius: 50%; background: conic-gradient(#e4002b, #ffcd00, #00b140, #00a3e0, #753bbd, #e4002b); transition: transform 0.62s cubic-bezier(0.4, 0, 0.2, 1); }
 .pp > summary:focus-visible:not(.by-pointer) { outline: 2px solid var(--fg-text); outline-offset: -2px; border-radius: 22px; }
-.pp > summary i { transition: transform 0.62s cubic-bezier(0.4, 0, 0.2, 1); }
 .pp[open]:not(.is-closing) > summary i { transform: rotate(180deg); }
 .pp-body { overflow: hidden; }
 /* the field sits 16px under its header (the drag ring stays inside the field, pantone-picker.js RING) */
@@ -1091,10 +1086,9 @@
 .pp-type-row:has(.pp-paste:not([hidden])) .pp-type::placeholder { font-size: 12.5px; }
 .pp-type.is-wrong { animation: pp-shake 0.36s ease; color: #e0352b; }
 /* colour tip over the colour dots: a dark pill like the toasts, with the code, the name and a copy button */
-.colour-tip { position: fixed; z-index: 210; display: flex; align-items: center; gap: 8px; padding-block: 4px; padding-inline: 10px 4px; border-radius: 999px; background: var(--text); color: var(--on-accent); font-size: 12px; line-height: 1; white-space: nowrap; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); opacity: 0; transform: translateY(4px) scale(0.96); pointer-events: none; transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+.colour-tip { position: fixed; z-index: 210; display: flex; min-height: 34px; box-sizing: border-box; align-items: center; gap: 8px; padding-block: 4px; padding-inline: 10px 4px; border-radius: 999px; background: var(--text); color: var(--on-accent); font-size: 12px; line-height: 1; white-space: nowrap; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); opacity: 0; transform: translateY(4px) scale(0.96); pointer-events: none; transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
 .colour-tip.is-below { transform: translateY(-4px) scale(0.96); }
 /* the same height with or without the copy button; without it the pill closes evenly round the text */
-.colour-tip { min-height: 34px; box-sizing: border-box; }
 .colour-tip:not(:has(.copy-colour)) { padding-inline: 10px 14px; }
 .colour-tip.is-on { opacity: 1; transform: none; pointer-events: auto; }
 .colour-tip::after { content: ''; position: absolute; top: 100%; left: var(--ax, 50%); margin-left: -5px; border: 5px solid transparent; border-top-color: var(--text); }
@@ -1124,7 +1118,7 @@
 .pp-paste svg { width: 16px; height: 16px; }
 .pp-paste:focus-visible { outline: 2px solid var(--fg-focus); outline-offset: 2px; }
 @keyframes pp-shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
-@media (prefers-reduced-motion: reduce) { .pp-inner > *, .pp-type.is-wrong { animation: none !important; } .pp > summary i, .pp > summary::before { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pp-inner > *, .pp-type.is-wrong { animation: none !important; } .pp > summary i { transition: none; } }
 .pp-area { position: relative; height: 140px; border-radius: 10px; cursor: crosshair; touch-action: none; background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent); }
 .pp-area:focus-visible { outline: 2px solid var(--fg-text); outline-offset: 2px; }
 .pp-dot { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3); pointer-events: none; }
@@ -1143,33 +1137,26 @@
 @media (hover: hover) { .pp-near button:hover { background: var(--fg-field); border-color: var(--c, var(--fg-text)); } }
 .pp-near button.is-active { border-color: var(--c, var(--fg-text)); }
 .pp-near button:active { scale: 0.96; }
-.pp-near i { transition: background-color 0.18s ease; }
-.pp-near i { height: 30px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); }
+.pp-near i { height: 30px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); transition: background-color 0.18s ease; }
 /* one line per label so the swatches stay level; long codes (Cool Gray 1 C) are cut, the title/aria-label keep them whole */
 .pp-near span { font-size: 10px; font-weight: 600; line-height: 1.15; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 
-/* Font list: always whole rows, never a cut-off one */
-.font-list { height: 282px; scroll-snap-type: y mandatory; }
-.font-row { height: 40px; scroll-snap-align: start; }
-@media (max-width: 760px) { .font-list { height: 222px; } .font-row { height: 44px; } }
 
 /* ---------- One colour / two colours ---------- */
-.blend { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 10px; }
+.blend { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 16px; }
 /* the knobs stand 4px out of the bar: the bar sits 4px in, so the knobs line up with the panel's edge */
 .blend > .blend-bar { margin-inline: 4px; }
 /* the swap button sits on the gap between the two cards, half way across, clear of codes and buttons */
-.blend-ends { position: relative; }
 .blend-swap { position: absolute; z-index: 4; inset-inline-start: 50%; top: 50%; translate: -50% -50%; width: 28px; height: 28px; border-radius: 50%; background: var(--fg-bg); box-shadow: 0 0 0 1px var(--fg-border), 0 1px 3px rgba(0, 0, 0, 0.06); }
 [dir="rtl"] .blend-swap { translate: 50% -50%; }
 .blend-swap svg { width: 14px; height: 14px; }
-.blend-bar { align-self: stretch; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
-.blend-ends { display: grid; gap: 6px; }
+.blend-bar { position: relative; min-height: 96px; touch-action: none; align-self: stretch; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
+.blend-ends { position: relative; display: grid; gap: 10px; }
 
 /* ---------- Colour step, short version ---------- */
-.combo-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
 .combo-grid .surface-card { padding: 6px 0; border-radius: 10px; }
 .combo-grid .surface-thumb { height: 56px; }
-.dots { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+.dots { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px; } /* same pitch across and down */
 .dot { position: relative; aspect-ratio: 1; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); transition: box-shadow 0.2s ease, scale 0.25s var(--ease-ps5); }
 /* the chosen swatch: a ring in its own colour around a thin gap (a faint edge keeps a white ring seen) */
 .dot.is-active { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 0 0 2px var(--fg-bg), 0 0 0 4px var(--c, var(--fg-text)), 0 0 0 4.5px rgba(0, 0, 0, 0.1); }
@@ -1178,7 +1165,6 @@
 .blend .colour-slot.is-active { border-color: var(--c, var(--fg-text)); }
 
 /* Step bar as one rounded island */
-.studio-stepper { border-radius: 999px; }
 .studio-stepper .studio-step-pill { border-radius: 999px; }
 .studio-stepper .step-num { border-radius: 50%; }
 /* The number sits concentric with the rounded end: same gap on its left, top and bottom */
@@ -1191,8 +1177,7 @@
 /* Body / Cap switch: same rounded island */
 .canvas-part-Quickbar, .canvas-part-chip { border-radius: 999px; }
 
-/* Finished step: blue circle with a drawn, centred tick */
-.studio-step-pill.is-done .step-num { position: relative; background: #0a7cff; }
+/* Finished step: the drawn, centred tick */
 .studio-step-pill.is-done .step-num::before {
   content: '';
   position: absolute;
@@ -1200,8 +1185,7 @@
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 12.4l3.4 3.4L17 8.8'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 
-/* Fewer words: no panel header, code shown quietly */
-.studio-step-header { padding: 0; border: 0; min-height: 0; }
+/* Fewer words: code shown quietly */
 .fg-section-head:has(> .font-current:only-child) { justify-content: center; min-height: 0; }
 /* the colour line above the swatches (editor.js colourLine): the chosen colour, or the one under the
    pointer; left-aligned with its buttons at the end, so nothing jumps as the name changes */
@@ -1219,7 +1203,6 @@
 .dot-none { background: linear-gradient(135deg, transparent calc(50% - 1px), #e0352b calc(50% - 1px), #e0352b calc(50% + 1px), transparent calc(50% + 1px)), #fff; }
 
 /* Gradient slider: the blend bar with two handles */
-.blend-bar { position: relative; min-height: 96px; touch-action: none; }
 .blend-handle { position: absolute; left: -4px; right: -4px; height: 10px; margin-bottom: -5px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 2px 6px rgba(0, 0, 0, 0.18); cursor: ns-resize; transition: transform 0.15s ease; }
 .blend-handle:hover, .blend-handle.is-drag { transform: scale(1.12); }
 .blend-handle:focus-visible { outline: 2px solid var(--fg-focus); outline-offset: 2px; }
@@ -1249,6 +1232,7 @@
   display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 999px;
   background: rgba(255, 255, 255, 0.96); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   border: 1px solid var(--fg-border); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.07);
+  position: absolute; top: calc(100% + 8px); inset-inline-end: 0;
 }
 [data-theme="dark"] .canvas-hud { background: rgba(28, 28, 28, 0.96); }
 .hud-reset {
@@ -1354,13 +1338,8 @@
 .hq-quality button.is-active { background: #111; color: #fff; }
 [data-theme="dark"] .hq-quality button.is-active { background: #fff; color: #000; }
 
-/* More air in the side panel */
-.fg-section { padding: 24px 24px; gap: 22px; }
-.combo-grid { gap: 10px; }
-.blend { gap: 16px; }
-.blend-ends { gap: 10px; }
-.dots { gap: 12px; } /* same pitch across and down */
- .fg-section .color-note-mini { margin-top: 2px; }
+/* side panel on phones: a little less air */
+.fg-section .color-note-mini { margin-top: 2px; }
 @media (max-width: 760px) { .fg-section { padding: 20px 16px; gap: 18px; } .dots { gap: 10px; } }
 
 /* Render running in a corner card while people keep working */
@@ -1473,10 +1452,6 @@
 @media (hover: hover) { [data-theme="dark"] .btn-primary:hover { background: #d9d9d9; } }
 
 /* ---- 2D / 3D switch: larger and bolder than the other segmented controls, found at a glance ---- */
-.view-toggle { padding: 5px; } /* same 48px height and 6px inset as the part switch beside it */
-/* two even halves, each as wide as the wider one needs, and the switch as wide as the view pill under it
-   (editor.js fitTopRow sets the pair to the wider one's width; Render takes the rest there) */
-.view-toggle { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .view-toggle button { height: 36px; min-width: 56px; padding-inline: 16px; justify-content: center; font-size: 13px; font-weight: 600; letter-spacing: 0.02em; }
 .view-toggle button svg { width: 15px; height: 15px; }
 .view-toggle button.is-active { background: #111; color: #fff; box-shadow: none; }
@@ -1547,14 +1522,20 @@
   pointer-events: none;
 }
 .canvas-top > * { pointer-events: auto; }
-.canvas-hud { position: absolute; top: calc(100% + 8px); inset-inline-end: 0; }
-.canvas-part-Quickbar { grid-column: 2; overflow-x: auto; scrollbar-width: none; }
 .canvas-part-Quickbar::-webkit-scrollbar { display: none; }
-.view-toggle { grid-column: 3; justify-self: end; }
 .canvas-top.is-even { grid-template-columns: minmax(0, auto) auto; justify-content: space-between; }
 .canvas-top.is-even .canvas-part-Quickbar { grid-column: 1; }
 .canvas-top.is-even .view-toggle { grid-column: 2; }
+/* 2D / 3D: padding gives the same 48px height and 6px inset as the part switch beside it; two even
+   halves, each as wide as the wider one needs (editor.js fitTopRow sets the pair to the wider one's
+   width; Render takes the rest there) */
 .view-toggle {
+  grid-column: 3;
+  justify-self: end;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 5px;
   background: rgba(255, 255, 255, 0.96);
   -webkit-backdrop-filter: blur(14px);
           backdrop-filter: blur(14px);
@@ -1609,13 +1590,12 @@
 .fg-section-head :is(.copy-colour, .save-colour) { margin-inline-start: 0; }
 .fg-section-head:has(.copy-colour) { justify-content: center; gap: 4px; }
 .fg-section-head .save-colour { margin-inline-start: -4px; } /* the two stand side by side */
-.colour-slot-wrap { position: relative; }
 /* each end of a gradient: copy · paste · bookmark, one button's width apart (--cb) */
-.colour-slot-wrap { --cb: 30px; }
+.colour-slot-wrap { position: relative; --cb: 30px; }
 .colour-slot-wrap .colour-slot { width: 100%; padding-inline-end: calc(var(--cb) * 3 + 12px); }
 /* centred by their insets, not a transform: pressing squeezes one (scale) without it dropping half its height */
 .colour-slot-wrap :is(.copy-colour, .paste-colour, .save-colour) { position: absolute; inset-inline-end: 8px; inset-block: 0; margin-block: auto; }
-.colour-slot-wrap .paste-colour { inset-inline-end: calc(8px + var(--cb)); }
+.colour-slot-wrap .paste-colour { inset-inline-end: calc(8px + var(--cb)); transition: color 0.15s ease, background 0.15s ease, transform 0.25s var(--ease-ps5), translate 0.32s var(--ease-ps5); }
 .colour-slot-wrap .copy-colour { inset-inline-end: calc(8px + var(--cb) * 2); }
 :is(.copy-colour, .paste-colour, .save-colour) { color: var(--fg-text-2); transition: color 0.15s ease, background 0.15s ease, transform 0.25s var(--ease-ps5); }
 :is(.copy-colour, .paste-colour, .save-colour):hover { color: var(--fg-text); }
@@ -1623,7 +1603,6 @@
 /* A Transparent end has no code to copy or keep: those two fade out and paste glides to the corner
    (its own `translate`, so the press squeeze on `transform` is left alone). */
 .colour-slot-wrap :is(.copy-colour, .save-colour) { transition: color 0.15s ease, background 0.15s ease, transform 0.25s var(--ease-ps5), opacity 0.2s ease, visibility 0.2s; }
-.colour-slot-wrap .paste-colour { transition: color 0.15s ease, background 0.15s ease, transform 0.25s var(--ease-ps5), translate 0.32s var(--ease-ps5); }
 .colour-slot-wrap.is-clear :is(.copy-colour, .save-colour) { opacity: 0; visibility: hidden; pointer-events: none; }
 .colour-slot-wrap.is-clear .paste-colour { translate: var(--cb) 0; }
 [dir="rtl"] .colour-slot-wrap.is-clear .paste-colour { translate: calc(var(--cb) * -1) 0; }
@@ -1672,8 +1651,6 @@
   .canvas-part-chip { flex: none; height: 32px; padding: 0 10px; gap: 6px; font-size: 12.5px; }
 }
 
-/* Chip labels stay on one line (they wrapped to 2-5 lines inside the 36px chips in FR, ES, JA, VI) */
-.canvas-part-chip { flex: none; white-space: nowrap; }
 /* a scrolling chip bar fades at the edge it cuts, so it reads as "more this way" */
 .canvas-part-Quickbar.is-clip-end { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
 .canvas-part-Quickbar.is-clip-start { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); }

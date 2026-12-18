@@ -240,6 +240,8 @@
      clear-gradient colour fading into a clear shell
      shimmer        colour with layered glitter inside            */
   const SURFACES = ['clear', 'shimmer', 'solid', 'solid-gradient', 'clear-gradient'];
+  /** A part whose shell is clear plastic, in full or fading into it: the inside shows through. */
+  const isClear = (p) => !!p && (p.surface === 'clear' || p.surface === 'clear-gradient');
 
   /* A colour that fades into Transparent: how much of the colour is left at t along the blend
      (0 = the coloured end, 1 = the clear end). ONE curve for every place that shows it: the blend
@@ -325,7 +327,7 @@
   }
   /** The seam's line on one part, drawn over its colour and under its shading; none on clear plastic. */
   function seamBand(p, shell, L, isCap, id, defs) {
-    if (!p || p.surface === 'clear' || p.surface === 'clear-gradient') return '';
+    if (!p || isClear(p)) return '';
     const h = SEAM_BEVEL * (L.capShell.h + L.baseShell.h), tone = seamTone(seamColour(p, isCap));
     // full at the seam, fading out away from it (the cap's band lies above the seam, the body's below)
     defs.push(`<linearGradient id="${id}" x1="0" y1="${isCap ? 1 : 0}" x2="0" y2="${isCap ? 0 : 1}"><stop offset="0" stop-color="${tone}"/><stop offset="1" stop-color="${tone}" stop-opacity="0"/></linearGradient>`);
@@ -484,7 +486,6 @@
     // Inside of clear parts, drawn after the real thick-walled acrylic tubes: a round bore,
     // a smooth threaded neck with a white wiper, a clear rod and a white applicator.
     // Only in the "inside" view (opts.inside); the default view shows the shell alone.
-    const isClear = (p) => p && (p.surface === 'clear' || p.surface === 'clear-gradient');
     const n2 = (v) => CL.round(v, 2);
     let innerBase = '', innerCap = '';
     // the lip colour filling the body's cavity (the Lip colour chip in the Studio), seen in both views:
@@ -639,6 +640,7 @@
     renderTight,
     tintOf,
     renderPartFlat,
+    isClear,
     layerTransform,
     textInk,
     lineSpans,

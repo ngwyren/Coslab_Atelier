@@ -365,8 +365,7 @@
 .gallery-page [hidden] { display: none !important; }
 /* Archive | Community: two titles in one row, the other one quieter; a tap switches the grid below */
 .gallery-tabs { display: flex; align-items: baseline; gap: 0.55em; flex-wrap: wrap; }
-.gallery-tab { font: inherit; letter-spacing: inherit; line-height: inherit; color: var(--muted); opacity: 0.55; padding: 0; background: none; border: 0; cursor: pointer; transition: color 0.2s ease, opacity 0.2s ease; }
-.gallery-tab { position: relative; }
+.gallery-tab { position: relative; font: inherit; letter-spacing: inherit; line-height: inherit; color: var(--muted); opacity: 0.55; padding: 0; background: none; border: 0; cursor: pointer; transition: color 0.2s ease, opacity 0.2s ease; }
 /* the titles are only ~29px tall on phones: a wider invisible hit area makes them easy to tap */
 .gallery-tab::after { content: ''; position: absolute; inset: -8px -4px; }
 @media (hover: hover) { .gallery-tab:hover { opacity: 0.85; } }

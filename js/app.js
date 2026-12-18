@@ -33,7 +33,7 @@
     'js/studio/leave-dialog.js?v=2',
     'js/studio/tour.js?v=1',
     'js/studio/fit.js?v=1',
-    'js/pages/editor.js?v=171',
+    'js/pages/editor.js?v=172',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {

@@ -2045,7 +2045,7 @@
           const productMode = lipTarget && activePart === 'base';
           const lip = activePart === 'base' && curPart.product ? CL.pantone.of({ color: curPart.product.color, pantone: curPart.product.pantone }) : null;
           const product = productMode ? lip : null;
-          const seeThrough = surface === 'clear' || surface === 'clear-gradient';
+          const seeThrough = CL.render.isClear(curPart);
           const current = productMode ? (product || CL.pantone.byCode.get('Clear')) : colours[colorSlot] || colours[0];
 
           const toSolid = (p) => CL.pantone.fillFor(p);

@@ -19,7 +19,7 @@
   backdrop-filter: blur(18px) saturate(180%);
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   border-bottom: 1px solid var(--border);
-  transition: --hdr 0.25s var(--ease), box-shadow 0.25s var(--ease), border-color 0.25s var(--ease);
+  transition: --hdr 0.25s var(--ease), box-shadow 0.25s var(--ease), border-color 0.25s var(--ease), opacity 0.28s cubic-bezier(0.33, 0, 0.67, 1); /* opacity: fades with #app when entering or leaving the Studio */
 }
 .site-header.scrolled {
   --hdr: rgba(255, 255, 255, 0.95);
@@ -298,15 +298,14 @@ body.nav-ov-open .nav-ov-foot { opacity: 1; }
 }
 
 /* ==========================================================
-   COSLAB — Minimalist Korean Luxury Atelier Footer (Orchard Studio Style)
-   Giant typographic display, architectural 4-column grid, live CGMP status
+   Footer: the name running across the page, a hairline, the links
    ========================================================== */
 .site-footer {
   background: var(--bg);
-  padding-block: 72px 36px;
+  padding: clamp(56px, 8vw, 120px) 0 28px;
   position: relative;
-  content-visibility: auto;
-  contain-intrinsic-size: 1px 400px;
+  overflow: clip;
+  transition: opacity 0.28s cubic-bezier(0.33, 0, 0.67, 1); /* fades with #app when entering or leaving the Studio */
 }
 
 body.app-mode .site-header,
@@ -330,14 +329,9 @@ body.app-mode { overflow: hidden; }
   .site-footer .brand { min-height: 36px; display: inline-flex; align-items: center; }
 }
 
-/* ==========================================================
-   One-line footer
-   ========================================================== */
+/* text for screen readers only */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.site-footer { padding-block: 40px; content-visibility: visible; }
 
-/* ---------- Footer: the name across the page, a hairline, three links ---------- */
-.site-footer { padding: clamp(56px, 8vw, 120px) 0 28px; border-top: 0; overflow: clip; }
 .footer-split { display: grid; grid-template-columns: 1fr 1fr; margin-top: clamp(28px, 4vw, 56px); min-height: clamp(160px, 22vw, 320px); }
 .footer-rule { grid-column: 2; grid-row: 1; width: 1px; background: var(--text); opacity: 0.35; }
 .footer-links2 { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; align-items: flex-start; padding-inline-start: 14px; font-size: clamp(18px, 1.6vw, 24px); line-height: 1.25; }
@@ -346,7 +340,8 @@ body.app-mode { overflow: hidden; }
 @media (pointer: coarse) {
   .footer-links2 a, .site-header .brand { min-height: 40px; display: inline-flex; align-items: center; }
 }
-.footer-copy { margin: 24px 0 0; text-align: center; font-size: 12px; color: var(--muted); }
+/* tiny © line right under the hairline, as on ngwyren.framer.website */
+.footer-copy { margin: 10px 0 0; text-align: center; font-size: 10px; font-weight: 600; letter-spacing: 0.02em; color: var(--text); text-transform: uppercase; }
 
 /* ---------- Letters roll up on hover (menu and footer links) ---------- */
 .roll { display: inline-flex; direction: ltr; unicode-bidi: isolate; } /* letters are flex items: keep them left to right on RTL pages (email, phone) */
@@ -379,8 +374,6 @@ a.is-rolled > .roll .roll-ch > span + span, a:focus-visible > .roll .roll-ch > s
 @media (prefers-reduced-motion: reduce) { #app, #app.is-entering { transition: none; transform: none; } }
 /* entering or leaving the Studio (app-mode): the header and footer fade with #app, on its curve,
    instead of popping in or out at the swap (app.js navigate) */
-.site-header { transition: --hdr 0.25s var(--ease), box-shadow 0.25s var(--ease), border-color 0.25s var(--ease), opacity 0.28s cubic-bezier(0.33, 0, 0.67, 1); }
-.site-footer { transition: opacity 0.28s cubic-bezier(0.33, 0, 0.67, 1); }
 body.route-leaving .site-header, body.route-leaving .site-footer,
 body.route-entering .site-header, body.route-entering .site-footer { opacity: 0; }
 body.route-entering .site-header, body.route-entering .site-footer { transition: none; }
@@ -390,8 +383,6 @@ body.route-entering .site-header, body.route-entering .site-footer { transition:
 @media (hover: hover) { .theme-btn:hover { background: var(--surface-2); } }
 .theme-btn svg { width: 17px; height: 17px; }
 
-/* tiny © line right under the hairline, as on ngwyren.framer.website */
-.footer-copy { margin-top: 10px; font-size: 10px; font-weight: 600; letter-spacing: 0.02em; color: var(--text); text-transform: uppercase; }
 
 /* The name runs across the footer, endlessly (two identical halves loop seamlessly) */
 .footer-marquee { overflow: hidden; user-select: none; direction: ltr; } /* the Latin wordmark loops left in every language; RTL must not flip its anchor */

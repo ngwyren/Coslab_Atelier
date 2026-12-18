@@ -231,7 +231,7 @@
 .lp-ss-stage.is-static {
   position: relative;
   top: auto;
-  height: calc(100vh - var(--header-h) - 36px);
+  height: calc(100vh - var(--header-h) - 48px);
   min-height: 520px;
   outline: none;
 }
@@ -243,12 +243,9 @@
     grid-template-columns: 1fr;
     grid-template-rows: auto minmax(0, 1fr);
     gap: 16px;
-    height: calc(100svh - var(--header-h) - 28px);
     min-height: 480px;
   }
 }
-
-.lp-ss-stage.is-static { height: calc(100vh - var(--header-h) - 48px); }
 
 /* ---------- 2. Works grid: edge to edge, tight gutters, images only ---------- */
 /* #/works lands below the sticky header, with a little air */
@@ -312,12 +309,11 @@
   cursor: pointer;
   transition: background 0.3s var(--ease), box-shadow 0.3s var(--ease), scale 0.25s var(--ease-ps5);
 }
-.lp-ct-thumb { height: 100%; width: 40px; flex-shrink: 0; display: grid; place-items: center; min-height: 0; overflow: hidden; }
 /* same backdrop as the 3D card, so the clear plastic reads */
-.lp-ct-thumb { width: 58px; max-height: 92px; border-radius: 12px; background: #eceef1; }
+.lp-ct-thumb { height: 100%; width: 58px; max-height: 92px; flex-shrink: 0; display: grid; place-items: center; min-height: 0; overflow: hidden; border-radius: 12px; background: #eceef1; }
 .lp-ct-thumb img { height: 100%; width: 100%; object-fit: cover; filter: brightness(0.7) contrast(1.5); transform: scale(1.04); }
 .lp-ct-text { display: flex; flex-direction: column; gap: 2px; color: #a19c97; transition: color 0.3s var(--ease); }
-.lp-ct-text strong { font-size: clamp(17px, 1.55vw, 24px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; white-space: nowrap; }
+.lp-ct-text strong { font-size: clamp(17px, 1.55vw, 24px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.1; white-space: nowrap; }
 @media (hover: hover) { .lp-ct:hover { background: var(--surface-2); } }
 .lp-ct.is-active { background: var(--surface-2); }
 .lp-ct.is-active .lp-ct-text { color: var(--text); }
@@ -331,8 +327,9 @@
 .lp-ct-visual.is-3d .lp-ct-still { opacity: 0; }
 .lp-ct-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: clamp(16px, 2vw, 28px); }
 .lp-ct-info { min-width: 0; }
-.lp-ct-name { font-size: clamp(24px, 2.4vw, 36px); font-weight: 600; letter-spacing: -0.04em; margin-bottom: 10px; }
-.lp-ct-specs > div { white-space: nowrap; }
+.lp-ct-name { font-size: clamp(24px, 2.4vw, 36px); font-weight: 600; letter-spacing: -0.04em; margin-bottom: 4px; }
+.lp-ct-specs { display: flex; gap: 20px; font-size: 16px; }
+.lp-ct-specs > div { display: block; white-space: nowrap; }
 .lp-ct-specs dt { color: #6f6c69; }
 .lp-ct-specs dd { margin: 0; color: var(--text); font-weight: 500; }
 @media (max-width: 900px) {
@@ -356,15 +353,6 @@
 .is-locked .lp-ct.is-active { box-shadow: inset 0 0 0 1.5px #000; }
 @media (hover: hover) { .is-locked .lp-ct:not(.is-active):hover { background: #fafafa; } }
 @media (hover: hover) { .is-locked .lp-ct:not(.is-active):hover .lp-ct-text { color: var(--text-2); } }
-
-/* Home action sits in the middle */
-.lp-hero-note { justify-content: center; }
-
-/* Design page: fewer words, calmer list */
-.lp-ct-text strong { font-weight: 500; }
-.lp-ct-specs { display: flex; gap: 20px; font-size: 16px; }
-.lp-ct-specs > div { display: block; }
-.lp-ct-name { margin-bottom: 4px; }
 
 /* RTL: "4.5 ml" and "Ø22.3 × 75 mm" keep their reading order, like the other specs */
 [dir="rtl"] .lp-ct-specs dd { unicode-bidi: plaintext; }
