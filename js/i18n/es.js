@@ -97,7 +97,7 @@
     },
     gallery: {
       title: 'Galería de Envases',
-      editAsTemplate: 'Personalizar este diseño',
+      editAsTemplate: 'Personalizar',
       community: "Comunidad", communityEmpty: "Aún no hay diseños. Añade uno desde el render o al guardar.", removeMine: "Quitar", loadFail: "No se pudo abrir este diseño, inténtalo más tarde",
       pending: "En revisión",
     },
