@@ -145,11 +145,11 @@
         empty: 'No layers placed.',
       },
     },
-    admin: { title: "Review designs", key: "Admin key", enter: "Enter", wrongKey: "Wrong admin key.", noServer: "No Community server yet (archiveApi in js/core/config.js).", pending: "Waiting", live: "Showing", none: "No designs.", approve: "Approve", delete: "Delete", deleteAsk: "Delete this design?", signOut: "Sign out" },
+    admin: { title: "Review designs", key: "Admin key", enter: "Enter", wrongKey: "Wrong admin key.", tooMany: "Too many wrong keys. Try again in an hour.", noServer: "No Community server yet (archiveApi in js/core/config.js).", pending: "Waiting", live: "Showing", none: "No designs.", approve: "Approve", delete: "Delete", deleteAsk: "Delete this design?", signOut: "Sign out" },
     gallery: {
       title: 'Archive',
       editAsTemplate: 'Customize',
-      community: "Community", communityEmpty: "No designs yet. Add one from Render or when you save.", removeMine: "Remove",
+      community: "Community", communityEmpty: "No designs yet. Add one from Render or when you save.", removeMine: "Remove", loadFail: "Couldn’t open this design, try again later",
       pending: "In review",
     },
     myDesigns: {

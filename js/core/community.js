@@ -67,6 +67,10 @@
     return j;
   });
   const withImage = (list) => safeList(list).map((e) => Object.assign(e, { image: `${api()}/img/${encodeURIComponent(e.id)}` }));
+  // approved designs come in the list as a card's summary (no layers); the full one is fetched
+  // only when someone opens it in the Studio or downloads it
+  const full = new Map();
+  const asShared = (list) => withImage(list).map((e) => Object.assign(e, { remote: true }));
 
   let shared = null; // the approved designs, fetched once per page view
   CL.community = {
@@ -90,8 +94,22 @@
     /** Approved designs everyone sees (empty without a server). */
     shared(fresh) {
       if (!api()) return Promise.resolve([]);
-      if (!shared || fresh) shared = call('/list').then(withImage).catch(() => { shared = null; return []; });
+      if (!shared || fresh) shared = call('/list').then(asShared).catch(() => { shared = null; return []; });
       return shared;
+    },
+    /** The full design of an entry: its own for this browser's, fetched from the server for an
+     *  approved one (once per page view), cleaned like every design that comes in. */
+    design(e) {
+      if (!e.remote || !api()) return Promise.resolve(e.design);
+      if (!full.has(e.id)) {
+        full.set(e.id, call('/design/' + encodeURIComponent(e.id)).then((d) => {
+          const safe = CL.safeDesign(d);
+          if (!safe) throw new Error('bad design');
+          return safe;
+        }).catch((err) => { full.delete(e.id); throw err; }));
+      }
+      // a copy each time: the Studio and the export dialog may change what they get
+      return full.get(e.id).then((d) => CL.clone(d));
     },
     /** Send a design. Resolves the entry, or null when it could not be kept. */
     async add({ name, author, design, canvas }) {

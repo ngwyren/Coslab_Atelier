@@ -96,11 +96,11 @@
         empty: 'Chưa có layer nào.',
       },
     },
-    admin: { title: "Duyệt thiết kế", key: "Khóa admin", enter: "Vào", wrongKey: "Sai khóa admin.", noServer: "Chưa nối server Cộng đồng (archiveApi trong js/core/config.js).", pending: "Chờ duyệt", live: "Đang hiện", none: "Không có thiết kế nào.", approve: "Duyệt", delete: "Xóa", deleteAsk: "Xóa thiết kế này?", signOut: "Thoát" },
+    admin: { title: "Duyệt thiết kế", key: "Khóa admin", enter: "Vào", wrongKey: "Sai khóa admin.", tooMany: "Nhập sai quá nhiều lần. Thử lại sau một giờ.", noServer: "Chưa nối server Cộng đồng (archiveApi trong js/core/config.js).", pending: "Chờ duyệt", live: "Đang hiện", none: "Không có thiết kế nào.", approve: "Duyệt", delete: "Xóa", deleteAsk: "Xóa thiết kế này?", signOut: "Thoát" },
     gallery: {
       title: 'Mẫu',
       editAsTemplate: 'Tùy biến',
-      community: "Cộng đồng", communityEmpty: "Chưa có thiết kế nào. Gửi từ Render hoặc khi lưu thiết kế.", removeMine: "Xóa",
+      community: "Cộng đồng", communityEmpty: "Chưa có thiết kế nào. Gửi từ Render hoặc khi lưu thiết kế.", removeMine: "Xóa", loadFail: "Chưa mở được thiết kế này, thử lại sau",
       pending: "Đang chờ duyệt",
     },
     myDesigns: {

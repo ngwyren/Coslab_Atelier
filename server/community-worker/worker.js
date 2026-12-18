@@ -17,13 +17,18 @@
  *   wait:<id>       one design waiting for review { id, name, author, design, at }: one key each,
  *                   so designs sent at the same moment never overwrite one another
  *   live            JSON list of approved entries, newest first (only the owner's review and a
- *                   sender's own delete change it)
+ *                   sender's own delete change it). Each holds only what an Archive card shows
+ *                   (the design's model, name and part colours, no layers), so the list every
+ *                   visitor loads stays small
+ *   des:<id>        the full design of an approved entry, fetched when someone opens it in the
+ *                   Studio or downloads it
  *   rl:<ip>:<hour>  how many designs one address sent in that hour
+ *   bad:<ip>:<hour> wrong admin keys one address tried in that hour
  *
  * Every design is cleaned before it is kept (cleanDesign below, the same rules as the site's
  * js/core/design-safe.js): it is drawn as SVG markup on other people's screens.
  */
-const LIMITS = { image: 400 * 1024, design: 96 * 1024, name: 60, author: 16, perHour: 6, live: 300, pending: 200 };
+const LIMITS = { image: 400 * 1024, design: 96 * 1024, name: 60, author: 16, perHour: 6, live: 300, pending: 200, badKeys: 10 };
 const IMAGE = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/;
 const ID = /^[a-z0-9-]{6,40}$/;
 
@@ -66,7 +71,12 @@ async function drop(env, id) {
   if (live.some((e) => e.id === id)) await writeList(env, 'live', live.filter((e) => e.id !== id), LIMITS.live);
   await env.ARCHIVE.delete('img:' + id);
   await env.ARCHIVE.delete('own:' + id);
+  await env.ARCHIVE.delete('des:' + id);
 }
+
+/** What the live list keeps of an entry: enough for its Archive card, not the design's layers. */
+const summary = (e) => ({ id: e.id, name: e.name, author: e.author, at: e.at,
+  design: { model: e.design.model, name: e.design.name, parts: e.design.parts } });
 
 /* ---- Design clean-up (same rules as js/core/design-safe.js) ----
    Free text only where the site shows it as text; logos are not shared (a picture of someone's
@@ -141,6 +151,20 @@ export default {
         'Content-Type': type, 'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'public, max-age=31536000, immutable', ...cors } });
     }
+    // the full design of an approved entry (its card in the list has no layers)
+    if (request.method === 'GET' && path.startsWith('/design/')) {
+      const id = path.slice(8);
+      if (!ID.test(id)) return json({ error: 'bad id' }, 400, cors);
+      let design = await env.ARCHIVE.get('des:' + id);
+      // an entry approved by an older copy of this worker kept its whole design in the list
+      if (!design) {
+        const old = (await readList(env, 'live')).find((e) => e.id === id);
+        if (old && old.design && Array.isArray(old.design.layers)) design = JSON.stringify(old.design);
+      }
+      if (!design) return json({ error: 'not found' }, 404, cors);
+      return new Response(design, { headers: {
+        'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', ...cors } });
+    }
     if (request.method === 'POST' && path === '/submit') {
       if (!ok) return json({ error: 'origin not allowed' }, 403, cors);
       if (Number(request.headers.get('Content-Length') || 0) > LIMITS.image * 1.5 + LIMITS.design + 4096) return json({ error: 'too large' }, 413, cors);
@@ -187,8 +211,19 @@ export default {
     // ---- owner (Authorization: Bearer <ADMIN_KEY>) ----
     if (path.startsWith('/admin/')) {
       if (!env.ADMIN_KEY) return json({ error: 'ADMIN_KEY is not set' }, 500, cors);
+      // a few wrong keys per address per hour, so the key cannot be guessed by trying many. The
+      // right key always gets in (someone sharing the owner's address cannot lock them out), and
+      // only a request that sends a key is counted, so bots probing /admin/ use up no KV writes
       const key = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-      if (!sameSecret(key, env.ADMIN_KEY)) return json({ error: 'wrong key' }, 401, cors);
+      if (!key) return json({ error: 'wrong key' }, 401, cors);
+      if (!sameSecret(key, env.ADMIN_KEY)) {
+        const badKey = `bad:${request.headers.get('CF-Connecting-IP') || 'unknown'}:${Math.floor(Date.now() / 3600000)}`;
+        const tries = Number(await env.ARCHIVE.get(badKey)) || 0;
+        if (tries >= LIMITS.badKeys) return json({ error: 'too many tries, try later' }, 429, cors);
+        // KV takes one write a second per key: a burst of wrong keys must not turn into errors
+        try { await env.ARCHIVE.put(badKey, String(tries + 1), { expirationTtl: 3700 }); } catch (e) { /* counted enough */ }
+        return json({ error: 'wrong key' }, 401, cors);
+      }
       if (request.method === 'GET' && path === '/admin/pending') return json(await waiting(env), 200, cors);
       if (request.method === 'POST' && (path === '/admin/approve' || path === '/admin/remove')) {
         let body;
@@ -198,8 +233,17 @@ export default {
         if (path === '/admin/remove') { await drop(env, id); return json({ ok: true }, 200, cors); }
         const entry = await env.ARCHIVE.get('wait:' + id, 'json');
         if (!entry) return json({ error: 'not pending' }, 404, cors);
+        // the full design first, so a card in the list never points at a design not there yet
+        await env.ARCHIVE.put('des:' + id, JSON.stringify(entry.design));
         const live = await readList(env, 'live');
-        await writeList(env, 'live', [entry, ...live.filter((e) => e.id !== id)], LIMITS.live);
+        const next = [summary(entry), ...live.filter((e) => e.id !== id)];
+        // the oldest that no longer fit are taken out whole (picture, design, token), not left behind
+        await writeList(env, 'live', next, LIMITS.live);
+        // (directly, not through drop(): that reads the list again and could get the copy from
+        // before this write, putting it back without the design just approved)
+        for (const old of next.slice(LIMITS.live)) {
+          for (const k of ['img:', 'own:', 'des:']) await env.ARCHIVE.delete(k + old.id);
+        }
         await env.ARCHIVE.delete('wait:' + id);
         return json({ ok: true }, 200, cors);
       }

@@ -50,7 +50,8 @@
         let pending, live;
         try { [pending, live] = await Promise.all([C.admin.pending(key()), C.shared(true)]); }
         catch (err) {
-          if (err.status === 401) { keep(''); signIn(t('admin.wrongKey')); return; }
+          // a wrong key, or too many of them: the form again, so the right key can be typed
+          if (err.status === 401 || err.status === 429) { keep(''); signIn(t(err.status === 429 ? 'admin.tooMany' : 'admin.wrongKey')); return; }
           body.replaceChildren(CL.h('p.admin-msg.is-error', { text: err.message }));
           return;
         }

@@ -85,6 +85,7 @@
             try {
               return makeCard({
                 design: e.design, title: e.name || t('gallery.community'), img: e.image, author: e.author,
+                load: () => CL.community.design(e),
                 pending: e.pending && !sharedIds.has(e.id),
                 onRemove: mineIds.has(e.id) ? () => CL.community.remove(e.id).catch(() => CL.toast(t('ui.toArchiveOffline'), 'close')) : null,
               });
@@ -99,7 +100,7 @@
       if (CL.community.server()) CL.community.refresh();
 
       /** One Archive card: picture, name bar, and the details that open over it. */
-      function makeCard({ design, title, img, large, author, pending, onRemove, first }) {
+      function makeCard({ design, title, img, large, author, pending, onRemove, first, load }) {
           const m = CL.models.getModel(design.model) || CL.models.getModel('cl-sc01');
 
           /* Showcase card: closed = image + overlaid name bar with "+";
@@ -111,7 +112,20 @@
               ? `linear-gradient(135deg, ${f.stops.map((s) => s.c).join(', ')})` : f.color;
             return CL.h('i.sc-swatch', { style: { background: bg }, title: t('editor.partsShort.' + part) });
           };
-          const openStudio = () => { CL.store.saveDraft(design); CL.go('#/editor'); };
+          // a community card holds only its summary: the full design is fetched on the first tap
+          let busy = false;
+          const withFull = (fn) => async () => {
+            if (busy) return;
+            busy = true;
+            const at = location.hash;
+            let d;
+            try { d = load ? await load() : design; }
+            catch (err) { CL.toast(t('gallery.loadFail'), 'close'); return; }
+            finally { busy = false; }
+            // a slow fetch: whoever left the Archive meanwhile is not pulled into the Studio later
+            if (location.hash === at && card.isConnected) fn(d);
+          };
+          const openStudio = withFull((d) => { CL.store.saveDraft(d); CL.go('#/editor'); });
 
           const row = (label, ...value) => CL.h('div.sc-row', null,
             CL.h('span.sc-label', { text: label }), CL.h('span.sc-value', null, ...value));
@@ -165,7 +179,7 @@
                         title: t('common.download'),
                         html: CL.icon('download'),
                         // the card's photo can be saved too (in 4K where that picture exists)
-                        onclick: () => CL.openExport(design, { photo: img, photoLarge: large, name: title }),
+                        onclick: withFull((d) => CL.openExport(d, { photo: img, photoLarge: large, name: title })),
                       }),
                       onRemove ? CL.h('button.icon-btn.sm', {
                         type: 'button',
@@ -198,6 +212,7 @@
             expand.inert = !open;
             // Customize is one tap away now: fetch the Studio meanwhile, so it opens at once
             if (open && CL.loadStudio) CL.loadStudio().catch(() => {});
+            if (open && load) load().catch(() => {}); // and a community design, so both are ready
             // a blur made just now is drawn once at nothing, so it still fades in
             if (open && makeBlur()) { void blur.offsetWidth; requestAnimationFrame(() => { if (!expand.inert) card.classList.add('is-open'); }); }
             else card.classList.toggle('is-open', open);

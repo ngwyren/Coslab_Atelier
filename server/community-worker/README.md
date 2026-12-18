@@ -30,6 +30,7 @@ Khi chưa cài server, trang vẫn chạy: thiết kế gửi chỉ lưu trên t
 5. **Gửi địa chỉ Worker để nối trang web**
    - Chép địa chỉ Worker (dạng `https://coslab-community.<tên-bạn>.workers.dev`). Địa chỉ này không phải bí mật.
    - Điền vào `archiveApi` trong `js/core/config.js`, tăng `?v=` của `config.js` trong `index.html`, push lên `main`.
+   - Khi sửa `worker.js` sau này: dán bản mới lên Worker trước, rồi mới push trang web.
 
 ## Duyệt thiết kế
 
@@ -45,6 +46,7 @@ Khóa chỉ được giữ trong tab đó; đóng tab hoặc bấm **Thoát** l�
 ## Giới hạn và rủi ro
 
 - **Chống spam:** mỗi địa chỉ IP gửi tối đa 6 thiết kế mỗi giờ; ảnh tối đa 400 KB; tên tác giả 16 ký tự.
+- **Chống dò khóa admin:** mỗi địa chỉ IP nhập sai khóa tối đa 10 lần mỗi giờ, sau đó bị chặn đến hết giờ đó.
   Không có gì hiện công khai trước khi bạn duyệt.
 - **Gói miễn phí của KV:** khoảng 100.000 lượt đọc và 1.000 lượt ghi mỗi ngày, 1 GB dữ liệu. Mỗi lần gửi
   tốn khoảng 4 lượt ghi, nên đủ cho vài trăm lượt gửi mỗi ngày.
@@ -63,4 +65,5 @@ Khóa chỉ được giữ trong tab đó; đóng tab hoặc bấm **Thoát** l�
 - Ảnh nhận WebP, JPEG hoặc PNG (Safari có thể không tạo được WebP).
 - Mỗi thiết kế chờ duyệt là một khóa riêng (`wait:<id>`), nên hai người gửi cùng lúc không làm
   mất bài của nhau.
-
+- Danh sách thiết kế đã duyệt (`/list`, mọi khách vào Archive đều tải) chỉ giữ phần thẻ cần (tên, tác giả,
+  mẫu vỏ, màu), khoảng 0,5 KB mỗi bài. Thiết kế đầy đủ (`/design/<id>`) chỉ tải khi khách mở thẻ.
