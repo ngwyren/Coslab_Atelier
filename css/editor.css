@@ -282,6 +282,8 @@
    on this box: under .canvas-viewport's will-change the browser kept the first drawing and
    stretched it, so the picture stayed blurry for as long as it was zoomed in. */
 #canvasSvgHolder { --z: 1; --ch: min(600px, 78vh); position: relative; width: calc(var(--ch) * 440 / 600); height: var(--ch); }
+/* while a zoom glides: the picture as drawn last, scaled on a layer of its own (editor.js applyCanvasTransform) */
+#canvasSvgHolder.is-zooming { will-change: transform; }
 .canvas-svg-root {
   display: block;
   position: absolute;

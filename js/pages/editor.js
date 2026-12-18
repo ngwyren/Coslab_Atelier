@@ -579,12 +579,26 @@
           const px = (v) => (zoomGoal ? CL.round(v, 2) : Math.round(v));
           vp.style.transform = `translate(${px(panX)}px, ${px(panY)}px)`;
           const z = CL.round(zoomLevel, 4);
-          if (z === shownZoom) return; // only moved: the picture is not touched
-          shownZoom = z;
           const holder = document.getElementById('canvasSvgHolder');
           const shade = vp.querySelector(':scope > .canvas-svg-shadow');
-          if (holder) holder.style.setProperty('--z', z);
           if (shade) shade.style.transform = `scale(${z})`;
+          // While a zoom glides, the picture drawn last is scaled on a layer of its own (no drawing
+          // on those frames: drawn at 350% it is millions of pixels, every frame). It is drawn
+          // again at its real size each time it has grown or shrunk by a quarter, and once more
+          // when the glide ends, so it never stays soft.
+          if (holder && zoomGoal && shownZoom != null) {
+            const r = z / shownZoom;
+            if (r > 0.8 && r < 1.25) {
+              holder.classList.add('is-zooming');
+              holder.style.transform = r === 1 ? '' : `scale(${CL.round(r, 4)})`;
+              return;
+            }
+          }
+          if (holder && !zoomGoal) holder.classList.remove('is-zooming');
+          if (holder) holder.style.transform = '';
+          if (z === shownZoom) return; // only moved: the picture is not touched
+          shownZoom = z;
+          if (holder) holder.style.setProperty('--z', z);
         }
 
         function zoomFrame(ts) {
