@@ -4,7 +4,6 @@
    Nothing here draws or touches the page; the Studio (js/pages/editor.js) calls it.
    - maxFit(model, lyr)            largest size that still fits: font size, or a logo's scale
    - applyLevel(model, lyr, level) Small / Medium / Large ('s' | 'm' | 'l'), then keepInside
-   - layerSize(lyr)                width and height on the tube (unrotated, part SVG units)
    - xRange / yRange(model, lyr)   centre limits that keep the whole layer in the print area
    - keepInside(model, lyr)        pulls the layer's height back inside
    - applySpot / spotOf(model, lyr) the Top / Middle / Bottom places
@@ -122,5 +121,5 @@
     return near(0.5) ? 'mid' : near(top) ? 'top' : near(bottom) ? 'bottom' : null;
   }
 
-  CL.studio.fit = { isVertical, textUnit, maxFit, imgRatio, applyLevel, layerSize, xRange, yRange, keepInside, applySpot, spotOf };
+  CL.studio.fit = { isVertical, maxFit, imgRatio, applyLevel, xRange, yRange, keepInside, applySpot, spotOf };
 })(window.CL);

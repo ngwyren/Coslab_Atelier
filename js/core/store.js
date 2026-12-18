@@ -65,7 +65,6 @@
 
     getDraft() { return CL.safeDesign(read(K.draft, null)); },
     saveDraft(d) { return write(K.draft, d); },
-    clearDraft() { try { localStorage.removeItem(K.draft); } catch (e) { /* storage blocked */ } },
 
     /** Colour codes kept with the bookmark in the Studio ("7506 C"): oldest first, at most SAVED_MAX. */
     SAVED_MAX,

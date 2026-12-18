@@ -72,7 +72,6 @@
     get lang() { return current; },
     get meta() { return LANGS.find((l) => l.code === current); },
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
-    has(code) { return !!dicts[code]; },
   };
   global.t = t;
 })(window);

@@ -1007,7 +1007,7 @@
     }
   }
 
-  CL.renderHQ = renderHQ;
+  CL.renderHQ = renderHQ; // for the tools that render the Archive pictures (docs/archive-renders.md)
 
   /** The quick picture: the same studio shot drawn by the live 3D view's own renderer, with no path
    *  tracing, for a device that cannot trace (no real graphics card, or the tracer failed on it).

@@ -1253,6 +1253,6 @@
 
   Preview3D.preload = (id) => loadModel(id).catch(() => {});
   // shared with the high quality renderer (js/render/hq-render.js)
-  Preview3D.internals = { makeEnv, loadModel, colorsOf, rangeOf, isClear, isClearMaterial, skinOf, seamGroove, veilOf, veilAt, TUBE_H };
+  Preview3D.internals = { makeEnv, loadModel, colorsOf, rangeOf, isClear, skinOf, seamGroove, veilOf, veilAt, TUBE_H };
   CL.Preview3D = Preview3D;
 })(window.CL);

@@ -156,5 +156,5 @@
     });
   }
 
-  CL.nav = { init, sync, open, close, get isOpen() { return isOpen; } };
+  CL.nav = { init, sync, close };
 })(window.CL);

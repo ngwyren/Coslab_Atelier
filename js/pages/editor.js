@@ -32,7 +32,6 @@
     { id: 'text', num: '03', key: 'landing.step3' },
     { id: 'graphics', num: '04', key: 'landing.step4' },
   ];
-  const TOTAL_STEPS = STEPS.length + 1;
 
   function stepLabel(s) {
     return t(s.key);
@@ -1066,7 +1065,7 @@
         }
         // Sizes and places are plain geometry (js/studio/fit.js), always for this design's container
         const geom = CL.studio.fit;
-        const { isVertical, imgRatio, layerSize } = geom;
+        const { isVertical, imgRatio } = geom;
         const maxFit = (lyr) => geom.maxFit(design.model, lyr);
         const applyLevel = (lyr, level) => geom.applyLevel(design.model, lyr, level);
         const xRange = (lyr) => geom.xRange(design.model, lyr);
@@ -1891,7 +1890,6 @@
 
           let nextBtn;
           if (activeStepIdx < STEPS.length - 1) {
-            const nextStep = STEPS[activeStepIdx + 1];
             nextBtn = CL.h('button.btn.btn-primary.studio-next-btn', {
               html: `<span>${t('common.next')}</span>`,
               onclick: () => goToStep(activeStepIdx + 1),
@@ -2033,7 +2031,6 @@
         function buildColorStep() {
           const curPart = design.parts[activePart] || (design.parts[activePart] = { fill: CL.pantone.fillFor(CL.pantone.byCode.get('7418 C')), finish: 'matte' });
           const surface = curPart.surface || 'solid';
-          const partName = t(activePart === 'base' ? 'flow.body' : 'flow.cap');
 
           // Current colour(s) as Pantone entries
           const stops = curPart.fill && curPart.fill.type === 'linear' ? curPart.fill.stops : null;

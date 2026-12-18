@@ -102,8 +102,6 @@
       else if (h < 240) [r, g, b] = [0, x, c]; else if (h < 300) [r, g, b] = [x, 0, c]; else [r, g, b] = [c, 0, x];
       return { r: (r + m) * 255, g: (g + m) * 255, b: (b + m) * 255 };
     },
-    isHex(s) { return /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(s).trim()); },
-    normalize(s) { let h = String(s).trim(); if (!h.startsWith('#')) h = '#' + h; return CL.color.rgbToHex(CL.color.hexToRgb(h)); },
     luminance(hex) { const { r, g, b } = CL.color.hexToRgb(hex); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; },
     mix(a, b, t) { const A = CL.color.hexToRgb(a), B = CL.color.hexToRgb(b); return CL.color.rgbToHex({ r: A.r + (B.r - A.r) * t, g: A.g + (B.g - A.g) * t, b: A.b + (B.b - A.b) * t }); },
   };

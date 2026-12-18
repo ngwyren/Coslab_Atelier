@@ -538,7 +538,6 @@
     renderCanvas3D,
     openShotView,
     shotFrom,
-    renderFlatCanvas,
     renderArtCanvas,
     buildSpecPages,
     exportDesign,

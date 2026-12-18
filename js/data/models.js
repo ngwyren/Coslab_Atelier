@@ -177,7 +177,6 @@
     getModel,
     layout,
     sizeLabel,
-    materialLabel,
     specRows,
   };
 })(window.CL);
