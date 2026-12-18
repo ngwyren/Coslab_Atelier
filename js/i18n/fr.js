@@ -99,7 +99,7 @@
     gallery: {
       title: 'Galerie d’Inspirations',
       editAsTemplate: 'Personnaliser ce modèle',
-      community: "Communauté", communityEmpty: "Aucun design pour l’instant. Ajoutez-en un depuis le rendu ou à l’enregistrement.", removeMine: "Retirer",
+      community: "Communauté", communityEmpty: "Aucun design pour l’instant. Ajoutez-en un depuis le rendu ou à l’enregistrement.", removeMine: "Retirer", loadFail: "Impossible d’ouvrir ce design, réessayez plus tard",
       pending: "En attente",
     },
     myDesigns: {

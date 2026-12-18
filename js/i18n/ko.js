@@ -99,7 +99,7 @@
     gallery: {
       title: '패키징 쇼케이스 갤러리',
       editAsTemplate: '이 디자인 커스텀하기',
-      community: "커뮤니티", communityEmpty: "아직 디자인이 없습니다. 렌더나 저장할 때 올릴 수 있어요.", removeMine: "삭제",
+      community: "커뮤니티", communityEmpty: "아직 디자인이 없습니다. 렌더나 저장할 때 올릴 수 있어요.", removeMine: "삭제", loadFail: "이 디자인을 열 수 없습니다. 나중에 다시 시도해 주세요",
       pending: "검토 중",
     },
     myDesigns: {

@@ -99,7 +99,7 @@
     gallery: {
       title: 'サンプルギャラリー',
       editAsTemplate: 'このデザインをカスタマイズ',
-      community: "コミュニティ", communityEmpty: "まだデザインがありません。レンダーや保存のときに投稿できます。", removeMine: "削除",
+      community: "コミュニティ", communityEmpty: "まだデザインがありません。レンダーや保存のときに投稿できます。", removeMine: "削除", loadFail: "このデザインを開けませんでした。後でもう一度お試しください",
       pending: "審査中",
     },
     myDesigns: {
