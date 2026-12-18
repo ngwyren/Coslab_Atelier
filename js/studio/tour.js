@@ -61,9 +61,8 @@
       const own = parseFloat(getComputedStyle(s.els[0]).borderTopLeftRadius) || 0;
       const rad = Math.min(Math.max(own + pad, 14), Math.min(w, h) / 2);
       Object.assign(hole.style, { left: `${CL.round(x0, 1)}px`, top: `${CL.round(y0, 1)}px`, width: `${CL.round(w, 1)}px`, height: `${CL.round(h, 1)}px`, borderRadius: `${CL.round(rad, 1)}px` });
-      // the ring around it grows by the same 20px whatever the control's size
-      hole.style.setProperty('--sx', CL.round(1 + 40 / (w + 8), 4));
-      hole.style.setProperty('--sy', CL.round(1 + 40 / (h + 8), 4));
+      // the ring round it: the hole's corner wider by the ring's gap, so the two stay concentric
+      hole.style.setProperty('--rad', `${CL.round(rad, 1)}px`);
       // the card: under the control, else over it, else beside it where there is more room
       const cw = card.offsetWidth, ch = card.offsetHeight, gap = 14, m = 12;
       const side = y1 + gap + ch <= H - m ? 'below' : y0 - gap - ch >= m ? 'above' : x0 >= W - x1 ? 'left' : 'right';

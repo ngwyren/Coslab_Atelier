@@ -1469,7 +1469,7 @@
 .tip-veil.is-leaving { animation: tipOut 0.2s ease both; pointer-events: none; }
 .tip-hole { position: fixed; border-radius: 999px; pointer-events: none; box-shadow: 0 0 0 200vmax rgba(12, 12, 14, 0.52); }
 .tip-hole.is-gliding { transition: left 0.5s var(--tip-ease), top 0.5s var(--tip-ease), width 0.5s var(--tip-ease), height 0.5s var(--tip-ease), border-radius 0.5s var(--tip-ease); }
-.tip-hole::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; border: 2px solid #fff; animation: tipPulse 1.6s ease-out infinite; }
+.tip-hole::after { content: ''; position: absolute; inset: -4px; border-radius: calc(var(--rad, 999px) + 4px); border: 2px solid rgba(255, 255, 255, 0.95); animation: tipPulse 2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
 .tip-card {
   --dx: 0px; --dy: 10px; /* where it rises in from: always toward its control */
   position: fixed;
@@ -1507,8 +1507,8 @@
 @keyframes tipIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes tipOut { to { opacity: 0; } }
 @keyframes tipRise { from { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.97); } to { opacity: 1; transform: none; } }
-/* the ring grows by the same 20px around a small pill and around the whole panel (--sx, --sy from editor.js) */
-@keyframes tipPulse { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(var(--sx, 1.3), var(--sy, 1.55)); } }
+/* a soft glow leaves the ring evenly all round, its corners following the ring's (no stretching) */
+@keyframes tipPulse { 0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.5); } 70%, 100% { box-shadow: 0 0 0 12px rgba(255, 255, 255, 0); } }
 @media (prefers-reduced-motion: reduce) {
   .tip-veil, .tip-card, .tip-hole::after { animation: none; }
   .tip-hole.is-gliding { transition: none; }
