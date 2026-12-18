@@ -253,6 +253,18 @@
   color: #ffffff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
 }
+/* With the sliding pill (js/core/slide-pill.js) the grey hover sits under it: the black pill
+   slides over a grey one, never under it. The hover is drawn by ::before in the group's own
+   stacking (the chip itself makes none), below the pill. */
+.canvas-part-Quickbar.has-slide > .canvas-part-chip { z-index: auto; }
+.canvas-part-Quickbar.has-slide > .canvas-part-chip::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: var(--fg-field); opacity: 0; transition: opacity 0.2s var(--ease-framer);
+}
+@media (hover: hover) {
+  .canvas-part-Quickbar.has-slide > .canvas-part-chip:hover { background: transparent; }
+  .canvas-part-Quickbar.has-slide > .canvas-part-chip:not(.is-active):hover::before { opacity: 1; }
+}
 .canvas-part-chip.is-active .part-tab-dot {
   border-color: rgba(255, 255, 255, 0.55);
 }

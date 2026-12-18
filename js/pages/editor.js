@@ -582,17 +582,20 @@
           const holder = document.getElementById('canvasSvgHolder');
           const shade = vp.querySelector(':scope > .canvas-svg-shadow');
           if (shade) shade.style.transform = `scale(${z})`;
-          // While a zoom glides, the picture drawn last is scaled on a layer of its own (no drawing
-          // on those frames: drawn at 350% it is millions of pixels, every frame). It is drawn
-          // again at its real size each time it has grown or shrunk by a quarter, and once more
-          // when the glide ends, so it never stays soft.
-          if (holder && zoomGoal && shownZoom != null) {
-            const r = z / shownZoom;
-            if (r > 0.8 && r < 1.25) {
-              holder.classList.add('is-zooming');
-              holder.style.transform = r === 1 ? '' : `scale(${CL.round(r, 4)})`;
-              return;
+          // While a zoom glides, the picture is drawn once, at least as large as where the zoom is
+          // heading (half as large again, so the next wheel notches need no new drawing), and only
+          // scaled down on a layer of its own on the frames between: shrunk it stays sharp, and no
+          // frame waits for a drawing (one at 350% took 16-33 ms, a stutter each time). When the
+          // glide ends it is drawn once more at its real size.
+          if (holder && zoomGoal && shownZoom != null && (Math.abs(zoomGoal.z - zoomLevel) > 1e-4 || holder.classList.contains('is-zooming'))) {
+            if (zoomGoal.z > shownZoom * 1.001) {
+              shownZoom = CL.round(Math.min(3.5, zoomGoal.z * 1.5), 4);
+              holder.style.setProperty('--z', shownZoom);
             }
+            holder.classList.add('is-zooming');
+            const r = z / shownZoom;
+            holder.style.transform = r === 1 ? '' : `scale(${CL.round(r, 4)})`;
+            return;
           }
           if (holder && !zoomGoal) holder.classList.remove('is-zooming');
           if (holder) holder.style.transform = '';
