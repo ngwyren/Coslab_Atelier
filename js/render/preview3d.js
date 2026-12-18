@@ -37,66 +37,17 @@
   const MODEL_VERSION = 11;
   const modelCache = new Map();
 
-  /** Load one container: { body, cap, wand, foot, wiper, art_body, art_cap } as raw attributes (mm, y-up). */
+  /** Load one container: { body, cap, wand, foot, wiper, art_body, art_cap } as raw attributes (mm, y-up).
+   *  Read off the page (js/render/parsers.js): reading it here held the page about 0.1 s. */
   function loadModel(id) {
     if (!modelCache.has(id)) {
-      const p = fetch(`assets/models/${id}.bin?v=${MODEL_VERSION}`)
-        .then((r) => { if (!r.ok) throw new Error(`model ${id}: HTTP ${r.status}`); return r.arrayBuffer(); })
-        .then((buf) => {
-          const len = new DataView(buf).getUint32(0, true);
-          const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, len)));
-          const off = 4 + len;
-          const out = {};
-          Object.entries(head).forEach(([k, e]) => {
-            out[k] = {
-              q: new Int16Array(buf, off + e.p, e.v * 3), // 1/200 mm
-              n: new Int8Array(buf, off + e.n, e.v * 4),
-              x: e.u32 ? new Uint32Array(buf, off + e.x, e.i) : new Uint16Array(buf, off + e.x, e.i),
-              outer: e.o, // first index of the outside skin (inner walls come first)
-            };
-          });
-          const m = CL.models.getModel(id);
-          liftRings(out.body, 'body', m);
-          liftRings(out.cap, 'cap', m);
-          return out;
-        });
+      const m = CL.models.getModel(id);
+      const meta = m && { square: (m.shape || m.silhouette) === 'square', bore: m.cavity[m.cavity.length - 1][1], seam: m.seam };
+      const p = CL.parseFile('model', `assets/models/${id}.bin?v=${MODEL_VERSION}`, meta);
       p.catch(() => modelCache.delete(id)); // allow a retry after a network error
       modelCache.set(id, p);
     }
     return modelCache.get(id);
-  }
-
-  /** The models split some flat rings of the outside skin in two: on the body's shoulder (where the
-   *  cap sits) every other triangle of the ring was filed with the inner walls, which are drawn
-   *  nearly see-through, so the ring showed as white teeth between coloured ones. The ring is found
-   *  by its place: at the seam, facing away from its part (up on the body, down on the cap) and
-   *  reaching past the bore. The cavity floor and the cap's socket ceiling are also flat but sit
-   *  well away from the seam, so they stay with the inner walls. Matching triangles are moved over
-   *  (to the start of the skin stretch). */
-  function liftRings(src, key, m) {
-    if (!src || !m) return;
-    const square = (m.shape || m.silhouette) === 'square';
-    const Y = (i) => src.q[i * 3 + 1] / 200;
-    // square models: distance to the outline is the larger axis, not the corner radius
-    const reach = (i) => (square ? Math.max(Math.abs(src.q[i * 3]), Math.abs(src.q[i * 3 + 2])) : Math.hypot(src.q[i * 3], src.q[i * 3 + 2])) / 200;
-    const bore = m.cavity[m.cavity.length - 1][1];
-    const keep = [], lift = [];
-    for (let t = 0; t < src.outer; t += 3) {
-      const v = [src.x[t], src.x[t + 1], src.x[t + 2]];
-      const ny = (src.n[v[0] * 4 + 1] + src.n[v[1] * 4 + 1] + src.n[v[2] * 4 + 1]) / 381; // int8 normals, 127 = 1
-      // 0.3 mm: one model's ring sits 0.15 mm off flat
-      const ring = v.every((i) => Math.abs(Y(i) - m.seam) <= 0.3)
-        && (key === 'body' ? ny > 0.9 : ny < -0.9)
-        && Math.max(...v.map(reach)) > bore + 0.3;
-      (ring ? lift : keep).push(...v);
-    }
-    if (!lift.length) return;
-    const x = new src.x.constructor(src.x.length);
-    x.set(keep, 0);
-    x.set(lift, keep.length);
-    x.set(src.x.subarray(src.outer), keep.length + lift.length);
-    src.x = x;
-    src.outer = keep.length;
   }
 
   /* Where cap meets body. The models leave a slot between the body's shoulder and the cap's bottom

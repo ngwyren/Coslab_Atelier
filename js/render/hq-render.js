@@ -76,40 +76,11 @@
     studioF: { file: 'studio_small_08', turn: Math.PI, level: 1.08, warm: true },
   };
 
-  /** Read a Radiance .hdr picture: { w, h, rgb: Float32Array (linear, 3 per pixel) }. */
-  function parseHDR(buf) {
-    const b = new Uint8Array(buf);
-    let p = 0, line = '';
-    const next = () => { let s = ''; while (p < b.length && b[p] !== 10) s += String.fromCharCode(b[p++]); p++; return s; };
-    if (!/^#\?(RADIANCE|RGBE)/.test(next())) throw new Error('not an HDR file');
-    while ((line = next()) !== '') { /* header lines */ }
-    const m = /-Y (\d+) \+X (\d+)/.exec(next());
-    if (!m) throw new Error('unsupported HDR layout');
-    const h = +m[1], w = +m[2], rgb = new Float32Array(w * h * 3), row = new Uint8Array(w * 4);
-    for (let y = 0; y < h; y++) {
-      if (b[p] !== 2 || b[p + 1] !== 2 || ((b[p + 2] << 8) | b[p + 3]) !== w) throw new Error('unsupported HDR packing');
-      p += 4;
-      for (let c = 0; c < 4; c++) {
-        for (let x = 0; x < w;) {
-          let n = b[p++];
-          if (n > 128) { n -= 128; const v = b[p++]; while (n--) row[c * w + x++] = v; }
-          else while (n--) row[c * w + x++] = b[p++];
-        }
-      }
-      for (let x = 0; x < w; x++) {
-        const e = row[3 * w + x], s = e ? Math.pow(2, e - 136) : 0, o = (y * w + x) * 3;
-        rgb[o] = row[x] * s; rgb[o + 1] = row[w + x] * s; rgb[o + 2] = row[2 * w + x] * s;
-      }
-    }
-    return { w, h, rgb };
-  }
-
   const hdris = new Map(); // file -> Promise<{ w, h, rgb }>
   const loadHDR = (file) => {
     if (!hdris.has(file)) {
-      const job = fetch(new URL(`assets/hdri/${file}.hdr`, document.baseURI).href)
-        .then((r) => { if (!r.ok) throw new Error(`HDRI ${r.status}`); return r.arrayBuffer(); })
-        .then(parseHDR);
+      // read off the page (js/render/parsers.js): here it held the page about 0.1 s
+      const job = CL.parseFile('hdr', `assets/hdri/${file}.hdr`);
       job.catch(() => hdris.delete(file));
       hdris.set(file, job);
     }
