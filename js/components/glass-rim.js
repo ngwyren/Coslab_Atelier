@@ -130,6 +130,11 @@ void main() {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     }
+    // counts the frames the film has shown (without requestVideoFrameCallback: every frame counts as new)
+    let vframe = 0, lastKey = '';
+    const rvfc = backdrop && backdrop.requestVideoFrameCallback;
+    const onVideoFrame = () => { vframe++; if (!stopped) backdrop.requestVideoFrameCallback(onVideoFrame); };
+    if (rvfc) backdrop.requestVideoFrameCallback(onVideoFrame);
     // copies the video under the pane; false while the video has no frame to give
     const grab = (w, h, scale) => {
       const v = backdrop;
@@ -142,6 +147,10 @@ void main() {
       // the pane as drawn may be scaled (pressed): its own px are clientWidth wide, the screen's hr.width
       const sx = hr.width / w, sy = hr.height / h;
       const cw = Math.round((w + 2 * MARGIN) * scale), ch = Math.round((h + 2 * MARGIN) * scale);
+      // copy only when the film shows a new frame or the pane moved: the copy is the costly part
+      const key = `${vframe}|${vr.left},${vr.top},${vr.width},${vr.height}|${hr.left},${hr.top},${hr.width},${hr.height}|${cw}x${ch}`;
+      if (key === lastKey) return true;
+      lastKey = '';
       if (cap.width !== cw || cap.height !== ch) { cap.width = cw; cap.height = ch; }
       try {
         capCtx.drawImage(v,
@@ -150,13 +159,14 @@ void main() {
           0, 0, cw, ch);
         gl.bindTexture(gl.TEXTURE_2D, tex);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cap);
+        lastKey = key;
       } catch (e) { return false; }
       return true;
     };
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const t0 = performance.now();
-    let raf = 0, onScreen = true, stopped = false;
+    let raf = 0, onScreen = true, stopped = false, r = 1, rFor = 0;
 
     const frame = (now) => {
       raf = 0;
@@ -165,7 +175,8 @@ void main() {
       if (w && h) {
         const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
         if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
-        const r = Math.max(1, (parseFloat(getComputedStyle(host).borderTopLeftRadius) || 0) - host.clientLeft);
+        // the corner, read again only when the pane changes size (reading styles every frame costs time)
+        if (pw !== rFor) { rFor = pw; r = Math.max(1, (parseFloat(getComputedStyle(host).borderTopLeftRadius) || 0) - host.clientLeft); }
         gl.viewport(0, 0, pw, ph);
         gl.useProgram(prog);
         gl.uniform2f(U.uSize, w, h); gl.uniform2f(U.uPx, pw, ph);
@@ -173,6 +184,7 @@ void main() {
         gl.uniform1f(U.uT, still ? 11 : (now - t0) / 1000 + 3);
         gl.uniform1f(U.uGain, gain); gl.uniform3f(U.uTone, tone[0], tone[1], tone[2]);
         const scale = Math.min(dpr, 1.5);
+        if (backdrop && !rvfc) vframe++;
         const lit = backdrop ? grab(w, h, scale) : false;
         host.classList.toggle('has-lens', lit);
         gl.uniform1f(U.uTexOn, lit ? 1 : 0);
