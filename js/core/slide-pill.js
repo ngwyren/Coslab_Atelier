@@ -132,8 +132,13 @@
   function start() {
     // react to a button turning active, groups appearing or being shown; not to our own changes
     const ours = (n) => n && n.nodeType === 1 && (n.classList.contains('slide-pill') || n.style.visibility === 'hidden' && n.getAttribute('aria-hidden') === 'true');
+    // Only changes that can touch a switch count: a text changing (the zoom's "100%" on every frame
+    // of a zoom) or a class on something with no switch in or around it used to start a full scan,
+    // which measured every switch on the page: a stutter on each frame of a zoom.
+    const ALL = GROUPS.map(([sel]) => sel).join(', ');
+    const near = (el) => el.nodeType === 1 && !ours(el) && (el.closest(ALL) || el.querySelector(ALL));
     new MutationObserver((list) => {
-      if (!list.some((m) => m.type === 'attributes' ? !ours(m.target) : ![...m.addedNodes, ...m.removedNodes].every(ours))) return;
+      if (!list.some((m) => m.type === 'attributes' ? near(m.target) : [...m.addedNodes].some(near) || [...m.removedNodes].some((n) => n.nodeType === 1 && !ours(n) && (n.matches(ALL) || n.querySelector(ALL) || (m.target.nodeType === 1 && m.target.closest(ALL)))))) return;
       // a group drawn again gets its pill before the next paint, so it never shows a frame without it
       if (list.some((m) => m.addedNodes.length)) GROUPS.forEach(([sel, item]) => document.querySelectorAll(sel + ':not(.has-slide)').forEach((g) => attach(g, sel, item)));
       queue();

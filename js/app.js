@@ -26,14 +26,14 @@
   // when it changes, as for the scripts in index.html). Other pages do not pay for them: about 100 KB
   // compressed that every visit used to download and parse before the home page could start
   const STUDIO = [
-    'js/render/hq-render.js?v=165',
+    'js/render/hq-render.js?v=166',
     'js/render/logo-vector.js?v=4',
     'js/components/pantone-picker.js?v=19',
     'js/studio/fields.js?v=1',
     'js/studio/leave-dialog.js?v=2',
     'js/studio/tour.js?v=2',
     'js/studio/fit.js?v=1',
-    'js/pages/editor.js?v=175',
+    'js/pages/editor.js?v=176',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {

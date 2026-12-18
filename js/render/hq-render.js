@@ -1478,7 +1478,9 @@
     const apply = () => {
       pics.style.transform = z === 1 && !x && !y ? '' : `translate(${CL.round(x, 2)}px, ${CL.round(y, 2)}px) scale(${CL.round(z, 4)})`;
       const g = goal ? goal[0] : z;
-      lvl.textContent = Math.round(g * 100) + '%';
+      // the text changed in place, and only when it changes (a new text node every frame made frames wait)
+      const pct = Math.round(g * 100) + '%';
+      if (lvl.textContent !== pct) { if (lvl.firstChild && lvl.firstChild.nodeType === 3) lvl.firstChild.data = pct; else lvl.textContent = pct; }
       outB.setAttribute('aria-disabled', String(g <= 1.001));
       inB.setAttribute('aria-disabled', String(g >= ZOOM_MAX - 0.001));
       stage.classList.toggle('is-zoomed', g > 1.001);

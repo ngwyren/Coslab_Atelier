@@ -572,7 +572,12 @@
           const vp = document.getElementById('canvasViewport');
           const txt = document.getElementById('zoomLevelText');
           const label = Math.round(zoomLevel * 100) + '%';
-          if (txt && txt.textContent !== label) txt.textContent = label; // not on every frame of a drag
+          // not on every frame of a drag; the text itself is changed, not swapped for a new one
+          // (a new text node on every frame of a zoom made frames wait: measured 21-33 ms)
+          if (txt && txt.textContent !== label) {
+            if (txt.firstChild && txt.firstChild.nodeType === 3 && !txt.firstChild.nextSibling) txt.firstChild.data = label;
+            else txt.textContent = label;
+          }
           if (!vp) return;
           // at rest and under the pointer the layer sits on whole pixels (moved by a fraction, the
           // browser smooths the whole picture over); a glide keeps fractions, so its last steps are even
@@ -582,26 +587,50 @@
           const holder = document.getElementById('canvasSvgHolder');
           const shade = vp.querySelector(':scope > .canvas-svg-shadow');
           if (shade) shade.style.transform = `scale(${z})`;
-          // While a zoom glides, the picture is drawn once, at least as large as where the zoom is
-          // heading (half as large again, so the next wheel notches need no new drawing), and only
-          // scaled down on a layer of its own on the frames between: shrunk it stays sharp, and no
-          // frame waits for a drawing (one at 350% took 16-33 ms, a stutter each time). When the
-          // glide ends it is drawn once more at its real size.
-          if (holder && zoomGoal && shownZoom != null && (Math.abs(zoomGoal.z - zoomLevel) > 1e-4 || holder.classList.contains('is-zooming'))) {
+          // A zoom never waits for a drawing (one at 350% takes 16-33 ms: a stutter each time).
+          // Zooming in, the picture is drawn once, at the largest size it can reach (the most zoom,
+          // within what the graphics memory takes), and only scaled down on a layer of its own on
+          // every frame after: shrunk it stays sharp. Zooming out it is only scaled down. Its
+          // drawing at its real size waits until the zoom has been still for a moment.
+          if (!holder) return;
+          const zooming = zoomGoal && Math.abs(zoomGoal.z - zoomLevel) > 1e-4;
+          if (zooming && shownZoom != null) {
+            clearTimeout(bakeTimer); bakeTimer = 0;
             if (zoomGoal.z > shownZoom * 1.001) {
-              shownZoom = CL.round(Math.min(3.5, zoomGoal.z * 1.5), 4);
+              shownZoom = CL.round(Math.max(zoomGoal.z, bigZoom()), 4);
               holder.style.setProperty('--z', shownZoom);
             }
             holder.classList.add('is-zooming');
+          }
+          if (holder.classList.contains('is-zooming')) {
             const r = z / shownZoom;
             holder.style.transform = r === 1 ? '' : `scale(${CL.round(r, 4)})`;
+            if (!zoomGoal && !bakeTimer) bakeTimer = setTimeout(bake, 260);
             return;
           }
-          if (holder && !zoomGoal) holder.classList.remove('is-zooming');
-          if (holder) holder.style.transform = '';
           if (z === shownZoom) return; // only moved: the picture is not touched
           shownZoom = z;
-          if (holder) holder.style.setProperty('--z', z);
+          holder.style.setProperty('--z', z);
+        }
+        // the largest zoom the picture is drawn at while zooming: 350%, less on screens with many
+        // pixels to a point (a phone at 3x would need 29 million pixels; 16 million at most)
+        const bigZoom = () => {
+          const holder = document.getElementById('canvasSvgHolder');
+          const dpr = window.devicePixelRatio || 1, area = holder ? holder.offsetWidth * holder.offsetHeight : 264000;
+          return CL.clamp(Math.sqrt(16e6 / (area * dpr * dpr)), 1, 3.5);
+        };
+        // the zoom is still: the picture is drawn at its real size, sharp, off its own layer
+        let bakeTimer = 0;
+        function bake() {
+          bakeTimer = 0;
+          if (zoomGoal) return;
+          if (canvasContainer.classList.contains('is-panning')) { bakeTimer = setTimeout(bake, 260); return; } // not under a drag
+          const holder = document.getElementById('canvasSvgHolder');
+          if (!holder) return;
+          holder.classList.remove('is-zooming');
+          holder.style.transform = '';
+          shownZoom = CL.round(zoomLevel, 4);
+          holder.style.setProperty('--z', shownZoom);
         }
 
         function zoomFrame(ts) {
