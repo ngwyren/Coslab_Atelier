@@ -2,6 +2,7 @@
    COSLAB — Gallery page: K-Beauty Liptint Archive (4-Column Grid)
    ========================================================== */
 (function (CL) {
+  const mixSeeds = new Map(); // history entry -> the Archive order shown there
   CL.pages = CL.pages || {};
 
   CL.pages.gallery = {
@@ -75,7 +76,12 @@
         const turn = ++cardsTurn;
         // the first row or two at once and first in line; the rest are fetched while the page is idle,
         // so they are there before they are scrolled to (each is about 10 KB)
-        const all = CL.templates.SAMPLES;
+        // a new mix each time the Archive is opened; the same one when it is come back to (Back), so
+        // the place scrolled to is still there
+        const entry = history.state && history.state.id;
+        let seed = entry && mixSeeds.get(entry);
+        if (!seed) { seed = (Math.random() * 2 ** 31) | 0 || 1; if (entry) mixSeeds.set(entry, seed); }
+        const all = CL.templates.mixedSamples(seed);
         const build = (from, to) => {
           const part = document.createDocumentFragment();
           all.slice(from, to).forEach(([tplId, modelId], k) => {
@@ -209,6 +215,21 @@
                         type: 'button',
                         text: t('gallery.editAsTemplate'),
                         onclick: openStudio,
+                      }),
+                      // kept in Saved as it is, to open later (Customize opens it in the Studio at once)
+                      CL.h('button.icon-btn.sm.sc-save', {
+                        type: 'button',
+                        title: t('editor.save'),
+                        'aria-label': t('editor.save'),
+                        html: CL.icon('bookmark'),
+                        onclick: withFull((d) => {
+                          if (card._kept) { CL.toast(t('editor.saved')); return; } // once: a second tap makes no copy
+                          const kept = CL.store.saveDesign(Object.assign(CL.clone(d), { name: title }));
+                          if (!kept) { CL.toast(t('editor.quotaWarning'), 'close'); return; }
+                          card._kept = kept.id;
+                          card.classList.add('is-kept');
+                          CL.toast(t('editor.saved'));
+                        }),
                       }),
                       CL.h('button.icon-btn.sm', {
                         type: 'button',

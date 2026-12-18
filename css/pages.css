@@ -298,7 +298,9 @@
    the download button matches the × below (size and corners) and sits directly above it (both centres 23px
    from the bar's end: the rows' 18px inset - 11px = the toggle's 7px inset) */
 .sc-glass .sc-actions .btn { flex: 1; --h: 36px; }
-.sc-glass .sc-actions .icon-btn { width: 32px; height: 32px; margin-inline-end: -11px; border-radius: var(--r-btn); color: #111; background: rgba(0, 0, 0, 0.07); }
+.sc-glass .sc-actions .icon-btn { width: 32px; height: 32px; border-radius: var(--r-btn); color: #111; background: rgba(0, 0, 0, 0.07); }
+.sc-glass .sc-actions .icon-btn:last-child { margin-inline-end: -11px; } /* the last one (download) over the × */
+.sc-card.is-kept .sc-save svg { fill: currentColor; } /* kept in Saved */
 @media (hover: hover) { .sc-glass .sc-actions .icon-btn:hover { background: rgba(0, 0, 0, 0.13); } }
 /* open: the pill's rim goes; the line between the details and the name is the action row's own
    (above), inset and coloured as the rows' lines */

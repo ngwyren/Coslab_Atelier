@@ -406,11 +406,51 @@
   // until it is, so no card shows a broken picture. Take an id out once its photo is in.
   // (Empty since 14 December 2026: all 50 Archive III cute logos are rendered.)
   const UNRENDERED = new Set([]);
-  const SAMPLES = TEMPLATES.filter((x) => x.layers.length && !UNRENDERED.has(x.templateId)).map((x) => [x.templateId, x.model]);
+  const SHOWN = TEMPLATES.filter((x) => x.layers.length && !UNRENDERED.has(x.templateId));
+  const SAMPLES = SHOWN.map((x) => [x.templateId, x.model]);
+  /** The Archive's cards in a mixed order for this seed (any whole number): [templateId, model] each. */
+  const mixedSamples = (seed) => mixed(SHOWN, seed).map((x) => [x.templateId, x.model]);
+
+  /** The Archive's order: mixed, not in the order the designs were made (all the cute-logo ones came
+   *  last), and a new mix each time the Archive is opened (js/pages/gallery.js picks the seed). A card
+   *  next to another, or one to four places on (the card under it on a phone's two columns, a
+   *  laptop's three or a desktop's four), is kept off the same container and the same colour family
+   *  where the rest allows. */
+  function mixed(list, start) {
+    let seed = start | 0;
+    const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const pool = list.slice();
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    // colour family of the part that shows most (the cap, else the body): near white, dark, or a hue band
+    const family = (x) => {
+      const f = ((x.parts.cap && x.parts.cap.fill) || (x.parts.base && x.parts.base.fill) || {});
+      const hex = f.stops ? f.stops[0].c : f.color || f.hex || '#ffffff';
+      const n = parseInt(String(hex).slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+      if (l > 0.9 || mx - mn < 0.08) return l > 0.6 ? 'light' : l < 0.3 ? 'dark' : 'grey';
+      if (l < 0.18) return 'dark';
+      let h = mx === r ? (g - b) / (mx - mn) : mx === g ? 2 + (b - r) / (mx - mn) : 4 + (r - g) / (mx - mn);
+      h = (h * 60 + 360) % 360;
+      return 'h' + Math.floor(((h + 15) % 360) / 30);
+    };
+    const fam = new Map(pool.map((x) => [x, family(x)]));
+    const out = [];
+    const near = (k) => [1, 2, 3, 4].map((d) => out[out.length - d]).filter(Boolean).slice(0, k);
+    while (pool.length) {
+      const ok = (x, k) => near(k).every((y) => y.model !== x.model && fam.get(y) !== fam.get(x));
+      let i = pool.findIndex((x) => ok(x, 4));
+      if (i < 0) i = pool.findIndex((x) => ok(x, 2));
+      if (i < 0) i = pool.findIndex((x) => ok(x, 1));
+      if (i < 0) i = 0;
+      out.push(pool.splice(i, 1)[0]);
+    }
+    return out;
+  }
 
   CL.templates = {
     TEMPLATES,
     SAMPLES,
+    mixedSamples,
     createDesign,
     createForModel,
   };
