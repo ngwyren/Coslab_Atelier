@@ -44,8 +44,6 @@ button { cursor: pointer; background: none; border: 0; }
   margin-inline: auto;
   padding-inline: var(--gutter, 32px);
 }
-.muted { color: var(--muted); }
-.mono { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
 
 /* ---------- Framer Motion Engine & Easing System ---------- */
 @keyframes framerPageIn {
@@ -216,25 +214,6 @@ button { cursor: pointer; background: none; border: 0; }
 .segmented.block { display: flex; }
 .segmented.block button { flex: 1; justify-content: center; }
 
-/* Chips */
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip {
-  height: 32px;
-  padding-inline: 14px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--border);
-  font-size: 12px;
-  background: var(--surface);
-  transition: color 0.18s var(--ease), background-color 0.18s var(--ease), border-color 0.18s var(--ease), scale 0.25s var(--ease-ps5);
-}
-@media (hover: hover) { .chip:hover { border-color: var(--text); } }
-.chip.is-active {
-  background: var(--accent);
-  color: var(--on-accent);
-  border-color: var(--accent);
-  font-weight: 500;
-}
-
 /* Forms */
 .field { display: grid; gap: 6px; }
 .field > label, .label {
@@ -244,7 +223,7 @@ button { cursor: pointer; background: none; border: 0; }
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
-.input, .select, .textarea {
+.input {
   width: 100%;
   height: 38px;
   padding-inline: 12px;
@@ -255,33 +234,9 @@ button { cursor: pointer; background: none; border: 0; }
   font-size: 13px;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
-.input:focus, .select:focus, .textarea:focus {
+.input:focus {
   border-color: var(--text);
 }
-
-/* Range */
-input[type="range"].range {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 3px;
-  border-radius: 3px;
-  background: var(--surface-3);
-  outline: none;
-}
-input[type="range"].range::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--surface);
-  border: 2px solid var(--text);
-  cursor: pointer;
-  transition: transform 0.12s;
-}
-@media (hover: hover) { input[type="range"].range::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
-} }
 
 /* Global stroke icon standard */
 svg.ic {

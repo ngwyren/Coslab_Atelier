@@ -48,7 +48,6 @@
   color: var(--fg-text);
 }
 [data-theme="dark"] .editor-topbar { background: #131313; }
-[data-theme="dark"] .editor-canvas-container { background: #0b0b0b; }
 [data-theme="dark"] .editor-canvas-container::before { background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px); }
 [data-theme="dark"] .canvas-part-Quickbar,
 [data-theme="dark"] .canvas-floating-controls,

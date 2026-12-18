@@ -4,8 +4,6 @@
    silhouette picker styles.
    ========================================================== */
 
-.lp { --lp-gap: clamp(16px, 2vw, 24px); --lp-section: clamp(72px, 9vw, 128px); }
-
 /* ---------- 1. Hero: fitted wordmark + quiet info row ---------- */
 .lp-hero {
   display: flex;
@@ -168,11 +166,7 @@
   .lp-hero-cta { --h: 32px; --px: 16px; font-size: 10px; }
 }
 
-/* ---------- 3. Silhouettes — scroll-synced showcase ---------- */
-.lp-ss {
-  position: relative;
-  height: calc(var(--n, 5) * 45vh + 100vh);
-}
+/* ---------- 3. Silhouettes: the shape picker on the Design page ---------- */
 .lp-ss-stage {
   position: sticky;
   top: calc(var(--header-h) + 12px);
@@ -194,11 +188,6 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
-}
-.lp-ss-head h2 {
-  font-size: clamp(16px, 1.4vw, 18px);
-  font-weight: 600;
-  letter-spacing: -0.01em;
 }
 
 .lp-ss-card {
@@ -228,23 +217,13 @@
 
 /* ---------- Responsive ---------- */
 @media (max-width: 640px) {
-  .lp-ss { height: calc(var(--n, 5) * 40vh + 100vh); }
   .lp-ss-stage { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 16px; }
   .lp-ss-side { padding-block: 0; gap: 12px; }
-  .lp-ss-names { flex-direction: row; gap: 14px; overflow: hidden; }
-  .lp-ss-name { font-size: 26px; }
-  .lp-ss-name:not(.is-active) { display: none; }
-  .lp-ss-name.is-active { transform: none; }
   .lp-ss-card { border-radius: var(--r-lg); }
-  .lp-ss-tube { height: 60%; margin-bottom: 14%; }
-  .lp-ss-meta { font-size: 13px; }
-  .lp-head h1, .lp-head h2 { font-size: 34px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .lp-title, .lp-hero-note { animation: none !important; }
-  
-  
 }
 
 /* ---------- Design route: static silhouette picker ---------- */
@@ -256,14 +235,8 @@
   min-height: 520px;
   outline: none;
 }
-.lp-ss-stage.is-static .lp-ss-head h2 { font-size: 15px; }
 /* same title scale as Archive / Saved (.page-head h1) */
 .design-pick .lp-ss-head h1 { font-size: clamp(28px, 3.8vw, 44px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; color: var(--text); }
-
-@keyframes lpSsIn {
-  from { transform: translateY(40px) rotate(-6deg) scale(0.92); }
-  to { transform: none; }
-}
 @media (max-width: 640px) {
   .lp-ss-stage.is-static {
     display: grid;
@@ -273,16 +246,13 @@
     height: calc(100svh - var(--header-h) - 28px);
     min-height: 480px;
   }
-  
-  
-  
 }
 
 .lp-ss-stage.is-static { height: calc(100vh - var(--header-h) - 48px); }
 
 /* ---------- 2. Works grid: edge to edge, tight gutters, images only ---------- */
-/* #/works, #/about, #/media land below the sticky header, with a little air */
-#worksSection, #about, #media { scroll-margin-top: calc(var(--header-h) + 16px); }
+/* #/works lands below the sticky header, with a little air */
+#worksSection { scroll-margin-top: calc(var(--header-h) + 16px); }
 .lp-works {
   display: flex;
   flex-direction: column;
@@ -348,7 +318,6 @@
 .lp-ct-thumb img { height: 100%; width: 100%; object-fit: cover; filter: brightness(0.7) contrast(1.5); transform: scale(1.04); }
 .lp-ct-text { display: flex; flex-direction: column; gap: 2px; color: #a19c97; transition: color 0.3s var(--ease); }
 .lp-ct-text strong { font-size: clamp(17px, 1.55vw, 24px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; white-space: nowrap; }
-.lp-ct-text small { font-size: 13px; }
 @media (hover: hover) { .lp-ct:hover { background: var(--surface-2); } }
 .lp-ct.is-active { background: var(--surface-2); }
 .lp-ct.is-active .lp-ct-text { color: var(--text); }
@@ -363,12 +332,10 @@
 .lp-ct-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: clamp(16px, 2vw, 28px); }
 .lp-ct-info { min-width: 0; }
 .lp-ct-name { font-size: clamp(24px, 2.4vw, 36px); font-weight: 600; letter-spacing: -0.04em; margin-bottom: 10px; }
-.lp-ct-specs { display: grid; gap: 4px; font-size: 13px; }
-.lp-ct-specs > div { display: grid; grid-template-columns: 88px auto; gap: 10px; white-space: nowrap; }
+.lp-ct-specs > div { white-space: nowrap; }
 .lp-ct-specs dt { color: #6f6c69; }
 .lp-ct-specs dd { margin: 0; color: var(--text); font-weight: 500; }
 @media (max-width: 900px) {
-  .lp-ct-text small { display: none; }
   .lp-ct { padding: 6px 8px; gap: 8px; }
   .lp-ct-group h3 { padding-inline: 8px; }
 }

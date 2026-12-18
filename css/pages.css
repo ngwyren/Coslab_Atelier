@@ -115,30 +115,16 @@
 
 /* ---------- Responsive Breakpoints ---------- */
 @media (max-width: 1040px) {
-  .setup-grid.grid-5 {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .setup-grid.grid-4,
   .gallery-grid.grid-4 {
     grid-template-columns: repeat(3, 1fr);
   }
-  .settings-brand-grid,
-  .lang-grid-pills {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 @media (max-width: 860px) {
-  
-  
-  
-  
   .gallery-grid.grid-4 {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 @media (max-width: 560px) {
-  
-  
   .gallery-grid.grid-4{
     grid-template-columns: 1fr;
   }
@@ -357,9 +343,6 @@
 @media (prefers-reduced-motion: reduce) {
   .sc-card, .sc-row, .sc-actions, .sc-toggle i, .sc-tube, .sc-glass .sc-blur, .sc-glass, .sc-bar { transition: none !important; }
 }
-
-/* ---------- Settings: one column, four plain groups ---------- */
-.prefs { max-width: 880px; }
 
 /* Vault without designs: one quiet line */
 .vault-empty { display: grid; place-items: center; min-height: 46vh; font-size: 17px; color: var(--muted); text-align: center; }

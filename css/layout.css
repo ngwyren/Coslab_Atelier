@@ -309,29 +309,6 @@ body.nav-ov-open .nav-ov-foot { opacity: 1; }
   contain-intrinsic-size: 1px 400px;
 }
 
-.footer-links {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.footer-links a {
-  font-size: 13px;
-  color: var(--muted);
-  transition: color 0.2s var(--ease-ps5), transform 0.2s var(--ease-ps5);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-  width: fit-content;
-}
-@media (hover: hover) { .footer-links a:hover {
-  color: var(--text);
-  transform: translateX(4px);
-} }
-@media (hover: hover) { [dir="rtl"] .footer-links a:hover {
-  transform: translateX(-4px);
-} }
-
 body.app-mode .site-header,
 body.app-mode .site-footer { display: none !important; }
 /* until the router fills #app (slow first load, JS off), don't let the footer stand in for the page;
@@ -346,14 +323,11 @@ body.app-mode { overflow: hidden; }
   .main-nav { display: none; }
   .nav-toggle { display: inline-flex; }
   .lang-switch { display: none; }
-  .header-cta {
-    display: none;
-  }
 }
 
 /* Comfortable touch targets in the footer on phones */
 @media (max-width: 760px) {
-  .footer-links a, .site-footer .brand { min-height: 36px; display: inline-flex; align-items: center; }
+  .site-footer .brand { min-height: 36px; display: inline-flex; align-items: center; }
 }
 
 /* ==========================================================
