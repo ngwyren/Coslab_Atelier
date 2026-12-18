@@ -37,7 +37,6 @@
   padding-top: var(--safe-top);
   border-bottom: 1px solid var(--fg-border);
   background: rgba(255, 255, 255, 0.98);
-  backdrop-filter: blur(16px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -221,7 +220,8 @@
   overflow-x: auto;
   scrollbar-width: none;
   background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(14px);
+  /* no backdrop blur on the bars over the stage: at 96% white it could not be seen, and it was
+     drawn again every frame the stage moved (3D turning, pan, zoom) */
   padding: 5px;
   border-radius: 14px;
   border: 1px solid var(--fg-border);
@@ -344,7 +344,6 @@
   align-items: center;
   gap: 4px;
   background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(12px);
   border: 1px solid var(--fg-border);
   padding: 5px 8px;
   border-radius: 12px;
@@ -1230,7 +1229,7 @@
 .gizmo-hud-pill text { font-variant-numeric: tabular-nums; } /* x · y readout: digits keep their place */
 .canvas-hud {
   display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 999px;
-  background: rgba(255, 255, 255, 0.96); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  background: rgba(255, 255, 255, 0.96);
   border: 1px solid var(--fg-border); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.07);
   position: absolute; top: calc(100% + 8px); inset-inline-end: 0;
 }
@@ -1541,8 +1540,6 @@
   grid-auto-columns: 1fr;
   padding: 5px;
   background: rgba(255, 255, 255, 0.96);
-  -webkit-backdrop-filter: blur(14px);
-          backdrop-filter: blur(14px);
   border: 1px solid var(--fg-border);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.07);
 }
@@ -1567,7 +1564,7 @@
   --ping: 1.75; /* how far its ring grows: it must stay inside the stage, which cuts what leaves it */
   position: absolute; bottom: 24px; inset-inline-end: 24px; z-index: 25;
   display: flex; padding: 5px; border-radius: 50%;
-  background: rgba(255, 255, 255, 0.96); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.96);
   border: 1px solid var(--fg-border); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.07);
 }
 [data-theme="dark"] .canvas-help { background: rgba(28, 28, 28, 0.96); }

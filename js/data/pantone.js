@@ -94,13 +94,15 @@
 
   const byCode = new Map(LIST.map((p) => [p.code, p]));
 
-  function dist(a, b) {
-    const A = CL.color.hexToRgb(a), B = CL.color.hexToRgb(b);
+  function dist(A, B) {
     // weighted RGB distance — good enough to snap legacy colours to the palette
     const rm = (A.r + B.r) / 2;
     const dr = A.r - B.r, dg = A.g - B.g, db = A.b - B.b;
     return Math.sqrt((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db);
   }
+  // each palette colour read once, and each answer kept: the Studio asks for the same few colours
+  // many times a click (every preset thumbnail), and reading ~170 colours each time cost ~10 ms
+  const rgbOf = new Map(), nearOf = new Map();
 
   /**
    * Closest palette entry to any colour (used for templates / older designs).
@@ -108,12 +110,18 @@
    * print colours (opts.ink: text / logo) may snap to ink but never to a material.
    */
   function nearest(hex, opts = {}) {
+    const key = hex + (opts.ink ? '|ink' : '');
+    if (nearOf.has(key)) return nearOf.get(key);
+    const A = CL.color.hexToRgb(hex);
     let best = null, bd = Infinity;
     for (const p of LIST) {
       if (p.special && (p.material ? opts.ink : !opts.ink)) continue;
-      const d = dist(hex, p.screen);
+      if (!rgbOf.has(p)) rgbOf.set(p, CL.color.hexToRgb(p.screen));
+      const d = dist(A, rgbOf.get(p));
       if (d < bd) { bd = d; best = p; }
     }
+    if (nearOf.size > 2000) nearOf.clear();
+    nearOf.set(key, best);
     return best;
   }
 

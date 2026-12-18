@@ -1919,6 +1919,7 @@
         let settleGlide = null;
         // the six looks people pick most: clear tint, classic red, black luxe, nude, cocoa nude, all white
         const COMBOS = ['cherry-jelly', 'red-cap', 'noir-cherry', 'soft-bun', 'cocoa-milk', 'porcelain-rose'];
+        const comboCache = new Map(); // the pairing thumbnails, see buildColorStep
         const isGradientSurface = (s) => s === 'solid-gradient' || s === 'clear-gradient';
         const stopEntry = (s) => CL.pantone.of({ color: s.c, pantone: s.pantone });
 
@@ -2069,8 +2070,14 @@
           const comboParts = [];
           const comboRow = CL.h('div.combo-grid', null,
             COMBOS.map((id) => {
-              const preview = CL.templates.createDesign(id, design.model);
-              preview.layers = [];
+              // built once per look and shape: the panel is drawn again after every edit
+              const key = id + '|' + design.model;
+              if (!comboCache.has(key)) {
+                const d = CL.templates.createDesign(id, design.model);
+                d.layers = [];
+                comboCache.set(key, { parts: d.parts, html: CL.render.renderTight(d, { width: 34, shadow: false }) });
+              }
+              const preview = comboCache.get(key);
               comboParts.push(preview.parts);
               const on = same(preview.parts, design.parts);
               return CL.h('button.surface-card' + (on ? '.is-active' : ''), {
@@ -2086,7 +2093,7 @@
                   commit();
                 },
               },
-                CL.h('span.surface-thumb', { html: CL.render.renderTight(preview, { width: 34, shadow: false }) })
+                CL.h('span.surface-thumb', { html: preview.html })
               );
             })
           );
