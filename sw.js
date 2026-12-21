@@ -14,7 +14,7 @@
        and so is everything else (the Cloudflare workers)
    Raise VERSION to throw every kept file away (for example after renaming many files).
    ========================================================== */
-const VERSION = 'coslab-v1';
+const VERSION = 'coslab-v2'; // v2: threw away the R11/R12 models kept on devices
 const KEEP = 400; // files kept at most; the oldest go first
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -55,7 +55,9 @@ async function refreshed(req, event) {
 
 async function networkFirst(req, event) {
   try {
-    const res = await fetch(req);
+    // ask the server every time (not the browser's 10-minute copy): a new version shows on the first reload
+    // (by its address: a page request itself cannot be given options)
+    const res = await fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' });
     event.waitUntil(keep(req, res.clone()));
     return res;
   } catch (err) {
