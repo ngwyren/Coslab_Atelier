@@ -34,7 +34,7 @@
     return m;
   };
 
-  const MODEL_VERSION = 11;
+  const MODEL_VERSION = 12;
   const modelCache = new Map();
 
   /** Load one container: { body, cap, wand, foot, wiper, art_body, art_cap } as raw attributes (mm, y-up).
@@ -1067,7 +1067,7 @@
       }
       add(makeGeometry(raw.wand), this._plain('#e6ebf1', 0.8, veil), 0);
       add(makeGeometry(raw.foot), this._plain('#f4ecdc', 0.9, veil), 0);
-      add(makeGeometry(raw.wiper), this._plain('#f4f2ec', 0.45, veil), 0); // milky-white stopper (R04)
+      add(makeGeometry(raw.wiper), this._plain('#f4f2ec', 0.45, veil), 0); // milky-white stopper (R12)
 
       const parts = [
         ['body', P.base, 'base', 0, m.seam, m.artBody, 1],
