@@ -53,7 +53,10 @@
     const place = () => {
       const s = steps[at];
       if (!s.els.every(onShow)) { close(); return; } // its control left the page (the window turned or shrank)
-      const rs = s.els.map((el) => el.getBoundingClientRect()), pad = s.pad ?? 6;
+      const rs = s.els.map((el) => el.getBoundingClientRect());
+      // the ring (4 px out from the light) must stay on screen: a control near the edge gets a tighter light
+      const edge = Math.min(...rs.map((r) => Math.min(r.left, r.top, window.innerWidth - r.right, window.innerHeight - r.bottom)));
+      const pad = Math.max(2, Math.min(s.pad ?? 6, edge - 7));
       const x0 = Math.min(...rs.map((r) => r.left)) - pad, y0 = Math.min(...rs.map((r) => r.top)) - pad;
       const x1 = Math.max(...rs.map((r) => r.right)) + pad, y1 = Math.max(...rs.map((r) => r.bottom)) + pad;
       const w = x1 - x0, h = y1 - y0, W = window.innerWidth, H = window.innerHeight;

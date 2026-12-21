@@ -101,7 +101,7 @@ button { cursor: pointer; background: none; border: 0; }
   transition: transform 0.28s var(--ease-ps5), background 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.28s var(--ease-ps5), border-color 0.2s;
   position: relative;
   overflow: hidden;
-  user-select: none;
+  -webkit-user-select: none; user-select: none;
 }
 .btn svg { width: 15px; height: 15px; flex: none; transition: transform 0.22s var(--ease-ps5); }
 @media (hover: hover) { .btn:hover {
@@ -254,8 +254,6 @@ svg.ic {
   min-width: 180px;
   padding: 5px;
   background: rgba(255, 255, 255, 0.98);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.08), 0 0 1px rgba(0, 0, 0, 0.06);
@@ -413,6 +411,7 @@ svg.ic {
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 150;
   background: rgba(23, 22, 21, 0.35);
+  -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   display: grid; place-items: center; padding: 20px;
   animation: fadeIn 0.2s var(--ease);
@@ -451,9 +450,10 @@ html, body, * { scrollbar-width: none !important; -ms-overflow-style: none !impo
 html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
 
 /* ---------- Save dialog: preview + choices ---------- */
-.ex-modal { width: min(860px, 100%); max-height: calc(100dvh - 40px); padding: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, 1fr); }
+.ex-modal { width: min(860px, 100%); max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); padding: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, 1fr); }
 .ex-preview {
   position: relative;
+  height: min(560px, calc(100vh - 40px));
   height: min(560px, calc(100dvh - 40px));
   padding: 16px;
   overflow: auto;
@@ -506,8 +506,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
 .ex-side .modal-actions .btn-primary { flex: 1; justify-content: center; padding-inline: var(--px); }
 @media (max-width: 760px) {
   .modal-backdrop:has(.ex-modal) { padding: 8px; }
-  .ex-modal { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); max-height: calc(100dvh - 16px); }
-  .ex-preview { height: 34dvh; padding: 10px; }
+  .ex-modal { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
+  .ex-preview { height: 34vh; height: 34dvh; padding: 10px; }
   .ex-side { padding: 16px; gap: 12px; }
   .ex-formats { grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; } /* both rows as tall as the one whose text wraps */
   .ex-formats > :last-child:nth-child(odd) { grid-column: 1 / -1; } /* a fifth format (Render) takes the whole last row */

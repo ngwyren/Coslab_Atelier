@@ -3794,6 +3794,9 @@
           topFit.disconnect();
           if (endTour) endTour(true);
           if (preview3DInstance) preview3DInstance.dispose();
+          window.removeEventListener('pointerup', letGo, true);
+          window.removeEventListener('pointercancel', letGo, true);
+          cancelAnimationFrame(zoomRaf); clearTimeout(bakeTimer);
           logoURLs.forEach((url) => URL.revokeObjectURL(url));
           logoURLs.clear();
         };

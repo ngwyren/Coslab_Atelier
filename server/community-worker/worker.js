@@ -38,6 +38,25 @@ const json = (body, status, cors) =>
 const readList = async (env, key) => (await env.ARCHIVE.get(key, 'json')) || [];
 const writeList = (env, key, list, max) => env.ARCHIVE.put(key, JSON.stringify(list.slice(0, max)));
 
+/** The request body as JSON, read no further than max bytes (a body sent in chunks has no
+ *  Content-Length, so that header alone cannot keep a huge one out). null when too large or not JSON. */
+async function readJson(request, max) {
+  if (!request.body) return null;
+  const reader = request.body.getReader(), parts = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > max) { try { await reader.cancel(); } catch (e) { /* gone */ } return null; }
+    parts.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const p of parts) { all.set(p, at); at += p.length; }
+  try { return JSON.parse(new TextDecoder().decode(all)); } catch (e) { return null; }
+}
+
 /** Same length compare that does not stop at the first different letter. */
 function sameSecret(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
@@ -174,8 +193,8 @@ export default {
       const sent = Number(await env.ARCHIVE.get(rlKey)) || 0;
       if (sent >= LIMITS.perHour) return json({ error: 'too many, try later' }, 429, cors);
 
-      let body;
-      try { body = await request.json(); } catch (e) { return json({ error: 'bad json' }, 400, cors); }
+      const body = await readJson(request, LIMITS.image * 1.5 + LIMITS.design + 4096);
+      if (!body) return json({ error: 'bad json or too large' }, 400, cors);
       const author = clean(body.author, LIMITS.author);
       const name = clean(body.name, LIMITS.name);
       // WebP from most browsers; Safari may only give JPEG (or PNG) from a canvas
@@ -198,8 +217,8 @@ export default {
     }
     // the sender deletes their own design with the token they got for it
     if (request.method === 'POST' && path === '/delete') {
-      let body;
-      try { body = await request.json(); } catch (e) { return json({ error: 'bad json' }, 400, cors); }
+      const body = await readJson(request, 4096);
+      if (!body) return json({ error: 'bad json' }, 400, cors);
       const id = String(body.id || '');
       if (!ID.test(id)) return json({ error: 'bad id' }, 400, cors);
       const want = await env.ARCHIVE.get('own:' + id);
@@ -226,8 +245,8 @@ export default {
       }
       if (request.method === 'GET' && path === '/admin/pending') return json(await waiting(env), 200, cors);
       if (request.method === 'POST' && (path === '/admin/approve' || path === '/admin/remove')) {
-        let body;
-        try { body = await request.json(); } catch (e) { return json({ error: 'bad json' }, 400, cors); }
+        const body = await readJson(request, 4096);
+        if (!body) return json({ error: 'bad json' }, 400, cors);
         const id = String(body.id || '');
         if (!ID.test(id)) return json({ error: 'bad id' }, 400, cors);
         if (path === '/admin/remove') { await drop(env, id); return json({ ok: true }, 200, cors); }

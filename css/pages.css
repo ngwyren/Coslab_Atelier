@@ -48,7 +48,7 @@
   grid-template-columns: minmax(0, 1fr); /* a long name ellipsizes instead of widening the card */
   gap: 4px;
   background: transparent;
-  user-select: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 .gallery-media {
   position: relative;

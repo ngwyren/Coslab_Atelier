@@ -9,7 +9,7 @@
     titleKey: 'nav.gallery',
     appMode: false,
 
-    render(container) {
+    render(container, ctx = {}) {
       const root = CL.h('div.page.container.gallery-page', { style: { paddingBottom: '72px' } });
 
       // Two collections under one title row: the house Archive, and Community (designs visitors
@@ -66,7 +66,7 @@
         });
       }, { rootMargin: '0px 0px -6% 0px' }) : null;
       const reveal = (box) => {
-        if (!revealer) return;
+        if (!revealer || ctx.rerender) return; // a language change redraws the cards in place: no rise again
         box.querySelectorAll('.sc-card:not(.sc-rise)').forEach((c) => { c.classList.add('sc-rise'); revealer.observe(c); });
       };
 
@@ -80,6 +80,7 @@
         // the place scrolled to is still there
         const entry = history.state && history.state.id;
         let seed = entry && mixSeeds.get(entry);
+        const back = !!seed; // come back to (Back): every card at once, so the place scrolled to is there to restore
         if (!seed) { seed = (Math.random() * 2 ** 31) | 0 || 1; if (entry) mixSeeds.set(entry, seed); }
         const all = CL.templates.mixedSamples(seed);
         const build = (from, to) => {
@@ -95,7 +96,7 @@
         };
         // The cards in sight are built with the page; the rest a few at a time, one batch a frame.
         // All 134 at once held the page's entrance about 50-75 ms (a fast desktop; far more on a phone).
-        const FIRST = 16, STEP = 18;
+        const FIRST = back || ctx.rerender ? all.length : 16, STEP = 18;
         build(0, FIRST);
         let at = FIRST;
         const more = () => {
@@ -111,12 +112,12 @@
 
       // this browser's own designs (still in review, or kept here only without a server) come first,
       // then the approved ones everyone sees; only one's own can be deleted here (the owner reviews in #/admin)
-      let drawn = 0;
+      let drawn = 0, gone = false;
       async function renderOwn() {
         const turn = ++drawn;
         const mine = CL.community.mine();
         const draw = (shared) => {
-          if (turn !== drawn) return;
+          if (turn !== drawn || gone) return;
           const mineIds = new Set(mine.map((e) => e.id)), sharedIds = new Set(shared.map((e) => e.id));
           const list = [...mine.filter((e) => !sharedIds.has(e.id)), ...shared];
           ownGrid.hidden = !list.length;
@@ -314,6 +315,7 @@
         document.removeEventListener('click', onOutside);
         document.removeEventListener('keydown', onKey);
         window.removeEventListener('coslab:community', renderOwn);
+        gone = true;
         if (revealer) revealer.disconnect();
       };
     },

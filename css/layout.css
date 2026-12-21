@@ -266,7 +266,7 @@ body.nav-ov-open .nav-ov-foot { opacity: 1; }
   font-size: 11px;
   cursor: pointer;
   transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, scale 0.25s var(--ease-ps5);
-  user-select: none;
+  -webkit-user-select: none; user-select: none;
 }
 .lang-btn:hover,
 .lang-btn.menu-open,
@@ -365,7 +365,7 @@ a.is-rolled > .roll .roll-ch > span + span, a:focus-visible > .roll .roll-ch > s
    the wait is long enough to need it */
 /* in the page's flow, a screen tall: #app rises in (a transform), and a fixed ring would be placed in
    #app's empty box at the top until the rise ended, then jump to the middle */
-.studio-wait { height: 100dvh; display: grid; place-items: center; pointer-events: none; }
+.studio-wait { height: 100vh; height: 100dvh; display: grid; place-items: center; pointer-events: none; }
 .studio-wait::after {
   content: ''; width: 26px; height: 26px; border-radius: 50%;
   border: 2px solid var(--border); border-top-color: var(--text);
@@ -385,7 +385,7 @@ body.route-entering .site-header, body.route-entering .site-footer { transition:
 
 
 /* The name runs across the footer, endlessly (two identical halves loop seamlessly) */
-.footer-marquee { overflow: hidden; user-select: none; direction: ltr; } /* the Latin wordmark loops left in every language; RTL must not flip its anchor */
+.footer-marquee { overflow: hidden; -webkit-user-select: none; user-select: none; direction: ltr; } /* the Latin wordmark loops left in every language; RTL must not flip its anchor */
 .mq-track { display: flex; width: max-content; animation: mqRun var(--mq-dur, 60s) linear infinite; }
 .mq-item { flex: none; font-family: 'Inter', var(--font-ui); font-size: 27.7vw; font-weight: 400; line-height: 0.8; letter-spacing: -0.07em; white-space: nowrap; }
 

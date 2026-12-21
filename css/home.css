@@ -48,6 +48,7 @@
   --icon: 11px;
   gap: 12.5px;
   gap: calc(max((var(--h) - var(--icon)) / 2, var(--px) - (1lh - 1cap) / 2) - 0.14em);
+  border: 1px solid rgba(128, 128, 128, 0.35);
   border: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
   background: transparent;
   color: var(--text);

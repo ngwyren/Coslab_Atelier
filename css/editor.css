@@ -197,7 +197,7 @@
   display: grid;
   place-items: center;
   background: #f4f4f5;
-  user-select: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 /* the stage takes keyboard focus (arrows move, Delete removes the selected layer): its ring sits inside,
    where overflow: hidden cannot cut it off; a click (mouse focus) draws none */
@@ -546,7 +546,7 @@
   font-size: 13px;
   font-weight: 700;
   color: var(--fg-muted);
-  user-select: none;
+  -webkit-user-select: none; user-select: none;
   flex-shrink: 0;
   padding: 4px 2px;
   transition: color 0.15s ease;
@@ -588,7 +588,7 @@
   font-weight: 500;
   color: var(--fg-muted);
   flex-shrink: 0;
-  user-select: none;
+  -webkit-user-select: none; user-select: none;
 }
 
 .fg-stepper-btns {
@@ -770,7 +770,7 @@
    ========================================================== */
 .cl-transform-gizmo {
   pointer-events: none;
-  user-select: none;
+  -webkit-user-select: none; user-select: none;
 }
 .cl-transform-gizmo .gizmo-hit {
   cursor: move;
@@ -1065,7 +1065,7 @@
 .font-row-sample { font-size: 18px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .font-none { display: none; margin: 0; padding: 16px 12px; font-size: 13px; color: var(--fg-text-2); }
 .font-list.is-empty .font-none { display: block; }
-@media (max-width: 760px) { .font-search { font-size: 16px; } .font-row { height: 44px; min-height: 44px; } .font-list { height: 222px; } }
+@media (max-width: 760px) { .font-search, .pp-type, .input { font-size: 16px; } /* 16px stops iOS zooming in on focus */ .font-row { height: 44px; min-height: 44px; } .font-list { height: 222px; } }
 
 .studio-step-body.is-still > * { animation: none; }
 
@@ -1324,7 +1324,7 @@
 /* (laid over one another, so a new picture can fade in over the one before it) */
 .hq-stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; }
 /* phones: the dialog is stacked and the stage is short and wide, so show the whole picture */
-@media (max-width: 760px) { .hq-stage { height: 42dvh; } .hq-stage canvas { object-fit: contain; } }
+@media (max-width: 760px) { .hq-stage { height: 42vh; height: 42dvh; } .hq-stage canvas { object-fit: contain; } }
 /* full screen: the whole picture, nothing cut; where the browser has no full screen (iPhone) it fills the window */
 .hq-stage:fullscreen canvas, .hq-stage.is-full canvas { object-fit: contain; }
 .hq-modal .hq-stage.is-full { position: fixed; inset: 0; z-index: 1000; width: auto; height: auto; border-radius: 0; }
@@ -1335,7 +1335,7 @@
   .hq-modal { width: min(320px, 100%); }
   /* (the last measure: on a phone held sideways the picture gives way, so the controls under it
      all stay in view: 228px is their block, the dialog's edge and the air around the dialog) */
-  .hq-modal .hq-stage { height: min(40dvh, 320px, 100dvh - 228px); }
+  .hq-modal .hq-stage { height: min(40vh, 320px, 100vh - 228px); height: min(40dvh, 320px, 100dvh - 228px); }
   .hq-modal .ex-side { padding: 10px 14px 12px; gap: 8px; }
   .hq-modal .ex-head h3 { font-size: 15px; }
   .hq-modal .hq-note { display: none; }
@@ -1432,7 +1432,7 @@
 .leave-modal.is-sharing :is(.leave-shadow, .leave-clip, .leave-body, .leave-share, .leave-share-in, .leave-actions) { transform: none; transition-duration: 0.5s; }
 /* the top edge stays put while the share card opens, so the dialog grows only downward; --leave-half (half the open height plus
    the slide, set by editor.js) sits it just above the middle on any screen; the backdrop scrolls a dialog taller than the screen */
-.modal-backdrop:has(> .leave-modal) { align-items: start; padding-top: max(20px, calc(50dvh - var(--leave-half, 175px))); overflow-y: auto; overscroll-behavior: contain; }
+.modal-backdrop:has(> .leave-modal) { align-items: start; padding-top: max(20px, calc(50vh - var(--leave-half, 175px))); padding-top: max(20px, calc(50dvh - var(--leave-half, 175px))); overflow-y: auto; overscroll-behavior: contain; }
 @media (max-height: 600px) { .modal-backdrop:has(> .leave-modal) { align-items: center; padding-top: 20px; } }
 .leave-modal h3 { margin: 22px 16px 6px; font-size: 19px; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; }
 .leave-modal p { margin: 0 16px; font-size: 13.5px; text-wrap: pretty; }
@@ -1440,7 +1440,7 @@
 .leave-actions.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .leave-actions .btn { width: 100%; min-width: 0; height: auto; min-height: var(--h, 40px); padding: 6px 10px; white-space: normal; line-height: 1.2; text-wrap: balance; }
 .leave-actions .leave-stay { background: var(--surface-2); }
-@media (hover: hover) { .leave-actions .leave-stay:hover { background: color-mix(in srgb, var(--text) 8%, var(--surface-2)); } }
+@media (hover: hover) { .leave-actions .leave-stay:hover { background: var(--surface-2); background: color-mix(in srgb, var(--text) 8%, var(--surface-2)); } }
 /* a phone: the two answers stack (the longest, FR, needs 153px each), Save on top (DOM order and focus unchanged) */
 @media (max-width: 440px) {
   .leave-actions { grid-template-columns: 1fr; }
@@ -1779,7 +1779,7 @@
 .leave-share-text strong { font-size: 13.5px; font-weight: 600; }
 .leave-share-text small { font-size: 12px; color: var(--muted); line-height: 1.35; }
 /* the switch: its dark fill fades in (::before), the knob slides and stretches when pressed (transforms only) */
-.leave-switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 38px; height: 22px; margin: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 18%, transparent); cursor: pointer; }
+.leave-switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 38px; height: 22px; margin: 0; border-radius: 999px; background: rgba(128, 128, 128, 0.35); background: color-mix(in srgb, var(--text) 18%, transparent); cursor: pointer; }
 .leave-switch::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--text); opacity: 0; transition: opacity 0.3s ease; }
 .leave-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
 .leave-switch:active::after { transform: translateX(2px) scaleX(1.25); }
@@ -1791,7 +1791,7 @@
 .leave-author-field { display: flex; align-items: center; gap: 8px; margin-top: 4px; padding-left: 14px; border-radius: 15px; background: var(--surface); border: 1px solid var(--border); opacity: 0; transform: translateY(-6px); transition: border-color 0.15s ease, opacity 0.2s ease, transform 0.3s var(--leave-ease); }
 .leave-modal.is-sharing .leave-author-field { opacity: 1; transform: none; transition: border-color 0.15s ease, opacity 0.35s ease 0.08s, transform 0.5s var(--leave-ease) 0.02s; }
 .leave-author-field svg { width: 14px; height: 14px; color: var(--muted); transition: color 0.15s ease; }
-.leave-author-field:focus-within { border-color: color-mix(in srgb, var(--text) 55%, var(--border)); }
+.leave-author-field:focus-within { border-color: var(--text); border-color: color-mix(in srgb, var(--text) 55%, var(--border)); }
 .leave-author-field:focus-within svg { color: var(--text); }
 .leave-author-field .input, .leave-author-field .input:focus { height: 40px; padding-left: 0; border: 0; border-radius: 0 14px 14px 0; background: none; box-shadow: none; }
 .leave-author-field:has(.is-invalid) { border-color: var(--danger); animation: leave-shake 0.35s ease; }
