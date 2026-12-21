@@ -145,7 +145,6 @@
   background: var(--surface);
   border: 1px solid transparent;
   overflow: hidden;
-  transform: translateZ(0);
   transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .sc-card.is-open { transform: translateY(-4px); }
@@ -170,11 +169,12 @@
   position: absolute;
   inset: 0;
   transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform; /* painted once, then only moved by the graphics card */
 }
-/* touch screens: no hover zoom, so no standing layer per card (dozens of them filled the graphics
-   memory of iPhone and iPad); the open card's zoom still runs on the graphics card */
-@media (hover: none) { .sc-tube { will-change: auto; } }
+/* a layer of its own only while it can move (hovered or open): one per card for all 134 held
+   graphics memory the whole visit */
+.sc-card:hover .sc-tube, .sc-card.is-open .sc-tube { will-change: transform; }
+/* touch screens: a tap can leave :hover stuck on a card; only the open one keeps a layer */
+@media (hover: none) { .sc-card:hover:not(.is-open) .sc-tube { will-change: auto; } }
 /* cards out of view are not laid out or painted until they come near (their 4:5 frame keeps its
    size meanwhile, so nothing moves): coming into the Archive, only the first cards are drawn */
 .sc-media { content-visibility: auto; }

@@ -1486,8 +1486,8 @@
    the next control. The veil is a layer of its own, so the moving light never redraws the page. ---- */
 .tip-veil { --tip-ease: cubic-bezier(0.22, 1, 0.36, 1); position: fixed; inset: 0; z-index: 500; will-change: opacity; animation: tipIn 0.3s ease both; }
 .tip-veil.is-leaving { animation: tipOut 0.2s ease both; pointer-events: none; }
-.tip-hole { position: fixed; border-radius: 999px; pointer-events: none; box-shadow: 0 0 0 200vmax rgba(12, 12, 14, 0.52); }
-.tip-hole.is-gliding { transition: left 0.5s var(--tip-ease), top 0.5s var(--tip-ease), width 0.5s var(--tip-ease), height 0.5s var(--tip-ease), border-radius 0.5s var(--tip-ease); }
+.tip-hole { position: fixed; border-radius: 999px; left: 0; top: 0; pointer-events: none; box-shadow: 0 0 0 200vmax rgba(12, 12, 14, 0.52); }
+.tip-hole.is-gliding { transition: transform 0.5s var(--tip-ease), width 0.5s var(--tip-ease), height 0.5s var(--tip-ease), border-radius 0.5s var(--tip-ease); }
 .tip-hole::after { content: ''; position: absolute; inset: -4px; border-radius: calc(var(--rad, 999px) + 4px); border: 2px solid rgba(255, 255, 255, 0.95); animation: tipPulse 2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
 .tip-card {
   --dx: 0px; --dy: 10px; /* where it rises in from: always toward its control */
