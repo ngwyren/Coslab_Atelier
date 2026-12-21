@@ -141,6 +141,15 @@
       // once per visit: designs of this browser that were approved or deleted in review
       if (CL.community.server()) CL.community.refresh();
 
+      // designs already in Saved (by name and container), read once per visit: their bookmark shows filled
+      // and a tap makes no second copy, also after the page was reloaded
+      let keptSet = null;
+      const keptKey = (name, model) => name + '|' + model;
+      const isKept = (name, model) => {
+        if (!keptSet) { try { keptSet = new Set(CL.store.listDesigns().map((d) => keptKey(d.name, d.model))); } catch (e) { keptSet = new Set(); } }
+        return keptSet.has(keptKey(name, model));
+      };
+
       /** One Archive card: picture, name bar, and the details that open over it. */
       function makeCard({ design, title, img, large, author, pending, onRemove, first, load }) {
           const m = CL.models.getModel(design.model) || CL.models.getModel('cl-sc01');
@@ -195,7 +204,7 @@
 
           /* The name sits on a glass pill over the picture. Opening it, the glass grows upward over
              the picture (which blurs behind it) and the details rise into it; the card keeps its size. */
-          const card = CL.h('article.sc-card', null,
+          const card = CL.h('article.sc-card' + (isKept(title, design.model) ? '.is-kept' : ''), null,
             CL.h('div.sc-media', {
               style: { '--tint': CL.render.tintOf(design, 0.8) },
               onclick: () => setOpen(!card.classList.contains('is-open')),
@@ -223,10 +232,11 @@
                         'aria-label': t('editor.save'),
                         html: CL.icon('bookmark'),
                         onclick: withFull((d) => {
-                          if (card._kept) { CL.toast(t('editor.saved')); return; } // once: a second tap makes no copy
+                          if (card._kept || isKept(title, d.model)) { card.classList.add('is-kept'); CL.toast(t('editor.saved')); return; } // once: no second copy
                           const kept = CL.store.saveDesign(Object.assign(CL.clone(d), { name: title }));
                           if (!kept) { CL.toast(t('editor.quotaWarning'), 'close'); return; }
                           card._kept = kept.id;
+                          if (keptSet) keptSet.add(keptKey(title, d.model));
                           card.classList.add('is-kept');
                           CL.toast(t('editor.saved'));
                         }),
