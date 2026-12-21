@@ -1,0 +1,38 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Coslab render</title>
+<!-- Progress of tools/render/render.ps1. Served by serve.ps1: dashboard.html (normal) or dashboard.html?hd=4k -->
+<style>
+:root{--bg:#141414;--card:#1e1e1e;--line:#2c2c2c;--ink:#f2f2f2;--mute:#8a8a8a;--ok:#5fb37a;--bad:#e06c6c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
+.top{background:var(--card);border-radius:16px;padding:20px 22px}
+h1{font-size:15px;font-weight:600;margin:0;display:flex;gap:8px;align-items:center}h1 i{width:9px;height:9px;border-radius:50%;background:var(--ok)}h1.bad i{background:var(--bad)}
+.big{font-size:48px;font-weight:700;letter-spacing:-.03em;line-height:1.15;margin-top:6px}.big small{font-size:20px;font-weight:500;color:var(--mute);letter-spacing:0}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:10px 0 12px}.bar b{display:block;height:100%;background:var(--ink);transform-origin:left;transform:scaleX(0);transition:transform 1s ease}
+pre{margin:0;color:var(--mute);font-size:12px;white-space:pre-wrap}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:20px}
+#grid a{aspect-ratio:4/5;border-radius:8px;overflow:hidden;background:var(--line);display:block}
+#grid img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .6s ease}#grid img.on{opacity:1}
+</style>
+<main><section class="top"><h1 id="st"><i></i><span>Đang render</span></h1>
+<div class="big"><span id="n">0</span> <small>/ <span id="all">0</span> ảnh <span id="kind"></span></small></div>
+<div class="bar"><b id="bar"></b></div><pre id="log"></pre></section><section id="grid"></section></main>
+<script>
+const hd = new URLSearchParams(location.search).get('hd') === '4k', sfx = hd ? '-4k' : '', $ = (id) => document.getElementById(id), cells = new Map();
+$('kind').textContent = hd ? '4K' : 'thường';
+async function tick() {
+  let d; try { d = await fetch('/__render', { cache: 'no-store' }).then((r) => r.json()); }
+  catch (e) { $('st').className = 'bad'; $('st').lastChild.textContent = 'Mất kết nối với máy render'; return; }
+  const done = new Set(d.done.map((x) => x.id));
+  for (const id of d.ids) if (!cells.has(id)) {
+    const a = document.createElement('a'), img = new Image(); a.href = '/__save/' + id + sfx + '.webp'; a.target = '_blank'; a.title = id;
+    img.alt = id; img.onload = () => img.classList.add('on'); a.append(img); $('grid').append(a); cells.set(id, img);
+  }
+  let n = 0;
+  for (const [id, img] of cells) if (done.has(id + sfx)) { n++; if (!img.src) img.src = '/__save/' + id + sfx + '.webp'; }
+  $('n').textContent = n; $('all').textContent = cells.size; $('bar').style.transform = `scaleX(${cells.size ? n / cells.size : 0})`;
+  const tail = d.log.trim().split('\n').slice(-3).join('\n'), err = /ERROR/.test(tail);
+  $('st').className = err ? 'bad' : ''; $('st').lastChild.textContent = n === cells.size ? 'Xong' : err ? 'Có lỗi' : d.idle > 900 ? 'Đang chờ' : 'Đang render';
+  $('log').textContent = tail;
+}
+tick(); setInterval(tick, 10000);
+</script></html>

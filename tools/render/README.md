@@ -1,0 +1,49 @@
+# Render ảnh Archive trên máy này
+
+Bộ này dựng lại ảnh các thẻ Archive bằng card đồ họa của máy, theo công thức trong `docs/archive-renders.md`.
+
+Cần có: Windows, Microsoft Edge và một card đồ họa rời (càng mạnh càng nhanh). Không cần cài thêm gì.
+
+## Các bước
+
+Mở PowerShell ở thư mục repo rồi chạy:
+
+```powershell
+git pull
+.\tools\render\render.ps1
+```
+
+Lệnh này dựng 134 ảnh thường (960 × 1200). Mỗi ảnh mất khoảng 1 phút, tổng cộng khoảng 2 tiếng.
+
+```powershell
+.\tools\render\render.ps1 -hd 4k
+```
+
+Lệnh này dựng 134 ảnh 4K (3072 × 3840). Mỗi ảnh mất khoảng 4–5 phút, tổng cộng khoảng 10 tiếng.
+
+- **Ảnh ra ở đâu:** trong `archive-new/`. Thư mục này không được đưa lên git.
+- **Dừng giữa chừng:** chạy lại đúng lệnh cũ, ảnh nào đã có sẽ được bỏ qua.
+- **Theo dõi tiến độ:** mở http://localhost:8090/tools/render/dashboard.html, thêm `?hd=4k` để xem ảnh 4K.
+- **Chỉ dựng vài thẻ:** dùng `-ids petal-water,peach-fizz`.
+
+## Đưa ảnh vào web
+
+Xem qua ảnh trong `archive-new/` trước. Ảnh nào lỗi thì xóa đi rồi chạy lại lệnh render, ảnh đó sẽ được dựng lại. Khi đã ổn hết:
+
+```powershell
+.\tools\render\render.ps1 -install
+git add -A assets/archive js/pages/gallery.js index.html
+git commit -m "Archive re-rendered"
+git push
+```
+
+`-install` làm hai việc:
+- Chép ảnh thường vào `assets/archive/` và ảnh 4K vào `assets/archive/4k/`.
+- Tăng số `?v=` trong `js/pages/gallery.js` và `index.html`, để người xem tải ảnh mới.
+
+## Các file
+
+- `serve.ps1`: server nhỏ ở cổng 8090. Nó phát trang web, nhận ảnh gửi về và ghi vào `archive-new/`. Trang `render.html` được ghép từ `index.html` mỗi lần mở, nên luôn khớp phiên bản của web.
+- `render.js`: chạy trong trình duyệt và dựng từng ảnh.
+- `render.ps1`: mở Edge chạy ngầm. Edge bị treo hay báo lỗi thì nó tự mở lại.
+- `dashboard.html`: trang theo dõi tiến độ.

@@ -104,3 +104,5 @@ Later on 14 December, four more were rendered again and the image address went t
 - cute-bubbly, cute-twinkle and cute-starry lost the ring around the word: its line ran through the letters.
 - cute-kitty, cute-mochi, cute-bear, cute-panda (640 samples) and cute-froggy then lost their ears and eyes
   (image address `?v=36`). Every cute logo is now the word alone; keep it so.
+
+To render on any Windows PC with a GPU: `tools/render/README.md` (`.\tools\render\render.ps1`, then `-install`).
