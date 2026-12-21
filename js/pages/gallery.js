@@ -88,7 +88,7 @@
             const design = CL.templates.createDesign(tplId, modelId);
             const m = CL.models.getModel(modelId);
             design.name = `${t('templates.' + tplId)} (${m.name})`;
-            part.appendChild(makeCard({ design, title: t('templates.' + tplId), img: `assets/archive/${tplId}.webp?v=36`, large: `assets/archive/4k/${tplId}.webp?v=1`, first: from + k < 8 }));
+            part.appendChild(makeCard({ design, title: t('templates.' + tplId), img: `assets/archive/${tplId}.webp?v=36`, large: `assets/archive/4k/${tplId}.webp?v=1`, first: from + k < 8, archiveId: tplId }));
           });
           grid.appendChild(part);
           reveal(grid);
@@ -141,17 +141,21 @@
       // once per visit: designs of this browser that were approved or deleted in review
       if (CL.community.server()) CL.community.refresh();
 
-      // designs already in Saved (by name and container), read once per visit: their bookmark shows filled
-      // and a tap makes no second copy, also after the page was reloaded
+      // designs already in Saved, read once per visit: their bookmark shows filled and a tap makes no
+      // second copy, also after a reload. An Archive card is known by its own id (kept with the copy as
+      // design.archive), so it is found again in any language; a Community card by its name.
       let keptSet = null;
-      const keptKey = (name, model) => name + '|' + model;
-      const isKept = (name, model) => {
-        if (!keptSet) { try { keptSet = new Set(CL.store.listDesigns().map((d) => keptKey(d.name, d.model))); } catch (e) { keptSet = new Set(); } }
-        return keptSet.has(keptKey(name, model));
+      const keyOf = (archiveId, name, model) => (archiveId ? 'a:' + archiveId : 'n:' + name) + '|' + model;
+      const isKept = (archiveId, name, model) => {
+        if (!keptSet) {
+          keptSet = new Set();
+          try { CL.store.listDesigns().forEach((d) => { keptSet.add(keyOf(typeof d.archive === 'string' ? d.archive : null, d.name, d.model)); }); } catch (e) { /* none shown as kept */ }
+        }
+        return keptSet.has(keyOf(archiveId, name, model));
       };
 
       /** One Archive card: picture, name bar, and the details that open over it. */
-      function makeCard({ design, title, img, large, author, pending, onRemove, first, load }) {
+      function makeCard({ design, title, img, large, author, pending, onRemove, first, load, archiveId }) {
           const m = CL.models.getModel(design.model) || CL.models.getModel('cl-sc01');
 
           /* Showcase card: closed = image + overlaid name bar with "+";
@@ -204,7 +208,7 @@
 
           /* The name sits on a glass pill over the picture. Opening it, the glass grows upward over
              the picture (which blurs behind it) and the details rise into it; the card keeps its size. */
-          const card = CL.h('article.sc-card' + (isKept(title, design.model) ? '.is-kept' : ''), null,
+          const card = CL.h('article.sc-card' + (isKept(archiveId, title, design.model) ? '.is-kept' : ''), null,
             CL.h('div.sc-media', {
               style: { '--tint': CL.render.tintOf(design, 0.8) },
               onclick: () => setOpen(!card.classList.contains('is-open')),
@@ -232,11 +236,11 @@
                         'aria-label': t('editor.save'),
                         html: CL.icon('bookmark'),
                         onclick: withFull((d) => {
-                          if (card._kept || isKept(title, d.model)) { card.classList.add('is-kept'); CL.toast(t('editor.saved')); return; } // once: no second copy
-                          const kept = CL.store.saveDesign(Object.assign(CL.clone(d), { name: title }));
+                          if (card._kept || isKept(archiveId, title, d.model)) { card.classList.add('is-kept'); CL.toast(t('editor.saved')); return; } // once: no second copy
+                          const kept = CL.store.saveDesign(Object.assign(CL.clone(d), { name: title }, archiveId ? { archive: archiveId } : null));
                           if (!kept) { CL.toast(t('editor.quotaWarning'), 'close'); return; }
                           card._kept = kept.id;
-                          if (keptSet) keptSet.add(keptKey(title, d.model));
+                          if (keptSet) keptSet.add(keyOf(archiveId, title, d.model));
                           card.classList.add('is-kept');
                           CL.toast(t('editor.saved'));
                         }),
