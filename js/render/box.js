@@ -1,64 +1,381 @@
 /* ==========================================================
-   COSLAB - paper boxes: size per container, print template (dieline) and the 3D box beside a tube.
-   A box's artwork is one flat picture (SVG, or PNG at 300 dpi and up) laid out as dieline() draws it.
-   How to add one: docs/packaging.md. All lengths in mm.
+   COSLAB - paper boxes: size per container, print template (dieline), the artwork of a box made in
+   the Studio, and the 3D box beside a tube. All lengths in mm. docs/packaging.md.
+
+   A box is one of two things:
+     - design.box, made in the Studio (js/studio/box-panel.js):
+       { color, pantone, lid: { color, pantone }, text: { content, font, weight, italic, color, pantone,
+         dir: 'v' | 'h', size: 's' | 'm' | 'l', spot: 'top' | 'mid' | 'bottom', wrap }, logo: { src, ratio, size, spot },
+         note: { content }, art: { src, name, model } }
+       a logo without a picture is the lipstick's own; art: the customer's flat artwork, instead of all the rest.
+       A design without a box has no design.box; of(design) gives the box ready to draw.
+     - an Archive design's box (js/data/templates.js): { art: 'assets/boxes/….svg', fonts, at }
+   Both are laid out flat as dieline() draws the template.
    ========================================================== */
 (function (CL) {
   const BOARD = 0.4, SIDE = 2.2, TOP = 2.2; // carton thickness; play round the tube and above it: 3 mm bigger outside
-  const BLEED = 3, SAFE = 2, GLUE = 9, TUCK = 12;
+  const BLEED = 3, SAFE = 2;
   const GAP = 7, TURN = 0, BACK = 5; // beside the tube: air between them, turned (radians), a little behind
+
+  /* The die, measured on a real lip tint carton (19.6 x 19.6 x 73.3 mm) and scaled to each box's width. Points
+     are [along, out]: along the end of the sheet from the front's left edge, and out from the fold. The sheet runs
+     glue flap, back, left, front, right; lid and base both hang on the front, dust flaps on the two sides. The
+     right side is TRIM narrower: it closes over the glue flap. One pair in a segment: a line; three: a curve. */
+  const DIE = 19.6, HIGH = 73.3, TRIM = 0.7, GLUE = 13.7, FLAP = 31.7, DUST = 9.5;
+  const DUST_CUT = [
+    [[-18.9, 3.8]], [[-14.8, DUST]], [[-3.1, DUST]], [[-2.7, 2.8]], [[-1.4, 0.4]],
+    [[-1.2, 0.1], [-1, 0], [-0.7, 0]], [[-0.3, 0], [0, 0.3], [0, 0.8]],
+  ];
+  const LID_CUT = [[[0, 20.3]], [[0.3, 26.3]], [[0.5, 29.3], [2.9, FLAP], [5.8, FLAP]]];
+  const BASE_CUT = [[[0, 20.3]], [[0.5, 20.3]], [[0.5, 26]], [[0.5, 29.2], [2.9, FLAP], [5.9, FLAP]]];
+  // the two slits in the lid's tuck, and those that lock the base shut, on its fold
+  const LID_SLIT = [[0.5, 24.1], [5.4, 24.1]], BASE_SLIT = [[0, 20.3], [5.5, 20.3], [5.5, 18.4]];
+  // the tear strip that opens the box, from the tab on the back round to the right side: [along, down from the lid's fold]
+  const TEAR = [
+    [[[-25, 42]], [[-25, 40.1]], [[-28.2, 40.1]], [[-29, 40.1], [-29.6, 39.5], [-29.6, 38.7]], [[-29.6, 32.1]], [[-29.6, 31.3], [-29, 30.7], [-28.2, 30.7]],
+      [[-25, 30.7]], [[-25, 28.8]], [[-22.1, 27.7]], [[-21.5, 27.5], [-20.8, 27.3], [-20.1, 27.3]], [[-15.3, 26.8]], [[-11.5, 26.5], [-7.9, 24.8], [-5.2, 22]],
+      [[-3.2, 20.1], [-0.8, 18.6], [1.8, 17.9]], [[3, 17.5], [4.3, 17.4], [5.6, 17.5]], [[9.6, 17.7], [13.5, 16.1], [16.2, 13.1]], [[17.7, 11.5], [19.5, 10.1], [21.4, 9.1]]],
+    [[[-25, 42]], [[-23.8, 42.5], [-22.5, 42.8], [-21, 43]], [[-17.1, 42.9], [-13.5, 41.6], [-10.4, 39.3]], [[-7.7, 37.4], [-4.8, 35.8], [-1.7, 34.7]],
+      [[-0.2, 34.1], [1.4, 33.9], [2.9, 33.9]], [[7.1, 33.9], [11, 32.3], [14, 29.3]], [[16.1, 27.2], [18.6, 25.6], [21.4, 24.6]]],
+  ];
 
   /** The box for a container: outside width (= depth) and height, and where each panel is on the flat. */
   function layout(modelId) {
     const m = CL.models.getModel(modelId);
-    const w = +(m.w + SIDE + 2 * BOARD).toFixed(1), h = +(m.h + TOP + 2 * BOARD).toFixed(1);
-    const x = BLEED + GLUE, y = BLEED + TUCK + w;
+    const w = +(m.w + SIDE + 2 * BOARD).toFixed(1), h = +(m.h + TOP + 2 * BOARD).toFixed(1), k = w / DIE;
+    const x = BLEED + GLUE * k, y = BLEED + FLAP * k;
     const at = (i) => ({ x: x + i * w, y, w, h });
+    const L = {
+      model: m, w, h, k,
+      W: x + 4 * w - TRIM * k + BLEED, H: h + 2 * y,
+      back: at(0), left: at(1), front: at(2), right: at(3),
+    };
+    L.lid = { x: L.front.x, y: y - w, w, h: w };
+    L.base = { x: L.front.x, y: y + h, w, h: w };
+    return L;
+  }
+
+  /** The pieces the sheet folds into, for the Studio's stage: the panels, the right one as cut, and the flaps. */
+  function pieces(L) {
+    const { w, h, k } = L, y = L.front.y, dust = DUST * k, tuck = FLAP * k - w, glue = GLUE * k;
+    const right = { x: L.right.x, y, w: w - TRIM * k, h };
     return {
-      model: m, w, h,
-      W: x + 4 * w + BLEED, H: h + 2 * (BLEED + TUCK + w),
-      front: at(0), right: at(1), back: at(2), left: at(3),
-      lid: { x: x + 2 * w, y: y - w, w, h: w }, base: { x: x + 2 * w, y: y + h, w, h: w },
+      front: L.front, left: L.left, back: L.back, right, lid: L.lid, base: L.base,
+      'tuck-lid': { x: L.lid.x, y: L.lid.y - tuck, w, h: tuck }, 'tuck-base': { x: L.base.x, y: L.base.y + w, w, h: tuck },
+      'dust-left-lid': { x: L.left.x, y: y - dust, w, h: dust }, 'dust-left-base': { x: L.left.x, y: y + h, w, h: dust },
+      'dust-right-lid': { x: right.x, y: y - dust, w: right.w, h: dust }, 'dust-right-base': { x: right.x, y: y + h, w: right.w, h: dust },
+      glue: { x: L.back.x - glue, y, w: glue, h },
     };
   }
 
-  /** The empty print template: cut lines solid, creases dashed, safe zone dotted. */
-  function dieline(modelId) {
-    const L = layout(modelId), { w, h } = L, x = L.front.x, y = L.front.y, b = L.back.x, e = x + 4 * w, f = +(w * 0.7).toFixed(2), n = (v) => +v.toFixed(2);
-    // round the outside: glue flap, then the top edge left to right, down, and the bottom edge back
-    const flap = (x0, s) => `H${n(x0)} l1.5 ${n(-s * f)} H${n(x0 + w - 1.5)} l1.5 ${n(s * f)}`;
-    const cut = `M${n(x)} ${n(y)} ${flap(x + w, 1)} V${n(y - w)} q0 ${-TUCK} 3 ${-TUCK} H${n(b + w - 3)} q3 0 3 ${TUCK} V${n(y)} ${flap(x + 3 * w, 1)} V${n(y + h)}`
-      + ` l-1.5 ${f} H${n(x + 3 * w + 1.5)} l-1.5 ${-f} V${n(y + h + w)} q0 ${TUCK} -3 ${TUCK} H${n(b + 3)} q-3 0 -3 ${-TUCK} V${n(y + h)}`
-      + ` l-1.5 ${f} H${n(x + w + 1.5)} l-1.5 ${-f} H${n(x)} l${-GLUE} -3 V${n(y + 3)} Z`;
-    const line = (x1, y1, x2, y2) => `M${n(x1)} ${n(y1)}L${n(x2)} ${n(y2)}`;
-    const folds = [0, 1, 2, 3].map((i) => line(x + i * w, y, x + i * w, y + h)).join('') + line(x + w, y, e, y) + line(x + w, y + h, e, y + h)
-      + line(b, y - w, b + w, y - w) + line(b, y + h + w, b + w, y + h + w);
-    const panels = ['front', 'right', 'back', 'left', 'lid', 'base'];
-    const safe = panels.map((k) => `<rect x="${n(L[k].x + SAFE)}" y="${n(L[k].y + SAFE)}" width="${n(L[k].w - 2 * SAFE)}" height="${n(L[k].h - 2 * SAFE)}"/>`).join('');
-    const names = panels.map((k) => `<text x="${n(L[k].x + w / 2)}" y="${n(L[k].y + L[k].h / 2)}">${k.toUpperCase()}</text>`).join('');
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(L.W)}mm" height="${n(L.H)}mm" viewBox="0 0 ${n(L.W)} ${n(L.H)}">
-<title>${L.model.name} box, outside ${w} x ${w} x ${h} mm, bleed ${BLEED} mm</title>
-<g id="artwork"></g>
-<g id="dieline" fill="none" stroke-width="0.25">
-<path id="cut" stroke="#e4002b" d="${cut}"/>
-<path id="crease" stroke="#0085ca" stroke-dasharray="2 1" d="${folds}"/>
-<g id="safe" stroke="#00843d" stroke-dasharray="0.5 0.8">${safe}</g>
-<g id="names" fill="#8a8a8a" stroke="none" font-family="sans-serif" font-size="3" text-anchor="middle">${names}</g>
-</g>
-</svg>
-`;
+  const n2 = (v) => +v.toFixed(2);
+  /** A point of the die on the sheet: `end` -1 at the lid's end, 1 at the base's. */
+  const spot = (L, end) => ([a, o]) => [n2(L.front.x + a * L.k), n2((end < 0 ? L.front.y - o * L.k : L.front.y + L.h + o * L.k))];
+  const mirror = ([a, o]) => [DIE - a, o];
+  /** The same segments walked the other way. */
+  const back = (from, segs) => segs.map((s, i) => [...s.slice(0, -1).reverse(), i ? segs[i - 1][segs[i - 1].length - 1] : from]).reverse();
+  const draw = (segs, to) => segs.map((s) => (s.length > 1 ? 'C' : 'L') + s.map((p) => to(p).join(' ')).join(' ')).join('');
+
+  /** Where the sheet is cut out, as an SVG path. */
+  function cutPath(L) {
+    const from = [TRIM - DIE, 0], to = mirror(from), end = -2 * DIE, lid = spot(L, -1), base = spot(L, 1);
+    const glue = [end - GLUE, -3.8];
+    // an end is even: dust flap and half the lid, then their mirror
+    const across = (half) => { const segs = [...DUST_CUT, ...half]; return [...segs, [mirror(half[half.length - 1][2])], ...back(from, segs).map((s) => s.map(mirror))]; };
+    return `M${lid(glue).join(' ')}` + draw([[[end, 0]], [from], ...across(LID_CUT)], lid)
+      + draw([[to], ...back(from, across(BASE_CUT)), [[end, 0]], [glue]], base) + 'Z';
   }
 
-  /** The printed faces of a box as one canvas: the four sides in a row, the lid above the back. */
-  async function artCanvas(box, L) {
+  /** The slits cut inside it. */
+  const slitPath = (L) => [[LID_SLIT, -1], [BASE_SLIT, 1]].map(([pts, end]) => [pts, pts.map(mirror)]
+    .map((p) => 'M' + p.map((q) => spot(L, end)(q).join(' ')).join('L')).join('')).join('');
+
+  /** The perforated tear strip; it keeps its place on a taller or shorter box. */
+  const tearPath = (L) => TEAR.map((segs) => {
+    const to = ([a, down]) => [n2(L.front.x + a * L.k), n2(L.front.y + (down / HIGH) * L.h)];
+    return `M${to(segs[0][0]).join(' ')}` + draw(segs.slice(1), to);
+  }).join('');
+
+  /** Where it is folded. */
+  function foldPath(L) {
+    const line = (end, o, ...along) => 'M' + along.map((a) => spot(L, end)([a, o]).join(' ')).join('L');
+    const x = L.back.x, y = L.front.y;
+    return [0, 1, 2, 3].map((i) => `M${n2(x + i * L.w)} ${n2(y)}V${n2(y + L.h)}`).join('')
+      + [-1, 1].map((end) => line(end, 0, -18.9, -0.7) + line(end, 0, 20.3, 38.5) + line(end, 0.5, 0, DIE)).join('')
+      + line(-1, 20.3, 0, DIE) + line(1, 19.4, 5.7, 13.9);
+  }
+
+  /** The lines of the print template: cut lines solid, creases dashed, the tear strip dotted; `empty` adds the safe zones and names. */
+  function lines(L, empty) {
+    const P = pieces(L), panels = ['back', 'left', 'front', 'right', 'lid', 'base'];
+    const safe = panels.map((k) => `<rect x="${n2(P[k].x + SAFE)}" y="${n2(P[k].y + SAFE)}" width="${n2(P[k].w - 2 * SAFE)}" height="${n2(P[k].h - 2 * SAFE)}"/>`).join('');
+    const names = [...panels, 'glue'].map((k) => `<text x="${n2(P[k].x + P[k].w / 2)}" y="${n2(P[k].y + P[k].h / 2)}">${k.toUpperCase()}</text>`).join('');
+    return `<g id="dieline" fill="none" stroke-width="0.25">
+<path id="cut" stroke="#e4002b" d="${cutPath(L)}${slitPath(L)}"/>
+<path id="crease" stroke="#0085ca" stroke-dasharray="2 1" d="${foldPath(L)}"/>
+<path id="tear" stroke="#7a3ff2" stroke-dasharray="0.8 0.5" d="${tearPath(L)}"/>${empty ? `
+<g id="safe" stroke="#00843d" stroke-dasharray="0.5 0.8">${safe}</g>
+<g id="names" fill="#8a8a8a" stroke="none" font-family="sans-serif" font-size="3" text-anchor="middle">${names}</g>` : ''}
+</g>`;
+  }
+
+  const sheet = (L, inside, unit = 'mm', k = 1) => `<svg xmlns="http://www.w3.org/2000/svg" width="${+(L.W * k).toFixed(2)}${unit}" height="${+(L.H * k).toFixed(2)}${unit}" viewBox="0 0 ${+L.W.toFixed(2)} ${+L.H.toFixed(2)}">
+<title>${L.model.name} box, outside ${L.w} x ${L.w} x ${L.h} mm, bleed ${BLEED} mm</title>
+${inside}
+</svg>
+`;
+  /** The empty print template, to design on. */
+  const dieline = (modelId) => { const L = layout(modelId); return sheet(L, '<g id="artwork"></g>\n' + lines(L, true)); };
+
+  /* ---------- the artwork of a box made in the Studio ---------- */
+  const NOTE_FONT = { font: 'Plus Jakarta Sans', weight: 600 };
+  const HEX = /^#[0-9a-f]{3,8}$/i;
+  const hex = (c, or) => (HEX.test(c || '') ? c : or);
+  const lum = (c) => { const { r, g, b } = CL.color.hexToRgb(c); return 0.299 * r + 0.587 * g + 0.114 * b; };
+  /** `ink` when it reads on `paper`, else white or black. */
+  const readable = (ink, paper) => {
+    const P = CL.pantone, a = P.of(ink, { ink: true });
+    if (a && a.code !== 'Clear' && Math.abs(lum(a.screen) - lum(paper)) > 60) return a;
+    return P.byCode.get(lum(paper) > 150 ? 'Black 6 C' : 'Opaque White');
+  };
+
+  /** The first lettering or logo on show on a lipstick, the body's before the cap's. */
+  const printed = (d, type) => {
+    const seen = (d.layers || []).filter((l) => l.visible !== false && l.type === type);
+    return seen.find((l) => l.part === 'base') || seen[0];
+  };
+
+  /** What a new box starts as: the lipstick's own colours, lettering and logo. */
+  function fromDesign(d) {
+    const P = CL.pantone, parts = d.parts || {};
+    // a part's plastic colour; a clear one has none
+    const plastic = (part) => {
+      const f = (part && part.fill) || {}, all = f.stops ? f.stops.map((s) => P.of({ color: s.c, pantone: s.pantone })) : [P.of(f)];
+      return all.find((p) => p && p.code !== 'Clear') || null;
+    };
+    const lip = parts.base && parts.base.product ? P.of({ color: parts.base.product.color, pantone: parts.base.product.pantone }) : null;
+    const body = plastic(parts.base) || lip || plastic(parts.cap) || P.byCode.get('Opaque White');
+    const lid = plastic(parts.cap) || body;
+    const tx = printed(d, 'text'), im = printed(d, 'image');
+    const ink = readable(tx ? { color: tx.text.color, pantone: tx.text.pantone } : '#111111', body.screen);
+    const upright = !tx || Math.abs(Math.sin(((tx.rotation || 0) * Math.PI) / 180)) > 0.7;
+    return {
+      color: body.screen, pantone: body.code,
+      lid: { color: lid.screen, pantone: lid.code },
+      text: {
+        content: tx ? tx.text.content : '', font: tx ? tx.text.font : NOTE_FONT.font, weight: tx ? tx.text.weight || 400 : 600, italic: !!(tx && tx.text.italic),
+        color: ink.screen, pantone: ink.code, dir: upright ? 'v' : 'h', size: 'm', spot: 'mid', wrap: false,
+      },
+      logo: im ? { size: 'm', spot: tx ? 'top' : 'mid' } : null,
+      note: { content: `Lip tint\n${CL.models.getModel(d.model).capacity || ''}`.trim() },
+      art: null,
+    };
+  }
+
+  /** A design's box ready to draw. */
+  function of(design) {
+    const box = Object.assign({}, design.box);
+    // artwork made for another container's box does not fit this one
+    if (box.art && box.art.model !== CL.models.getModel(design.model).id) box.art = null;
+    if (box.logo && !box.logo.src) {
+      const im = printed(design, 'image');
+      box.logo = im ? Object.assign({}, box.logo, { src: im.image.src, ratio: im.image.ratio || im.image.h / im.image.w || 1 }) : null;
+    }
+    return box;
+  }
+
+  let pen = null;
+  const ruler = (font) => { pen = pen || document.createElement('canvas').getContext('2d'); pen.font = font; return pen; };
+  /** Lettering as SVG, sized by its ink to fit `long` x `thick` (mm) and centred on 0,0: { svg, long, thick }. */
+  function lettering(tx, long, thick) {
+    const rows = String((tx && tx.content) || '').split('\n').map((r) => r.trim()).filter(Boolean);
+    if (!rows.length) return null;
+    const EM = 100, LEAD = 108;
+    const g = ruler(`${tx.italic ? 'italic ' : ''}${tx.weight || 400} ${EM}px '${tx.font}', 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', sans-serif`);
+    const m = rows.map((r) => g.measureText(r)), last = m[m.length - 1];
+    const W = Math.max(1, ...m.map((x) => x.actualBoundingBoxLeft + x.actualBoundingBoxRight));
+    const up = m[0].actualBoundingBoxAscent, H = Math.max(1, up + (rows.length - 1) * LEAD + last.actualBoundingBoxDescent);
+    const k = Math.min(long / W, thick / H);
+    const svg = `<g font-family="'${CL.esc(tx.font)}', 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', sans-serif" font-weight="${+tx.weight || 400}"${tx.italic ? ' font-style="italic"' : ''} font-size="${n2(EM * k)}" fill="${hex(tx.color, '#111111')}">`
+      + rows.map((r, i) => `<text x="${n2(-((m[i].actualBoundingBoxRight - m[i].actualBoundingBoxLeft) / 2) * k)}" y="${n2((up - H / 2 + i * LEAD) * k)}">${CL.esc(r)}</text>`).join('') + '</g>';
+    return { svg, long: W * k, thick: H * k };
+  }
+
+  const EDGE = SAFE + 2; // lettering and logo keep this far from the folds
+  /** What is printed on the front: the logo, and the lettering in the room the logo leaves.
+   *  `dx`: moved sideways (lettering that goes round the edge is drawn again on the left side). */
+  function front(box, L, href, dx = 0) {
+    const { w, h } = L, out = [];
+    let top = EDGE, foot = h - EDGE;
+    const lg = box.logo && box.logo.src ? box.logo : null, tx = box.text || {};
+    if (lg) {
+      const ratio = +lg.ratio || 1, lw = Math.min(w * ({ s: 0.36, l: 0.78 }[lg.size] || 0.56), (h * 0.42) / ratio), lh = lw * ratio;
+      const y = lg.spot === 'top' ? top : lg.spot === 'bottom' ? foot - lh : (h - lh) / 2;
+      if (!dx) out.push(`<image href="${CL.esc(href(lg.src))}" x="${n2((w - lw) / 2)}" y="${n2(y)}" width="${n2(lw)}" height="${n2(lh)}"/>`);
+      // the lettering never runs into the logo: it gets the side of it that it is meant for, or the larger one
+      const above = lg.spot === 'bottom' || (lg.spot !== 'top' && tx.spot === 'top');
+      if (above) foot = y - EDGE; else top = y + lh + EDGE;
+    }
+    const v = tx.dir !== 'h', room = Math.max(4, foot - top), step = tx.size === 's' ? 0.5 : tx.size === 'l' ? 1 : 0.74;
+    const wrap = v && !!tx.wrap;
+    const mark = v ? lettering(tx, room * step, w * (wrap ? 1.2 : 0.7) * (0.4 + 0.6 * step)) : lettering(tx, (w - 2 * EDGE) * (0.3 + 0.7 * step), room * 0.6);
+    if (mark) {
+      const tall = v ? mark.long : mark.thick;
+      const y = tx.spot === 'top' ? top + tall / 2 : tx.spot === 'bottom' ? foot - tall / 2 : (top + foot) / 2;
+      // round the edge: the tops of the letters lie on the left side, about a third of them
+      const x = wrap ? mark.thick * 0.16 : w / 2;
+      if (!dx || wrap) out.push(`<g transform="translate(${n2(x + dx)} ${n2(y)})${v ? ' rotate(-90)' : ''}">${mark.svg}</g>`);
+    }
+    return out.join('');
+  }
+
+  /** What is printed on one panel, drawn from the panel's own top left corner. href: what a picture's
+   *  data URL is written as (the Studio puts a short blob: address there). */
+  function panelArt(box, modelId, key, href = (s) => s) {
+    const L = layout(modelId), p = L[key], own = box.art;
+    if (own) return `<rect x="-4" y="-4" width="${p.w + 8}" height="${p.h + 8}" fill="#fff"/><image href="${CL.esc(href(own.src))}" x="${n2(-p.x)}" y="${n2(-p.y)}" width="${n2(L.W)}" height="${n2(L.H)}" preserveAspectRatio="none"/>`;
+    const paper = hex(box.color, '#ffffff'), end = key === 'lid' || key === 'base';
+    let s = `<rect x="-4" y="-4" width="${p.w + 8}" height="${p.h + 8}" fill="${end ? hex(box.lid && box.lid.color, paper) : paper}"/>`;
+    if (key === 'front') s += front(box, L, href);
+    else if (key === 'left') s += front(box, L, href, L.w);
+    else if (key === 'back' && box.note && box.note.content) {
+      const rows = String(box.note.content).split('\n').slice(0, 24);
+      const g = ruler(`${NOTE_FONT.weight} 100px '${NOTE_FONT.font}'`);
+      const wide = Math.max(1, ...rows.map((r) => g.measureText(r).width)) / 100;
+      const size = Math.min(2.6, (L.w - 2 * EDGE) / wide, (L.h - 2 * EDGE) / (rows.length * 1.4));
+      s += `<g font-family="'${NOTE_FONT.font}', 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', sans-serif" font-weight="${NOTE_FONT.weight}" font-size="${n2(size)}" fill="${hex(box.text && box.text.color, '#111111')}">${rows.map((r, i) => `<text x="${EDGE}" y="${n2(EDGE + size + i * size * 1.4)}">${CL.esc(r)}</text>`).join('')}</g>`;
+    }
+    return s;
+  }
+
+  /** Everything printed on the sheet, bleed included. */
+  function ground(box, modelId, href) {
+    const L = layout(modelId), own = box.art, paper = hex(box.color, '#ffffff'), lid = hex(box.lid && box.lid.color, paper);
+    if (own) return `<rect width="${n2(L.W)}" height="${n2(L.H)}" fill="#fff"/><image href="${CL.esc(href(own.src))}" width="${n2(L.W)}" height="${n2(L.H)}" preserveAspectRatio="none"/>`;
+    // the ground runs over the flaps and past the cut line; nested <svg>s keep each panel's print on it
+    return `<rect width="${n2(L.W)}" height="${n2(L.H)}" fill="${paper}"/><rect x="${n2(L.lid.x)}" y="0" width="${L.w}" height="${n2(L.lid.y + L.w)}" fill="${lid}"/><rect x="${n2(L.base.x)}" y="${n2(L.base.y)}" width="${L.w}" height="${n2(L.H - L.base.y)}" fill="${lid}"/>`
+      + ['back', 'left', 'front', 'right'].map((key) => `<svg x="${n2(L[key].x)}" y="${n2(L[key].y)}" width="${L.w}" height="${L.h}" viewBox="0 0 ${L.w} ${L.h}">${panelArt(box, modelId, key, href)}</svg>`).join('');
+  }
+
+  /** The whole flat sheet of a Studio box as SVG. opts: css (web fonts, for a picture or a file), cut (the
+   *  template's lines on top), href, unit and k (size of a mm in it). */
+  function flatSVG(box, modelId, { css = '', cut = false, href = (s) => s, unit = 'mm', k = 1 } = {}) {
+    const L = layout(modelId);
+    return sheet(L, `${css ? `<style>${css}</style>` : ''}<g id="artwork">${ground(box, modelId, href)}</g>${cut ? lines(L) : ''}`, unit, k);
+  }
+
+  /** The whole sheet cut out, for the Studio's stage. */
+  function sheetSVG(box, modelId, href) {
+    const L = layout(modelId), id = `boxcut-${modelId}`;
+    return `<svg viewBox="0 0 ${n2(L.W)} ${n2(L.H)}" aria-hidden="true"><clipPath id="${id}"><path d="${cutPath(L)}"/></clipPath><g clip-path="url(#${id})">${ground(box, modelId, href)}</g></svg>`;
+  }
+  /** Creases and cuts drawn over it; k: px to the mm, for a picture. */
+  function creaseSVG(modelId, k) {
+    const L = layout(modelId), size = k ? ` width="${n2(L.W * k)}" height="${n2(L.H * k)}"` : '';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n2(L.W)} ${n2(L.H)}"${size} aria-hidden="true"><g fill="none" stroke="#000" stroke-width="0.2"><path stroke-opacity="0.16" d="${cutPath(L)}"/><path stroke-opacity="0.34" d="${slitPath(L)}"/><path stroke-opacity="0.3" stroke-dasharray="1.4 0.9" d="${foldPath(L)}"/><path stroke-opacity="0.24" stroke-dasharray="0.7 0.5" d="${tearPath(L)}"/></g></svg>`;
+  }
+
+  /** The lettering on a Studio box, each with its font: [{ font, weight, italic, content }]. */
+  const faces = (box) => [box.text, Object.assign({}, NOTE_FONT, box.note)].filter((tx) => tx && tx.content);
+  /** Its web fonts as CSS to put into its SVG. They are on the page too by then: lettering is sized by its letters. */
+  async function fontsOf(box) {
+    await Promise.all(faces(box).map(CL.fonts.ready));
+    return CL.exporter.fontCSS({ layers: faces(box).map((text) => ({ type: 'text', visible: true, text })) });
+  }
+
+  /** The flat sheet as a canvas, `px` pixels to the mm. */
+  async function flatCanvas(box, modelId, { px = 12, cut = false } = {}) {
+    const L = layout(modelId), svg = flatSVG(box, modelId, { css: await fontsOf(box), cut, unit: 'px', k: px });
+    return CL.exporter.rasterize(svg, Math.round(L.W * px), Math.round(L.H * px), '#ffffff');
+  }
+
+  /** Saves the box's print file. SVG: true size, artwork and lines in groups of their own. PDF: true size,
+   *  page 1 the artwork, page 2 with the lines. PNG and JPG: the sheet with its lines, 600 dpi. */
+  async function save(design, fmt) {
+    const box = of(design), L = layout(design.model), name = `${CL.slug(design.name || L.model.name)}-box.${fmt}`;
+    const note = CL.toast(t('editor.exporting'), 'download');
+    try {
+      if (fmt === 'svg') {
+        const url = URL.createObjectURL(new Blob([flatSVG(box, design.model, { css: await fontsOf(box), cut: true })], { type: 'image/svg+xml' }));
+        CL.download(url, name);
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      } else if (fmt === 'pdf') {
+        await CL.loadPdf();
+        const size = [L.W, L.H], way = L.W > L.H ? 'landscape' : 'portrait';
+        const pdf = new window.jspdf.jsPDF({ orientation: way, unit: 'mm', format: size, compress: true });
+        for (const cut of [false, true]) {
+          if (cut) pdf.addPage(size, way);
+          pdf.addImage((await flatCanvas(box, design.model, { px: 600 / 25.4, cut })).toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, L.W, L.H);
+        }
+        pdf.setProperties({ title: name, creator: 'COSLAB KOREA Liptint Studio' });
+        pdf.save(name);
+      } else {
+        const c = await flatCanvas(box, design.model, { px: 600 / 25.4, cut: true });
+        CL.download(c.toDataURL(fmt === 'jpg' ? 'image/jpeg' : 'image/png', 0.95), name);
+      }
+      note.update(t('editor.exported'));
+      return true;
+    } catch (e) {
+      console.error(e);
+      note.update(t('editor.exportFailed'), 'info');
+      return false;
+    }
+  }
+
+  /* ---------- the 3D box ---------- */
+
+  /** The customer's flat artwork as one picture the size of the sheet. Resolves { src, off } (off: it was
+   *  not drawn on this template: its proportions differ). */
+  async function readArt(file, L) {
+    let url;
+    if (/svg/i.test(file.type) || /\.svg$/i.test(file.name)) {
+      // sized from its viewBox when it has no size of its own (some browsers draw nothing without one)
+      const doc = new DOMParser().parseFromString(await file.text(), 'image/svg+xml'), svg = doc.documentElement;
+      if (svg.nodeName !== 'svg') throw new Error('not an SVG');
+      const vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+      const w = vb.length === 4 && vb[2] > 0 ? vb[2] : parseFloat(svg.getAttribute('width')) || L.W, h = vb.length === 4 && vb[3] > 0 ? vb[3] : parseFloat(svg.getAttribute('height')) || L.H;
+      if (vb.length !== 4) svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      svg.setAttribute('width', String(Math.round((1600 * w) / h)));
+      svg.setAttribute('height', '1600');
+      url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(doc)], { type: 'image/svg+xml' }));
+    } else url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const off = Math.abs((img.naturalWidth / img.naturalHeight) / (L.W / L.H) - 1) > 0.03;
+      const c = document.createElement('canvas'), g = c.getContext('2d');
+      c.height = 2200; c.width = Math.round((2200 * L.W) / L.H); // about 300 dpi; a JPG, so the design still fits the browser's storage
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, c.width, c.height);
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(img, 0, 0, c.width, c.height);
+      return { src: c.toDataURL('image/jpeg', 0.9), off };
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  /** An Archive design's box as customer artwork ({ src, name, model }), or null when it was made for another container. */
+  async function sampleArt(templateId, modelId) {
+    const box = CL.templates.boxOf(templateId);
+    if (!box || CL.models.getModel(box.model).id !== CL.models.getModel(modelId).id) return null;
+    return { src: (await readArt(await sampleFile(box), layout(modelId))).src, name: t('templates.' + templateId), model: box.model };
+  }
+
+  /** The artwork file of an Archive design's box. */
+  async function sampleFile(box) {
     const res = await fetch(box.art);
     if (!res.ok) throw new Error('box artwork: ' + box.art + ' ' + res.status);
-    let blob = await res.blob();
-    if (/svg/.test(blob.type) && (box.fonts || []).length) {
-      // a picture cannot reach the page's web fonts: they go into the SVG itself
-      const css = await CL.exporter.fontCSS({ layers: box.fonts.map(([font, weight, content]) => ({ type: 'text', visible: true, text: { font, weight, content } })) });
-      blob = new Blob([(await blob.text()).replace(/<svg[^>]*>/, (tag) => `${tag}<style>${css}</style>`)], { type: 'image/svg+xml' });
-    }
+    const blob = await res.blob();
+    if (!/svg/.test(blob.type) || !(box.fonts || []).length) return blob;
+    // a picture cannot reach the page's web fonts: they go into the SVG itself
+    const css = await CL.exporter.fontCSS({ layers: box.fonts.map(([font, weight, content]) => ({ type: 'text', visible: true, text: { font, weight, content } })) });
+    return new Blob([(await blob.text()).replace(/<svg[^>]*>/, (tag) => `${tag}<style>${css}</style>`)], { type: 'image/svg+xml' });
+  }
+
+  /** The printed faces of a box as one canvas: the four sides in a row, the lid above the front. */
+  async function artCanvas(box, L) {
+    const blob = typeof box.art === 'string' ? await sampleFile(box)
+      : new Blob([flatSVG(box, L.model.id, { css: await fontsOf(box), unit: 'px', k: 20 })], { type: 'image/svg+xml' });
     const url = URL.createObjectURL(blob);
     try {
       const img = new Image();
@@ -69,7 +386,7 @@
       const kx = c.width / (4 * L.w), ky = c.height / (L.h + L.w);
       g.fillStyle = '#ffffff';
       g.fillRect(0, 0, c.width, c.height);
-      g.drawImage(img, -L.front.x * kx, -L.lid.y * ky, L.W * kx, L.H * ky);
+      g.drawImage(img, -L.back.x * kx, -L.lid.y * ky, L.W * kx, L.H * ky);
       return c;
     } finally { URL.revokeObjectURL(url); }
   }
@@ -79,12 +396,12 @@
     const L = layout(modelId), canvas = await artCanvas(box, L);
     const g = new T.BoxGeometry(L.w, L.h, L.w).translate(0, L.h / 2, 0), uv = g.attributes.uv;
     const total = L.h + L.w, px = 0.5 / canvas.width;
-    // faces in three.js's order, four corners each; the lid hinges on the back, so it lies turned round on the flat
-    const col = { 0: 1, 1: 3, 4: 0, 5: 2 };
+    // faces in three.js's order, four corners each, to the columns back, left, front, right; the lid (and the base) over the front
+    const col = { 0: 3, 1: 1, 4: 2, 5: 0 };
     for (let i = 0; i < uv.count; i++) {
       const face = i >> 2, u = CL.clamp(uv.getX(i), px * 4, 1 - px * 4), v = CL.clamp(uv.getY(i), px, 1 - px);
       if (col[face] !== undefined) uv.setXY(i, (col[face] + u) / 4, (v * L.h) / total);
-      else uv.setXY(i, (2 + (1 - u)) / 4, (L.h + (1 - v) * L.w) / total);
+      else uv.setXY(i, (2 + u) / 4, (L.h + v * L.w) / total);
     }
     const texture = new T.CanvasTexture(canvas);
     texture.colorSpace = T.SRGBColorSpace;
@@ -106,5 +423,11 @@
     boxMesh.rotation.y = TURN;
   }
 
-  CL.box = { layout, dieline, mesh, place };
+  /** How large to picture the tube (1: as usual) so that it and its box fit a frame this wide for its height. */
+  function fitShot(modelId, wide, fill = 0.66) {
+    const L = layout(modelId);
+    return Math.min(1, (0.8 * wide) / (((L.model.w + GAP + L.w * 1.24) / L.model.h) * fill));
+  }
+
+  CL.box = { layout, pieces, cutPath, dieline, fromDesign, readable, sheetSVG, creaseSVG, flatSVG, flatCanvas, save, mesh, place, fitShot, of, faces, readArt, sampleArt };
 })(window.CL);

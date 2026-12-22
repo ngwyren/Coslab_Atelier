@@ -339,10 +339,20 @@
   height: 100%;
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 40%, #ffffff 0%, #ebebea 100%);
   z-index: 10;
 }
+/* the studio wall behind the 3D view: it comes up while the tube turns out of the 2D drawing */
+.preview-3d-host::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 40%, #ffffff 0%, #ebebea 100%);
+  transition: opacity 0.6s ease 0.1s; /* not before the tube covers the drawing under it */
+}
+.preview-3d-host.is-flat { pointer-events: none; }
+.preview-3d-host.is-flat::before { opacity: 0; transition-delay: 0s; }
 .three-canvas {
+  position: relative;
   width: 100% !important;
   height: 100% !important;
   outline: none;
@@ -1399,21 +1409,16 @@
 .hq-dock.is-leaving { animation: hq-dock-out 0.2s var(--ease-framer) forwards; pointer-events: none; }
 @keyframes hq-dock-out { to { opacity: 0; transform: translateY(12px) scale(0.96); } }
 @media (prefers-reduced-motion: reduce) { .hq-dock.is-leaving { animation-duration: 1ms; } }
-/* 2D / 3D switch: the incoming view fades up */
-/* 2D ⇄ 3D: the 3D view fades and settles over the 2D one, which dims under it (editor.js switchView) */
-/* The view that leaves goes quickly, the one that comes in follows a moment later and more
-   slowly: the two tubes (not the same size) are never seen half over each other as a ghost. */
-.preview-3d-host { transition: opacity 0.36s ease 0.04s, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
-.preview-3d-host.is-hiding { opacity: 0; transform: scale(1.02); pointer-events: none; transition: opacity 0.18s ease, transform 0.3s ease; }
-.canvas-viewport { transition: opacity 0.32s ease 0.12s; }
-.canvas-viewport.is-dim { opacity: 0; transition: opacity 0.16s ease; }
+/* 2D ⇄ 3D: the drawing turns into the 3D tube (editor.js switchView, frame by frame); the zoom buttons,
+   for 2D only, step aside. Going to or from the box, the lipstick fades. */
+.canvas-viewport, .preview-3d-host { transition: opacity 0.32s ease 0.12s; }
+.is-turning :is(.canvas-viewport, .preview-3d-host) { transition: none; }
 .canvas-floating-controls { transition: opacity 0.3s ease, transform 0.42s var(--ease-framer); }
 .canvas-floating-controls.is-dim { opacity: 0; transform: translateY(8px); pointer-events: none; }
-/* the state classes are listed too: the bare classes alone lose to them on specificity */
+/* the state class is listed too: the bare class alone loses to it on specificity */
 @media (prefers-reduced-motion: reduce) {
-  .preview-3d-host, .preview-3d-host.is-hiding, .canvas-viewport, .canvas-viewport.is-dim,
-  .canvas-floating-controls, .canvas-floating-controls.is-dim { transition: none; }
-  .preview-3d-host.is-hiding, .canvas-floating-controls.is-dim { transform: none; }
+  .canvas-viewport, .preview-3d-host, .preview-3d-host::before, .canvas-floating-controls, .canvas-floating-controls.is-dim { transition: none; }
+  .canvas-floating-controls.is-dim { transform: none; }
 }
 /* Leaving with unsaved changes (askLeave in editor.js). The question heads the dialog, centred; Stay,
    Don't save and Save share one row, Stay the quiet one on the left.
@@ -1476,7 +1481,6 @@
 
 /* ---- 2D / 3D switch: larger and bolder than the other segmented controls, found at a glance ---- */
 .view-toggle button { height: 36px; min-width: 56px; padding-inline: 16px; justify-content: center; font-size: 13px; font-weight: 600; letter-spacing: 0.02em; }
-.view-toggle button svg { width: 15px; height: 15px; }
 .view-toggle button.is-active { background: #111; color: #fff; box-shadow: none; }
 [data-theme="dark"] .view-toggle button.is-active { background: #fff; color: #000; }
 @media (max-width: 760px) { .view-toggle button { min-width: 46px; padding-inline: 12px; } }
@@ -1734,9 +1738,8 @@
 @media (min-width: 761px) {
   /* 36px, 11px dot, 16px padding */
   .canvas-part-chip { gap: 12.5px; padding-inline: 12.5px 19.9px; }
-  /* 36px: 2D a label alone, 3D a 15px cube and a label; 16px padding */
+  /* 36px, a label alone; 16px padding */
   .view-toggle button { padding-inline: 19.9px; }
-  .view-toggle button:has(> svg:first-child) { gap: 11px; padding-inline: 10.5px 19.9px; }
 }
 
 /* ---------- Motion pass (2/12): ease every change, give under every press ----------
@@ -1837,3 +1840,43 @@
 /* "Remove background" + "Delete": a long label (French) puts Delete on the next line instead of being cut */
 .logo-actions { flex-wrap: wrap; }
 .logo-actions > .btn { white-space: nowrap; }
+
+/* ---------- Step 05 · Box (js/studio/box-stage.js, box-panel.js) ----------
+   The folding sheet is a WebGL canvas; while it lies flat, the same sheet as SVG lies exactly over it. */
+.box-stage {
+  position: absolute; inset: 0; z-index: 12; overflow: hidden; touch-action: none; cursor: grab;
+  opacity: 0; visibility: hidden; transition: opacity 0.2s ease, visibility 0s 0.2s;
+}
+.box-stage.is-held { cursor: grabbing; }
+.box-stage::before {
+  content: ''; position: absolute; inset: 0; transition: opacity 0.6s ease;
+  background: radial-gradient(circle at 50% 40%, #ffffff 0%, #ebebea 100%);
+}
+.box-stage[data-view="2d"]::before { opacity: 0; }
+.is-box .box-stage { opacity: 1; visibility: visible; transition: opacity 0.36s ease 0.08s; }
+.is-box :is(.canvas-viewport, .preview-3d-host) { opacity: 0; visibility: hidden; transition: opacity 0.18s ease, visibility 0s 0.18s; }
+.editor-canvas-container.is-box .canvas-floating-controls { display: flex !important; opacity: 1; transform: none; pointer-events: auto; }
+.box-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.box-sheet { position: absolute; left: 50%; top: 50%; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.12s linear, visibility 0s 0.12s; }
+.box-stage.is-flat .box-sheet { opacity: 1; visibility: visible; transition: opacity 0.12s linear; }
+.box-stage.is-moving .box-sheet { will-change: transform; }
+.box-art, .box-creases, .box-sheet svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.box-shadow {
+  position: absolute; left: 50%; top: 50%; width: 100px; height: 100px; margin: -50px 0 0 -50px; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.34), rgba(0, 0, 0, 0.16) 52%, rgba(0, 0, 0, 0) 100%);
+}
+[data-theme="dark"] .box-stage::before { background: radial-gradient(circle at 50% 40%, #2c2c2f 0%, #161618 100%); }
+@media (prefers-reduced-motion: reduce) { .box-stage, .box-stage::before, .box-sheet { transition: none; } }
+/* its panel */
+.box-switch { display: flex; align-items: center; gap: 14px; padding: 20px 24px; border-bottom: 1px solid var(--fg-border); cursor: pointer; }
+.box-switch > span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.box-switch strong { font-size: 14.5px; font-weight: 700; color: var(--fg-text); }
+.box-switch small { font-size: 12.5px; color: var(--fg-text-2); }
+@media (max-width: 760px) { .box-switch { padding: 18px 16px; } }
+.box-acts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.box-acts .btn { min-width: 0; justify-content: center; }
+.box-acts .btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.box-size { margin: 0; text-align: center; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--fg-text-2); }
+.box-own { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 12px; background: var(--fg-field); }
+.box-own > i { flex: none; display: grid; }
+.box-own strong { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

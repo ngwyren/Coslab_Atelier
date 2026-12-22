@@ -95,6 +95,9 @@
         empty: 'レイヤーがありません。テキストやロゴを追加してください。',
       },
     },
+    box: {
+      add: "箱を付ける", addHint: "任意です。不要ならスキップできます", step: "箱", title: "箱をデザイン", sides: "側面", lid: "ふた", edge: "角に回す", edgeOff: "オフ", edgeOn: "オン", back: "裏面", backHint: "裏面の文字", upload: "パッケージを読み込む", uploadHint: "型紙に描いた SVG・PNG・JPG", template: "型紙", match: "リップに合わせる", replace: "差し替え", artOff: "この型紙と比率が違うため、伸びて見えることがあります。",
+    },
     gallery: {
       title: 'サンプルギャラリー',
       editAsTemplate: 'カスタマイズ',
@@ -201,8 +204,8 @@
       tourSkip: "スキップ",
       tourNext: "次へ",
       tourDone: "OK",
-      tourStepsTitle: "3ステップでデザイン",
-      tourStepsBody: "カラー、文字、ロゴの順に進みます。ステップを押すと移動できます。",
+      tourStepsTitle: "4ステップでデザイン",
+      tourStepsBody: "カラー、文字、ロゴの順に進み、箱は任意です。ステップを押すと移動できます。",
       tourPartsTitle: "パーツを選ぶ",
       tourPartsBody: "デザインするリップのパーツをここで選びます。",
       tourPanelTitle: "ここでデザイン",

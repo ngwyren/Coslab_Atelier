@@ -21,7 +21,6 @@
     text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
     image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
     shapes: '<rect x="3" y="13" width="8" height="8" rx="1.5"/><circle cx="17" cy="7" r="4"/><path d="M14 21l3.5-7 3.5 7z"/>',
-    cube: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>',
     square: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
     paste: '<rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"/><path d="M9.5 13h5M12 10.5V15.5"/>',

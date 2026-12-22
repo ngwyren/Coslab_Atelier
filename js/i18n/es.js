@@ -95,6 +95,9 @@
         empty: 'No hay capas en esta pieza. Añade texto o logotipos.',
       },
     },
+    box: {
+      add: "Añadir caja", addHint: "Opcional: omítelo si no la necesitas", step: "Caja", title: "Diseña la caja", sides: "Lados", lid: "Tapa", edge: "En la arista", edgeOff: "No", edgeOn: "Sí", back: "Reverso", backHint: "Texto del reverso", upload: "Subir packaging", uploadHint: "SVG, PNG o JPG sobre la plantilla", template: "Plantilla", match: "Combinar", replace: "Cambiar", artOff: "No sigue esta plantilla: puede verse estirado.",
+    },
     gallery: {
       title: 'Galería de Envases',
       editAsTemplate: 'Personalizar',
@@ -201,8 +204,8 @@
       tourSkip: "Omitir",
       tourNext: "Siguiente",
       tourDone: "Entendido",
-      tourStepsTitle: "Diseña en tres pasos",
-      tourStepsBody: "Color, texto y luego logo. Toca un paso para ir a él.",
+      tourStepsTitle: "Diseña en cuatro pasos",
+      tourStepsBody: "Color, texto, logo y, si quieres, una caja. Toca un paso para ir a él.",
       tourPartsTitle: "Elige una parte",
       tourPartsBody: "Elige aquí la parte del labial que quieres diseñar.",
       tourPanelTitle: "Diseña aquí",

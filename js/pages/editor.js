@@ -26,11 +26,12 @@
 (function (CL) {
   CL.pages = CL.pages || {};
 
-  // Studio covers steps 2–4 of the customer flow; step 1 (shape) lives on the Design page.
+  // Studio covers steps 2–5 of the customer flow; step 1 (shape) lives on the Design page.
   const STEPS = [
     { id: 'colors', num: '02', key: 'landing.step2' },
     { id: 'text', num: '03', key: 'landing.step3' },
     { id: 'graphics', num: '04', key: 'landing.step4' },
+    { id: 'box', num: '05', key: 'box.step' },
   ];
 
   function stepLabel(s) {
@@ -117,6 +118,10 @@
         let panY = 0;
         let isSpaceDown = false;
         let preview3DInstance = null;
+        const stepId = () => STEPS[activeStepIdx].id;
+        const onLayers = () => stepId() === 'text' || stepId() === 'graphics'; // the steps that show and move text and logos
+        const onBox = () => stepId() === 'box';
+        const boxShown = () => onBox() && !!design.box; // the paper box is on the stage instead of the lipstick (section 9b)
 
         /* ==========================================================
            2. Top bar: way back, name, undo / redo, steps, 2D / 3D
@@ -175,7 +180,7 @@
           CL.h('button#btnView3D', {
             type: 'button',
             'aria-pressed': 'false',
-            html: CL.icon('cube') + '<span>3D</span>',
+            html: '<span>3D</span>',
             onclick: () => switchView('3d'),
           })
         );
@@ -314,6 +319,78 @@
           return box;
         };
 
+        /* ---- Font list: a search field and every font, its name on the left and `sample` in it on the right.
+           at: { query, scroll }, kept by the caller while its panel is drawn again · pick(font): use it.
+           place() once it is on the page: brings the current font into view the first time. ---- */
+        const fontsAt = { text: { query: '', scroll: null }, box: { query: '', scroll: null } };
+        const shownFonts = new Set(); // rows already drawn in their own font
+        const fontPicker = (at, current, sample, pick) => {
+          const fontList = CL.h('div.font-list', { role: 'group', 'aria-label': t('ui.fonts') },
+            CL.fonts.GROUPS.map((g) => CL.h('section', null,
+              g.fonts.map((font) => CL.h('button.font-row' + (current === font ? '.is-active' : ''), {
+                type: 'button',
+                'data-font': font,
+                'aria-pressed': String(current === font),
+                onclick: () => pick(font),
+              },
+                CL.h('span.font-row-name', { text: font }),
+                CL.h('span.font-row-sample', { text: sample, 'aria-hidden': 'true' })))
+            )),
+            CL.h('p.font-none', { text: t('ui.noFont') })
+          );
+          // Load a font file only when its row comes into view
+          const showFont = (row) => { shownFonts.add(row.dataset.font); row.querySelector('.font-row-sample').style.fontFamily = `'${row.dataset.font}', sans-serif`; };
+          const rows = [...fontList.querySelectorAll('.font-row')];
+          if ('IntersectionObserver' in window) {
+            const io = new IntersectionObserver((entries) => {
+              entries.forEach((e) => { if (e.isIntersecting) { showFont(e.target); io.unobserve(e.target); } });
+            }, { root: fontList, rootMargin: '80px' });
+            rows.forEach((row) => (shownFonts.has(row.dataset.font) ? showFont(row) : io.observe(row)));
+          } else rows.forEach(showFont);
+
+          const filterFonts = () => {
+            const q = at.query.trim().toLowerCase();
+            let any = false;
+            fontList.querySelectorAll('section').forEach((sec) => {
+              let hit = false;
+              sec.querySelectorAll('.font-row').forEach((row) => {
+                const on = row.dataset.font.toLowerCase().includes(q);
+                row.hidden = !on;
+                hit = hit || on;
+              });
+              sec.hidden = !hit;
+              any = any || hit;
+            });
+            fontList.classList.toggle('is-empty', !any);
+          };
+          const fontSearch = CL.h('input.font-search', {
+            type: 'search',
+            value: at.query,
+            placeholder: t('ui.searchFonts'),
+            'aria-label': t('ui.searchFonts'),
+            oninput: () => { at.query = fontSearch.value; fontList.scrollTop = 0; filterFonts(); },
+          });
+          filterFonts();
+          fontList.addEventListener('scroll', () => { at.scroll = fontList.scrollTop; }, { passive: true });
+          // Up / Down walk through the list instead of nudging the text on the tube
+          fontList.addEventListener('keydown', (e) => {
+            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+            e.preventDefault();
+            e.stopPropagation();
+            const seen = rows.filter((r) => !r.hidden);
+            const next = seen[seen.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1)];
+            if (next) next.focus();
+          });
+          const place = () => {
+            if (at.scroll === null) { // first time: bring the current font into view
+              const cur = fontList.querySelector('.is-active');
+              at.scroll = cur ? Math.max(0, cur.offsetTop - 2 * cur.offsetHeight) : 0;
+            }
+            fontList.scrollTop = at.scroll;
+          };
+          return { search: fontSearch, list: fontList, place };
+        };
+
         /* ==========================================================
            4. Saving and leaving
            The dialog itself: js/studio/leave-dialog.js
@@ -416,9 +493,7 @@
         const exportBtn = CL.h('button.btn.btn-sm.btn-primary', {
           html: CL.icon('download') + `<span>${t('editor.export')}</span>`,
           'aria-label': t('editor.export'),
-          onclick: () => {
-            CL.openExport(design);
-          },
+          onclick: () => openExport(),
         });
 
         const topbar = CL.h('header.editor-topbar', null,
@@ -480,13 +555,13 @@
             type: 'button',
             'aria-label': t('ui.resetView'), // its name pops up under it (CSS), so no browser tooltip too
             html: CL.icon('rotate') + `<span>${t('ui.reset')}</span>`,
-            onclick: () => { if (activeView !== '3d') resetView(); else if (preview3DInstance) preview3DInstance.resetView(); },
+            onclick: () => { if (boxShown() || activeView !== '3d') resetView(); else if (preview3DInstance) preview3DInstance.resetView(); },
           }),
           CL.h('button.hud-reset.hud-render', {
             type: 'button',
             title: t('ui.renderHint'),
             html: CL.icon('image') + `<span>${CL.esc(t('ui.render'))}</span>`,
-            onclick: () => CL.openRender(design, activeView === '3d' && preview3DInstance ? preview3DInstance.camera : null),
+            onclick: () => (boxShown() ? CL.openRender(design, null, 'set') : CL.openRender(design, activeView === '3d' && preview3DInstance ? preview3DInstance.camera : null)),
           }));
         // The stage's top row: the part chips in the middle, the 2D / 3D switch in the end corner and
         // the view pill right under it. In this order, so Tab follows the eye.
@@ -506,7 +581,7 @@
         const canvasContainer = CL.h('div.editor-canvas-container', { tabindex: '0', role: 'region', 'aria-label': t('ui.stageLabel') },
           canvasTop,
           canvasViewport,
-          CL.h('div.preview-3d-host#preview3dHost', { style: { display: 'none' } }),
+          CL.h('div.preview-3d-host.is-flat#preview3dHost', { style: { display: 'none' } }),
           CL.h('div.canvas-floating-controls#canvasFloatingControls', {
             title: t('ui.zoomHint'),
           },
@@ -701,10 +776,12 @@
 
         /** Zooms by a factor from where the zoom is heading. */
         function zoomBy(factor, opts) {
+          if (boxShown()) { boxStage.zoomBy(factor); return; }
           setZoom((zoomGoal ? zoomGoal.z : zoomLevel) * factor, opts);
         }
 
         function resetView() {
+          if (boxShown()) { boxStage.reset(); return; }
           glideTo(1, 0, 0);
         }
 
@@ -806,9 +883,9 @@
         }
 
         function syncPartChips() {
-          partQuickBar.style.display = 'flex'; // Body / Cap switch in both the 2D and the 3D view
+          partQuickBar.style.display = onBox() ? 'none' : 'flex'; // Body / Cap switch in both the 2D and the 3D view
           // the lip colour is chosen in the colour step only: text and logos go on the body or the cap
-          const inColours = STEPS[activeStepIdx].id === 'colors';
+          const inColours = stepId() === 'colors';
           if (!inColours) lipTarget = false;
           partQuickBar.querySelectorAll('.canvas-part-chip').forEach((btn) => {
             const pId = btn.dataset.partChip;
@@ -882,6 +959,7 @@
             b.classList.toggle('is-done', i < activeStepIdx);
             if (i === activeStepIdx) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
           });
+          syncBoxStage();
           syncPartChips();
           render2DCanvas();
           renderStepPanel();
@@ -924,6 +1002,7 @@
               if (chip && partQuickBar.style.display !== 'none') chip.click();
             },
           });
+          preview3DInstance.stood = 0; // it comes out of the 2D drawing (switchView)
         }
 
         // The first switch to 3D stalled: at the tap three.js (600 kB) was fetched and run, the WebGL
@@ -944,15 +1023,23 @@
             await idle();
             if (!here() || preview3DInstance || !window.THREE) return; // left, or the switch got there first
             make3D(warmHost);
-            preview3DInstance.paused = activeView !== '3d';
+            preview3DInstance.paused = boxShown() || activeView !== '3d';
             await idle();
             const view = preview3DInstance;
             if (!here() || !view) return;
             await show3D(false);
             await idle();
             // the first frame compiles the shaders: drawn now, while nobody looks
-            if (here() && view === preview3DInstance && activeView !== '3d' && view.ok && !view._disposed) view.renderer.render(view.scene, view.camera);
-            // then the studio render's own shader (the long "first time" wait), with a tiny picture
+            if (here() && view === preview3DInstance && activeView !== '3d' && view.ok && !view._disposed) view.warm();
+            await idle();
+            if (here()) makeBoxStage();
+            // then the studio render's own shader (the long "first time" wait), with a tiny picture. It holds
+            // the page up for a moment, so it waits until nothing has been touched for two seconds
+            let touched = performance.now();
+            const touch = () => { touched = performance.now(); }, hands = ['pointerdown', 'pointermove', 'wheel', 'keydown'];
+            hands.forEach((e) => window.addEventListener(e, touch, { capture: true, passive: true }));
+            while (here() && performance.now() - touched < 2000) await new Promise((r) => setTimeout(r, 400));
+            hands.forEach((e) => window.removeEventListener(e, touch, { capture: true }));
             await idle();
             if (here() && CL.warmRender) CL.warmRender();
           })();
@@ -960,65 +1047,76 @@
         setTimeout(warm3D, 1500);
 
         let viewSeq = 0;
-        async function switchView(view) {
-          const prev = activeView, seq = ++viewSeq;
-          activeView = view;
+        /** The 2D / 3D switch says what is on show: the lipstick's view, or the box's. */
+        function syncViewToggle() {
+          const view = boxShown() ? boxView : activeView;
           ['2d', '3d'].forEach((v) => {
-            const b = document.getElementById(v === '2d' ? 'btnView2D' : 'btnView3D');
+            const b = viewToggle.querySelector(v === '2d' ? '#btnView2D' : '#btnView3D');
             b.classList.toggle('is-active', view === v);
             b.setAttribute('aria-pressed', String(view === v));
           });
-          // the two views cross-fade: the 3D view lies over the 2D one and fades (and settles) in or
-          // out while the 2D one dims under it. CSS transitions, so switching back half-way turns
-          // smoothly instead of jumping; the hidden view is only taken away once the fade is over.
+        }
+        /** Where the 2D drawing of the lipstick stands in the 3D view: its centre from the view's middle, its height (px). */
+        function flatPlace(host) {
+          const svg = document.querySelector('#canvasSvgHolder svg.canvas-svg-root:not(.canvas-ghost)');
+          const { SCENE } = CL.models, tube = CL.models.getModel(design.model), h = tube.h * tube.scale;
+          const m = svg.getScreenCTM(), r = host.getBoundingClientRect();
+          return { x: m.a * SCENE.cx + m.e - r.left - r.width / 2, y: m.d * (SCENE.ground - h / 2) + m.f - r.top - r.height / 2, h: m.d * h };
+        }
+        /** 2D ⇄ 3D without a cut: the 3D tube takes the drawing's place exactly, then turns out of it (or back into
+         *  it): Preview3D.turnTo. The two only change places while they lie one over the other. */
+        async function switchView(view) {
+          if (boxShown()) { boxView = view; boxStage.view(view); syncViewToggle(); return; }
+          if (view === activeView) return;
+          const seq = ++viewSeq;
+          activeView = view;
+          syncViewToggle();
+          syncPartChips();
           const vp = document.getElementById('canvasViewport');
           const fc = document.getElementById('canvasFloatingControls');
           const p3d = document.getElementById('preview3dHost');
-          const fadeMs = matchMedia('(prefers-reduced-motion: reduce)').matches || prev === view ? 0 : 420;
-          const afterFade = (fn) => (fadeMs ? setTimeout(() => { if (seq === viewSeq && p3d.isConnected) fn(); }, fadeMs) : fn());
+          const here = () => seq === viewSeq && p3d.isConnected;
           if (view === '3d') {
-            if (preview3DInstance) { preview3DInstance.paused = false; preview3DInstance.spinNow(); }
-            // the 2D picture goes first and quickly, so the two tubes (not the same size) are never
-            // seen half over each other as a ghost
-            vp.classList.add('is-dim');
-            fc.classList.add('is-dim');
-            if (p3d.style.display === 'none') { p3d.classList.add('is-hiding'); p3d.style.display = 'block'; }
-            // the 3D view comes in once it has drawn its first frames at the new size: fading in
-            // while that work runs made it stutter
-            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-            if (seq !== viewSeq || !p3d.isConnected) return;
-            p3d.classList.remove('is-hiding');
-            afterFade(() => { vp.style.display = 'none'; fc.style.display = 'none'; });
-          } else {
-            vp.style.display = 'block';
-            fc.style.display = 'flex';
-            void vp.offsetWidth;
-            vp.classList.remove('is-dim');
-            fc.classList.remove('is-dim');
-            p3d.classList.add('is-hiding');
-            // no drawing into a hidden view
-            afterFade(() => { p3d.style.display = 'none'; if (preview3DInstance) preview3DInstance.paused = true; });
-          }
-          syncPartChips();
-
-          if (view === '3d') {
+            p3d.style.display = 'block';
             p3d.classList.toggle('is-loading', !window.THREE);
             try {
               await CL.loadThree();
             } catch (err) {
               CL.toast(t('ui.load3dFail'), 'info');
-              if (activeView === '3d') switchView('2d');
+              if (here()) switchView('2d');
               return;
             } finally {
               p3d.classList.remove('is-loading');
             }
-            if (activeView !== '3d' || !p3d.isConnected) return; // switched back or left meanwhile
-            if (!preview3DInstance && window.THREE) make3D(p3d);
-            // made ahead while in 2D (warm3D): it was kept still until now
-            if (preview3DInstance) preview3DInstance.paused = false;
-            // built again only if the design changed while in 2D: rebuilding during the fade stuttered
+            if (!here()) return; // switched back or left meanwhile
+            if (!preview3DInstance) make3D(p3d);
+            // built again only if the design changed while in 2D; the drawing stays until the tube is there
             show3D(false);
+            while (preview3DInstance._building) await preview3DInstance._built;
+            if (!here()) return;
           }
+          const view3d = preview3DInstance, standing = view3d && view3d.ok && view3d._tube;
+          vp.style.display = 'block';
+          fc.style.display = 'flex';
+          void fc.offsetWidth;
+          fc.classList.toggle('is-dim', view === '3d');
+          p3d.classList.toggle('is-flat', view === '2d');
+          const step = (stood, done) => {
+            if (standing) view3d.renderer.domElement.style.opacity = CL.clamp(stood / 0.1, 0, 1);
+            vp.style.opacity = 1 - CL.clamp((stood - 0.08) / 0.08, 0, 1);
+            if (!done) return;
+            canvasContainer.classList.remove('is-turning');
+            vp.style.opacity = '';
+            // the one that is not seen takes no room and draws nothing
+            (stood ? vp : p3d).style.display = 'none';
+            if (stood) fc.style.display = 'none';
+            else if (view3d) view3d.paused = true;
+          };
+          if (!standing) { step(view === '3d' ? 1 : 0, true); return; }
+          canvasContainer.classList.add('is-turning');
+          view3d.paused = false;
+          if (view === '3d') view3d.spinNow();
+          view3d.turnTo(view === '3d' ? 1 : 0, flatPlace(p3d), step);
         }
 
         /** Puts the design into the 3D view, unless that very design is already there: building the
@@ -1043,7 +1141,85 @@
             view._queued = null;
             if (q && view === preview3DInstance) show3D(q.fade);
           };
-          return Promise.resolve(view.setDesign(design, { fade })).then(done, () => done(false));
+          return (view._built = Promise.resolve(view.setDesign(design, { fade })).then(done, () => done(false)));
+        }
+
+        /* ==========================================================
+           9b. The box (step 05): js/studio/box-stage.js on the stage, box-panel.js in the panel
+           The box is optional: a design has one (design.box) once the switch at the top of the panel is on.
+           It starts as the lipstick's own colours, lettering and logo.
+           ========================================================== */
+        let boxStage = null, boxView = '3d';
+        let sampleArt = null; // Promise: the box artwork of the Archive design this one started from, or null
+        let boxOff = null; // the box as it was when it was switched off, for switching it on again
+        const openExport = () => CL.openExport(design, boxShown() ? { view: 'box' } : undefined);
+
+        /** The box's stage, made once (ahead, while nothing moves: warm3D). */
+        function makeBoxStage() {
+          boxStage = boxStage || CL.studio.boxStage(canvasContainer, { label: t('box.step'), onZoom: (z) => { if (boxShown()) document.getElementById('zoomLevelText').textContent = z; } });
+        }
+        /** The lipstick makes room for the box, or comes back. */
+        function syncBoxStage() {
+          const on = boxShown();
+          if (onBox() && !sampleArt) {
+            // asked for ahead, so the switch does not wait for it
+            sampleArt = CL.templates.boxOf(design.templateId)
+              ? CL.box.sampleArt(design.templateId, design.model).catch((e) => { console.warn(e); return null; }) : Promise.resolve(null);
+          }
+          if (canvasContainer.classList.contains('is-box') === on) return;
+          canvasContainer.classList.toggle('is-box', on);
+          if (preview3DInstance) preview3DInstance.paused = on || activeView !== '3d'; // no drawing while covered
+          if (on) {
+            makeBoxStage();
+            boxStage.view(boxView); // the first time it folds up from the flat sheet
+            boxStage.zoomLabel();
+          } else document.getElementById('zoomLevelText').textContent = `${Math.round(zoomLevel * 100)}%`;
+          syncViewToggle();
+        }
+        /** Draws the box again; `fade`: the old print melts into the new one. */
+        function drawBox(fade) {
+          const box = CL.box.of(design);
+          boxStage.set(box, design.model, { href: logoURL, fade });
+          // lettering is sized by its letters: drawn again once its own face is here
+          CL.box.faces(box).filter((tx) => !faceReady.has(faceKey(tx))).forEach((tx) => waitFace(tx).then(() => { if (root.isConnected && boxShown()) drawBox(true); }));
+        }
+        /** The switch at the top of the panel: with a box, or the lipstick alone. */
+        async function switchBox(on) {
+          if (on) {
+            const art = await sampleArt;
+            if (!root.isConnected || design.box) return;
+            design.box = boxOff || Object.assign(CL.box.fromDesign(design), { art });
+          } else { boxOff = design.box; delete design.box; }
+          pushHistory();
+          refreshAll();
+        }
+        function buildBoxStep() {
+          const edit = (fn, { live, still } = {}) => {
+            if (fn) fn(design.box);
+            if (live) {
+              drawBox(false);
+              clearTimeout(typingSave);
+              typingSave = setTimeout(() => { if (root.isConnected) persistDraft(); }, 400);
+              return;
+            }
+            if (fn) { pushHistory(); drawBox(!still); }
+            if (!still) renderStepPanel();
+          };
+          const box = design.box ? CL.box.of(design) : null;
+          stepBody.append(CL.h('label.box-switch', null,
+            CL.h('span', null, CL.h('strong', { text: t('box.add') }), CL.h('small', { text: t('box.addHint') })),
+            CL.h('input.leave-switch', { type: 'checkbox', role: 'switch', checked: !!box, onchange: (e) => switchBox(e.target.checked) })));
+          if (box) CL.studio.boxPanel(stepBody, {
+            box, model: design.model, edit,
+            match: () => { design.box = CL.box.fromDesign(design); pushHistory(); drawBox(true); renderStepPanel(); },
+            template: () => {
+              const url = URL.createObjectURL(new Blob([CL.box.dieline(design.model)], { type: 'image/svg+xml' }));
+              CL.download(url, `coslab-box-${design.model}.svg`);
+              setTimeout(() => URL.revokeObjectURL(url), 4000);
+            },
+            bits: { colourLine, colourTip, savedBox, inks: TEXT_CODES, fontPicker: (...args) => fontPicker(fontsAt.box, ...args) },
+          });
+          stepBody.append(buildSummarySection());
         }
 
         function updateUndoRedoUI() {
@@ -1058,9 +1234,9 @@
             targetLayer = design.layers.find((l) => l.id === selectedLayerId);
           }
           if (!targetLayer) {
-            if (STEPS[activeStepIdx].id === 'text') {
+            if (stepId() === 'text') {
               targetLayer = design.layers.find((l) => l.type === 'text' && l.part === activePart);
-            } else if (STEPS[activeStepIdx].id === 'graphics') {
+            } else if (stepId() === 'graphics') {
               targetLayer = design.layers.find((l) => (l.type === 'image' || l.type === 'shape') && l.part === activePart);
             }
           }
@@ -1073,9 +1249,6 @@
         // Simple controls first (no design knowledge needed); exact numbers stay folded away
         let advancedOpen = false;
         let shownStep = null;
-        const shownFonts = new Set(); // rows already drawn in their own font
-        let fontQuery = '';
-        let fontScroll = null; // kept while the panel re-renders
         CL.fonts.load();
 
         // Faces (font, weight, italic) are each waited for once. Lettering drawn before its face came was
@@ -1327,7 +1500,7 @@
           const holder = document.getElementById('canvasSvgHolder');
           if (!holder) return;
 
-          const showSafeZone = STEPS[activeStepIdx].id !== 'colors' ? activePart : null;
+          const showSafeZone = onLayers() ? activePart : null;
 
           const svg = CL.render.renderSVG(design, {
             interactive: true,
@@ -1416,7 +1589,7 @@
           });
 
           // Interactive On-Surface Figma Transform Gizmo (Move, Rotate, Corner Resize, Smart Guides)
-          const targetLayer = STEPS[activeStepIdx].id !== 'colors' ? getActiveTargetLayer() : null;
+          const targetLayer = onLayers() ? getActiveTargetLayer() : null;
 
           if (targetLayer && targetLayer.visible !== false) {
             const layout = CL.models.layout(design.model);
@@ -1843,6 +2016,7 @@
             now.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
           });
           if (activeView === '3d') show3D(fadeThis);
+          if (boxShown()) drawBox(fadeThis);
           drawWhenFacesReady();
         }
 
@@ -1902,6 +2076,7 @@
             colors: t('ui.chooseColor'),
             text: t('ui.addText'),
             graphics: t('ui.addLogo'),
+            box: t('box.title'),
           };
 
           stepHeader.innerHTML = '';
@@ -1919,6 +2094,7 @@
           if (step.id === 'colors') buildColorStep();
           else if (step.id === 'text') buildTextStep();
           else if (step.id === 'graphics') buildLogoStep();
+          else if (step.id === 'box') buildBoxStep();
           stepBody.scrollTop = keepScroll;
           if (keepFocus) focusBack(keepFocus);
           // Undo / Redo of a swap: the two colours travel back; the chosen end is the same one, so it does not pop
@@ -1943,10 +2119,7 @@
           } else {
             nextBtn = CL.h('button.btn.btn-primary.studio-next-btn', {
               html: CL.icon('download') + `<span>${t('ui.exportDesign')}</span>`,
-              onclick: () => {
-                saveNow();
-                CL.openExport(design);
-              },
+              onclick: () => { saveNow(); openExport(); },
             });
           }
 
@@ -2914,69 +3087,7 @@
             const row = stepBody.querySelector('.font-row.is-active');
             if (row) row.focus({ preventScroll: true });
           };
-          const fontList = CL.h('div.font-list', { role: 'group', 'aria-label': t('ui.fonts') },
-            CL.fonts.GROUPS.map((g) => CL.h('section', null,
-              g.fonts.map((font) => CL.h('button.font-row' + (currentFont === font ? '.is-active' : ''), {
-                type: 'button',
-                'data-font': font,
-                'aria-pressed': String(currentFont === font),
-                onclick: () => pickFont(font),
-              },
-                CL.h('span.font-row-name', { text: font }),
-                CL.h('span.font-row-sample', { text: sample, 'aria-hidden': 'true' })))
-            )),
-            CL.h('p.font-none', { text: t('ui.noFont') })
-          );
-          // Load a font file only when its row comes into view
-          const showFont = (row) => { shownFonts.add(row.dataset.font); row.querySelector('.font-row-sample').style.fontFamily = `'${row.dataset.font}', sans-serif`; };
-          const rows = [...fontList.querySelectorAll('.font-row')];
-          if ('IntersectionObserver' in window) {
-            const io = new IntersectionObserver((entries) => {
-              entries.forEach((e) => { if (e.isIntersecting) { showFont(e.target); io.unobserve(e.target); } });
-            }, { root: fontList, rootMargin: '80px' });
-            rows.forEach((row) => (shownFonts.has(row.dataset.font) ? showFont(row) : io.observe(row)));
-          } else rows.forEach(showFont);
-
-          const filterFonts = () => {
-            const q = fontQuery.trim().toLowerCase();
-            let any = false;
-            fontList.querySelectorAll('section').forEach((sec) => {
-              let hit = false;
-              sec.querySelectorAll('.font-row').forEach((row) => {
-                const on = row.dataset.font.toLowerCase().includes(q);
-                row.hidden = !on;
-                hit = hit || on;
-              });
-              sec.hidden = !hit;
-              any = any || hit;
-            });
-            fontList.classList.toggle('is-empty', !any);
-          };
-          const fontSearch = CL.h('input.font-search', {
-            type: 'search',
-            value: fontQuery,
-            placeholder: t('ui.searchFonts'),
-            'aria-label': t('ui.searchFonts'),
-            oninput: () => { fontQuery = fontSearch.value; fontList.scrollTop = 0; filterFonts(); },
-          });
-          filterFonts();
-          fontList.addEventListener('scroll', () => { fontScroll = fontList.scrollTop; }, { passive: true });
-          // Up / Down walk through the list instead of nudging the text on the tube
-          fontList.addEventListener('keydown', (e) => {
-            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-            e.preventDefault();
-            e.stopPropagation();
-            const seen = rows.filter((r) => !r.hidden);
-            const next = seen[seen.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1)];
-            if (next) next.focus();
-          });
-          const placeFontList = () => {
-            if (fontScroll === null) { // first time: bring the current font into view
-              const cur = fontList.querySelector('.is-active');
-              fontScroll = cur ? Math.max(0, cur.offsetTop - 2 * cur.offsetHeight) : 0;
-            }
-            fontList.scrollTop = fontScroll;
-          };
+          const fonts = fontPicker(fontsAt.text, currentFont, sample, pickFont);
 
           const curSize = curLayer ? Math.round(curLayer.text.size || 13) : 13;
           const curSpacing = curLayer ? Math.round(curLayer.text.spacing ?? 3) : 3;
@@ -3095,8 +3206,8 @@
           );
 
           const typoSection = CL.h('div.fg-section', null,
-            fontSearch,
-            fontList
+            fonts.search,
+            fonts.list
           );
 
           // --- SECTION 4: TEXT COLOUR — Pantone print colours only (no HEX) ---
@@ -3199,7 +3310,7 @@
             styleBar,
             fillBar
           ));
-          placeFontList();
+          fonts.place();
         }
 
         /* ==========================================================
@@ -3570,7 +3681,6 @@
           stepBody.append(uploadSection);
           if (graphicSection) stepBody.append(graphicSection);
           if (graphicSection && graphicSection._ink) stepBody.append(graphicSection._ink);
-          stepBody.append(buildSummarySection());
         }
 
         // Final-step recap: every colour by Pantone code + the on-screen colour disclaimer
@@ -3591,6 +3701,7 @@
           };
           const textLayers = (design.layers || []).filter((l) => l.type === 'text' && l.visible !== false);
           const inkCodes = [...new Set(textLayers.map((l) => CL.pantone.label(CL.pantone.of({ color: l.text.color, pantone: l.text.pantone }, { ink: true }))))];
+          const box = design.box ? CL.box.of(design) : null, paper = box && CL.pantone.of({ color: box.color, pantone: box.pantone });
           const logoInks = [...new Set((design.layers || []).filter((l) => l.type === 'image' && l.visible !== false && l.image && l.image.ink)
             .map((l) => CL.pantone.label(CL.pantone.of({ color: l.image.ink.color, pantone: l.image.ink.pantone }, { ink: true }))))];
 
@@ -3611,7 +3722,11 @@
                 ? CL.h('div.flow-summary-row', null,
                     CL.h('span', { text: t('landing.step4') }),
                     CL.h('strong', { text: logoInks.join(', ') }))
-                : null
+                : null,
+              box && CL.h('div.flow-summary-row', null,
+                box.art ? null : CL.h('i', { style: { background: paper.screen } }), // own artwork: no one colour
+                CL.h('span', { text: t('box.step') }),
+                CL.h('strong', { text: box.art ? box.art.name || t('box.upload') : CL.pantone.label(paper) }))
             ),
             // folded to one line, as on the colour step
             CL.h('details.color-note-mini', null,
@@ -3624,6 +3739,7 @@
         function refreshAll() {
           // undo/redo swap the design: keep the name field in step
           titleInput.value = design.name || t('editor.untitled');
+          syncBoxStage();
           syncPartChips();
           render2DCanvas();
           renderStepPanel();
@@ -3728,7 +3844,7 @@
           if (e.key === 'Backspace') e.preventDefault();
 
           // Delete the selected text / logo
-          if ((e.key === 'Delete' || e.key === 'Backspace') && onStage && activeView === '2d' && STEPS[activeStepIdx].id !== 'colors') {
+          if ((e.key === 'Delete' || e.key === 'Backspace') && onStage && activeView === '2d' && onLayers()) {
             const lyr = getActiveTargetLayer();
             if (lyr && !lyr.locked) {
               e.preventDefault();
@@ -3740,7 +3856,12 @@
 
           // Arrow nudge active layer (not in the colour step: no layer is shown selected there, so the
           // arrows belong to the panel's dots, radios and knobs)
-          if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && onStage && STEPS[activeStepIdx].id !== 'colors') {
+          if (boxShown() && onStage && e.key.startsWith('Arrow')) {
+            boxStage.nudge({ ArrowLeft: -30, ArrowRight: 30 }[e.key] || 0, { ArrowUp: -30, ArrowDown: 30 }[e.key] || 0);
+            e.preventDefault();
+            return;
+          }
+          if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && onStage && onLayers()) {
             const lyr = getActiveTargetLayer();
             if (lyr && !lyr.locked) {
               const step = e.shiftKey ? 0.04 : 0.01;
@@ -3794,6 +3915,7 @@
           topFit.disconnect();
           if (endTour) endTour(true);
           if (preview3DInstance) preview3DInstance.dispose();
+          if (boxStage) boxStage.destroy();
           window.removeEventListener('pointerup', letGo, true);
           window.removeEventListener('pointercancel', letGo, true);
           cancelAnimationFrame(zoomRaf); clearTimeout(bakeTimer);

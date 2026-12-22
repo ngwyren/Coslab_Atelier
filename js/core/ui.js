@@ -269,7 +269,9 @@
     const photo = opts.photo && (/^data:image\//.test(opts.photo) || new URL(opts.photo, location.href).origin === location.origin) ? opts.photo : null;
     const FORMATS = [['png', 'image', 'editor.exportPng'], ['jpg', 'image', 'editor.exportJpg'], ['pdf', 'file', 'editor.exportPdf'], ['svg', 'shapes', 'editor.exportSvg']]
       .concat(photo ? [['render', 'sparkles', 'editor.exportRender']] : []);
-    let view = saved.exportView === '3d' ? '3d' : '2d';
+    // the paper box, when the design has one: its flat sheet (js/render/box.js)
+    const VIEWS = [['2d', '2D'], ['3d', '3D']].concat(design.box ? [['box', t('box.step')]] : []);
+    let view = [opts.view, saved.exportView].find((v) => VIEWS.some(([id]) => id === v)) || '2d';
     let fmt = FORMATS.some(([id]) => id === saved.exportFormat) ? saved.exportFormat : 'png';
     let dpi = [150, 300, 600].includes(saved.exportDPI) ? saved.exportDPI : 300;
 
@@ -297,8 +299,9 @@
       });
       return el;
     };
-    // the photo is neither 2D nor 3D: the switch has nothing to choose for it
-    const viewPick = choice('.segmented.block.ex-view', '2D / 3D', [['2d', '2D'], ['3d', '3D']], () => (fmt === 'svg' ? '2d' : fmt === 'render' ? '' : view), (v) => { view = v; });
+    // the photo is neither 2D nor 3D: the switch has nothing to choose for it; an SVG is flat
+    const shownView = () => (fmt === 'render' ? null : fmt === 'svg' && view === '3d' ? '2d' : view);
+    const viewPick = choice('.segmented.block.ex-view', '2D / 3D', VIEWS, () => shownView() || '', (v) => { view = v; });
     const fmtPick = choice('.ex-formats', t('editor.export'),
       FORMATS.map(([id, icon, key]) => [id, CL.h('i', { html: CL.icon(icon), 'aria-hidden': 'true' }), CL.h('span', null, CL.h('strong', { text: id === 'render' ? t('ui.render') : id.toUpperCase() }), CL.h('small', { text: t(key) }))]),
       () => fmt, (v) => { fmt = v; });
@@ -342,14 +345,15 @@
     const draw = (v, f) => {
       const X = CL.exporter;
       if (f === 'render') return loadPhoto().then((im) => [im]);
+      if (v === 'box') return CL.loadStudio().then(() => CL.box.flatCanvas(CL.box.of(design), design.model, { px: 7, cut: true })).then((c) => [c]);
       if (f === 'pdf') return X.buildSpecPages(design, v, 150);
       if (f === 'svg') return X.renderCanvas(design, { scale: 1.5, dieline: (CL.store.settings || {}).outlineVector !== false }).then((c) => [c]);
       if (v === '3d') return X.renderCanvas3D(design, { pixelRatio: 1 }).then((c) => [c]);
       return X.renderCanvas(design, { scale: 1.5 }).then((c) => [c]);
     };
     async function preview() {
-      const v = fmt === 'svg' || fmt === 'render' ? '2d' : view;
-      const kind = fmt === 'pdf' || fmt === 'svg' || fmt === 'render' ? fmt : 'image';
+      const v = shownView() || '2d';
+      const kind = v !== 'box' && (fmt === 'pdf' || fmt === 'svg' || fmt === 'render') ? fmt : 'image';
       const key = v + kind;
       stage.dataset.format = fmt;
       if (shown === key && !stage.classList.contains('is-loading')) return;
@@ -374,8 +378,8 @@
       viewPick._sync(); fmtPick._sync(); dpiPick._sync();
       // SVG artwork is flat by nature; the photo is what it is
       viewPick.querySelector('[data-id="3d"]').disabled = fmt === 'svg' || fmt === 'render';
-      viewPick.querySelector('[data-id="2d"]').disabled = fmt === 'render';
-      dpiRow.hidden = fmt !== 'pdf';
+      viewPick.querySelectorAll('[data-id="2d"], [data-id="box"]').forEach((b) => { b.disabled = fmt === 'render'; });
+      dpiRow.hidden = fmt !== 'pdf' || view === 'box';
       preview();
     }
 
@@ -386,7 +390,9 @@
         saveBtn.disabled = true;
         // the photo is not kept as the choice: the Studio, which has none, opens on the last format
         CL.store.saveSettings(fmt === 'render' ? { exportDPI: dpi } : { exportView: view, exportFormat: fmt, exportDPI: dpi });
-        const ok = fmt === 'render' ? await savePhoto() : await CL.exporter.exportDesign(design, fmt, view);
+        const ok = fmt === 'render' ? await savePhoto()
+          : view === 'box' ? await CL.loadStudio().then(() => CL.box.save(design, fmt))
+            : await CL.exporter.exportDesign(design, fmt, view);
         saveBtn.disabled = false;
         if (ok && open) close();
       },

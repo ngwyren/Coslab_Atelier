@@ -13,6 +13,7 @@
      - numbers that are not finite are removed (the drawing then falls back to its defaults)
      - the shape is put right: parts.cap / parts.base exist, layers is a list of known kinds,
        each layer has a plain id and sits on the cap or the base
+     - a box made in the Studio keeps its colours, lettering and pictures in the form box.js draws
    ========================================================== */
 (function (CL) {
   'use strict';
@@ -46,8 +47,22 @@
     return true;
   }
 
+  const HEX = /^#[0-9a-f]{3,8}$/i;
   const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
   const plainPart = () => ({ fill: { type: 'solid', color: '#fbfaf7' }, finish: 'gloss', surface: 'clear-gradient' });
+
+  /** design.box (js/render/box.js): null when it is not one. Its strings went through clean() already. */
+  function safeBox(b) {
+    if (!isObj(b) || !HEX.test(b.color || '')) return null;
+    if (!isObj(b.lid) || !HEX.test(b.lid.color || '')) b.lid = { color: b.color, pantone: b.pantone };
+    if (!isObj(b.text)) b.text = { content: '' };
+    if (!HEX.test(b.text.color || '')) b.text.color = '#111111';
+    if (typeof b.text.content !== 'string') b.text.content = '';
+    if (!isObj(b.note)) b.note = { content: '' };
+    if (!isObj(b.logo)) b.logo = null;
+    if (!isObj(b.art) || typeof b.art.src !== 'string') b.art = null;
+    return b;
+  }
 
   CL.safeDesign = function safeDesign(d) {
     if (!isObj(d)) return null;
@@ -66,11 +81,13 @@
       if (!isObj(part)) { d.parts[p] = plainPart(); return; }
       const f = part.fill;
       const fillOk = isObj(f) && (f.type === 'linear'
-        ? Array.isArray(f.stops) && f.stops.length >= 2 && f.stops.every((s) => isObj(s) && typeof s.c === 'string' && /^#[0-9a-f]{3,8}$/i.test(s.c))
-        : typeof f.color === 'string' && /^#[0-9a-f]{3,8}$/i.test(f.color));
+        ? Array.isArray(f.stops) && f.stops.length >= 2 && f.stops.every((s) => isObj(s) && typeof s.c === 'string' && HEX.test(s.c))
+        : typeof f.color === 'string' && HEX.test(f.color));
       if (!fillOk) part.fill = plainPart().fill;
     });
     if (typeof d.model !== 'string' || !ID.test(d.model)) d.model = 'cl-sc01';
+
+    if ('box' in d && !safeBox(d.box)) delete d.box;
 
     d.layers.forEach((l) => {
       if (typeof l.id !== 'string' || !ID.test(l.id)) l.id = CL.uid('ly');

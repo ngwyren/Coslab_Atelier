@@ -146,6 +146,9 @@
       },
     },
     admin: { title: "Review designs", key: "Admin key", enter: "Enter", wrongKey: "Wrong admin key.", tooMany: "Too many wrong keys. Try again in an hour.", noServer: "No Community server yet (archiveApi in js/core/config.js).", pending: "Waiting", live: "Showing", none: "No designs.", approve: "Approve", delete: "Delete", deleteAsk: "Delete this design?", signOut: "Sign out" },
+    box: {
+      add: "Add a box", addHint: "Optional: skip it if you don’t need one", step: "Box", title: "Design the box", sides: "Sides", lid: "Lid", edge: "Wrap", edgeOff: "Off", edgeOn: "On", back: "Back", backHint: "What the back says", upload: "Upload packaging", uploadHint: "SVG, PNG or JPG on the template", template: "Template", match: "Match lipstick", replace: "Replace", artOff: "Not drawn on this template: it may look stretched.",
+    },
     gallery: {
       title: 'Archive',
       editAsTemplate: 'Customize',
@@ -251,8 +254,8 @@
       tourSkip: "Skip",
       tourNext: "Next",
       tourDone: "Got it",
-      tourStepsTitle: "Design in three steps",
-      tourStepsBody: "Colour, text, then logo. Tap a step to jump to it.",
+      tourStepsTitle: "Design in four steps",
+      tourStepsBody: "Colour, text, logo, then a box if you want one. Tap a step to jump to it.",
       tourPartsTitle: "Pick a part",
       tourPartsBody: "Choose which part of the lipstick you are styling.",
       tourPanelTitle: "Style it here",

@@ -371,7 +371,7 @@
       templateId: 'fig', model: 'cl-sc05', category: 'k-dewy',
       parts: { cap: jelly(CLEAR), base: filled('#6f263d') },
       layers: [V('fig', { font: 'Shrikhand', weight: 400, size: 46, color: '#c9d95b' })],
-      box: { art: 'assets/boxes/fig.svg?v=2', at: [-12.7, 9.7], fonts: [['Shrikhand', 400, 'fig'], ['Plus Jakarta Sans', 600, 'Lip tint 4.5 g']] },
+      box: { art: 'assets/boxes/fig.svg?v=4', at: [-12.7, 9.7], fonts: [['Shrikhand', 400, 'fig'], ['Plus Jakarta Sans', 600, 'Lip tint 4.5 g']] },
     },
     {
       templateId: 'blank-liptint', model: 'cl-sc01', category: 'k-minimal',
@@ -460,8 +460,8 @@
     SAMPLES,
     mixedSamples,
     createDesign,
-    /** The paper box of an Archive design ({ art, fonts }), or null. */
-    boxOf: (id) => (TEMPLATES.find((x) => x.templateId === id) || {}).box || null,
+    /** The paper box of an Archive design ({ art, fonts, model: the container it is made for }), or null. */
+    boxOf: (id) => { const x = TEMPLATES.find((y) => y.templateId === id); return x && x.box ? Object.assign({ model: x.model }, x.box) : null; },
     createForModel,
   };
 })(window.CL);

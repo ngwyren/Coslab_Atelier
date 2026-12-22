@@ -10,9 +10,9 @@ object, `window.CL`. There is no build step and no framework. Routes are hashes 
 | `js/i18n/` | `i18n.js` (`t('key')`, language switch) and one dictionary per language | — |
 | `js/core/` | Helpers every page uses: `utils` (`CL.h` builds elements, `CL.clamp`…), `store` (designs, draft, settings in localStorage), `ui` (toasts, dialogs), `nav`, `icons`, `slide-pill` (the sliding highlight in switches), `community` (Archive uploads), `config` | i18n |
 | `js/data/` | Fixed data: containers and their print areas, models, Archive templates, fonts, Pantone colours | core |
-| `js/render/` | Pictures of a design: `lipstick-svg` (the 2D drawing), `preview3d` (live 3D), `hq-render` (studio render, Archive recipe), `exporter` (PNG, JPG, SVG, PDF), `logo-vector` (redraws a logo as vectors) | data |
+| `js/render/` | Pictures of a design: `lipstick-svg` (the 2D drawing), `preview3d` (live 3D), `hq-render` (studio render, Archive recipe), `exporter` (PNG, JPG, SVG, PDF), `box` (the paper box: die, artwork, print file, 3D box), `logo-vector` (redraws a logo as vectors) | data |
 | `js/components/` | `pantone-picker` (colour list, copy and bookmark buttons), `glass-rim` (the moving light round the glass panes) | data |
-| `js/studio/` | Parts of the Studio that stand on their own: `fit` (sizes and places of text and logos in the print area), `fields` (number boxes, sliders), `leave-dialog`, `tour` | core, data |
+| `js/studio/` | Parts of the Studio that stand on their own: `fit` (sizes and places of text and logos in the print area), `fields` (number boxes, sliders), `box-stage` (the sheet that folds into the box), `box-panel` (its controls), `leave-dialog`, `tour` | core, data |
 | `js/pages/` | One file per page; each sets `CL.pages.<name> = { render(container, ctx) }` and `render` returns a clean-up function | everything above |
 | `js/app.js` | Router (`ROUTES`), page change, header | pages |
 | `css/` | `tokens` (colours, sizes, easing) → `base` (type, buttons, dialogs) → `layout` (header, footer) → `pages`, `home`, `editor` → `dark` (dark theme last) | — |

@@ -6,6 +6,8 @@
 
   CL.uid = (p = 'id') => p + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
   CL.clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  /** Smooth 0 to 1 while t goes from a to b: starts and stops gently (the 2D / 3D switch, the folding box). */
+  CL.ease = (t, a = 0, b = 1) => { const x = CL.clamp((t - a) / (b - a), 0, 1); return x * x * x * (x * (6 * x - 15) + 10); };
   CL.round = (v, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
   CL.clone = (o) => JSON.parse(JSON.stringify(o));
   CL.debounce = (fn, ms = 200) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };

@@ -6,6 +6,7 @@
    ========================================================== */
 (function (CL) {
   const TUBE_H = 5.4; // every container is scaled to this height in the scene
+  const FOV = 26, TURN_MS = 950; // the camera's lens; how long the 2D drawing takes to turn into the 3D view
   // A computer without a graphics card (html.is-lite, see index.html) draws 3D with the CPU: the live
   // views there draw 30 frames a second, which leaves the CPU time for the rest of the page. Edge
   // smoothing stays on: without it the seam between cap and body breaks up into dots.
@@ -449,7 +450,7 @@
       // "PBR Reflections": environment map drives glass/chrome reflections
       this.scene.environment = hq ? makeEnv(r) : null;
 
-      this.camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
+      this.camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
       this.target = new THREE.Vector3(0, 2.8, 0);
       this.pan = new THREE.Vector3(); // middle-button move, eased towards targetPan
       this.targetPan = new THREE.Vector3();
@@ -459,6 +460,7 @@
       this.rotX = 0.08;
       this.targetRotY = -0.35;
       this.targetRotX = 0.08;
+      this.stood = 1; // 0: exactly over the 2D drawing, 1: the free 3D view (turnTo)
 
       // K-Beauty Studio Lights & Softbox Highlights
       const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 0.03);
@@ -540,7 +542,7 @@
         drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
         if (drag.pan) {
           // middle button: move the view freely, 1:1 with the pointer
-          const unit = (2 * this.dist * Math.tan((this.camera.fov * Math.PI) / 360)) / (el.clientHeight || 1);
+          const unit = (2 * this.dist * Math.tan((FOV * Math.PI) / 360)) / (el.clientHeight || 1);
           const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion);
           const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion);
           this.targetPan.copy(drag.pan)
@@ -601,7 +603,7 @@
       const row = bar && bar.offsetParent && bar.offsetParent !== stage ? bar.offsetParent.offsetTop : 0;
       const top = h > 120 && bar && bar.offsetHeight ? (row + bar.offsetTop + bar.offsetHeight + 14) / h : 0.05;
       const band = Math.max(0.5, 1 - below - top);
-      const tan = Math.tan((this.camera.fov * Math.PI) / 360);
+      const tan = Math.tan((FOV * Math.PI) / 360);
       const dist = CL.clamp((TUBE_H * 1.3) / (band * 2 * tan), 8, 26); // the container fills about three quarters of the free height
       const up = 0.5 - (top + band / 2); // the band's centre above the middle of the view, as a share of its height
       return { dist, panY: -up * 2 * dist * tan };
@@ -623,6 +625,7 @@
 
     _resize() {
       const w = this.container.clientWidth || 300, h = this.container.clientHeight || 300;
+      this._w = w; this._h = h;
       this.renderer.setSize(w, h, false);
       this._dirty = true; // a resize clears the canvas
       this.renderer.domElement.style.width = '100%';
@@ -655,7 +658,7 @@
       if (this.opts.autoRotate && !still && (!this.idleAt || ts - this.idleAt > 1800)) {
         this.targetRotY += 0.0048 * dt; // one turn in about 22 s
       }
-      const idle = this.opts.idleSpin && !still && performance.now() - this._touchAt > this.opts.idleSpin;
+      const idle = this.opts.idleSpin && !still && this.stood === 1 && performance.now() - this._touchAt > this.opts.idleSpin;
       if (idle) this.targetRotY += 0.0075 * dt; // one turn in about 14 s (the Studio)
 
       // Smooth PS5 inertia damping
@@ -663,22 +666,75 @@
       this.rotX += (this.targetRotX - this.rotX) * f(0.085);
       this.dist += (this.targetDist - this.dist) * f(0.1);
 
-      const cx = Math.sin(this.rotY) * Math.cos(this.rotX) * this.dist;
-      const cz = Math.cos(this.rotY) * Math.cos(this.rotX) * this.dist;
-      const cy = Math.sin(this.rotX) * this.dist;
-
       this.pan.lerp(this.targetPan, f(0.25));
-      const at = this.target.clone().add(this.pan);
-      this.camera.position.set(at.x + cx, at.y + cy, at.z + cz);
-      this.camera.lookAt(at);
+      const turning = this._turn;
+      if (turning) this._turnStep(ts);
+      this._aim();
       // An identical picture is not drawn again: the Studio view sits still most of the time, and the
       // canvas keeps its last frame (preserveDrawingBuffer). Snapshots (not interactive) and the
       // spinning Design page view still draw on every call.
       const moving = Math.abs(this.targetRotY - this.rotY) > 1e-4 || Math.abs(this.targetRotX - this.rotX) > 1e-4 ||
         Math.abs(this.targetDist - this.dist) > 1e-4 || this.pan.distanceToSquared(this.targetPan) > 1e-8;
-      if (this.opts.interactive && !this.opts.autoRotate && !idle && !moving && !this._dirty) return;
+      if (this.opts.interactive && !this.opts.autoRotate && !idle && !moving && !turning && !this._dirty) return;
       this._dirty = false;
       this.renderer.render(this.scene, this.camera);
+    }
+
+    /** Puts the camera where the view stands. On the way from the 2D drawing (stood 0) it starts straight in
+     *  front with a lens so long that the tube looks flat, exactly as large and where the drawing is. */
+    _aim() {
+      const p = CL.ease(this.stood, 0.08), cam = this.camera, half = (deg) => Math.tan((deg * Math.PI) / 360);
+      let { rotY, rotX, dist } = this, fov = FOV;
+      const pan = this.pan.clone();
+      if (p < 1 && this._flat) {
+        const { x, y, h } = this._flat, H = this.container.clientHeight || 1;
+        const s2 = h / TUBE_H, s3 = H / (2 * dist * half(FOV)), s = Math.pow(s2, 1 - p) * Math.pow(s3, p); // pixels to the unit
+        rotY = this._front + (rotY - this._front) * p;
+        rotX *= p;
+        fov = 2 + (FOV - 2) * p;
+        pan.multiplyScalar(s3 * p).add(new THREE.Vector3(-x, y, 0).multiplyScalar(1 - p)).divideScalar(s);
+        dist = H / (2 * s * half(fov));
+      }
+      if (cam.fov !== fov) {
+        cam.fov = fov;
+        cam.near = fov === FOV ? 0.1 : Math.max(0.1, dist - 12);
+        cam.far = fov === FOV ? 100 : dist + 60;
+        cam.updateProjectionMatrix();
+      }
+      const at = this.target.clone().add(pan);
+      cam.position.set(at.x + Math.sin(rotY) * Math.cos(rotX) * dist, at.y + Math.sin(rotX) * dist, at.z + Math.cos(rotY) * Math.cos(rotX) * dist);
+      cam.lookAt(at);
+    }
+
+    /** The 2D / 3D switch: the tube turns out of the 2D drawing (to 1) or back into it (to 0). `flat`: the
+     *  drawing's place: { x, y } its centre from the middle of the view, h its height, in px. `step` is
+     *  told at every frame how far it stands (0-1), and whether it is there. */
+    turnTo(to, flat, step) {
+      const still = this._reduceMQ && this._reduceMQ.matches;
+      if (this.container.clientWidth !== this._w || this.container.clientHeight !== this._h) this._resize();
+      this._flat = flat;
+      if (to && !this.stood) {
+        // on from the front, the way it goes on turning by itself
+        this._front = 0;
+        this.rotY = this.targetRotY = still ? -0.35 : 0.35;
+      } else if (this.stood === 1) {
+        this._front = Math.round(this.rotY / (Math.PI * 2)) * Math.PI * 2;
+        this.targetRotY = this.rotY;
+      }
+      this._turn = { from: this.stood, to, ms: still ? 0 : TURN_MS * Math.abs(to - this.stood), at: null, step };
+      this._dirty = true;
+      if (still || !this._turn.ms) this._turnStep(0);
+      else step(this.stood, false);
+    }
+
+    _turnStep(ts) {
+      const run = this._turn;
+      if (run.at == null) run.at = ts;
+      const k = run.ms ? CL.clamp((ts - run.at) / run.ms, 0, 1) : 1;
+      this.stood = k === 1 ? run.to : run.from + (run.to - run.from) * k;
+      this._dirty = true;
+      if (k === 1) this._turn = null;
+      run.step(this.stood, k === 1);
     }
 
     _opaque(part, y0, y1, sink) {
@@ -1186,6 +1242,12 @@
 
     /** Start turning now, without the wait (the Studio coming back to 3D). */
     spinNow() { this._touchAt = -Infinity; }
+
+    /** Draws once unseen, so its shaders are ready before the view is shown. */
+    warm() {
+      this._aim(); // a camera not placed yet sees nothing, and nothing is made ready
+      this.renderer.render(this.scene, this.camera);
+    }
 
     dispose() {
       if (!this.ok) return;

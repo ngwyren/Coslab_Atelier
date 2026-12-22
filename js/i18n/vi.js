@@ -96,6 +96,9 @@
       },
     },
     admin: { title: "Duyệt thiết kế", key: "Khóa admin", enter: "Vào", wrongKey: "Sai khóa admin.", tooMany: "Nhập sai quá nhiều lần. Thử lại sau một giờ.", noServer: "Chưa nối server Cộng đồng (archiveApi trong js/core/config.js).", pending: "Chờ duyệt", live: "Đang hiện", none: "Không có thiết kế nào.", approve: "Duyệt", delete: "Xóa", deleteAsk: "Xóa thiết kế này?", signOut: "Thoát" },
+    box: {
+      add: "Thêm hộp", addHint: "Tùy chọn, không cần thì bỏ qua", step: "Hộp", title: "Thiết kế hộp", sides: "Thân hộp", lid: "Nắp", edge: "Tràn cạnh", edgeOff: "Tắt", edgeOn: "Bật", back: "Mặt sau", backHint: "Chữ in ở mặt sau", upload: "Tải bao bì lên", uploadHint: "SVG, PNG, JPG vẽ trên khuôn", template: "Tải khuôn", match: "Theo son", replace: "Thay", artOff: "Ảnh không theo khuôn này nên có thể bị giãn.",
+    },
     gallery: {
       title: 'Mẫu',
       editAsTemplate: 'Tùy biến',
@@ -201,8 +204,8 @@
       tourSkip: "Bỏ qua",
       tourNext: "Tiếp",
       tourDone: "Đã hiểu",
-      tourStepsTitle: "Thiết kế qua ba bước",
-      tourStepsBody: "Màu, chữ, rồi logo. Bấm vào bước nào để tới bước đó.",
+      tourStepsTitle: "Thiết kế qua bốn bước",
+      tourStepsBody: "Màu, chữ, logo, muốn thì thêm hộp. Bấm vào bước nào để tới bước đó.",
       tourPartsTitle: "Chọn phần cần làm",
       tourPartsBody: "Chọn ở đây phần của cây son bạn muốn chỉnh.",
       tourPanelTitle: "Chỉnh ở bảng này",

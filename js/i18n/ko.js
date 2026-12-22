@@ -95,6 +95,9 @@
         empty: '현재 파츠에 추가된 레이어가 없습니다.',
       },
     },
+    box: {
+      add: "박스 추가", addHint: "선택 사항이에요. 필요 없으면 건너뛰세요", step: "박스", title: "박스 디자인", sides: "옆면", lid: "뚜껑", edge: "모서리 감기", edgeOff: "끄기", edgeOn: "켜기", back: "뒷면", backHint: "뒷면 문구", upload: "패키지 업로드", uploadHint: "도면 위에 그린 SVG, PNG, JPG", template: "도면 받기", match: "립스틱에 맞추기", replace: "바꾸기", artOff: "이 도면에 맞지 않아 늘어나 보일 수 있어요.",
+    },
     gallery: {
       title: '패키징 쇼케이스 갤러리',
       editAsTemplate: '커스텀하기',
@@ -201,8 +204,8 @@
       tourSkip: "건너뛰기",
       tourNext: "다음",
       tourDone: "확인",
-      tourStepsTitle: "세 단계로 디자인",
-      tourStepsBody: "컬러, 타이포, 로고 순서예요. 단계를 누르면 바로 이동해요.",
+      tourStepsTitle: "네 단계로 디자인",
+      tourStepsBody: "컬러, 타이포, 로고 순서이고 박스는 선택이에요. 단계를 누르면 바로 이동해요.",
       tourPartsTitle: "부분 선택",
       tourPartsBody: "꾸밀 립스틱 부분을 여기서 고르세요.",
       tourPanelTitle: "여기서 꾸미기",

@@ -95,6 +95,9 @@
         empty: '当前部件暂无图层，请添加文字或 Logo。',
       },
     },
+    box: {
+      add: "添加包装盒", addHint: "可选，不需要可跳过", step: "包装盒", title: "设计包装盒", sides: "盒身", lid: "盒盖", edge: "跨边", edgeOff: "关", edgeOn: "开", back: "背面", backHint: "背面文字", upload: "上传包装设计", uploadHint: "按模板绘制的 SVG、PNG、JPG", template: "下载模板", match: "同口红", replace: "替换", artOff: "未按此模板绘制，可能会变形。",
+    },
     gallery: {
       title: '样品陈列室',
       editAsTemplate: '自定设计',
@@ -201,8 +204,8 @@
       tourSkip: "跳过",
       tourNext: "下一步",
       tourDone: "知道了",
-      tourStepsTitle: "三步完成设计",
-      tourStepsBody: "先选颜色，再加文字和标志。点击任一步骤即可跳转。",
+      tourStepsTitle: "四步完成设计",
+      tourStepsBody: "依次选颜色、加文字和标志，包装盒可选。点击任一步骤即可跳转。",
       tourPartsTitle: "选择部位",
       tourPartsBody: "在这里选择要设计的口红部位。",
       tourPanelTitle: "在这里设计",

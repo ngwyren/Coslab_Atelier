@@ -95,6 +95,9 @@
         empty: 'Aucun élément sur cette pièce. Ajoutez du texte ou un logo.',
       },
     },
+    box: {
+      add: "Ajouter une boîte", addHint: "Facultatif : passez si vous n’en voulez pas", step: "Boîte", title: "Créer la boîte", sides: "Côtés", lid: "Couvercle", edge: "Sur l’arête", edgeOff: "Non", edgeOn: "Oui", back: "Dos", backHint: "Texte au dos", upload: "Importer un packaging", uploadHint: "SVG, PNG ou JPG sur le gabarit", template: "Gabarit", match: "Assortir", replace: "Remplacer", artOff: "Pas au format du gabarit : l’image peut paraître étirée.",
+    },
     gallery: {
       title: 'Galerie d’Inspirations',
       editAsTemplate: 'Personnaliser',
@@ -201,8 +204,8 @@
       tourSkip: "Passer",
       tourNext: "Suivant",
       tourDone: "Compris",
-      tourStepsTitle: "Trois étapes",
-      tourStepsBody: "Couleur, texte, puis logo. Touchez une étape pour y aller.",
+      tourStepsTitle: "Quatre étapes",
+      tourStepsBody: "Couleur, texte, logo, et une boîte si vous voulez. Touchez une étape pour y aller.",
       tourPartsTitle: "Choisir une partie",
       tourPartsBody: "Choisissez ici la partie du rouge à lèvres à décorer.",
       tourPanelTitle: "Tout se règle ici",

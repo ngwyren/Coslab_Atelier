@@ -1,0 +1,422 @@
+/* ==========================================================
+   COSLAB Studio — the box on the stage
+   CL.studio.boxStage(host, { onZoom, label }) → { el, set, view, reset, zoomBy, nudge, zoomLabel, destroy }
+
+   The box is the printed sheet itself: every panel and flap is a piece of paper hinged where the sheet is
+   creased, all with one picture of the print (WebGL). '3d' folds the sheet into the box (drag turns it),
+   '2d' opens it out (drag moves it). While it lies flat an SVG of the same sheet lies exactly over it,
+   sharp at any zoom and drawn again at once while typing. The artwork and the die: js/render/box.js.
+   ========================================================== */
+(function (CL) {
+  CL.studio = CL.studio || {};
+
+  const HOME = { rx: -9, ry: 24 }; // the Archive's angle: the front, a bit of the left side
+  const ZOOM = [0.5, 3.5], FOLD_MS = 1150, MELT_MS = 260;
+  // how the sheet hangs together, and when each hinge closes: parent, axis, degrees, from and to on the way 0-1. The
+  // right side comes last of the four, over the glue flap; dust flaps and tucks go in before lid and base shut on them
+  const HINGE = {
+    left: ['front', 'y', -90, 0, 0.72], back: ['left', 'y', -90, 0, 0.72], glue: ['back', 'y', -90, 0, 0.6], right: ['front', 'y', 90, 0.08, 0.8],
+    lid: ['front', 'x', -90, 0.44, 1], base: ['front', 'x', 90, 0.44, 1], 'tuck-lid': ['lid', 'x', -90, 0.3, 0.86], 'tuck-base': ['base', 'x', 90, 0.3, 0.86],
+    'dust-left-lid': ['left', 'x', -90, 0.36, 0.8], 'dust-right-lid': ['right', 'x', -90, 0.36, 0.8],
+    'dust-left-base': ['left', 'x', 90, 0.36, 0.8], 'dust-right-base': ['right', 'x', 90, 0.36, 0.8],
+  };
+  const PANELS = ['front', 'left', 'back', 'right', 'lid', 'base'];
+  const mix = (a, b, t) => a + (b - a) * t;
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /** The sheet's outline as points, its curves in short steps. */
+  function outline(d) {
+    const pts = [];
+    d.replace(/([MLC])([^MLCZ]*)/g, (_, cmd, nums) => {
+      const n = nums.trim().split(/[\s,]+/).map(Number);
+      if (cmd !== 'C') { pts.push(n); return ''; }
+      const [ax, ay] = pts[pts.length - 1];
+      for (let i = 1; i <= 12; i++) {
+        const t = i / 12, u = 1 - t, at = (a, b, c, e) => u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * e;
+        pts.push([at(ax, n[0], n[2], n[4]), at(ay, n[1], n[3], n[5])]);
+      }
+      return '';
+    });
+    return pts;
+  }
+  /** The part of an outline inside a rectangle. */
+  function clip(pts, r) {
+    for (const [i, edge, side] of [[0, r.x, 1], [0, r.x + r.w, -1], [1, r.y, 1], [1, r.y + r.h, -1]]) {
+      const out = [], inside = (p) => (p[i] - edge) * side >= 0;
+      pts.forEach((p, n) => {
+        const q = pts[(n + 1) % pts.length], t = (edge - p[i]) / (q[i] - p[i]);
+        if (inside(p)) out.push(p);
+        if (inside(p) !== inside(q)) out.push([mix(p[0], q[0], t), mix(p[1], q[1], t)]);
+      });
+      pts = out;
+    }
+    return pts;
+  }
+
+  // colours are passed on as they are (no light but the darkening of a side that turns away), so the box
+  // shows exactly the colours of the flat sheet
+  const VERTEX = 'varying vec2 vUv; varying vec3 vN; void main() { vUv = uv; vN = normalMatrix * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+  const FRAGMENT = `uniform sampler2D print, before, lines; uniform float melt, creased; varying vec2 vUv; varying vec3 vN;
+    void main() {
+      vec3 n = normalize(vN), c = vec3(0.953, 0.945, 0.925);
+      if (gl_FrontFacing) {
+        c = texture2D(print, vUv).rgb;
+        if (melt < 1.0) c = mix(texture2D(before, vUv).rgb, c, melt);
+        if (creased > 0.0) c *= 1.0 - texture2D(lines, vUv).a * creased;
+      } else n = -n;
+      float lit = max(0.0, dot(n, vec3(0.25, 0.35, 0.9)));
+      gl_FragColor = vec4(mix(c, vec3(0.09, 0.067, 0.047), max(0.0, 0.26 * (1.0 - lit / 0.86))), 1.0);
+    }`;
+
+  /** The sheet as a WebGL picture: { build, put, draw, size, close }. */
+  function paper(canvas) {
+    const T = window.THREE;
+    const gl = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    gl.setPixelRatio(2); // on an ordinary screen too: the edges of thin card show every step
+    gl.outputEncoding = T.LinearEncoding;
+    gl.toneMapping = T.NoToneMapping;
+    const scene = new T.Scene(), rig = new T.Group(), camera = new T.PerspectiveCamera(20, 1, 1, 10);
+    scene.add(rig);
+    const own = { print: { value: null }, before: { value: null }, lines: { value: null }, melt: { value: 1 }, creased: { value: 0 } };
+    const card = (flap) => new T.ShaderMaterial({
+      uniforms: own, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: T.DoubleSide,
+      polygonOffset: flap, polygonOffsetFactor: 1, polygonOffsetUnits: 8, // a flap lies under the panel it is glued or tucked behind
+    });
+    const mats = [card(false), card(true)];
+    const picture = (c) => {
+      const x = new T.CanvasTexture(c);
+      x.anisotropy = gl.capabilities.getMaxAnisotropy();
+      return x;
+    };
+    // drawn once with nothing on it: the shader is ready before the first box is
+    const blank = new T.Mesh(new T.PlaneGeometry(1, 1), mats[0]);
+    blank.frustumCulled = false;
+    scene.add(blank);
+    gl.render(scene, camera);
+    scene.remove(blank);
+    blank.geometry.dispose();
+    let hang = {}, flaps = [], sheet = null, L = null, trimmed = 1, W = 1, H = 1;
+    const drop = () => { if (sheet) { rig.remove(sheet); sheet.traverse((o) => o.geometry && o.geometry.dispose()); } };
+    return {
+      gl,
+      /** Cuts the sheet of a container's box into its pieces and hangs them together. */
+      build(layout, P) {
+        drop();
+        L = layout; trimmed = P.right.w; hang = {}; flaps = [];
+        const cutOut = outline(CL.box.cutPath(L)), F = L.front;
+        // the crease each piece turns about: x or y of it on the sheet, the rest as the front's corner
+        const crease = {
+          front: [F.x, F.y], left: [F.x, F.y], back: [L.left.x, F.y], glue: [L.back.x, F.y], right: [L.right.x, F.y], lid: [F.x, F.y], base: [F.x, L.base.y],
+          'tuck-lid': [F.x, L.lid.y], 'tuck-base': [F.x, L.base.y + L.w],
+          'dust-left-lid': [F.x, F.y], 'dust-left-base': [F.x, L.base.y], 'dust-right-lid': [L.right.x, F.y], 'dust-right-base': [L.right.x, L.base.y],
+        };
+        for (const key of ['front', ...Object.keys(HINGE)]) {
+          const p = P[key], panel = PANELS.includes(key), [ox, oy] = crease[key];
+          const pts = panel ? [[p.x, p.y], [p.x + p.w, p.y], [p.x + p.w, p.y + p.h], [p.x, p.y + p.h]] : clip(cutOut, p);
+          const g = new T.ShapeGeometry(new T.Shape(pts.map(([x, y]) => new T.Vector2(x - ox, oy - y))));
+          const at = g.attributes.position, uv = g.attributes.uv;
+          for (let i = 0; i < uv.count; i++) uv.setXY(i, (at.getX(i) + ox) / L.W, 1 - (oy - at.getY(i)) / L.H);
+          const mesh = new T.Mesh(g, mats[panel ? 0 : 1]), group = (hang[key] = new T.Group());
+          mesh.frustumCulled = false;
+          group.add(mesh);
+          if (!panel) flaps.push(mesh);
+          if (key === 'front') { sheet = new T.Group(); sheet.add(group); rig.add(sheet); continue; }
+          const [px, py] = crease[HINGE[key][0]];
+          group.position.set(ox - px, py - oy, 0);
+        }
+        for (const key in HINGE) hang[HINGE[key][0]].add(hang[key]);
+        if (own.lines.value) own.lines.value.dispose();
+        own.lines.value = null;
+        CL.exporter.rasterize(CL.box.creaseSVG(L.model.id, 2048 / L.H), (2048 * L.W) / L.H, 2048)
+          .then((c) => { if (L === layout) own.lines.value = picture(c); });
+      },
+      /** A new picture of the print; `melt` keeps the old one to blend from. */
+      put(c, melt) {
+        const old = own.print.value, x = picture(c);
+        gl.initTexture(x); // sent to the GPU now, not in the middle of a move
+        if (own.before.value && own.before.value !== old) own.before.value.dispose();
+        own.before.value = old;
+        own.print.value = x;
+        own.melt.value = old && melt ? 0 : 1;
+        if (own.melt.value && old) { old.dispose(); own.before.value = null; }
+      },
+      /** The old picture is gone once `k` is 1. */
+      melt(k) {
+        own.melt.value = k;
+        if (k >= 1 && own.before.value) { own.before.value.dispose(); own.before.value = null; }
+      },
+      get ready() { return !!(own.print.value && own.lines.value); },
+      get melting() { return own.melt.value < 1; },
+      size(w, h) {
+        W = w; H = h;
+        gl.setSize(w, h, false);
+        const far = Math.max(3400, h * 3.8);
+        camera.fov = (2 * Math.atan(h / 2 / far) * 180) / Math.PI;
+        camera.aspect = w / h;
+        camera.near = far * 0.4; camera.far = far * 1.6;
+        camera.position.z = far;
+      },
+      /** fold 0-1, t: how far it stands as a box, k: px to the mm, the angles, and the view's zoom and place. */
+      draw(fold, t, k, rx, ry, z, x, y) {
+        for (const key in HINGE) {
+          const [, axis, deg, from, till] = HINGE[key], p = CL.ease(fold, from, till);
+          hang[key].rotation[axis] = (deg * p * Math.PI) / 180;
+          // the right side is cut a little narrower than the box is deep: it closes that gap as it folds
+          if (key === 'right') hang[key].scale.x = mix(1, L.w / trimmed, p);
+        }
+        for (const m of flaps) m.visible = fold < 1; // all inside by then
+        own.creased.value = 1 - CL.ease(fold, 0, 0.3);
+        sheet.position.set(-mix(L.W / 2 - L.front.x, L.w / 2, t), mix(L.H / 2 - L.front.y, L.h / 2, t), (L.w / 2) * t);
+        rig.scale.setScalar(k);
+        rig.rotation.set((-rx * Math.PI) / 180, (ry * Math.PI) / 180, 0);
+        camera.zoom = z;
+        camera.setViewOffset(W, H, -x, -y, W, H); // also works the projection out again
+        gl.render(scene, camera);
+      },
+      close() {
+        drop();
+        for (const u of [own.print, own.before, own.lines]) if (u.value) u.value.dispose();
+        mats.forEach((m) => m.dispose());
+        gl.dispose();
+        gl.forceContextLoss();
+      },
+    };
+  }
+
+  CL.studio.boxStage = function (host, { onZoom, label } = {}) {
+    const canvas = CL.h('canvas.box-canvas'), flat = CL.h('div.box-sheet'), creases = CL.h('div.box-creases');
+    const print = CL.h('div.box-art');
+    flat.append(print, creases);
+    const shadow = CL.h('div.box-shadow');
+    const el = CL.h('div.box-stage.is-flat', { role: 'img', 'aria-label': label || '' }, shadow, canvas, flat);
+    host.append(el);
+
+    let L = null, model = '', W = 0, H = 0, gl = null, gone = false;
+    let fold = 0, foldRun = null; // 0 the flat sheet, 1 the box
+    let mode = '3d', meltAt = 0;
+    const now = { rx: HOME.rx, ry: HOME.ry - 50, z: 1, x: 0, y: 0 }, to = { rx: HOME.rx, ry: HOME.ry, z: 1, x: 0, y: 0 };
+    let raf = 0, last = 0, restTimer = 0;
+
+    /** Pixels per mm on screen that fit the box / the sheet into the stage at 100%. */
+    const fits = () => [Math.min((H * 0.6) / L.h, (W * 0.42) / L.w), Math.min((H * 0.74) / L.H, (W * 0.8) / L.W)];
+
+    /* ---- the picture of the print on the folding sheet: as fine as it is looked at ---- */
+    let art = null, drawn = '', busy = false; // art: { box, fade } to picture; drawn: what the picture in use shows
+    const fine = () => {
+      const most = matchMedia('(pointer: coarse)').matches ? 4096 : 6144;
+      const need = fits()[0] * to.z * 2 * L.H;
+      return Math.min(most, gl.gl.capabilities.maxTextureSize, need > 4096 ? 6144 : need > 2048 ? 4096 : 2048);
+    };
+    async function picture() {
+      if (busy || !gl || !art || !L || !W) return;
+      const { box, key, fade } = art, tall = fine(), was = drawn.split('|')[0], want = `${tall}|${key}`;
+      if (drawn === want) return;
+      busy = true;
+      try {
+        const c = await CL.box.flatCanvas(box, model, { px: tall / L.H });
+        if (gone) return;
+        // the same print only finer: no melting
+        const melt = fade && !still() && drawn.slice(was.length + 1) !== key;
+        gl.put(c, melt);
+        drawn = want;
+        meltAt = melt ? performance.now() : 0;
+        go();
+      } catch (e) { console.warn(e); drawn = want; } finally { busy = false; }
+      picture(); // changed again meanwhile
+    }
+
+    function paint() {
+      if (!L || !W) return;
+      const t = CL.ease(fold), [box3, sheet2] = fits();
+      const rx = now.rx * t, ry = now.ry * t;
+      if (gl && gl.ready) gl.draw(fold, t, mix(sheet2, box3, t), rx, ry, now.z, now.x, now.y);
+      flat.style.transform = `translate3d(${CL.round(now.x, 2)}px, ${CL.round(now.y, 2)}px, 0) scale(${CL.round(now.z, 4)})`;
+      el.classList.toggle('is-flat', fold === 0);
+      // the shadow on the floor belongs to the standing box: it goes as the box is seen from above or below, or unfolds
+      const a = (ry * Math.PI) / 180, foot = (L.h / 2) * box3 * now.z * Math.cos((rx * Math.PI) / 180);
+      shadow.style.transform = `translate3d(${CL.round(now.x, 1)}px, ${CL.round(now.y + foot, 1)}px, 0) scale(${CL.round((1.14 * L.w * box3 * now.z * (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a)))) / 100, 3)}, ${CL.round((0.42 * L.w * box3 * now.z) / 100, 3)})`;
+      shadow.style.opacity = CL.round(CL.clamp(1 - Math.abs(rx + 6) / 26, 0, 1) * Math.max(0, t * 3 - 2), 3);
+    }
+
+    function frame(ts) {
+      raf = 0;
+      const dt = Math.min(50, last ? ts - last : 16.7);
+      last = ts;
+      let going = false;
+      if (foldRun && !(gl && gl.ready)) going = true; // lies flat until its picture is there
+      else if (foldRun) {
+        const p = CL.clamp((ts - (foldRun.at || (foldRun.at = ts))) / foldRun.ms, 0, 1);
+        fold = mix(foldRun.from, foldRun.to, p);
+        if (p < 1) going = true; else foldRun = null;
+      }
+      if (gl && gl.melting) { const m = CL.clamp((ts - meltAt) / MELT_MS, 0, 1); gl.melt(m); if (m < 1) going = true; }
+      const k = 1 - Math.pow(1 - 0.17, dt / 16.7);
+      for (const key in to) {
+        const d = to[key] - now[key], eps = key === 'z' ? 0.0008 : 0.04;
+        if (Math.abs(d) < eps) now[key] = to[key]; else { now[key] += d * k; going = true; }
+      }
+      paint();
+      if (going) raf = requestAnimationFrame(frame); else { last = 0; rest(); }
+    }
+    /** Standing still: the flat sheet is drawn again at its true size (a layer kept for moving is not), the box's picture as fine as the zoom needs. */
+    function rest() {
+      clearTimeout(restTimer);
+      restTimer = setTimeout(() => { el.classList.remove('is-moving'); picture(); }, 90);
+    }
+    const go = () => {
+      if (still() && gl && gl.ready) {
+        if (foldRun) { fold = foldRun.to; foldRun = null; }
+        Object.assign(now, to);
+        paint();
+        rest();
+        return;
+      }
+      if (raf) return;
+      clearTimeout(restTimer);
+      el.classList.add('is-moving');
+      raf = requestAnimationFrame(frame);
+    };
+
+    const tellZoom = () => { if (onZoom) onZoom(Math.round(to.z * 100) + '%'); };
+    /** Zoom by a factor about a point of the stage (from its centre), so that point stays put. */
+    function zoomBy(f, px = 0, py = 0) {
+      const z = CL.clamp(to.z * f, ...ZOOM), r = z / to.z;
+      to.x = px - (px - to.x) * r; to.y = py - (py - to.y) * r; to.z = z;
+      if (z <= 1 && mode === '3d') { to.x *= 0.5; to.y *= 0.5; }
+      tellZoom();
+      go();
+    }
+
+    /* ---- pointer: turn the box, move the sheet, pinch ---- */
+    const pts = new Map();
+    let pinch = 0, track = [];
+    const at = (x, y) => { const r = el.getBoundingClientRect(); return [x - r.left - r.width / 2, y - r.top - r.height / 2]; };
+    el.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      if (e.button > 1) return;
+      e.preventDefault(); // no text selection; the stage takes the keys itself
+      const ae = document.activeElement;
+      if (ae && ae.matches && ae.matches('input, textarea')) ae.blur();
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* a pointer already gone */ }
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      track = [[e.timeStamp, e.clientX, e.clientY]];
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; }
+      el.classList.add('is-held');
+    });
+    el.addEventListener('pointermove', (e) => {
+      const p = pts.get(e.pointerId);
+      if (!p) return;
+      const dx = e.clientX - p[0], dy = e.clientY - p[1];
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) {
+        const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
+        zoomBy(d / pinch, ...at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2));
+        pinch = d;
+        return;
+      }
+      track.push([e.timeStamp, e.clientX, e.clientY]);
+      if (track.length > 10) track.shift();
+      move(dx, dy);
+    });
+    function move(dx, dy) {
+      if (mode === '3d') { to.ry += dx * 0.45; to.rx = CL.clamp(to.rx - dy * 0.35, -70, 60); }
+      else {
+        const mx = (W / 2) * Math.max(1, to.z), my = (H / 2) * Math.max(1, to.z);
+        to.x = CL.clamp(to.x + dx, -mx, mx); to.y = CL.clamp(to.y + dy, -my, my);
+      }
+      go();
+    }
+    const up = (e) => {
+      if (!pts.delete(e.pointerId)) return;
+      pinch = 0;
+      if (pts.size) return;
+      el.classList.remove('is-held');
+      // a flick carries on and settles
+      const b = track[track.length - 1], a = track.find((p) => b[0] - p[0] <= 90) || b, ms = b[0] - a[0];
+      if (e.type === 'pointerup' && ms > 0 && e.timeStamp - b[0] < 60) move(CL.clamp(((b[1] - a[1]) / ms) * 130, -260, 260), mode === '3d' ? 0 : CL.clamp(((b[2] - a[2]) / ms) * 130, -260, 260));
+    };
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('click', (e) => e.stopPropagation());
+    el.addEventListener('dblclick', (e) => { e.stopPropagation(); reset(); });
+    el.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const d = CL.clamp(e.deltaMode ? e.deltaY * 33 : e.deltaY, -140, 140);
+      zoomBy(Math.exp(-d * (e.ctrlKey ? 0.012 : 0.0022)), ...at(e.clientX, e.clientY));
+    }, { passive: false });
+
+    function reset() {
+      // the short way round
+      now.ry -= Math.round((now.ry - HOME.ry) / 360) * 360;
+      Object.assign(to, HOME, { z: 1, x: 0, y: 0 });
+      tellZoom();
+      go();
+    }
+
+    const size = () => {
+      W = el.clientWidth; H = el.clientHeight;
+      if (!L || !W) return;
+      const k = fits()[1];
+      Object.assign(flat.style, { width: L.W * k + 'px', height: L.H * k + 'px', margin: `${(-L.H * k) / 2}px 0 0 ${(-L.W * k) / 2}px` });
+      if (gl) gl.size(W, H);
+      paint();
+      picture();
+    };
+    CL.loadThree().then(() => {
+      if (gone) return;
+      gl = paper(canvas);
+      if (L) gl.build(L, CL.box.pieces(L));
+      canvas.addEventListener('webglcontextrestored', () => paint());
+      size();
+    }).catch((e) => { console.warn(e); if (!gone) CL.toast(t('ui.load3dFail'), 'info'); }); // the flat sheet still works
+    const ro = new ResizeObserver(size);
+    ro.observe(el);
+
+    return {
+      el,
+      /** Shows this box. fade: the old print melts into the new one. */
+      set(design, modelId, { href, fade = false } = {}) {
+        if (modelId !== model) {
+          model = modelId;
+          L = CL.box.layout(modelId);
+          creases.innerHTML = CL.box.creaseSVG(modelId);
+          drawn = '';
+          if (gl) gl.build(L, CL.box.pieces(L));
+          size();
+        }
+        const put = (into, html) => {
+          if (into._html === html) return;
+          const old = into.firstElementChild;
+          into._html = html;
+          into.insertAdjacentHTML('afterbegin', html);
+          [...into.children].slice(2).forEach((x) => x.remove()); // an older one still fading
+          if (!old) return;
+          if (!fade || still() || !old.animate) { old.remove(); return; }
+          old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease', fill: 'forwards' }).finished.then(() => old.remove(), () => {});
+        };
+        put(print, CL.box.sheetSVG(design, modelId, href));
+        art = { box: JSON.parse(JSON.stringify(design)), key: JSON.stringify(design), fade };
+        picture();
+      },
+      /** '3d': the box. '2d': the sheet it is folded from. */
+      view(v) {
+        if (el.dataset.view === v) return;
+        mode = v;
+        el.dataset.view = v;
+        now.ry -= Math.round((now.ry - HOME.ry) / 360) * 360;
+        Object.assign(to, HOME, { z: 1, x: 0, y: 0 });
+        tellZoom();
+        const end = v === '3d' ? 1 : 0;
+        foldRun = { from: fold, to: end, ms: FOLD_MS * Math.max(0.35, Math.abs(end - fold)), at: 0 };
+        go();
+      },
+      reset,
+      zoomBy: (f) => zoomBy(f),
+      /** The arrow keys: turns the box, moves the sheet. */
+      nudge: move,
+      zoomLabel: tellZoom,
+      destroy() { gone = true; cancelAnimationFrame(raf); clearTimeout(restTimer); ro.disconnect(); if (gl) gl.close(); el.remove(); },
+    };
+  };
+})(window.CL);

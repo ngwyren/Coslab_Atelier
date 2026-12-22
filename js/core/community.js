@@ -54,6 +54,7 @@
   function shareable(design) {
     const d = CL.clone(design);
     d.layers = (d.layers || []).filter((l) => l && l.type !== 'image');
+    if (d.box) Object.assign(d.box, { logo: null, art: null });
     return d;
   }
 

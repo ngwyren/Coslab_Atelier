@@ -1259,12 +1259,16 @@
   /** wait: ms to leave the page alone first (an opening animation), before the heavy set-up starts.
    *  ghost: the picture this render takes the place of (the same design at another quality): it
    *  stays on the stage until the new one has a first frame. */
-  async function start(design, cam, q, wait = 0, look = null, ghost = null) {
+  /** What a render can show: the lipstick, its paper box, both. Only the studio render draws a box. */
+  const canBox = (design, q) => !!design.box && q !== 'ai' && canTrace();
+
+  async function start(design, cam, q, wait = 0, look = null, ghost = null, shot = 'tube') {
     if (job && job.ctrl) job.ctrl.abort();
     const [, , W, H, total] = QUALITIES().find(([id]) => id === q);
     const ctrl = new AbortController();
     // kind: the picture being made: 'ai' | 'studio' (traced) | 'quick' (the 3D view's) | 'flat' (the 2D drawing)
-    const me = (job = { design, cam, q, kind: q === 'ai' ? 'ai' : canTrace() ? 'studio' : 'quick', ctrl, W, H, look, paper: setOf(design).paper, canvas: null, ghost, result: null, n: 0, all: total, t0: performance.now(), state: 'running' });
+    if (!canBox(design, q)) shot = 'tube';
+    const me = (job = { design, cam, q, shot, kind: q === 'ai' ? 'ai' : canTrace() ? 'studio' : 'quick', ctrl, W, H, look, paper: setOf(design).paper, canvas: null, ghost, result: null, n: 0, all: total, t0: performance.now(), state: 'running' });
     emit();
     try {
       if (wait) { await new Promise((r) => setTimeout(r, wait)); if (job !== me) return; }
@@ -1282,8 +1286,9 @@
         out = await renderBest(design, {
           width: W, height: H, samples: total, camera: cam, signal: ctrl.signal,
           look: look || undefined, onLook: (name) => { me.look = name; },
+          ...(shot === 'tube' ? null : { box: CL.box.of(design), shot, fill: shot === 'set' ? 0.66 * CL.box.fitShot(design.model, W / H) : undefined }),
           // this device cannot trace (or the tracer gave up): the bar and the note start over for the quick picture
-          onKind: (kind) => { if (job === me) { Object.assign(me, { kind, n: 0, all: 1, canvas: null, look: null }); emit(); } },
+          onKind: (kind) => { if (job === me) { Object.assign(me, { kind, shot: 'tube', n: 0, all: 1, canvas: null, look: null }); emit(); } },
           // in the corner card (or a hidden tab) the render gives way to the rest of the page
           light: () => mode !== 'dialog' || document.hidden,
           pause: () => performance.now() < busyUntil,
@@ -1620,6 +1625,7 @@
       if (!entry) { sent = null; bd._sync(); note.update(t(CL.community.server() ? 'ui.toArchiveOffline' : 'ui.toArchiveFail'), 'close'); return; }
       note.update(t(entry.pending ? 'ui.sentForReview' : 'ui.sentToArchive'));
     }
+    const stillOf = () => (job.state === 'done' ? job.canvas : ghostOf(job.canvas, 1080) || job.ghost);
     const pick = CL.h('div.segmented.block.hq-quality', { role: 'radiogroup', 'aria-label': t('ui.quality') },
       ...QUALITIES().map(([id, label, w, h]) => CL.h('button', {
         type: 'button', role: 'radio', 'data-id': id, title: `${w} × ${h}px`,
@@ -1629,12 +1635,17 @@
           // Same studio, only the quality changes. The picture on the stage stays until the new one
           // shows: a finished one as it is, one still being traced as a still (its own canvas goes
           // blank when that render is stopped). The work starts once the highlight has slid over.
-          const still = job.state === 'done' ? job.canvas : ghostOf(job.canvas, 1080) || job.ghost;
-          start(job.design, job.cam, id, SWITCH_MS, job.look, still);
+          start(job.design, job.cam, id, SWITCH_MS, job.look, stillOf(), job.shot);
         },
       }, label)));
+    const shots = CL.h('div.segmented.block.hq-quality', { role: 'radiogroup', 'aria-label': t('box.step') },
+      ...[['tube', 'gallery.shotTube'], ['box', 'gallery.shotBox'], ['set', 'gallery.shotSet']].map(([id, key]) => CL.h('button', {
+        type: 'button', role: 'radio', 'data-id': id, text: t(key),
+        onclick: () => { if (job && job.shot !== id) start(job.design, job.cam, job.q, SWITCH_MS, job.look, stillOf(), id); },
+      })));
     const main = CL.h('div.hq-main', null,
       note,
+      shots,
       pick,
       CL.h('div.hq-bar', null, bar),
       status,
@@ -1681,7 +1692,8 @@
       const quick = isQuick(job);
       note.textContent = t(job.q === 'ai' ? 'ui.aiNote' : quick ? 'ui.quickNote' : 'ui.renderNote');
       note.classList.toggle('is-quick', quick);
-      pick.querySelectorAll('button').forEach((b) => { const on = b.dataset.id === job.q; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', String(on)); });
+      [[pick, job.q], [shots, job.shot]].forEach(([el, id]) => el.querySelectorAll('button').forEach((b) => { const on = b.dataset.id === id; b.classList.toggle('is-active', on); b.setAttribute('aria-checked', String(on)); }));
+      shots.hidden = quick || !canBox(job.design, job.q);
       // The stage is never empty between two renders of one design: the picture that was there
       // (job.ghost) stays until the new one has a first frame, which then fades in over it.
       // (Not when a traced render ends: its finished copy takes the place of the canvas it was
@@ -1774,8 +1786,9 @@
     el._sync();
   }
 
-  /** Render dialog: pick a quality, watch the image clear up, then save the PNG. */
-  CL.openRender = function (source, camera) {
+  /** Render dialog: pick a quality, watch the image clear up, then save the PNG.
+   *  shot: what to picture first when the design has a box, 'tube' | 'box' | 'set'. */
+  CL.openRender = function (source, camera, shot = 'tube') {
     const design = CL.clone(source);
     const pressed = document.activeElement && document.activeElement.closest && document.activeElement.closest('button, a');
     // Without a choice of their own: devices without a real GPU (or phones) send the work to the
@@ -1784,7 +1797,7 @@
     if (!QUALITIES().some(([id]) => id === q)) q = aiUrl() && (noGpu() || weakDevice()) ? 'ai' : 'good';
     const cam = camera ? { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov } : null;
     showDock(false);
-    start(design, cam, q, 460); // the dialog opens first, then the work begins
+    start(design, cam, q, 460, null, null, shot); // the dialog opens first, then the work begins
     showDialog(true);
     growFrom(pressed, dialogEl && dialogEl.querySelector('.hq-modal'));
   };
