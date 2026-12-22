@@ -221,10 +221,12 @@
             glass.prepend(blur);
             return true;
           };
-          // A concept: a switch between both, the liptint and the box. The pictures fade over one
-          // another; the two not shown first are fetched when the pointer comes near.
-          const pics = shots ? [['gallery.shotSet', img, large], ['gallery.shotTube', photo(archiveId), photo4k(archiveId)], ['gallery.shotBox', photo(archiveId + '-box'), photo4k(archiveId + '-box')]] : [];
-          let shot = pics[0], shotImgs = null, shown = 0, moving = null, z = 1;
+          // A concept: a switch between the liptint, both and the box, in the order they stand in the
+          // picture; both are on show first. The pictures fade over one another; the two not shown
+          // first are fetched when the pointer comes near.
+          const pics = shots ? [['gallery.shotTube', photo(archiveId), photo4k(archiveId)], ['gallery.shotSet', img, large], ['gallery.shotBox', photo(archiveId + '-box'), photo4k(archiveId + '-box')]] : [];
+          const SET = 1;
+          let shot = pics[SET], shotImgs = null, shown = SET, moving = null, z = 1;
           const loadShots = () => {
             if (shotImgs || !shots) return;
             shotImgs = pics.map(([, src]) => CL.h('img.sc-shot', { src, alt: '', decoding: 'async' }));
@@ -233,12 +235,12 @@
           // How far (in % of the picture) the liptint and the box stand from the middle in the picture of both
           // (place() in js/render/box.js: 7 mm of air between them, the box 3 mm wider and seen at an angle).
           // The pictures travel by that much, so the liptint glides to its place beside the box, not two of it.
-          const stands = [0, -0.389 * (7 + 1.224 * (m.w + 3)), 0.389 * (m.w + 7)];
+          const stands = [-0.389 * (7 + 1.224 * (m.w + 3)), 0, 0.389 * (m.w + 7)];
           const glide = async () => {
             if (moving) { moving.forEach((m) => m.updatePlaybackRate(2.5)); return; } // the last pick follows at once
             const i = pics.indexOf(shot), from = shown;
             if (i === from) return;
-            const dx = i === 0 ? stands[from] : -stands[i];
+            const dx = i === SET ? stands[from] : -stands[i];
             const next = shotImgs[i], old = shotImgs[from];
             moving = [];
             try { await Promise.all([next.decode(), old.decode()]); } catch { moving = null; return; } // no such picture: the one on show stays
@@ -269,7 +271,7 @@
           };
           const shotBar = shots ? CL.h('div.segmented.sc-shots', { role: 'group', 'aria-label': title },
             ...pics.map(([k], i) =>
-              CL.h('button' + (i === 0 ? '.is-active' : ''), { type: 'button', 'aria-pressed': String(i === 0), text: t(k), onclick: () => pickShot(i) }))) : null;
+              CL.h('button' + (i === SET ? '.is-active' : ''), { type: 'button', 'aria-pressed': String(i === SET), text: t(k), onclick: () => pickShot(i) }))) : null;
 
           const toggle = CL.h('button.sc-toggle', {
             type: 'button',
