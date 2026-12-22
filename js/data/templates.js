@@ -366,9 +366,9 @@
     { templateId: 'cute-berry', model: 'cl-ss06', category: 'k-cute', parts: { cap: one('#a50034'), base: one('#a50034') }, layers: LOGO('cl-ss06', 'berry', 'Rubik Bubbles', WHITE) },
     { templateId: 'cute-starry', model: 'cl-sc01', category: 'k-cute', parts: { cap: one('#012169'), base: one('#012169') }, layers: LOGO('cl-sc01', 'starry', 'Titan One', '#ffd100', { size: 32 }) },
     { templateId: 'cute-flutter', model: 'cl-sc02', category: 'k-cute', parts: { cap: one('#d7c6e6'), base: one('#f4f2ec') }, layers: LOGO('cl-sc02', 'flutter', 'Fredoka', '#9063cd', { size: 33, weight: 700 }) },
-    // a tube shown with its paper box (docs/packaging.md)
+    // a tube with its paper box: three pictures, <id> (both), <id>-tube and <id>-box (docs/packaging.md)
     {
-      templateId: 'fig-box', model: 'cl-sc05', category: 'k-dewy',
+      templateId: 'fig', model: 'cl-sc05', category: 'k-dewy',
       parts: { cap: jelly(CLEAR), base: filled('#6f263d') },
       layers: [V('fig', { font: 'Shrikhand', weight: 400, size: 46, color: '#c9d95b' })],
       box: { art: 'assets/boxes/fig.svg?v=2', fonts: [['Shrikhand', 400, 'fig'], ['Plus Jakarta Sans', 600, 'Lip tint 4.5 g']] },
@@ -459,6 +459,8 @@
     SAMPLES,
     mixedSamples,
     createDesign,
+    /** The paper box of an Archive design ({ art, fonts }), or null. */
+    boxOf: (id) => (TEMPLATES.find((x) => x.templateId === id) || {}).box || null,
     createForModel,
   };
 })(window.CL);

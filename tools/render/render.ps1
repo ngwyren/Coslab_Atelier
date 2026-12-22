@@ -20,8 +20,8 @@ if ($install) {
     else { Copy-Item $f.FullName (Join-Path $repo "assets\archive\$($f.Name)"); $n++ }
   }
   $g = Join-Path $repo 'js\pages\gallery.js'; $s = [IO.File]::ReadAllText($g)
-  if ($n) { $s = [regex]::Replace($s, '(assets/archive/\$\{tplId\}\.webp\?v=)(\d+)', { param($m) $m.Groups[1].Value + ([int]$m.Groups[2].Value + 1) }) }
-  if ($n4) { $s = [regex]::Replace($s, '(assets/archive/4k/\$\{tplId\}\.webp\?v=)(\d+)', { param($m) $m.Groups[1].Value + ([int]$m.Groups[2].Value + 1) }) }
+  if ($n) { $s = [regex]::Replace($s, '(assets/archive/\$\{id\}\.webp\?v=)(\d+)', { param($m) $m.Groups[1].Value + ([int]$m.Groups[2].Value + 1) }) }
+  if ($n4) { $s = [regex]::Replace($s, '(assets/archive/4k/\$\{id\}\.webp\?v=)(\d+)', { param($m) $m.Groups[1].Value + ([int]$m.Groups[2].Value + 1) }) }
   if ($n -or $n4) {
     [IO.File]::WriteAllText($g, $s)
     $i = Join-Path $repo 'index.html'; $h = [IO.File]::ReadAllText($i)

@@ -116,7 +116,7 @@
       'cute-berry': 'Berry',
       'cute-starry': 'Starry',
       'cute-flutter': 'Flutter',
-      'fig-box': 'Fig',
+      'fig': 'Fig',
       'blank-liptint': 'Clean Canvas', 'blank-liptintDesc': 'Pure white base',
     },
     editor: {
@@ -149,6 +149,7 @@
     gallery: {
       title: 'Archive',
       editAsTemplate: 'Customize',
+      shotTube: "Lipstick", shotBox: "Box", shotSet: "Set",
       community: "Community", communityEmpty: "No designs yet. Add one from Render or when you save.", removeMine: "Remove", loadFail: "Couldn’t open this design, try again later",
       pending: "In review",
     },

@@ -98,6 +98,7 @@
     gallery: {
       title: '样品陈列室',
       editAsTemplate: '自定设计',
+      shotTube: "口红", shotBox: "包装盒", shotSet: "套装",
       community: "社区", communityEmpty: "还没有设计。可在渲染或保存时发布。", removeMine: "删除", loadFail: "无法打开此设计，请稍后再试",
       pending: "审核中",
     },

@@ -70,6 +70,8 @@
         box.querySelectorAll('.sc-card:not(.sc-rise)').forEach((c) => { c.classList.add('sc-rise'); revealer.observe(c); });
       };
 
+      const photo = (id) => `assets/archive/${id}.webp?v=36`, photo4k = (id) => `assets/archive/4k/${id}.webp?v=1`;
+
       let cardsTurn = 0; // a newer drawing of the cards stops an older one still adding its batches
       function renderCards() {
         grid.innerHTML = '';
@@ -89,7 +91,7 @@
             const design = CL.templates.createDesign(tplId, modelId);
             const m = CL.models.getModel(modelId);
             design.name = `${t('templates.' + tplId)} (${m.name})`;
-            part.appendChild(makeCard({ design, title: t('templates.' + tplId), img: `assets/archive/${tplId}.webp?v=36`, large: `assets/archive/4k/${tplId}.webp?v=1`, first: from + k < 8, archiveId: tplId }));
+            part.appendChild(makeCard({ design, title: t('templates.' + tplId), img: photo(tplId), large: photo4k(tplId), first: from + k < 8, archiveId: tplId, shots: CL.templates.boxOf(tplId) && ['tube', 'box'] }));
           });
           grid.appendChild(part);
           reveal(grid);
@@ -156,7 +158,7 @@
       };
 
       /** One Archive card: picture, name bar, and the details that open over it. */
-      function makeCard({ design, title, img, large, author, pending, onRemove, first, load, archiveId }) {
+      function makeCard({ design, title, img, large, author, pending, onRemove, first, load, archiveId, shots }) {
           const m = CL.models.getModel(design.model) || CL.models.getModel('cl-sc01');
 
           /* Showcase card: closed = image + overlaid name bar with "+";
@@ -195,10 +197,33 @@
           let blur = null;
           const makeBlur = () => {
             if (blur) return false;
-            blur = CL.h('img.sc-blur', { src: img, alt: '', 'aria-hidden': 'true', decoding: 'async' });
+            blur = CL.h('img.sc-blur', { src: shot ? shot[1] : img, alt: '', 'aria-hidden': 'true', decoding: 'async' });
             glass.prepend(blur);
             return true;
           };
+          // A design with a paper box: a switch between the lipstick, the box, and both. The pictures
+          // fade over one another; the two not shown first are fetched when the pointer comes near.
+          const pics = shots ? [['tube', photo(archiveId + '-tube'), photo4k(archiveId + '-tube')], ['box', photo(archiveId + '-box'), photo4k(archiveId + '-box')], ['set', img, large]] : [];
+          let shot = pics[2], shotImgs = null;
+          const loadShots = () => {
+            if (shotImgs || !shots) return;
+            shotImgs = pics.slice(0, 2).map(([, src]) => CL.h('img.sc-shot', { src, alt: '', decoding: 'async' }));
+            card.querySelector('.sc-tube').append(...shotImgs);
+          };
+          const pickShot = (i) => {
+            loadShots();
+            shot = pics[i];
+            const go = () => { if (shot === pics[i]) shotImgs.forEach((im, k) => im.classList.toggle('is-on', k === i)); };
+            const im = shotImgs[i];
+            // decoded first, so it fades in whole; the last one stays until then
+            if (im) im.decode().then(go, () => {}); else go();
+            shotBar.querySelectorAll('button').forEach((b, k) => { b.classList.toggle('is-active', k === i); b.setAttribute('aria-pressed', String(k === i)); });
+            if (blur) blur.src = shot[1];
+          };
+          const shotBar = shots ? CL.h('div.segmented.sc-shots', { role: 'group', 'aria-label': title, onclick: (e) => e.stopPropagation() },
+            ...['gallery.shotTube', 'gallery.shotBox', 'gallery.shotSet'].map((k, i) =>
+              CL.h('button' + (i === 2 ? '.is-active' : ''), { type: 'button', 'aria-pressed': String(i === 2), text: t(k), onclick: () => pickShot(i) }))) : null;
+
           const toggle = CL.h('button.sc-toggle', {
             type: 'button',
             'aria-expanded': 'false',
@@ -216,6 +241,7 @@
             },
               CL.h('div.sc-tube', null,
                 CL.h('img', { src: img, alt: title, loading: first ? 'eager' : 'lazy', fetchpriority: first ? 'high' : null, decoding: 'async' })),
+              shotBar,
               // still in review: only this browser shows it, with this tag
               pending ? CL.h('span.sc-pending', { text: t('gallery.pending') }) : null,
               glass = CL.h('div.sc-glass', null,
@@ -251,7 +277,7 @@
                         title: t('common.download'),
                         html: CL.icon('download'),
                         // the card's photo can be saved too (in 4K where that picture exists)
-                        onclick: withFull((d) => CL.openExport(d, { photo: img, photoLarge: large, name: title })),
+                        onclick: withFull((d) => CL.openExport(d, { photo: shot ? shot[1] : img, photoLarge: shot ? shot[2] : large, name: title })),
                       }),
                       onRemove ? CL.h('button.icon-btn.sm', {
                         type: 'button',
@@ -292,6 +318,7 @@
           }
           card._close = () => setOpen(false);
           card.addEventListener('pointerenter', makeBlur, { once: true });
+          if (shots) card.addEventListener('pointerenter', loadShots, { once: true });
           return card;
       }
 

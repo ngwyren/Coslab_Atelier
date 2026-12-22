@@ -40,6 +40,11 @@
         throw new Error('fonts not embedded: ' + fams.join(', '));
       };
       const T = CL.templates;
+      // a design with a paper box has two more pictures: <id>-tube and <id>-box
+      const find = (id) => {
+        const tp = T.TEMPLATES.find((t) => t.templateId === id), m = tp ? null : /^(.+)-(tube|box)$/.exec(id);
+        return m ? [T.TEMPLATES.find((t) => t.templateId === m[1] && t.box), m[2]] : [tp, 'set'];
+      };
       const tallest = Math.max(...CL.models.MODELS.map((m) => m.h));
       if (q.get('mode') === 'sheet') {
         // quick 3D pictures (the live view's renderer, same frame and paper), 25 to a numbered sheet
@@ -49,7 +54,7 @@
           const sheet = document.createElement('canvas'); sheet.width = cols * tw; sheet.height = rows * (th + lab);
           const g = sheet.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, sheet.width, sheet.height);
           for (let i = 0; i < part.length; i++) {
-            const id = part[i], tp = T.TEMPLATES.find((t) => t.templateId === id);
+            const id = part[i], tp = find(id)[0];
             const design = T.createDesign(tp.templateId, tp.model);
             await CL.exporter.fontCSS(design);
             const c = await CL.renderQuick(design, { width: 600, height: 750, fill: 0.68, lift: 0.08, size: CL.models.getModel(design.model).h / tallest });
@@ -67,7 +72,7 @@
         return;
       }
       for (const id of ids) {
-        const tp = T.TEMPLATES.find((t) => t.templateId === id);
+        const [tp, shot] = find(id);
         if (!tp) { await say('skip ' + id + ': no such template'); continue; }
         // a second renderer may have made it meanwhile (two run at once, from opposite ends)
         if (await fetch('/__save/' + id + suffix + '.webp', { cache: 'no-store' }).then((r) => r.ok, () => false)) { await say('skip ' + id + ': already made'); continue; }
@@ -76,7 +81,7 @@
         await CL.exporter.fontCSS(design); // fonts in first (throws if they cannot be)
         let step = 0; // progress in 5% steps, for the dashboard
         const canvas = await CL.renderHQ(design, {
-          width: W, height: H, samples, fill: 0.68, lift: 0.08, box: tp.box,
+          width: W, height: H, samples, fill: 0.68, lift: 0.08, box: tp.box, shot,
           size: CL.models.getModel(design.model).h / tallest,
           onProgress: (n, total) => { const s = Math.floor((20 * n) / total); if (s > step) { step = s; say(`  ${id} ${n}/${total}`); } },
         });

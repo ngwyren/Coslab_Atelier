@@ -99,6 +99,7 @@
     gallery: {
       title: 'Mẫu',
       editAsTemplate: 'Tùy biến',
+      shotTube: "Son", shotBox: "Hộp", shotSet: "Cả bộ",
       community: "Cộng đồng", communityEmpty: "Chưa có thiết kế nào. Gửi từ Render hoặc khi lưu thiết kế.", removeMine: "Xóa", loadFail: "Chưa mở được thiết kế này, thử lại sau",
       pending: "Đang chờ duyệt",
     },

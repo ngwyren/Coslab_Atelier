@@ -484,7 +484,7 @@
     return tex;
   }
 
-  async function buildScene(T, design, backdrop, facing = 0, light = { rgb: [1, 1, 1], wall: 0 }, size = 1, box = null) {
+  async function buildScene(T, design, backdrop, facing = 0, light = { rgb: [1, 1, 1], wall: 0 }, size = 1, box = null, shot = 'set') {
     const I = CL.Preview3D.internals;
     const L = CL.models.layout(design.model);
     const m = L.model;
@@ -623,11 +623,12 @@
       }
     });
 
-    if (box) {
+    if (box && shot !== 'tube') {
       const b = await CL.box.mesh(T, box, m.id);
       tex.__box = b.texture;
-      CL.box.place(tube, b.mesh, m.id, facing);
+      CL.box.place(tube, b.mesh, m.id, facing, shot === 'box');
       scene.add(b.mesh);
+      if (shot === 'box') scene.remove(tube);
     }
 
     // photo-studio sweep: a round floor that curves up into a wall behind the product (seen from
@@ -727,7 +728,7 @@
    * onLook(id), backdrop (paper colour, else the look's own), fill (share of the frame
    * height the container takes), lift (raise it by this share of the frame), size (0..1: its
    * height as a share of the tallest container, for pictures that are compared side by side),
-   * box (a paper box to stand beside it, { art, fonts }: js/render/box.js) }.
+   * box (its paper box, { art, fonts }: js/render/box.js), shot ('tube', 'box', or both side by side) }.
    * Resolves with a 2D canvas of the finished image.
    */
   /** The product angle (radians) a printed design is shot from: the print just right of the middle, like the archive pictures. */
@@ -825,7 +826,7 @@
     const backdrop = opts.backdrop || set.paper;
     env = await studioEnv(T, look, facing);
     await breathe();
-    ({ scene, textures } = await buildScene(T, design, backdrop, facing, env.userData.floor, opts.size || 1, opts.box));
+    ({ scene, textures } = await buildScene(T, design, backdrop, facing, env.userData.floor, opts.size || 1, opts.box, opts.shot));
     scene.environment = env;
     scene.background = paperLight(T, backdrop); // same as the wall, should the frame ever look past it
 

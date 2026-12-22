@@ -92,13 +92,16 @@
     return { mesh: new T.Mesh(g, new T.MeshPhysicalMaterial({ map: texture, roughness: 0.7 })), texture };
   }
 
-  /** Stands tube and box side by side, the pair centred in the frame. `facing`: the camera's angle. */
-  function place(tube, boxMesh, modelId, facing) {
+  /** Stands tube and box side by side, the pair centred in the frame (`alone`: the box in the middle).
+   *  `facing`: the camera's angle. */
+  function place(tube, boxMesh, modelId, facing, alone) {
     const L = layout(modelId), k = tube.scale.x, turn = TURN - facing;
     const seen = L.w * (Math.abs(Math.cos(turn)) + Math.abs(Math.sin(turn))), all = L.model.w + GAP + seen;
     const put = (o, side, back) => o.position.set((side * Math.cos(facing) - back * Math.sin(facing)) * k, 0, (-side * Math.sin(facing) - back * Math.cos(facing)) * k);
-    put(tube, (L.model.w - all) / 2, 0);
-    put(boxMesh, (all - seen) / 2, BACK);
+    if (!alone) {
+      put(tube, (L.model.w - all) / 2, 0);
+      put(boxMesh, (all - seen) / 2, BACK);
+    }
     boxMesh.scale.setScalar(k);
     boxMesh.rotation.y = TURN;
   }
