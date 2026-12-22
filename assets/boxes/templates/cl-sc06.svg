@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="87mm" height="175.3mm" viewBox="0 0 87 175.3">
+<title>CL-SC06 box, outside 18 x 18 x 109.3 mm, bleed 3 mm</title>
+<g id="artwork"></g>
+<g id="dieline" fill="none" stroke-width="0.25">
+<path id="cut" stroke="#e4002b" d="M12 33 H30 l1.5 -12.6 H46.5 l1.5 12.6 V15 q0 -12 3 -12 H63 q3 0 3 12 V33 H66 l1.5 -12.6 H82.5 l1.5 12.6 V142.3 l-1.5 12.6 H67.5 l-1.5 -12.6 V160.3 q0 12 -3 12 H51 q-3 0 -3 -12 V142.3 l-1.5 12.6 H31.5 l-1.5 -12.6 H12 l-9 -3 V36 Z"/>
+<path id="crease" stroke="#0085ca" stroke-dasharray="2 1" d="M12 33L12 142.3M30 33L30 142.3M48 33L48 142.3M66 33L66 142.3M30 33L84 33M30 142.3L84 142.3M48 15L66 15M48 160.3L66 160.3"/>
+<g id="safe" stroke="#00843d" stroke-dasharray="0.5 0.8"><rect x="14" y="35" width="14" height="105.3"/><rect x="32" y="35" width="14" height="105.3"/><rect x="50" y="35" width="14" height="105.3"/><rect x="68" y="35" width="14" height="105.3"/><rect x="50" y="17" width="14" height="14"/><rect x="50" y="144.3" width="14" height="14"/></g>
+<g id="names" fill="#8a8a8a" stroke="none" font-family="sans-serif" font-size="3" text-anchor="middle"><text x="21" y="87.65">FRONT</text><text x="39" y="87.65">RIGHT</text><text x="57" y="87.65">BACK</text><text x="75" y="87.65">LEFT</text><text x="57" y="24">LID</text><text x="57" y="151.3">BASE</text></g>
+</g>
+</svg>

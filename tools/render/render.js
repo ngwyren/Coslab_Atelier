@@ -74,11 +74,11 @@
         const t0 = performance.now();
         const design = T.createDesign(tp.templateId, tp.model);
         await CL.exporter.fontCSS(design); // fonts in first (throws if they cannot be)
-        let quarter = 0;
+        let step = 0; // progress in 5% steps, for the dashboard
         const canvas = await CL.renderHQ(design, {
-          width: W, height: H, samples, fill: 0.68, lift: 0.08,
+          width: W, height: H, samples, fill: 0.68, lift: 0.08, box: tp.box,
           size: CL.models.getModel(design.model).h / tallest,
-          onProgress: (n, total) => { const k = Math.floor((4 * n) / total); if (k > quarter) { quarter = k; say(`  ${id} ${n}/${total}`); } },
+          onProgress: (n, total) => { const s = Math.floor((20 * n) / total); if (s > step) { step = s; say(`  ${id} ${n}/${total}`); } },
         });
         const blob = await new Promise((done) => canvas.toBlob(done, 'image/webp', k > 1 ? 0.95 : 0.92));
         const r = await fetch('/__save/' + id + suffix + '.webp', { method: 'POST', body: blob });

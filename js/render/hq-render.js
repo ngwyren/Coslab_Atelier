@@ -484,7 +484,7 @@
     return tex;
   }
 
-  async function buildScene(T, design, backdrop, facing = 0, light = { rgb: [1, 1, 1], wall: 0 }, size = 1) {
+  async function buildScene(T, design, backdrop, facing = 0, light = { rgb: [1, 1, 1], wall: 0 }, size = 1, box = null) {
     const I = CL.Preview3D.internals;
     const L = CL.models.layout(design.model);
     const m = L.model;
@@ -623,6 +623,13 @@
       }
     });
 
+    if (box) {
+      const b = await CL.box.mesh(T, box, m.id);
+      tex.__box = b.texture;
+      CL.box.place(tube, b.mesh, m.id, facing);
+      scene.add(b.mesh);
+    }
+
     // photo-studio sweep: a round floor that curves up into a wall behind the product (seen from
     // the camera), so there is no horizon line; the front is open to the studio light
     const TH = I.TUBE_H, rad = TH * SWEEP.rad, cove = TH, wallH = TH * SWEEP.wall;
@@ -719,7 +726,8 @@
    * onProgress(samples, total, canvas), signal, look (a studio from LOOKS, else one at random),
    * onLook(id), backdrop (paper colour, else the look's own), fill (share of the frame
    * height the container takes), lift (raise it by this share of the frame), size (0..1: its
-   * height as a share of the tallest container, for pictures that are compared side by side) }.
+   * height as a share of the tallest container, for pictures that are compared side by side),
+   * box (a paper box to stand beside it, { art, fonts }: js/render/box.js) }.
    * Resolves with a 2D canvas of the finished image.
    */
   /** The product angle (radians) a printed design is shot from: the print just right of the middle, like the archive pictures. */
@@ -817,7 +825,7 @@
     const backdrop = opts.backdrop || set.paper;
     env = await studioEnv(T, look, facing);
     await breathe();
-    ({ scene, textures } = await buildScene(T, design, backdrop, facing, env.userData.floor, opts.size || 1));
+    ({ scene, textures } = await buildScene(T, design, backdrop, facing, env.userData.floor, opts.size || 1, opts.box));
     scene.environment = env;
     scene.background = paperLight(T, backdrop); // same as the wall, should the frame ever look past it
 

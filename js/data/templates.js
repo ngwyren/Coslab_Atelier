@@ -366,6 +366,13 @@
     { templateId: 'cute-berry', model: 'cl-ss06', category: 'k-cute', parts: { cap: one('#a50034'), base: one('#a50034') }, layers: LOGO('cl-ss06', 'berry', 'Rubik Bubbles', WHITE) },
     { templateId: 'cute-starry', model: 'cl-sc01', category: 'k-cute', parts: { cap: one('#012169'), base: one('#012169') }, layers: LOGO('cl-sc01', 'starry', 'Titan One', '#ffd100', { size: 32 }) },
     { templateId: 'cute-flutter', model: 'cl-sc02', category: 'k-cute', parts: { cap: one('#d7c6e6'), base: one('#f4f2ec') }, layers: LOGO('cl-sc02', 'flutter', 'Fredoka', '#9063cd', { size: 33, weight: 700 }) },
+    // a tube shown with its paper box (docs/packaging.md)
+    {
+      templateId: 'fig-box', model: 'cl-sc05', category: 'k-dewy',
+      parts: { cap: jelly(CLEAR), base: filled('#6f263d') },
+      layers: [V('fig', { font: 'Shrikhand', weight: 400, size: 46, color: '#c9d95b' })],
+      box: { art: 'assets/boxes/fig.svg?v=1', fonts: [['Shrikhand', 400, 'fig'], ['Plus Jakarta Sans', 600, 'Lip tint 4.5 g']] },
+    },
     {
       templateId: 'blank-liptint', model: 'cl-sc01', category: 'k-minimal',
       parts: { cap: one('#f4f2ec', 'matte'), base: one('#f4f2ec', 'matte') },
@@ -405,7 +412,7 @@
   // New designs whose photo (assets/archive/<id>.webp) is not rendered yet: kept out of the Archive
   // until it is, so no card shows a broken picture. Take an id out once its photo is in.
   // (Empty since 14 December 2026: all 50 Archive III cute logos are rendered.)
-  const UNRENDERED = new Set([]);
+  const UNRENDERED = new Set(['fig-box']);
   const SHOWN = TEMPLATES.filter((x) => x.layers.length && !UNRENDERED.has(x.templateId));
   const SAMPLES = SHOWN.map((x) => [x.templateId, x.model]);
   /** The Archive's cards in a mixed order for this seed (any whole number): [templateId, model] each. */

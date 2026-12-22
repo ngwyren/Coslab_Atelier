@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96.2mm" height="158.5mm" viewBox="0 0 96.2 158.5">
+<title>CL-SC03 box, outside 20.3 x 20.3 x 87.9 mm, bleed 3 mm</title>
+<g id="artwork"></g>
+<g id="dieline" fill="none" stroke-width="0.25">
+<path id="cut" stroke="#e4002b" d="M12 35.3 H32.3 l1.5 -14.21 H51.1 l1.5 14.21 V15 q0 -12 3 -12 H69.9 q3 0 3 12 V35.3 H72.9 l1.5 -14.21 H91.7 l1.5 14.21 V123.2 l-1.5 14.21 H74.4 l-1.5 -14.21 V143.5 q0 12 -3 12 H55.6 q-3 0 -3 -12 V123.2 l-1.5 14.21 H33.8 l-1.5 -14.21 H12 l-9 -3 V38.3 Z"/>
+<path id="crease" stroke="#0085ca" stroke-dasharray="2 1" d="M12 35.3L12 123.2M32.3 35.3L32.3 123.2M52.6 35.3L52.6 123.2M72.9 35.3L72.9 123.2M32.3 35.3L93.2 35.3M32.3 123.2L93.2 123.2M52.6 15L72.9 15M52.6 143.5L72.9 143.5"/>
+<g id="safe" stroke="#00843d" stroke-dasharray="0.5 0.8"><rect x="14" y="37.3" width="16.3" height="83.9"/><rect x="34.3" y="37.3" width="16.3" height="83.9"/><rect x="54.6" y="37.3" width="16.3" height="83.9"/><rect x="74.9" y="37.3" width="16.3" height="83.9"/><rect x="54.6" y="17" width="16.3" height="16.3"/><rect x="54.6" y="125.2" width="16.3" height="16.3"/></g>
+<g id="names" fill="#8a8a8a" stroke="none" font-family="sans-serif" font-size="3" text-anchor="middle"><text x="22.15" y="79.25">FRONT</text><text x="42.45" y="79.25">RIGHT</text><text x="62.75" y="79.25">BACK</text><text x="83.05" y="79.25">LEFT</text><text x="62.75" y="25.15">LID</text><text x="62.75" y="133.35">BASE</text></g>
+</g>
+</svg>

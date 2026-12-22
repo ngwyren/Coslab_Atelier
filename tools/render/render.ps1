@@ -36,7 +36,7 @@ $suffix = if ($hd -eq "4k") { "-4k" } elseif ($hd) { "-${hd}x" } else { "" }
 $hdq = if ($hd) { "&hd=$hd" } else { "" }
 $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $edge) { "Microsoft Edge not found"; exit 1 }
-$prof = Join-Path $env:TEMP "coslab-render-prof"
+$prof = Join-Path $env:TEMP "coslab-render-prof-$port"
 $log = Join-Path $out "render-log.txt"
 # every Archive card by default (one picture per card in assets/archive)
 $all = if ($ids) { @($ids -split ',' | Where-Object { $_ }) } else { @(Get-ChildItem (Join-Path $repo 'assets\archive\*.webp') | ForEach-Object { $_.BaseName }) }
@@ -50,7 +50,7 @@ if (-not (& $up)) {
 "dashboard: http://localhost:$port/tools/render/dashboard.html"
 
 function Stop-Render {
-  Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like "*coslab-render-prof*" } |
+  Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like "*coslab-render-prof-$port*" } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 }
 for ($round = 1; $round -le 30; $round++) {
@@ -74,7 +74,7 @@ for ($round = 1; $round -le 30; $round++) {
       if ($txt -match 'ERROR') { "error in round ${round}:"; ($txt -split "`n" | Select-Object -Last 4); break }
     }
     if (((Get-Date) - $last).TotalMinutes -gt $stallMin) { "stalled in round ${round}"; break }
-    $alive = Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like "*coslab-render-prof*" }
+    $alive = Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like "*coslab-render-prof-$port*" }
     if (-not $alive) { "browser closed in round ${round}"; break }
   }
   if (Test-Path $log) { Get-Content $log | Where-Object { $_ -match 'gpu:| done ' } }

@@ -1,0 +1,18 @@
+# Hộp giấy (bao bì)
+
+Một thẻ Archive có thể đứng cạnh hộp giấy của nó. Thiết kế hộp là một hình phẳng, máy tự gấp thành hộp 3D khi render.
+
+## Thêm một thiết kế hộp
+
+1. **Lấy khuôn:** mở `assets/boxes/templates/<mã mẫu>.svg` bằng Illustrator. Đỏ là đường cắt, xanh dương là đường gấp, xanh lá là vùng an toàn. Tràn lề 3 mm.
+2. **Thiết kế:** vẽ vào lớp `artwork`. Giữ nguyên khổ hình (artboard), tắt lớp `dieline` khi xuất.
+3. **Xuất file:** SVG (chữ đã chuyển thành đường nét) hoặc PNG từ 300 dpi. Lưu vào `assets/boxes/<tên>.svg`.
+4. **Khai báo:** thêm một mẫu trong `js/data/templates.js`, có `box: { art: 'assets/boxes/<tên>.svg?v=1' }`. Thêm tên của nó vào `js/i18n/en.js` và id vào `UNRENDERED`.
+5. **Render:** `.\tools\render\render.ps1 -ids <id>`, rồi chạy lại với `-hd 4k`.
+6. **Đưa lên web:** `.\tools\render\render.ps1 -install`, bỏ id khỏi `UNRENDERED`, tăng `?v=` của các file đã sửa.
+
+Chữ trong SVG chưa chuyển thành đường nét thì phải khai font: `fonts: [['Shrikhand', 400, 'fig']]`. Mẫu có sẵn: `fig-box`.
+
+## Kích thước
+
+Hộp rộng hơn cây son 1 mm và cao hơn 1,5 mm, giấy dày 0,4 mm. Đây là số ước tính cho ảnh mẫu: gửi xưởng in kiểm tra trước khi sản xuất. Đổi các số này ở đầu `js/render/box.js`, rồi chạy `node tools/make-dielines.js` để vẽ lại 12 khuôn.

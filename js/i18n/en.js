@@ -116,6 +116,7 @@
       'cute-berry': 'Berry',
       'cute-starry': 'Starry',
       'cute-flutter': 'Flutter',
+      'fig-box': 'Fig',
       'blank-liptint': 'Clean Canvas', 'blank-liptintDesc': 'Pure white base',
     },
     editor: {

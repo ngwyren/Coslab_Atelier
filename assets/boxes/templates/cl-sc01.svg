@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="129mm" height="149.8mm" viewBox="0 0 129 149.8">
+<title>CL-SC01 box, outside 28.5 x 28.5 x 62.8 mm, bleed 3 mm</title>
+<g id="artwork"></g>
+<g id="dieline" fill="none" stroke-width="0.25">
+<path id="cut" stroke="#e4002b" d="M12 43.5 H40.5 l1.5 -19.95 H67.5 l1.5 19.95 V15 q0 -12 3 -12 H94.5 q3 0 3 12 V43.5 H97.5 l1.5 -19.95 H124.5 l1.5 19.95 V106.3 l-1.5 19.95 H99 l-1.5 -19.95 V134.8 q0 12 -3 12 H72 q-3 0 -3 -12 V106.3 l-1.5 19.95 H42 l-1.5 -19.95 H12 l-9 -3 V46.5 Z"/>
+<path id="crease" stroke="#0085ca" stroke-dasharray="2 1" d="M12 43.5L12 106.3M40.5 43.5L40.5 106.3M69 43.5L69 106.3M97.5 43.5L97.5 106.3M40.5 43.5L126 43.5M40.5 106.3L126 106.3M69 15L97.5 15M69 134.8L97.5 134.8"/>
+<g id="safe" stroke="#00843d" stroke-dasharray="0.5 0.8"><rect x="14" y="45.5" width="24.5" height="58.8"/><rect x="42.5" y="45.5" width="24.5" height="58.8"/><rect x="71" y="45.5" width="24.5" height="58.8"/><rect x="99.5" y="45.5" width="24.5" height="58.8"/><rect x="71" y="17" width="24.5" height="24.5"/><rect x="71" y="108.3" width="24.5" height="24.5"/></g>
+<g id="names" fill="#8a8a8a" stroke="none" font-family="sans-serif" font-size="3" text-anchor="middle"><text x="26.25" y="74.9">FRONT</text><text x="54.75" y="74.9">RIGHT</text><text x="83.25" y="74.9">BACK</text><text x="111.75" y="74.9">LEFT</text><text x="83.25" y="29.25">LID</text><text x="83.25" y="120.55">BASE</text></g>
+</g>
+</svg>
