@@ -91,7 +91,7 @@
             const design = CL.templates.createDesign(tplId, modelId);
             const m = CL.models.getModel(modelId);
             design.name = `${t('templates.' + tplId)} (${m.name})`;
-            part.appendChild(makeCard({ design, title: t('templates.' + tplId), img: photo(tplId), large: photo4k(tplId), first: from + k < 8, archiveId: tplId, shots: CL.templates.boxOf(tplId) && ['tube', 'box'] }));
+            part.appendChild(makeCard({ design, title: t('templates.' + tplId), img: photo(tplId), large: photo4k(tplId), first: from + k < 8, archiveId: tplId, shots: (CL.templates.boxOf(tplId) || {}).at }));
           });
           grid.appendChild(part);
           reveal(grid);
@@ -204,21 +204,47 @@
           // A design with a paper box: a switch between the lipstick, the box, and both. The pictures
           // fade over one another; the two not shown first are fetched when the pointer comes near.
           const pics = shots ? [['tube', photo(archiveId + '-tube'), photo4k(archiveId + '-tube')], ['box', photo(archiveId + '-box'), photo4k(archiveId + '-box')], ['set', img, large]] : [];
-          let shot = pics[2], shotImgs = null;
+          let shot = pics[2], shotImgs = null, shown = 2, moving = null, z = 1;
           const loadShots = () => {
             if (shotImgs || !shots) return;
-            shotImgs = pics.slice(0, 2).map(([, src]) => CL.h('img.sc-shot', { src, alt: '', decoding: 'async' }));
+            shotImgs = pics.map(([, src]) => CL.h('img.sc-shot', { src, alt: '', decoding: 'async' }));
             card.querySelector('.sc-tube').append(...shotImgs);
+          };
+          // How far (in % of the picture) the lipstick and the box stand from the middle in the picture of both.
+          // The pictures travel by that much, so the lipstick glides to its place beside the box, not two of it.
+          const [tubeAt, boxAt] = shots || [];
+          const glide = async () => {
+            if (moving) { moving.forEach((m) => m.updatePlaybackRate(2.5)); return; } // the last pick follows at once
+            const i = pics.indexOf(shot), from = shown;
+            if (i === from) return;
+            const dx = i === 2 ? [tubeAt, boxAt][from] : from === 2 ? -[tubeAt, boxAt][i] : i === 0 ? -tubeAt : -boxAt;
+            const next = shotImgs[i], old = shotImgs[from];
+            moving = [];
+            try { await Promise.all([next.decode(), old.decode()]); } catch { moving = null; return; } // no such picture: the one on show stays
+            const o = { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 700, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' };
+            const x = (v) => `translate3d(${v}%, 0, 0)`;
+            old.style.opacity = 1;
+            next.style.zIndex = ++z;
+            moving = [
+              old.animate({ transform: [x(0), x(dx)] }, o),
+              next.animate({ transform: [x(-dx), x(0)] }, o),
+              next.animate({ opacity: [0, 1] }, { ...o, easing: 'ease-in-out' }),
+            ];
+            if (shot !== pics[i]) moving.forEach((m) => m.updatePlaybackRate(2.5));
+            await Promise.all(moving.map((m) => m.finished)).catch(() => {});
+            next.style.opacity = 1;
+            old.style.opacity = 0;
+            moving.forEach((m) => m.cancel());
+            shown = i;
+            moving = null;
+            glide();
           };
           const pickShot = (i) => {
             loadShots();
             shot = pics[i];
-            const go = () => { if (shot === pics[i]) shotImgs.forEach((im, k) => im.classList.toggle('is-on', k === i)); };
-            const im = shotImgs[i];
-            // decoded first, so it fades in whole; the last one stays until then
-            if (im) im.decode().then(go, () => {}); else go();
             shotBar.querySelectorAll('button').forEach((b, k) => { b.classList.toggle('is-active', k === i); b.setAttribute('aria-pressed', String(k === i)); });
             if (blur) blur.src = shot[1];
+            glide();
           };
           const shotBar = shots ? CL.h('div.segmented.sc-shots', { role: 'group', 'aria-label': title, onclick: (e) => e.stopPropagation() },
             ...['gallery.shotTube', 'gallery.shotBox', 'gallery.shotSet'].map((k, i) =>

@@ -371,7 +371,7 @@
       templateId: 'fig', model: 'cl-sc05', category: 'k-dewy',
       parts: { cap: jelly(CLEAR), base: filled('#6f263d') },
       layers: [V('fig', { font: 'Shrikhand', weight: 400, size: 46, color: '#c9d95b' })],
-      box: { art: 'assets/boxes/fig.svg?v=2', fonts: [['Shrikhand', 400, 'fig'], ['Plus Jakarta Sans', 600, 'Lip tint 4.5 g']] },
+      box: { art: 'assets/boxes/fig.svg?v=2', at: [-12.7, 9.7], fonts: [['Shrikhand', 400, 'fig'], ['Plus Jakarta Sans', 600, 'Lip tint 4.5 g']] },
     },
     {
       templateId: 'blank-liptint', model: 'cl-sc01', category: 'k-minimal',
