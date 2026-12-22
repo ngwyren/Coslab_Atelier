@@ -351,7 +351,7 @@
 .sc-card.is-open .sc-actions { transition-delay: 0.28s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .sc-card, .sc-row, .sc-actions, .sc-toggle i, .sc-tube, .sc-glass .sc-blur, .sc-glass, .sc-bar { transition: none !important; }
+  .sc-card, .sc-row, .sc-actions, .sc-toggle i, .sc-tube, .sc-tube img.sc-shot, .sc-glass .sc-blur, .sc-glass, .sc-bar { transition: none !important; }
 }
 
 /* Vault without designs: one quiet line */
@@ -404,7 +404,11 @@
 .sc-concept .sc-shots { transition: opacity 0.6s ease 0.2s; }
 .sc-rise:not(.is-in) + .sc-shots { opacity: 0; } /* it comes with its card */
 @media (max-width: 640px) { .sc-shots { padding: 2px; gap: 0; } .sc-shots button { padding-inline: 8px; font-size: 11px; } }
-.sc-tube img.sc-shot { opacity: 0; }
+/* they glide from wherever they are, so another press halfway just turns them round (js/pages/gallery.js, layShots) */
+.sc-tube img.sc-shot { opacity: 0; transition: transform 0.72s cubic-bezier(0.45, 0.05, 0.15, 1), opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1); }
+/* at 0 the browser skips a picture, and the first glide stalled for 60 ms while it was drawn */
+.sc-concept.is-near .sc-tube img.sc-shot { opacity: 0.002; will-change: transform, opacity; }
+.sc-concept .sc-tube img.sc-shot.is-on { opacity: 1; }
 .sc-pending { position: absolute; top: 10px; left: 10px; z-index: 2; padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 500; color: var(--text); background: rgb(255 255 255 / 0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06); pointer-events: none; }
 
 /* #/admin: the owner's review of community designs */

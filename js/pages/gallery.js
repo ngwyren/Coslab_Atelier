@@ -72,6 +72,7 @@
 
       // Scrolling down, the cards rise into place as they come on screen, a row's cards one after another
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const whenIdle = window.requestIdleCallback ? (fn) => requestIdleCallback(() => fn()) : (fn) => setTimeout(fn, 300);
       const revealer = !still && 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
         let n = 0;
         entries.forEach((e) => {
@@ -79,6 +80,8 @@
           revealer.unobserve(e.target);
           e.target.style.setProperty('--rd', `${Math.min(n++, 6) * 70}ms`);
           e.target.classList.add('is-in');
+          // a concept's other two pictures, once it has risen: the first press then does not wait for them
+          if (e.target._near) setTimeout(() => whenIdle(e.target._near), 1200);
         });
       }, { rootMargin: '0px 0px -6% 0px' }) : null;
       const reveal = (box) => {
@@ -121,7 +124,7 @@
           build(at, at + STEP);
           at += STEP;
           if (at < all.length) requestAnimationFrame(more);
-          else (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => box.querySelectorAll('.sc-tube img[loading="lazy"]').forEach((im) => { im.loading = 'eager'; }));
+          else whenIdle(() => box.querySelectorAll('.sc-tube img[loading="lazy"]').forEach((im) => { im.loading = 'eager'; }));
         };
         if (at < all.length) requestAnimationFrame(() => requestAnimationFrame(more)); // after the entrance's first frames
       }
@@ -222,52 +225,37 @@
             return true;
           };
           // A concept: a switch between the liptint, both and the box, in the order they stand in the
-          // picture; both are on show first. The pictures fade over one another; the two not shown
-          // first are fetched when the pointer comes near.
+          // picture; both are on show first.
           const pics = shots ? [['gallery.shotTube', photo(archiveId), photo4k(archiveId)], ['gallery.shotSet', img, large], ['gallery.shotBox', photo(archiveId + '-box'), photo4k(archiveId + '-box')]] : [];
           const SET = 1;
-          let shot = pics[SET], shotImgs = null, shown = SET, moving = null, z = 1;
+          let shot = pics[SET], shotImgs = null;
+          // The three pictures lie exactly over one another and move as one, so the liptint or the box glides to
+          // the middle while the other fades. How each lies over the picture of both: [sideways, down (% of the
+          // picture), larger], measured on the renders, which are all taken alike (the box stands 5 mm further
+          // back beside the liptint, so it is a touch larger alone).
+          const LIES = [[4.01 + 0.5207 * m.w, 0, 1], [0, 0, 1], [-(2.45 + 0.43 * m.w), 0.3, 1.0153]];
+          const layShots = (i) => shotImgs.forEach((im, k) => {
+            const larger = LIES[i][2] / LIES[k][2], by = (axis) => (LIES[i][axis] - LIES[k][axis] * larger).toFixed(3);
+            im.style.transform = `translate3d(${by(0)}%, ${by(1)}%, 0) scale(${larger.toFixed(5)})`;
+            im.classList.toggle('is-on', k === SET || k === i); // the picture of both stays under the other two
+          });
+          // fetched and decoded ahead (the card is in view, or the pointer comes near), so a press answers at once
           const loadShots = () => {
             if (shotImgs || !shots) return;
-            shotImgs = pics.map(([, src]) => CL.h('img.sc-shot', { src, alt: '', decoding: 'async' }));
+            shotImgs = pics.map(([, src], k) => CL.h('img.sc-shot', { src, alt: '', decoding: 'async', style: { zIndex: k === SET ? 0 : 1 } }));
+            layShots(SET);
             card.querySelector('.sc-tube').append(...shotImgs);
+            shotImgs.forEach((im) => im.decode().catch(() => {}));
           };
-          // How far (in % of the picture) the liptint and the box stand from the middle in the picture of both
-          // (place() in js/render/box.js: 7 mm of air between them, the box 3 mm wider and seen at an angle).
-          // The pictures travel by that much, so the liptint glides to its place beside the box, not two of it.
-          const stands = [-0.389 * (7 + 1.224 * (m.w + 3)), 0, 0.389 * (m.w + 7)];
-          const glide = async () => {
-            if (moving) { moving.forEach((m) => m.updatePlaybackRate(2.5)); return; } // the last pick follows at once
-            const i = pics.indexOf(shot), from = shown;
-            if (i === from) return;
-            const dx = i === SET ? stands[from] : -stands[i];
-            const next = shotImgs[i], old = shotImgs[from];
-            moving = [];
-            try { await Promise.all([next.decode(), old.decode()]); } catch { moving = null; return; } // no such picture: the one on show stays
-            const o = { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 700, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' };
-            const x = (v) => `translate3d(${v}%, 0, 0)`;
-            old.style.opacity = 1;
-            next.style.zIndex = ++z;
-            moving = [
-              old.animate({ transform: [x(0), x(dx)] }, o),
-              next.animate({ transform: [x(-dx), x(0)] }, o),
-              next.animate({ opacity: [0, 1] }, { ...o, easing: 'ease-in-out' }),
-            ];
-            if (shot !== pics[i]) moving.forEach((m) => m.updatePlaybackRate(2.5));
-            await Promise.all(moving.map((m) => m.finished)).catch(() => {});
-            next.style.opacity = 1;
-            old.style.opacity = 0;
-            moving.forEach((m) => m.cancel());
-            shown = i;
-            moving = null;
-            glide();
-          };
-          const pickShot = (i) => {
+          const pickShot = async (i) => {
             loadShots();
             shot = pics[i];
             shotBar.querySelectorAll('button').forEach((b, k) => { b.classList.toggle('is-active', k === i); b.setAttribute('aria-pressed', String(k === i)); });
             if (blur) blur.src = shot[1];
-            glide();
+            try { await Promise.all([shotImgs[SET], shotImgs[i]].map((im) => im.decode())); } catch { return; } // no such picture: the one on show stays
+            if (shot !== pics[i]) return; // another one was picked meanwhile
+            void shotImgs[SET].offsetWidth; // pictures added just now glide from their place too
+            layShots(i);
           };
           const shotBar = shots ? CL.h('div.segmented.sc-shots', { role: 'group', 'aria-label': title },
             ...pics.map(([k], i) =>
@@ -368,7 +356,11 @@
           card.addEventListener('pointerenter', makeBlur, { once: true });
           if (!shots) return card;
           // the switch stands under the card: over the picture it hid the caps of the tallest containers
-          return CL.h('div.sc-concept', { onpointerenter: loadShots }, card, shotBar);
+          card._near = loadShots;
+          // is-near: the browser draws the waiting pictures while the pointer is on its way, not at the press (css/pages.css)
+          const near = (on) => { loadShots(); concept.classList.toggle('is-near', on); };
+          const concept = CL.h('div.sc-concept', { onpointerenter: () => near(true), onpointerleave: () => near(false) }, card, shotBar);
+          return concept;
       }
 
       renderOwn();
