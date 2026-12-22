@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="101mm" height="167.5mm" viewBox="0 0 101 167.5">
-<title>CL-SS04 box, outside 21.5 x 21.5 x 94.5 mm, bleed 3 mm</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="105.8mm" height="170.6mm" viewBox="0 0 105.8 170.6">
+<title>CL-SS04 box, outside 22.7 x 22.7 x 95.2 mm, bleed 3 mm</title>
 <g id="artwork"></g>
 <g id="dieline" fill="none" stroke-width="0.25">
-<path id="cut" stroke="#e4002b" d="M12 36.5 H33.5 l1.5 -15.05 H53.5 l1.5 15.05 V15 q0 -12 3 -12 H73.5 q3 0 3 12 V36.5 H76.5 l1.5 -15.05 H96.5 l1.5 15.05 V131 l-1.5 15.05 H78 l-1.5 -15.05 V152.5 q0 12 -3 12 H58 q-3 0 -3 -12 V131 l-1.5 15.05 H35 l-1.5 -15.05 H12 l-9 -3 V39.5 Z"/>
-<path id="crease" stroke="#0085ca" stroke-dasharray="2 1" d="M12 36.5L12 131M33.5 36.5L33.5 131M55 36.5L55 131M76.5 36.5L76.5 131M33.5 36.5L98 36.5M33.5 131L98 131M55 15L76.5 15M55 152.5L76.5 152.5"/>
-<g id="safe" stroke="#00843d" stroke-dasharray="0.5 0.8"><rect x="14" y="38.5" width="17.5" height="90.5"/><rect x="35.5" y="38.5" width="17.5" height="90.5"/><rect x="57" y="38.5" width="17.5" height="90.5"/><rect x="78.5" y="38.5" width="17.5" height="90.5"/><rect x="57" y="17" width="17.5" height="17.5"/><rect x="57" y="133" width="17.5" height="17.5"/></g>
-<g id="names" fill="#8a8a8a" stroke="none" font-family="sans-serif" font-size="3" text-anchor="middle"><text x="22.75" y="83.75">FRONT</text><text x="44.25" y="83.75">RIGHT</text><text x="65.75" y="83.75">BACK</text><text x="87.25" y="83.75">LEFT</text><text x="65.75" y="25.75">LID</text><text x="65.75" y="141.75">BASE</text></g>
+<path id="cut" stroke="#e4002b" d="M12 37.7 H34.7 l1.5 -15.89 H55.9 l1.5 15.89 V15 q0 -12 3 -12 H77.1 q3 0 3 12 V37.7 H80.1 l1.5 -15.89 H101.3 l1.5 15.89 V132.9 l-1.5 15.89 H81.6 l-1.5 -15.89 V155.6 q0 12 -3 12 H60.4 q-3 0 -3 -12 V132.9 l-1.5 15.89 H36.2 l-1.5 -15.89 H12 l-9 -3 V40.7 Z"/>
+<path id="crease" stroke="#0085ca" stroke-dasharray="2 1" d="M12 37.7L12 132.9M34.7 37.7L34.7 132.9M57.4 37.7L57.4 132.9M80.1 37.7L80.1 132.9M34.7 37.7L102.8 37.7M34.7 132.9L102.8 132.9M57.4 15L80.1 15M57.4 155.6L80.1 155.6"/>
+<g id="safe" stroke="#00843d" stroke-dasharray="0.5 0.8"><rect x="14" y="39.7" width="18.7" height="91.2"/><rect x="36.7" y="39.7" width="18.7" height="91.2"/><rect x="59.4" y="39.7" width="18.7" height="91.2"/><rect x="82.1" y="39.7" width="18.7" height="91.2"/><rect x="59.4" y="17" width="18.7" height="18.7"/><rect x="59.4" y="134.9" width="18.7" height="18.7"/></g>
+<g id="names" fill="#8a8a8a" stroke="none" font-family="sans-serif" font-size="3" text-anchor="middle"><text x="23.35" y="85.3">FRONT</text><text x="46.05" y="85.3">RIGHT</text><text x="68.75" y="85.3">BACK</text><text x="91.45" y="85.3">LEFT</text><text x="68.75" y="26.35">LID</text><text x="68.75" y="144.25">BASE</text></g>
 </g>
 </svg>

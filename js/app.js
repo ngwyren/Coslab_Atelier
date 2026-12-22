@@ -26,7 +26,7 @@
   // when it changes, as for the scripts in index.html). Other pages do not pay for them: about 100 KB
   // compressed that every visit used to download and parse before the home page could start
   const STUDIO = [
-    'js/render/box.js?v=1',
+    'js/render/box.js?v=2',
     'js/render/hq-render.js?v=169',
     'js/render/logo-vector.js?v=4',
     'js/components/pantone-picker.js?v=19',

@@ -15,4 +15,4 @@ Chữ trong SVG chưa chuyển thành đường nét thì phải khai font: `fon
 
 ## Kích thước
 
-Hộp rộng hơn cây son 1 mm và cao hơn 1,5 mm, giấy dày 0,4 mm. Đây là số ước tính cho ảnh mẫu: gửi xưởng in kiểm tra trước khi sản xuất. Đổi các số này ở đầu `js/render/box.js`, rồi chạy `node tools/make-dielines.js` để vẽ lại 12 khuôn.
+Mặt ngoài hộp lớn hơn cây son 3 mm, cả bề ngang lẫn chiều cao (giấy dày 0,4 mm). Đây là số ước tính cho ảnh mẫu: gửi xưởng in kiểm tra trước khi sản xuất. Đổi các số này ở đầu `js/render/box.js`, rồi chạy `node tools/make-dielines.js` để vẽ lại 12 khuôn.

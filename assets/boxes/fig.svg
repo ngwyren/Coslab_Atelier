@@ -1,13 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="94.2mm" height="160.9mm" viewBox="0 0 94.2 160.9">
+<svg xmlns="http://www.w3.org/2000/svg" width="99mm" height="164mm" viewBox="0 0 99 164">
 <title>Fig: sample box for CL-SC05</title>
-<defs><clipPath id="front"><rect x="12.00" y="34.8" width="19.8" height="91.3"/></clipPath><clipPath id="left"><rect x="71.40" y="34.8" width="19.8" height="91.3"/></clipPath></defs>
-<rect width="94.2" height="160.9" fill="#c9d95b"/>
-<rect x="51.60" y="0" width="19.8" height="34.8" fill="#4b1f3a"/>
-<!-- one word round the front's left edge: half on the front, half on the left side -->
-<g clip-path="url(#front)"><text transform="translate(21.20 80.44999999999999) rotate(-90)" text-anchor="middle" font-family="Shrikhand" font-size="38" fill="#4b1f3a">fig</text></g>
-<g clip-path="url(#left)"><text transform="translate(100.40 80.44999999999999) rotate(-90)" text-anchor="middle" font-family="Shrikhand" font-size="38" fill="#4b1f3a">fig</text></g>
+<defs><clipPath id="front"><rect x="12.00" y="36" width="21" height="92"/></clipPath><clipPath id="left"><rect x="75.00" y="36" width="21" height="92"/></clipPath></defs>
+<rect width="99" height="164" fill="#c9d95b"/>
+<rect x="54.00" y="0" width="21" height="36" fill="#4b1f3a"/>
+<!-- one word round the front's left edge: most on the front, the tops of the letters on the left side -->
+<g clip-path="url(#front)"><text transform="translate(24.00 82) rotate(-90)" text-anchor="middle" font-family="Shrikhand" font-size="30" fill="#4b1f3a">fig</text></g>
+<g clip-path="url(#left)"><text transform="translate(108.00 82) rotate(-90)" text-anchor="middle" font-family="Shrikhand" font-size="30" fill="#4b1f3a">fig</text></g>
 <g font-family="Plus Jakarta Sans" font-weight="600" font-size="2.6" fill="#4b1f3a">
-<text x="54.60" y="41.8">Lip tint</text>
-<text x="54.60" y="122.10">4.5 g</text>
+<text x="57.00" y="43">Lip tint</text>
+<text x="57.00" y="124.00">4.5 g</text>
 </g>
 </svg>

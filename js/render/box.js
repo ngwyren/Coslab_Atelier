@@ -4,9 +4,9 @@
    How to add one: docs/packaging.md. All lengths in mm.
    ========================================================== */
 (function (CL) {
-  const BOARD = 0.4, SIDE = 1, TOP = 1.5; // carton thickness; play round the tube and above it
+  const BOARD = 0.4, SIDE = 2.2, TOP = 2.2; // carton thickness; play round the tube and above it: 3 mm bigger outside
   const BLEED = 3, SAFE = 2, GLUE = 9, TUCK = 12;
-  const GAP = 7, TURN = 0.3, BACK = 5; // beside the tube: air between them, turned (radians), a little behind
+  const GAP = 7, TURN = 0, BACK = 5; // beside the tube: air between them, turned (radians), a little behind
 
   /** The box for a container: outside width (= depth) and height, and where each panel is on the flat. */
   function layout(modelId) {

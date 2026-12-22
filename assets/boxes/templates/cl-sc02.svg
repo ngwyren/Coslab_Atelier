@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="111.4mm" height="155.5mm" viewBox="0 0 111.4 155.5">
-<title>CL-SC02 box, outside 24.1 x 24.1 x 77.3 mm, bleed 3 mm</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="116.2mm" height="158.6mm" viewBox="0 0 116.2 158.6">
+<title>CL-SC02 box, outside 25.3 x 25.3 x 78 mm, bleed 3 mm</title>
 <g id="artwork"></g>
 <g id="dieline" fill="none" stroke-width="0.25">
-<path id="cut" stroke="#e4002b" d="M12 39.1 H36.1 l1.5 -16.87 H58.7 l1.5 16.87 V15 q0 -12 3 -12 H81.3 q3 0 3 12 V39.1 H84.3 l1.5 -16.87 H106.9 l1.5 16.87 V116.4 l-1.5 16.87 H85.8 l-1.5 -16.87 V140.5 q0 12 -3 12 H63.2 q-3 0 -3 -12 V116.4 l-1.5 16.87 H37.6 l-1.5 -16.87 H12 l-9 -3 V42.1 Z"/>
-<path id="crease" stroke="#0085ca" stroke-dasharray="2 1" d="M12 39.1L12 116.4M36.1 39.1L36.1 116.4M60.2 39.1L60.2 116.4M84.3 39.1L84.3 116.4M36.1 39.1L108.4 39.1M36.1 116.4L108.4 116.4M60.2 15L84.3 15M60.2 140.5L84.3 140.5"/>
-<g id="safe" stroke="#00843d" stroke-dasharray="0.5 0.8"><rect x="14" y="41.1" width="20.1" height="73.3"/><rect x="38.1" y="41.1" width="20.1" height="73.3"/><rect x="62.2" y="41.1" width="20.1" height="73.3"/><rect x="86.3" y="41.1" width="20.1" height="73.3"/><rect x="62.2" y="17" width="20.1" height="20.1"/><rect x="62.2" y="118.4" width="20.1" height="20.1"/></g>
-<g id="names" fill="#8a8a8a" stroke="none" font-family="sans-serif" font-size="3" text-anchor="middle"><text x="24.05" y="77.75">FRONT</text><text x="48.15" y="77.75">RIGHT</text><text x="72.25" y="77.75">BACK</text><text x="96.35" y="77.75">LEFT</text><text x="72.25" y="27.05">LID</text><text x="72.25" y="128.45">BASE</text></g>
+<path id="cut" stroke="#e4002b" d="M12 40.3 H37.3 l1.5 -17.71 H61.1 l1.5 17.71 V15 q0 -12 3 -12 H84.9 q3 0 3 12 V40.3 H87.9 l1.5 -17.71 H111.7 l1.5 17.71 V118.3 l-1.5 17.71 H89.4 l-1.5 -17.71 V143.6 q0 12 -3 12 H65.6 q-3 0 -3 -12 V118.3 l-1.5 17.71 H38.8 l-1.5 -17.71 H12 l-9 -3 V43.3 Z"/>
+<path id="crease" stroke="#0085ca" stroke-dasharray="2 1" d="M12 40.3L12 118.3M37.3 40.3L37.3 118.3M62.6 40.3L62.6 118.3M87.9 40.3L87.9 118.3M37.3 40.3L113.2 40.3M37.3 118.3L113.2 118.3M62.6 15L87.9 15M62.6 143.6L87.9 143.6"/>
+<g id="safe" stroke="#00843d" stroke-dasharray="0.5 0.8"><rect x="14" y="42.3" width="21.3" height="74"/><rect x="39.3" y="42.3" width="21.3" height="74"/><rect x="64.6" y="42.3" width="21.3" height="74"/><rect x="89.9" y="42.3" width="21.3" height="74"/><rect x="64.6" y="17" width="21.3" height="21.3"/><rect x="64.6" y="120.3" width="21.3" height="21.3"/></g>
+<g id="names" fill="#8a8a8a" stroke="none" font-family="sans-serif" font-size="3" text-anchor="middle"><text x="24.65" y="79.3">FRONT</text><text x="49.95" y="79.3">RIGHT</text><text x="75.25" y="79.3">BACK</text><text x="100.55" y="79.3">LEFT</text><text x="75.25" y="27.65">LID</text><text x="75.25" y="130.95">BASE</text></g>
 </g>
 </svg>
