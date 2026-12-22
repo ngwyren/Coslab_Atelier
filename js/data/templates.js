@@ -412,7 +412,7 @@
   // New designs whose photo (assets/archive/<id>.webp) is not rendered yet: kept out of the Archive
   // until it is, so no card shows a broken picture. Take an id out once its photo is in.
   // (Empty since 14 December 2026: all 50 Archive III cute logos are rendered.)
-  const UNRENDERED = new Set(['fig-box']);
+  const UNRENDERED = new Set([]);
   const SHOWN = TEMPLATES.filter((x) => x.layers.length && !UNRENDERED.has(x.templateId));
   const SAMPLES = SHOWN.map((x) => [x.templateId, x.model]);
   /** The Archive's cards in a mixed order for this seed (any whole number): [templateId, model] each. */
