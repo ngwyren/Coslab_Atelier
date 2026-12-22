@@ -6,7 +6,7 @@
    ========================================================== */
 (function (CL) {
   const TUBE_H = 5.4; // every container is scaled to this height in the scene
-  const FOV = 26, TURN_MS = 950; // the camera's lens; how long the 2D drawing takes to turn into the 3D view
+  const FOV = 26, TURN_MS = 1000; // the camera's lens; how long the 2D drawing takes to turn into the 3D view
   // A computer without a graphics card (html.is-lite, see index.html) draws 3D with the CPU: the live
   // views there draw 30 frames a second, which leaves the CPU time for the rest of the page. Edge
   // smoothing stays on: without it the seam between cap and body breaks up into dots.
@@ -496,6 +496,7 @@
       const shadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), shadowMat);
       shadowPlane.rotation.x = -Math.PI / 2;
       shadowPlane.position.y = 0.005;
+      this._shadow = shadowMat;
       this.scene.add(shadowPlane);
 
       this.group = new THREE.Group();
@@ -658,7 +659,7 @@
       if (this.opts.autoRotate && !still && (!this.idleAt || ts - this.idleAt > 1800)) {
         this.targetRotY += 0.0048 * dt; // one turn in about 22 s
       }
-      const idle = this.opts.idleSpin && !still && this.stood === 1 && performance.now() - this._touchAt > this.opts.idleSpin;
+      const idle = this.opts.idleSpin && !still && (this.stood === 1 || this._turn) && performance.now() - this._touchAt > this.opts.idleSpin;
       if (idle) this.targetRotY += 0.0075 * dt; // one turn in about 14 s (the Studio)
 
       // Smooth PS5 inertia damping
@@ -668,8 +669,7 @@
 
       this.pan.lerp(this.targetPan, f(0.25));
       const turning = this._turn;
-      if (turning) this._turnStep(ts);
-      this._aim();
+      if (turning) this._turnStep(ts); else this._aim();
       // An identical picture is not drawn again: the Studio view sits still most of the time, and the
       // canvas keeps its last frame (preserveDrawingBuffer). Snapshots (not interactive) and the
       // spinning Design page view still draw on every call.
@@ -683,15 +683,19 @@
     /** Puts the camera where the view stands. On the way from the 2D drawing (stood 0) it starts straight in
      *  front with a lens so long that the tube looks flat, exactly as large and where the drawing is. */
     _aim() {
-      const p = CL.ease(this.stood, 0.08), cam = this.camera, half = (deg) => Math.tan((deg * Math.PI) / 360);
+      // its size and place go first; the turning (angle, lens, tilt) follows once the 2D drawing over it has gone thin
+      const p = CL.ease(this.stood), turn = CL.ease(this.stood, 0.2), cam = this.camera, half = (deg) => Math.tan((deg * Math.PI) / 360);
       let { rotY, rotX, dist } = this, fov = FOV;
       const pan = this.pan.clone();
-      if (p < 1 && this._flat) {
+      this._shadow.opacity = 0.45 * turn; // seen edge-on it was a dark line across the stage
+      if (this.stood < 1 && this._flat) {
         const { x, y, h } = this._flat, H = this.container.clientHeight || 1;
         const s2 = h / TUBE_H, s3 = H / (2 * dist * half(FOV)), s = Math.pow(s2, 1 - p) * Math.pow(s3, p); // pixels to the unit
-        rotY = this._front + (rotY - this._front) * p;
-        rotX *= p;
-        fov = 2 + (FOV - 2) * p;
+        rotY = this._front + (rotY - this._front) * turn;
+        rotX *= turn;
+        fov = 2 + (FOV - 2) * turn;
+        // where the tube is now, for what lies over it: its centre from the middle of the view (px), its size against the drawing
+        this.place = { x: x * (1 - p) - pan.x * s3 * p, y: y * (1 - p) + pan.y * s3 * p, k: s / s2 };
         pan.multiplyScalar(s3 * p).add(new THREE.Vector3(-x, y, 0).multiplyScalar(1 - p)).divideScalar(s);
         dist = H / (2 * s * half(fov));
       }
@@ -708,33 +712,37 @@
 
     /** The 2D / 3D switch: the tube turns out of the 2D drawing (to 1) or back into it (to 0). `flat`: the
      *  drawing's place: { x, y } its centre from the middle of the view, h its height, in px. `step` is
-     *  told at every frame how far it stands (0-1), and whether it is there. */
+     *  told at every frame how far it stands (0-1), and whether it is there; `place` says where the tube is. */
     turnTo(to, flat, step) {
       const still = this._reduceMQ && this._reduceMQ.matches;
       if (this.container.clientWidth !== this._w || this.container.clientHeight !== this._h) this._resize();
       this._flat = flat;
       if (to && !this.stood) {
-        // on from the front, the way it goes on turning by itself
+        // from the front straight into turning by itself (spinNow): no stop in between
         this._front = 0;
-        this.rotY = this.targetRotY = still ? -0.35 : 0.35;
-      } else if (this.stood === 1) {
-        this._front = Math.round(this.rotY / (Math.PI * 2)) * Math.PI * 2;
-        this.targetRotY = this.rotY;
-      }
-      this._turn = { from: this.stood, to, ms: still ? 0 : TURN_MS * Math.abs(to - this.stood), at: null, step };
+        this.rotY = this.targetRotY = still ? -0.35 : 0;
+      } else if (this.stood === 1) this._front = Math.round(this.targetRotY / (Math.PI * 2)) * Math.PI * 2;
+      // pace: -1 to 1 of full speed. Pressed again on the way, it slows down and comes back
+      const way = to ? 1 : -1;
+      this._turn = { to, way, pace: this._turn ? this._turn.pace : way, at: null, wait: this.stood ? 0 : 2, step };
       this._dirty = true;
-      if (still || !this._turn.ms) this._turnStep(0);
-      else step(this.stood, false);
+      if (still || this.stood === to) { this.stood = to; this._turnStep(0); }
+      else { this._aim(); step(this.stood, false); }
     }
 
     _turnStep(ts) {
       const run = this._turn;
-      if (run.at == null) run.at = ts;
-      const k = run.ms ? CL.clamp((ts - run.at) / run.ms, 0, 1) : 1;
-      this.stood = k === 1 ? run.to : run.from + (run.to - run.from) * k;
+      // A late frame (a busy graphics card) makes it a little slower, never a jump; and it starts to
+      // move only after its first pictures, which take longest, are drawn.
+      const dt = run.at == null || run.wait-- > 0 ? 0 : CL.clamp(ts - run.at, 0, 34);
+      run.at = ts;
+      run.pace = CL.clamp(run.pace + (run.way * dt) / 90, -1, 1);
+      this.stood = CL.clamp(this.stood + (run.pace * dt) / TURN_MS, 0, 1);
       this._dirty = true;
-      if (k === 1) this._turn = null;
-      run.step(this.stood, k === 1);
+      const done = this.stood === run.to;
+      if (done) this._turn = null;
+      this._aim();
+      run.step(this.stood, done);
     }
 
     _opaque(part, y0, y1, sink) {

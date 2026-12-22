@@ -341,16 +341,16 @@
   inset: 0;
   z-index: 10;
 }
-/* the studio wall behind the 3D view: it comes up while the tube turns out of the 2D drawing */
-.preview-3d-host::before {
-  content: '';
+/* the studio wall of the 3D view, behind the 2D drawing too: it comes up as the drawing turns into the tube (editor.js switchView) */
+.studio-wall {
   position: absolute;
   inset: 0;
+  opacity: 0;
+  pointer-events: none;
   background: radial-gradient(circle at 50% 40%, #ffffff 0%, #ebebea 100%);
-  transition: opacity 0.6s ease 0.1s; /* not before the tube covers the drawing under it */
 }
+.is-3d .studio-wall { opacity: 1; }
 .preview-3d-host.is-flat { pointer-events: none; }
-.preview-3d-host.is-flat::before { opacity: 0; transition-delay: 0s; }
 .three-canvas {
   position: relative;
   width: 100% !important;
@@ -1411,13 +1411,13 @@
 @media (prefers-reduced-motion: reduce) { .hq-dock.is-leaving { animation-duration: 1ms; } }
 /* 2D ⇄ 3D: the drawing turns into the 3D tube (editor.js switchView, frame by frame); the zoom buttons,
    for 2D only, step aside. Going to or from the box, the lipstick fades. */
-.canvas-viewport, .preview-3d-host { transition: opacity 0.32s ease 0.12s; }
-.is-turning :is(.canvas-viewport, .preview-3d-host) { transition: none; }
+.canvas-viewport, .preview-3d-host, .studio-wall { transition: opacity 0.32s ease 0.12s; }
+.is-turning :is(.canvas-viewport, .preview-3d-host, .studio-wall) { transition: none; }
 .canvas-floating-controls { transition: opacity 0.3s ease, transform 0.42s var(--ease-framer); }
 .canvas-floating-controls.is-dim { opacity: 0; transform: translateY(8px); pointer-events: none; }
 /* the state class is listed too: the bare class alone loses to it on specificity */
 @media (prefers-reduced-motion: reduce) {
-  .canvas-viewport, .preview-3d-host, .preview-3d-host::before, .canvas-floating-controls, .canvas-floating-controls.is-dim { transition: none; }
+  .canvas-viewport, .preview-3d-host, .studio-wall, .canvas-floating-controls, .canvas-floating-controls.is-dim { transition: none; }
   .canvas-floating-controls.is-dim { transform: none; }
 }
 /* Leaving with unsaved changes (askLeave in editor.js). The question heads the dialog, centred; Stay,
@@ -1854,7 +1854,7 @@
 }
 .box-stage[data-view="2d"]::before { opacity: 0; }
 .is-box .box-stage { opacity: 1; visibility: visible; transition: opacity 0.36s ease 0.08s; }
-.is-box :is(.canvas-viewport, .preview-3d-host) { opacity: 0; visibility: hidden; transition: opacity 0.18s ease, visibility 0s 0.18s; }
+.is-box :is(.canvas-viewport, .preview-3d-host, .studio-wall) { opacity: 0; visibility: hidden; transition: opacity 0.18s ease, visibility 0s 0.18s; }
 .editor-canvas-container.is-box .canvas-floating-controls { display: flex !important; opacity: 1; transform: none; pointer-events: auto; }
 .box-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .box-sheet { position: absolute; left: 50%; top: 50%; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.12s linear, visibility 0s 0.12s; }

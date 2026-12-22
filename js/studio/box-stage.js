@@ -240,14 +240,16 @@
 
     function frame(ts) {
       raf = 0;
-      const dt = Math.min(50, last ? ts - last : 16.7);
+      const dt = Math.min(34, last ? ts - last : 16.7); // a late frame (a busy graphics card) slows it, it never jumps
       last = ts;
       let going = false;
       if (foldRun && !(gl && gl.ready)) going = true; // lies flat until its picture is there
       else if (foldRun) {
-        const p = CL.clamp((ts - (foldRun.at || (foldRun.at = ts))) / foldRun.ms, 0, 1);
-        fold = mix(foldRun.from, foldRun.to, p);
-        if (p < 1) going = true; else foldRun = null;
+        // pressed again on the way, it slows down and comes back
+        const run = foldRun;
+        run.pace = CL.clamp(run.pace + (run.way * dt) / 90, -1, 1);
+        fold = CL.clamp(fold + (run.pace * dt) / FOLD_MS, 0, 1);
+        if (fold !== run.to) going = true; else foldRun = null;
       }
       if (gl && gl.melting) { const m = CL.clamp((ts - meltAt) / MELT_MS, 0, 1); gl.melt(m); if (m < 1) going = true; }
       const k = 1 - Math.pow(1 - 0.17, dt / 16.7);
@@ -407,8 +409,8 @@
         now.ry -= Math.round((now.ry - HOME.ry) / 360) * 360;
         Object.assign(to, HOME, { z: 1, x: 0, y: 0 });
         tellZoom();
-        const end = v === '3d' ? 1 : 0;
-        foldRun = { from: fold, to: end, ms: FOLD_MS * Math.max(0.35, Math.abs(end - fold)), at: 0 };
+        const end = v === '3d' ? 1 : 0, way = end ? 1 : -1;
+        foldRun = { to: end, way, pace: foldRun ? foldRun.pace : way }; // pace: -1 to 1 of full speed
         go();
       },
       reset,

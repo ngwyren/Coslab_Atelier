@@ -580,6 +580,7 @@
         // focusable, so the keyboard can move and delete the selected layer from here (onKeyDown)
         const canvasContainer = CL.h('div.editor-canvas-container', { tabindex: '0', role: 'region', 'aria-label': t('ui.stageLabel') },
           canvasTop,
+          CL.h('div.studio-wall#studioWall'),
           canvasViewport,
           CL.h('div.preview-3d-host.is-flat#preview3dHost', { style: { display: 'none' } }),
           CL.h('div.canvas-floating-controls#canvasFloatingControls', {
@@ -1064,7 +1065,8 @@
           return { x: m.a * SCENE.cx + m.e - r.left - r.width / 2, y: m.d * (SCENE.ground - h / 2) + m.f - r.top - r.height / 2, h: m.d * h };
         }
         /** 2D ⇄ 3D without a cut: the 3D tube takes the drawing's place exactly, then turns out of it (or back into
-         *  it): Preview3D.turnTo. The two only change places while they lie one over the other. */
+         *  it): Preview3D.turnTo. The drawing stays glued to the tube while the one melts into the other, and the
+         *  wall behind both comes up; all of it follows the turn, frame by frame. */
         async function switchView(view) {
           if (boxShown()) { boxView = view; boxStage.view(view); syncViewToggle(); return; }
           if (view === activeView) return;
@@ -1101,12 +1103,27 @@
           void fc.offsetWidth;
           fc.classList.toggle('is-dim', view === '3d');
           p3d.classList.toggle('is-flat', view === '2d');
+          const wall = document.getElementById('studioWall'), flat = standing ? flatPlace(p3d) : null;
+          // the point the drawing is scaled about, from the view's middle
+          const ox = vp.offsetLeft + vp.offsetWidth / 2 - p3d.offsetWidth / 2, oy = vp.offsetTop + vp.offsetHeight / 2 - p3d.offsetHeight / 2;
+          const soft = (v, a, b) => { const x = CL.clamp((v - a) / (b - a), 0, 1); return CL.round(x * x * (3 - 2 * x), 3); };
           const step = (stood, done) => {
-            if (standing) view3d.renderer.domElement.style.opacity = CL.clamp(stood / 0.1, 0, 1);
-            vp.style.opacity = 1 - CL.clamp((stood - 0.08) / 0.08, 0, 1);
-            if (!done) return;
+            // first the tube over the whole drawing, then the drawing away from under it: at no moment do both let the wall through
+            if (standing) view3d.renderer.domElement.style.opacity = soft(stood, 0, 0.3);
+            vp.style.opacity = 1 - soft(stood, 0.16, 0.42);
+            wall.style.opacity = soft(stood, 0, 0.6);
+            if (!done) {
+              const at = view3d.place;
+              if (!at) return;
+              vp.style.translate = `${CL.round(at.x - ox - at.k * (flat.x - ox), 2)}px ${CL.round(at.y - oy - at.k * (flat.y - oy), 2)}px`;
+              vp.style.scale = CL.round(at.k, 4);
+              return;
+            }
+            vp.style.translate = vp.style.scale = '';
+            canvasContainer.classList.toggle('is-3d', !!stood);
+            void vp.offsetWidth; // where they rest is reached before the fades of .is-turning are back on: nothing fades after it
             canvasContainer.classList.remove('is-turning');
-            vp.style.opacity = '';
+            vp.style.opacity = wall.style.opacity = '';
             // the one that is not seen takes no room and draws nothing
             (stood ? vp : p3d).style.display = 'none';
             if (stood) fc.style.display = 'none';
@@ -1116,7 +1133,7 @@
           canvasContainer.classList.add('is-turning');
           view3d.paused = false;
           if (view === '3d') view3d.spinNow();
-          view3d.turnTo(view === '3d' ? 1 : 0, flatPlace(p3d), step);
+          view3d.turnTo(view === '3d' ? 1 : 0, flat, step);
         }
 
         /** Puts the design into the 3D view, unless that very design is already there: building the
