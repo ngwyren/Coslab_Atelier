@@ -396,7 +396,7 @@
     'wine-glass': { art: 'assets/boxes/wine-glass.svg?v=3', fonts: [['Cinzel', 600, 'WINE GLASS'], NOTE] },
     'porcelain-rose': { art: 'assets/boxes/porcelain-rose.svg?v=3', fonts: [['Cormorant Garamond', 600, 'maison rosé'], NOTE] },
   };
-  const UNBOXED = new Set(['pastel-prism', 'cute-pop', 'cute-froggy', 'satin-ribbon', 'peony-bloom', 'guava-pop', 'wine-glass', 'porcelain-rose']);
+  const UNBOXED = new Set([]);
 
   function createDesign(templateId = 'blank-liptint', modelId = 'cl-sc01') {
     const tpl = TEMPLATES.find((x) => x.templateId === templateId) || TEMPLATES[0];
