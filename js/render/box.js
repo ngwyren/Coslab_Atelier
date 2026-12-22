@@ -6,8 +6,12 @@
      - design.box, made in the Studio (js/studio/box-panel.js):
        { color, pantone, lid: { color, pantone }, text: { content, font, weight, italic, color, pantone,
          dir: 'v' | 'h', size: 's' | 'm' | 'l', spot: 'top' | 'mid' | 'bottom', wrap }, logo: { src, ratio, size, spot },
-         note: { content }, art: { src, name, model } }
-       a logo without a picture is the lipstick's own; art: the customer's flat artwork, instead of all the rest.
+         note: { content, color }, art }
+       a logo without a picture is the lipstick's own. art is one of two things, for one container (model):
+         { src, name, model }: the customer's own flat artwork, instead of all the rest;
+         { print, colors, at, name, model }: an Archive box's drawing under the lettering and the logo. print is SVG
+         markup with {0}, {1} … where colors[0], colors[1] … go; at: where that box has its lettering, until
+         another size, direction or place is picked.
        A design without a box has no design.box; of(design) gives the box ready to draw.
      - an Archive design's box (BOXES in js/data/templates.js): { art: 'assets/boxes/….svg', fonts }
    Both are laid out flat as dieline() draws the template.
@@ -201,21 +205,100 @@ ${inside}
     return { svg, long: W * k, thick: H * k };
   }
 
+  /* ---- an Archive box's drawing: shapes and gradients only, in a string that is never put on a page as it is ---- */
+  const SHAPES = new Set(['g', 'defs', 'rect', 'circle', 'ellipse', 'path', 'line', 'polyline', 'polygon', 'linearGradient', 'radialGradient', 'stop']);
+  const LOOKS = new Set(['id', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'fx', 'fy', 'width', 'height', 'd', 'points', 'transform',
+    'fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'opacity',
+    'offset', 'stop-color', 'stop-opacity', 'gradientUnits', 'gradientTransform', 'spreadMethod']);
+  const PAINT = /^url\(#[\w-]+\)$/, VALUE = /^[\w\s.,#%(){}+-]*$/;
+  /** The shapes of an SVG element written anew from the two lists above; everything else is left out. */
+  function shapesOf(el, value) {
+    let out = '';
+    for (const x of el.children) {
+      if (!SHAPES.has(x.nodeName)) continue;
+      const inside = shapesOf(x, value);
+      if (!inside && x.nodeName === 'g') continue; // only words were in it
+      const attrs = [...x.attributes].filter((a) => LOOKS.has(a.name) && (PAINT.test(a.value) || (VALUE.test(a.value) && !/url/i.test(a.value))))
+        .map((a) => ` ${a.name}="${value(a.name, a.value)}"`).join('');
+      out += inside ? `<${x.nodeName}${attrs}>${inside}</${x.nodeName}>` : `<${x.nodeName}${attrs}/>`;
+    }
+    return out;
+  }
+  const parseSVG = (text) => {
+    const svg = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
+    if (svg.nodeName !== 'svg') throw new Error('not an SVG');
+    return svg;
+  };
+  const drawings = new Map(); // the last few, ready to put into a sheet
+  function drawing(art) {
+    const colors = (Array.isArray(art.colors) ? art.colors : []).map((c) => hex(c, '#ffffff')), key = colors.join() + art.print;
+    if (!drawings.has(key)) {
+      // ids of its own: two drawings on one page (one melting into the next) must not take each other's gradients
+      let n = 7;
+      for (let i = 0; i < key.length; i++) n = (n * 31 + key.charCodeAt(i)) >>> 0;
+      const own = (v) => v.replace(/^url\(#/, `url(#b${n.toString(36)}-`);
+      let out = '';
+      try {
+        out = shapesOf(parseSVG(`<svg xmlns="http://www.w3.org/2000/svg">${art.print}</svg>`),
+          (name, v) => (name === 'id' ? `b${n.toString(36)}-${v}` : own(v).replace(/\{(\d+)\}/g, (_, i) => colors[i] || '#ffffff')));
+      } catch (e) { console.warn(e); }
+      if (drawings.size > 40) drawings.clear();
+      drawings.set(key, out);
+    }
+    return drawings.get(key);
+  }
+
   const EDGE = SAFE + 2; // lettering and logo keep this far from the folds
+  /** Where the logo stands on the front, or null. */
+  function logoAt(box, L) {
+    const lg = box.logo && box.logo.src ? box.logo : null;
+    if (!lg) return null;
+    const { w, h } = L, ratio = +lg.ratio || 1, lw = Math.min(w * ({ s: 0.36, l: 0.78 }[lg.size] || 0.56), (h * 0.42) / ratio), lh = lw * ratio;
+    return { x: (w - lw) / 2, y: lg.spot === 'top' ? EDGE : lg.spot === 'bottom' ? h - EDGE - lh : (h - lh) / 2, w: lw, h: lh };
+  }
+  /** Lettering where an Archive box has it (art.at), on the whole sheet; a longer word is drawn smaller, to stay on
+   *  the front. Null when it has no such place, or the logo stands there. */
+  function placed(box, L) {
+    const at = box.art && box.art.print && box.art.at, tx = box.text || {}, F = L.front;
+    const rows = at ? String(tx.content || '').split('\n').map((r) => r.trim()).filter(Boolean) : [];
+    if (!rows.length) return null;
+    const x = +at.x || 0, y = +at.y || 0, size = +at.size || 5, lead = +at.lead || size, track = +at.track || 0, up = at.turn === -90;
+    const anchor = ['start', 'end'].includes(at.anchor) ? at.anchor : 'middle';
+    const g = ruler(`${tx.italic ? 'italic ' : ''}${tx.weight || 400} 100px '${tx.font}', 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', sans-serif`);
+    const long = Math.max(...rows.map((r) => (g.measureText(r).width * size) / 100 + r.length * track));
+    // the room there is along the word and across its lines; upright, a word runs up and its lines go to the right
+    const lo = (up ? F.y : F.x) + 1, hi = (up ? F.y + L.h : F.x + L.w) - 1, from = up ? y : x;
+    const before = from - lo, after = hi - from, ahead = up ? before : after, behind = up ? after : before;
+    const room = anchor === 'middle' ? 2 * Math.min(before, after) : anchor === 'start' ? ahead : behind;
+    const across = (up ? F.x + L.w : F.y + L.h) - 1 - (up ? x : y);
+    const k = Math.max(0.1, Math.min(1, room / long, rows.length > 1 ? across / ((rows.length - 1) * lead) : 1));
+    const s = size * k, l = long * k, deep = (rows.length - 1) * lead * k;
+    const start = anchor === 'middle' ? -l / 2 : anchor === 'start' ? 0 : -l;
+    const area = up ? { x: x - s * 0.8, y: y - start - l, w: s + deep, h: l } : { x: x + start, y: y - s * 0.8, w: l, h: s + deep };
+    const lg = logoAt(box, L);
+    if (lg && area.x < F.x + lg.x + lg.w && area.x + area.w > F.x + lg.x && area.y < F.y + lg.y + lg.h && area.y + area.h > F.y + lg.y) return null;
+    const words = rows.map((r, i) => {
+      const go = i * lead * k;
+      return `<text ${up ? `transform="translate(${n2(x + go)} ${n2(y)}) rotate(-90)"` : `x="${n2(x)}" y="${n2(y + go)}"`}>${CL.esc(r)}</text>`;
+    }).join('');
+    // on the front and round its left edge; never on the right side, the lid or the base
+    const x0 = L.left.x, y0 = F.y;
+    return `<svg x="${n2(x0)}" y="${n2(y0)}" width="${n2(2 * L.w)}" height="${L.h}" viewBox="${n2(x0)} ${n2(y0)} ${n2(2 * L.w)} ${L.h}"><g text-anchor="${anchor}" font-family="'${CL.esc(tx.font)}', 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', sans-serif" font-weight="${+tx.weight || 400}"${tx.italic ? ' font-style="italic"' : ''} font-size="${n2(s)}"${track ? ` letter-spacing="${n2(track * k)}"` : ''} fill="${hex(tx.color, '#111111')}">${words}</g></svg>`;
+  }
+
   /** What is printed on the front: the logo, and the lettering in the room the logo leaves.
    *  `dx`: moved sideways (lettering that goes round the edge is drawn again on the left side). */
   function front(box, L, href, dx = 0) {
     const { w, h } = L, out = [];
     let top = EDGE, foot = h - EDGE;
-    const lg = box.logo && box.logo.src ? box.logo : null, tx = box.text || {};
+    const lg = logoAt(box, L), tx = box.text || {};
     if (lg) {
-      const ratio = +lg.ratio || 1, lw = Math.min(w * ({ s: 0.36, l: 0.78 }[lg.size] || 0.56), (h * 0.42) / ratio), lh = lw * ratio;
-      const y = lg.spot === 'top' ? top : lg.spot === 'bottom' ? foot - lh : (h - lh) / 2;
-      if (!dx) out.push(`<image href="${CL.esc(href(lg.src))}" x="${n2((w - lw) / 2)}" y="${n2(y)}" width="${n2(lw)}" height="${n2(lh)}"/>`);
+      if (!dx) out.push(`<image href="${CL.esc(href(box.logo.src))}" x="${n2(lg.x)}" y="${n2(lg.y)}" width="${n2(lg.w)}" height="${n2(lg.h)}"/>`);
       // the lettering never runs into the logo: it gets the side of it that it is meant for, or the larger one
-      const above = lg.spot === 'bottom' || (lg.spot !== 'top' && tx.spot === 'top');
-      if (above) foot = y - EDGE; else top = y + lh + EDGE;
+      const above = box.logo.spot === 'bottom' || (box.logo.spot !== 'top' && tx.spot === 'top');
+      if (above) foot = lg.y - EDGE; else top = lg.y + lg.h + EDGE;
     }
+    if (placed(box, L)) return out.join('');
     const v = tx.dir !== 'h', room = Math.max(4, foot - top), step = tx.size === 's' ? 0.5 : tx.size === 'l' ? 1 : 0.74;
     const wrap = v && !!tx.wrap;
     const mark = v ? lettering(tx, room * step, w * (wrap ? 1.2 : 0.7) * (0.4 + 0.6 * step)) : lettering(tx, (w - 2 * EDGE) * (0.3 + 0.7 * step), room * 0.6);
@@ -229,32 +312,45 @@ ${inside}
     return out.join('');
   }
 
-  /** What is printed on one panel, drawn from the panel's own top left corner. href: what a picture's
-   *  data URL is written as (the Studio puts a short blob: address there). */
-  function panelArt(box, modelId, key, href = (s) => s) {
-    const L = layout(modelId), p = L[key], own = box.art;
-    if (own) return `<rect x="-4" y="-4" width="${p.w + 8}" height="${p.h + 8}" fill="#fff"/><image href="${CL.esc(href(own.src))}" x="${n2(-p.x)}" y="${n2(-p.y)}" width="${n2(L.W)}" height="${n2(L.H)}" preserveAspectRatio="none"/>`;
-    const paper = hex(box.color, '#ffffff'), end = key === 'lid' || key === 'base';
-    let s = `<rect x="-4" y="-4" width="${p.w + 8}" height="${p.h + 8}" fill="${end ? hex(box.lid && box.lid.color, paper) : paper}"/>`;
-    if (key === 'front') s += front(box, L, href);
-    else if (key === 'left') s += front(box, L, href, L.w);
-    else if (key === 'back' && box.note && box.note.content) {
-      const rows = String(box.note.content).split('\n').slice(0, 24);
-      const g = ruler(`${NOTE_FONT.weight} 100px '${NOTE_FONT.font}'`);
-      const wide = Math.max(1, ...rows.map((r) => g.measureText(r).width)) / 100;
-      const size = Math.min(2.6, (L.w - 2 * EDGE) / wide, (L.h - 2 * EDGE) / (rows.length * 1.4));
-      s += `<g font-family="'${NOTE_FONT.font}', 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', sans-serif" font-weight="${NOTE_FONT.weight}" font-size="${n2(size)}" fill="${hex(box.text && box.text.color, '#111111')}">${rows.map((r, i) => `<text x="${EDGE}" y="${n2(EDGE + size + i * size * 1.4)}">${CL.esc(r)}</text>`).join('')}</g>`;
-    }
-    return s;
+  /** What is printed on one side, drawn from its own top left corner. href: what a picture's data URL is written
+   *  as (the Studio puts a short blob: address there). */
+  function printOn(box, L, key, href) {
+    if (key === 'front') return front(box, L, href);
+    if (key === 'left') return front(box, L, href, L.w);
+    if (key !== 'back' || !box.note || !box.note.content) return '';
+    const rows = String(box.note.content).split('\n').slice(0, 24);
+    const g = ruler(`${NOTE_FONT.weight} 100px '${NOTE_FONT.font}'`);
+    const wide = Math.max(1, ...rows.map((r) => g.measureText(r).width)) / 100;
+    const size = Math.min(2.6, (L.w - 2 * EDGE) / wide, (L.h - 2 * EDGE) / (rows.length * 1.4));
+    return `<g font-family="'${NOTE_FONT.font}', 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', sans-serif" font-weight="${NOTE_FONT.weight}" font-size="${n2(size)}" fill="${hex(box.note.color, hex(box.text && box.text.color, '#111111'))}">${rows.map((r, i) => `<text x="${EDGE}" y="${n2(EDGE + size + i * size * 1.4)}">${CL.esc(r)}</text>`).join('')}</g>`;
   }
 
   /** Everything printed on the sheet, bleed included. */
-  function ground(box, modelId, href) {
-    const L = layout(modelId), own = box.art, paper = hex(box.color, '#ffffff'), lid = hex(box.lid && box.lid.color, paper);
-    if (own) return `<rect width="${n2(L.W)}" height="${n2(L.H)}" fill="#fff"/><image href="${CL.esc(href(own.src))}" width="${n2(L.W)}" height="${n2(L.H)}" preserveAspectRatio="none"/>`;
-    // the ground runs over the flaps and past the cut line; nested <svg>s keep each panel's print on it
-    return `<rect width="${n2(L.W)}" height="${n2(L.H)}" fill="${paper}"/><rect x="${n2(L.lid.x)}" y="0" width="${L.w}" height="${n2(L.lid.y + L.w)}" fill="${lid}"/><rect x="${n2(L.base.x)}" y="${n2(L.base.y)}" width="${L.w}" height="${n2(L.H - L.base.y)}" fill="${lid}"/>`
-      + ['back', 'left', 'front', 'right'].map((key) => `<svg x="${n2(L[key].x)}" y="${n2(L[key].y)}" width="${L.w}" height="${L.h}" viewBox="0 0 ${L.w} ${L.h}">${panelArt(box, modelId, key, href)}</svg>`).join('');
+  function ground(box, modelId, href = (s) => s) {
+    const L = layout(modelId), art = box.art, paper = hex(box.color, '#ffffff'), lid = hex(box.lid && box.lid.color, paper);
+    const all = `<rect width="${n2(L.W)}" height="${n2(L.H)}" fill="${art ? '#ffffff' : paper}"/>`;
+    if (art && art.src) return `${all}<image href="${CL.esc(href(art.src))}" width="${n2(L.W)}" height="${n2(L.H)}" preserveAspectRatio="none"/>`;
+    // the ground runs over the flaps and past the cut line; nested <svg>s keep each side's print on it
+    return all + (art ? drawing(art) : `<rect x="${n2(L.lid.x)}" y="0" width="${L.w}" height="${n2(L.lid.y + L.w)}" fill="${lid}"/><rect x="${n2(L.base.x)}" y="${n2(L.base.y)}" width="${L.w}" height="${n2(L.H - L.base.y)}" fill="${lid}"/>`)
+      + ['back', 'left', 'front'].map((key) => [key, printOn(box, L, key, href)]).filter(([, s]) => s)
+        .map(([key, s]) => `<svg x="${n2(L[key].x)}" y="${n2(L[key].y)}" width="${L.w}" height="${L.h}" viewBox="0 0 ${L.w} ${L.h}">${s}</svg>`).join('')
+      + (placed(box, L) || '');
+  }
+
+  /** The box standing, seen a little from its left and from above, as SVG (its card in Saved). */
+  function standSVG(box, modelId) {
+    const L = layout(modelId), { w, h } = L, id = `boxup-${CL.uid('b')}`;
+    const turn = 0.42, tilt = 0.17, c = Math.cos(turn), s = Math.sin(turn), up = Math.cos(tilt), sn = Math.sin(tilt);
+    const mid = (p) => [p.x + w / 2, p.y + p.h / 2];
+    const [fx, fy] = mid(L.front), [lx, ly] = mid(L.left), [tx, ty] = mid(L.lid);
+    const faces = [
+      ['left', L.left, [s, c * sn, 0, up, -(w / 2) * c - lx * s, -ly * up + sn * ((w / 2) * s - lx * c)], '#000', 0.13],
+      ['front', L.front, [c, -s * sn, 0, up, -fx * c + (w / 2) * s, -fy * up + sn * (fx * s + (w / 2) * c)], '#fff', 0],
+      ['lid', L.lid, [c, -s * sn, s, c * sn, -tx * c - ty * s, -(h / 2) * up + sn * (tx * s - ty * c)], '#fff', 0.16],
+    ];
+    const wide = w * (c + s), high = h * up + w * (c + s) * sn;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${n2(-wide / 2)} ${n2(-high / 2)} ${n2(wide)} ${n2(high)}" width="${n2(wide * 5)}" height="${n2(high * 5)}" aria-hidden="true"><defs><g id="${id}">${ground(box, modelId)}</g>${faces.map(([k, p]) => `<clipPath id="${id}-${k}"><rect x="${n2(p.x)}" y="${n2(p.y)}" width="${p.w}" height="${p.h}"/></clipPath>`).join('')}</defs>${
+      faces.map(([k, p, m, tone, a]) => `<g transform="matrix(${m.map((v) => +v.toFixed(4)).join(' ')})"><use href="#${id}" clip-path="url(#${id}-${k})"/>${a ? `<rect x="${n2(p.x)}" y="${n2(p.y)}" width="${p.w}" height="${p.h}" fill="${tone}" fill-opacity="${a}"/>` : ''}</g>`).join('')}</svg>`;
   }
 
   /** The whole flat sheet of a Studio box as SVG. opts: css (web fonts, for a picture or a file), cut (the
@@ -354,11 +450,38 @@ ${inside}
     } finally { URL.revokeObjectURL(url); }
   }
 
-  /** An Archive design's box as customer artwork ({ src, name, model }), or null when it was made for another container. */
-  async function sampleArt(templateId, modelId) {
-    const box = CL.templates.boxOf(templateId);
-    if (!box || CL.models.getModel(box.model).id !== CL.models.getModel(modelId).id) return null;
-    return { src: (await readArt(await sampleFile(box), layout(modelId))).src, name: t('templates.' + templateId), model: box.model };
+  /** An Archive design's box as one to change in the Studio (design.box): its drawing, its lettering in its place and
+   *  the words on its back. Null when it has none, or it was made for another container. */
+  async function sampleBox(templateId, modelId) {
+    const sample = CL.templates.boxOf(templateId), P = CL.pantone;
+    if (!sample || CL.models.getModel(sample.model).id !== CL.models.getModel(modelId).id) return null;
+    const res = await fetch(sample.art);
+    if (!res.ok) throw new Error('box artwork: ' + sample.art + ' ' + res.status);
+    const svg = parseSVG(await res.text());
+    const say = (el, name) => { for (let x = el; x && x !== svg; x = x.parentElement) if (x.hasAttribute(name)) return x.getAttribute(name); return ''; };
+    const words = [...svg.querySelectorAll('text')], isNote = (el) => say(el, 'font-family') === NOTE_FONT.font;
+    const rows = words.filter((el) => !isNote(el)), note = words.filter(isNote);
+    /** Where a line stands: [x, y, turn]. */
+    const stand = (el) => { const m = /translate\(([-\d.]+)[ ,]+([-\d.]+)\)/.exec(el.getAttribute('transform') || ''); return m ? [+m[1], +m[2], -90] : [+el.getAttribute('x'), +el.getAttribute('y'), 0]; };
+    const colors = [];
+    const print = shapesOf(svg, (name, v) => v.trim().replace(/^#[0-9a-f]{6}$/i, (c) => { c = c.toLowerCase(); if (!colors.includes(c)) colors.push(c); return `{${colors.indexOf(c)}}`; }));
+    const first = rows[0], [x, y, turn] = first ? stand(first) : [0, 0, 0], next = rows[1] ? stand(rows[1]) : null, size = first ? +say(first, 'font-size') : 5;
+    const ink = first ? say(first, 'fill') : '#111111', L = layout(modelId), mid = (y - L.front.y) / L.h;
+    const [lid, paper] = [colors[0], colors[colors.length > 2 ? 1 : 0]].map((c) => P.of({ color: c || '#ffffff' }, { ink: true }));
+    return {
+      color: paper.screen, pantone: paper.code, lid: { color: lid.screen, pantone: lid.code },
+      text: {
+        content: rows.map((el) => el.textContent.trim()).join('\n'), font: first ? say(first, 'font-family') : NOTE_FONT.font, weight: first ? +say(first, 'font-weight') || 400 : 600, italic: false,
+        color: ink, pantone: P.of({ color: ink }, { ink: true }).code,
+        dir: turn ? 'v' : 'h', size: turn ? 'm' : 's', spot: turn ? 'mid' : mid < 0.35 ? 'top' : mid > 0.65 ? 'bottom' : 'mid', wrap: !!turn && x - L.front.x < L.w * 0.65 && size > L.w,
+      },
+      logo: null,
+      note: { content: note.map((el) => el.textContent.trim()).join('\n'), color: note[0] ? say(note[0], 'fill') : ink },
+      art: {
+        print, colors, name: t('templates.' + templateId), model: CL.models.getModel(modelId).id,
+        at: first ? { x, y, turn, size, anchor: say(first, 'text-anchor') || 'start', lead: n2(next ? (turn ? next[0] - x : next[1] - y) : size * 1.05), track: +say(first, 'letter-spacing') || 0 } : null,
+      },
+    };
   }
 
   /** The artwork file of an Archive design's box. */
@@ -429,5 +552,5 @@ ${inside}
     return Math.min(1, (0.8 * wide) / (((L.model.w + GAP + L.w * 1.24) / L.model.h) * fill));
   }
 
-  CL.box = { layout, pieces, cutPath, dieline, fromDesign, readable, sheetSVG, creaseSVG, flatSVG, flatCanvas, save, mesh, place, fitShot, of, faces, readArt, sampleArt };
+  CL.box = { layout, pieces, cutPath, dieline, fromDesign, readable, sheetSVG, creaseSVG, flatSVG, flatCanvas, save, mesh, place, fitShot, of, faces, readArt, sampleBox, standSVG };
 })(window.CL);

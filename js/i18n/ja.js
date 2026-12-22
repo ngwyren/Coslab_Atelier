@@ -96,7 +96,7 @@
       },
     },
     box: {
-      add: "箱を付ける", addHint: "任意です。不要ならスキップできます", step: "箱", title: "箱をデザイン", sides: "側面", lid: "ふた", edge: "角に回す", edgeOff: "オフ", edgeOn: "オン", back: "裏面", backHint: "裏面の文字", upload: "パッケージを読み込む", uploadHint: "型紙に描いた SVG・PNG・JPG", template: "型紙", match: "リップに合わせる", replace: "差し替え", artOff: "この型紙と比率が違うため、伸びて見えることがあります。",
+      add: "箱を付ける", addHint: "任意です。不要ならスキップできます", step: "箱", title: "箱をデザイン", sides: "側面", lid: "ふた", edge: "角に回す", edgeOff: "オフ", edgeOn: "オン", back: "裏面", backHint: "裏面の文字", upload: "パッケージを読み込む", uploadHint: "型紙に描いた SVG・PNG・JPG", template: "型紙", match: "リップに合わせる", replace: "差し替え", artOff: "この型紙と比率が違うため、伸びて見えることがあります。", covers: "お持ちのデザインが箱全体を覆っています。", tourTitle: "箱には専用のステップ", tourBody: "サイズ、カラー、文字、ロゴ、裏面。ステップを押すと移動できます。",
     },
     gallery: {
       title: 'サンプルギャラリー',

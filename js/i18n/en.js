@@ -147,7 +147,7 @@
     },
     admin: { title: "Review designs", key: "Admin key", enter: "Enter", wrongKey: "Wrong admin key.", tooMany: "Too many wrong keys. Try again in an hour.", noServer: "No Community server yet (archiveApi in js/core/config.js).", pending: "Waiting", live: "Showing", none: "No designs.", approve: "Approve", delete: "Delete", deleteAsk: "Delete this design?", signOut: "Sign out" },
     box: {
-      add: "Add a box", addHint: "Optional: skip it if you don’t need one", step: "Box", title: "Design the box", sides: "Sides", lid: "Lid", edge: "Wrap", edgeOff: "Off", edgeOn: "On", back: "Back", backHint: "What the back says", upload: "Upload packaging", uploadHint: "SVG, PNG or JPG on the template", template: "Template", match: "Match lipstick", replace: "Replace", artOff: "Not drawn on this template: it may look stretched.",
+      add: "Add a box", addHint: "Optional: skip it if you don’t need one", step: "Box", title: "Design the box", sides: "Sides", lid: "Lid", edge: "Wrap", edgeOff: "Off", edgeOn: "On", back: "Back", backHint: "What the back says", upload: "Upload packaging", uploadHint: "SVG, PNG or JPG on the template", template: "Template", match: "Match lipstick", replace: "Replace", artOff: "Not drawn on this template: it may look stretched.", covers: "Your own artwork covers the whole box.", tourTitle: "The box has its own steps", tourBody: "Size, colour, text, logo, back. Tap a step to jump to it.",
     },
     gallery: {
       title: 'Archive',

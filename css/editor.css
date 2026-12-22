@@ -899,7 +899,7 @@
   .editor-topbar-right { gap: 6px; }
   .editor-topbar-center { order: 3; width: 100%; }
   .topbar-sep { display: none; }
-  .studio-stepper { width: 100%; }
+  .studio-steppers, .studio-stepper { width: 100%; }
   .studio-step-pill { flex: 1; justify-content: center; padding: 0 6px; gap: 6px; height: 40px; min-width: 0; }
   .studio-step-pill .step-name { display: inline; font-size: 12.5px; }
   .studio-step-pill .step-num { display: none; }
@@ -1196,6 +1196,12 @@
 /* Step bar as one rounded island */
 .studio-stepper .studio-step-pill { border-radius: 999px; }
 .studio-stepper .step-num { border-radius: 50%; }
+/* The lipstick's steps and the box's, one over the other: the arriving row fades in over the leaving one, which
+   goes once it is covered, so the bar itself never thins out on the way */
+.studio-steppers { display: grid; justify-items: center; }
+.studio-steppers > .studio-stepper { grid-area: 1 / 1; z-index: 1; transition: opacity 0.26s ease, visibility 0s; }
+.studio-steppers > .studio-stepper.is-off { z-index: 0; opacity: 0; visibility: hidden; transition: opacity 0.12s ease 0.18s, visibility 0s 0.3s; }
+@media (prefers-reduced-motion: reduce) { .studio-steppers > .studio-stepper, .studio-steppers > .studio-stepper.is-off { transition: none; } }
 /* The number sits concentric with the rounded end: same gap on its left, top and bottom */
 @media (min-width: 961px) {
   .studio-stepper .studio-step-pill { height: 34px; padding: 0 14px 0 5px; padding-inline: 5px 14px; gap: 8px; }
@@ -1439,6 +1445,7 @@
    the slide, set by editor.js) sits it just above the middle on any screen; the backdrop scrolls a dialog taller than the screen */
 .modal-backdrop:has(> .leave-modal) { align-items: start; padding-top: max(20px, calc(50vh - var(--leave-half, 175px))); padding-top: max(20px, calc(50dvh - var(--leave-half, 175px))); overflow-y: auto; overscroll-behavior: contain; }
 @media (max-height: 600px) { .modal-backdrop:has(> .leave-modal) { align-items: center; padding-top: 20px; } }
+.leave-modal.is-plain { --leave-d: 0px !important; }
 .leave-modal h3 { margin: 22px 16px 6px; font-size: 19px; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; }
 .leave-modal p { margin: 0 16px; font-size: 13.5px; text-wrap: pretty; }
 .leave-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: calc(100% - 32px); margin-top: 22px; transform: translateY(calc(-1 * var(--leave-d))); }
@@ -1876,7 +1883,18 @@
 .box-acts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .box-acts .btn { min-width: 0; justify-content: center; }
 .box-acts .btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.box-size { margin: 0; text-align: center; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--fg-text-2); }
+.box-dims { display: grid; justify-items: center; gap: 3px; padding: 6px 0; }
+.box-dims strong { font-size: 21px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--fg-text); }
+.box-dims span { font-size: 12.5px; color: var(--fg-text-2); }
+.box-covered { margin: 0; padding: 14px 0; text-align: center; text-wrap: balance; font-size: 14px; color: var(--fg-text-2); }
+/* the colours of an Archive box's drawing, one strip of even swatches; the chosen one is ringed */
+.box-inks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.box-ink { height: 40px; border-radius: 12px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); transition: box-shadow 0.2s ease, scale 0.25s var(--ease-ps5); }
+.box-ink.is-active { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 0 0 2px var(--fg-bg), 0 0 0 4px var(--fg-text); }
+.box-ink:focus-visible { outline: 2px solid var(--fg-focus); outline-offset: 5px; }
+.box-ink:active { scale: 0.96; }
+.box-logo { display: grid; place-items: center; height: 116px; padding: 16px; border-radius: 12px; background: repeating-conic-gradient(rgba(128, 128, 128, 0.16) 0 25%, transparent 0 50%) 0 0 / 16px 16px, var(--fg-field); }
+.box-logo img { max-width: 100%; max-height: 84px; object-fit: contain; }
 .box-own { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 12px; background: var(--fg-field); }
 .box-own > i { flex: none; display: grid; }
 .box-own strong { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

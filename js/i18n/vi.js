@@ -97,7 +97,7 @@
     },
     admin: { title: "Duyệt thiết kế", key: "Khóa admin", enter: "Vào", wrongKey: "Sai khóa admin.", tooMany: "Nhập sai quá nhiều lần. Thử lại sau một giờ.", noServer: "Chưa nối server Cộng đồng (archiveApi trong js/core/config.js).", pending: "Chờ duyệt", live: "Đang hiện", none: "Không có thiết kế nào.", approve: "Duyệt", delete: "Xóa", deleteAsk: "Xóa thiết kế này?", signOut: "Thoát" },
     box: {
-      add: "Thêm hộp", addHint: "Tùy chọn, không cần thì bỏ qua", step: "Hộp", title: "Thiết kế hộp", sides: "Thân hộp", lid: "Nắp", edge: "Tràn cạnh", edgeOff: "Tắt", edgeOn: "Bật", back: "Mặt sau", backHint: "Chữ in ở mặt sau", upload: "Tải bao bì lên", uploadHint: "SVG, PNG, JPG vẽ trên khuôn", template: "Tải khuôn", match: "Theo son", replace: "Thay", artOff: "Ảnh không theo khuôn này nên có thể bị giãn.",
+      add: "Thêm hộp", addHint: "Tùy chọn, không cần thì bỏ qua", step: "Hộp", title: "Thiết kế hộp", sides: "Thân hộp", lid: "Nắp", edge: "Tràn cạnh", edgeOff: "Tắt", edgeOn: "Bật", back: "Mặt sau", backHint: "Chữ in ở mặt sau", upload: "Tải bao bì lên", uploadHint: "SVG, PNG, JPG vẽ trên khuôn", template: "Tải khuôn", match: "Theo son", replace: "Thay", artOff: "Ảnh không theo khuôn này nên có thể bị giãn.", covers: "File thiết kế của bạn phủ kín cả hộp.", tourTitle: "Hộp có các bước riêng", tourBody: "Cỡ, màu, chữ, logo, mặt sau. Bấm vào bước nào để tới bước đó.",
     },
     gallery: {
       title: 'Mẫu',

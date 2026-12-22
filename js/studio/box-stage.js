@@ -193,7 +193,8 @@
 
     let L = null, model = '', W = 0, H = 0, gl = null, gone = false;
     let fold = 0, foldRun = null; // 0 the flat sheet, 1 the box
-    let mode = '3d', meltAt = 0;
+    let mode = '3d', meltAt = 0, behind = false;
+    const home = () => ({ rx: HOME.rx, ry: HOME.ry + (behind ? 180 : 0) }); // the side the step on show is about
     const now = { rx: HOME.rx, ry: HOME.ry - 50, z: 1, x: 0, y: 0 }, to = { rx: HOME.rx, ry: HOME.ry, z: 1, x: 0, y: 0 };
     let raf = 0, last = 0, restTimer = 0;
 
@@ -350,8 +351,8 @@
 
     function reset() {
       // the short way round
-      now.ry -= Math.round((now.ry - HOME.ry) / 360) * 360;
-      Object.assign(to, HOME, { z: 1, x: 0, y: 0 });
+      now.ry -= Math.round((now.ry - home().ry) / 360) * 360;
+      Object.assign(to, home(), { z: 1, x: 0, y: 0 });
       tellZoom();
       go();
     }
@@ -406,14 +407,16 @@
         if (el.dataset.view === v) return;
         mode = v;
         el.dataset.view = v;
-        now.ry -= Math.round((now.ry - HOME.ry) / 360) * 360;
-        Object.assign(to, HOME, { z: 1, x: 0, y: 0 });
+        now.ry -= Math.round((now.ry - home().ry) / 360) * 360;
+        Object.assign(to, home(), { z: 1, x: 0, y: 0 });
         tellZoom();
         const end = v === '3d' ? 1 : 0, way = end ? 1 : -1;
         foldRun = { to: end, way, pace: foldRun ? foldRun.pace : way }; // pace: -1 to 1 of full speed
         go();
       },
       reset,
+      /** Turns the box round to its back, or to its front again. */
+      back(on) { if (behind !== on) { behind = on; if (mode === '3d') reset(); } },
       zoomBy: (f) => zoomBy(f),
       /** The arrow keys: turns the box, moves the sheet. */
       nudge: move,

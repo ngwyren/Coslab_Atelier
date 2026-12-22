@@ -34,7 +34,19 @@
       const shotKey = (dsn) => `${dsn.id}:${dsn.updatedAt || 0}`;
       const shotImg = (url) => CL.h('img.gallery-shot', { src: url, alt: '', draggable: 'false' });
       let pass = 0, queue = [];
+      /** A design made for its box: the box, drawn standing; again once its lettering's own fonts are here. */
+      function boxOf(dsn) {
+        const el = CL.h('div.gallery-tube.is-box');
+        CL.loadStudio().then(async () => {
+          const box = CL.box.of(dsn), draw = () => { if (el.isConnected) el.innerHTML = CL.box.standSVG(box, dsn.model); };
+          draw();
+          await Promise.all(CL.box.faces(box).map(CL.fonts.ready));
+          draw();
+        }).catch((e) => console.warn(e));
+        return el;
+      }
       function tubeOf(dsn) {
+        if (dsn.focus === 'box' && dsn.box) return boxOf(dsn);
         const url = shots.get(shotKey(dsn));
         if (url) return CL.h('div.gallery-tube.is-3d', null, shotImg(url));
         const el = CL.h('div.gallery-tube', { html: CL.render.renderTight(dsn, { width: 120 }) });

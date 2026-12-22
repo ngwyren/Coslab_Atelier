@@ -271,7 +271,7 @@
       .concat(photo ? [['render', 'sparkles', 'editor.exportRender']] : []);
     // the paper box, when the design has one: its flat sheet (js/render/box.js)
     const VIEWS = [['2d', '2D'], ['3d', '3D']].concat(design.box ? [['box', t('box.step')]] : []);
-    let view = [opts.view, saved.exportView].find((v) => VIEWS.some(([id]) => id === v)) || '2d';
+    let view = [opts.view, design.focus, saved.exportView].find((v) => VIEWS.some(([id]) => id === v)) || '2d';
     let fmt = FORMATS.some(([id]) => id === saved.exportFormat) ? saved.exportFormat : 'png';
     let dpi = [150, 300, 600].includes(saved.exportDPI) ? saved.exportDPI : 300;
 

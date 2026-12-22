@@ -55,6 +55,7 @@
     const d = CL.clone(design);
     d.layers = (d.layers || []).filter((l) => l && l.type !== 'image');
     if (d.box) Object.assign(d.box, { logo: null, art: null });
+    delete d.focus; // it is pictured, and opened, as the lipstick
     return d;
   }
 

@@ -1,9 +1,10 @@
 /* ==========================================================
    COSLAB Studio — the "Save before leaving?" dialog
-   CL.studio.askLeave(kind) → Promise of 'save' | 'discard' | 'stay' | { share: author }
+   CL.studio.askLeave(kind, share) → Promise of 'save' | 'discard' | 'stay' | { share: author }
    kind 'leave': leaving with unsaved changes (Stay · Don't save · Save)
    kind 'save' : the Save button's own dialog (Cancel · Save)
-   Both can also send the design to the Archive under the author's name.
+   Both can also send the design to the Archive under the author's name (not with share false: a design
+   made for its box, the Archive pictures the lipstick).
    Look: css/editor.css, .leave-*
    ========================================================== */
 (function (CL) {
@@ -11,7 +12,7 @@
 
   /** Resolves 'save', 'discard', 'stay' or { share: author }. kind 'save': the Save button's own
    *  dialog (same card, no "Don't save"): saving, with the Archive switch beside it. */
-  function askLeave(kind = 'leave') {
+  function askLeave(kind = 'leave', share = true) {
     const saving = kind === 'save';
     return new Promise((resolve) => {
       const host = document.getElementById('modalHost');
@@ -66,13 +67,13 @@
         CL.h('div.leave-body', null,
           CL.h('h3#leaveTitle', { text: t(saving ? 'ui.saveTitle' : 'ui.leaveTitle') }),
           CL.h('p#leaveMsg', { text: t(saving ? 'ui.saveMsg' : 'ui.leaveMsg') }),
-          shareRow,
+          share ? shareRow : null,
           CL.h('div.leave-actions' + (saving ? '.is-two' : ''), null,
             CL.h('button.btn.btn-ghost.leave-stay', { type: 'button', text: t(saving ? 'common.cancel' : 'ui.leaveStay'), onclick: () => close('stay') }),
             saving ? null : CL.h('button.btn.btn-outline', { type: 'button', text: t('ui.leaveDiscard'), onclick: () => close('discard') }),
             saveB)),
         CL.h('span.leave-cap', { 'aria-hidden': 'true' }));
-      const modal = CL.h('div.modal.leave-modal', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'leaveTitle', 'aria-describedby': 'leaveMsg' },
+      const modal = CL.h('div.modal.leave-modal' + (share ? '' : '.is-plain'), { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'leaveTitle', 'aria-describedby': 'leaveMsg' },
         CL.h('span.leave-shadow', { 'aria-hidden': 'true' }), clip);
       const bd = CL.h('div.modal-backdrop', { onclick: (e) => { if (e.target === bd) close('stay'); } }, modal);
       host.replaceChildren(bd);
@@ -80,7 +81,7 @@
       // (set at once when the dialog opens, eased when a new width wraps the text differently)
       const shade = modal.firstChild;
       const fit = (first) => {
-        const h = clip.offsetHeight, d = parseFloat(getComputedStyle(modal).getPropertyValue('--leave-d')) || 46;
+        const h = clip.offsetHeight, d = parseFloat(getComputedStyle(modal).getPropertyValue('--leave-d'));
         if (!(h > d)) return;
         if (first === true) shade.style.transition = 'none';
         modal.style.setProperty('--leave-k', ((h - d) / h).toFixed(4));

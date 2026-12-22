@@ -203,10 +203,11 @@
           };
           const withBox = async () => {
             await CL.loadStudio();
-            return Object.assign({}, design, { box: Object.assign(CL.box.fromDesign(design), { art: await CL.box.sampleArt(archiveId, design.model) }) });
+            // a box on its own (Packaging) opens on the box, and is pictured by it in Saved
+            return Object.assign({}, design, { box: (await CL.box.sampleBox(archiveId, design.model)) || CL.box.fromDesign(design) }, shots ? null : { focus: 'box' });
           };
-          const savedAs = archiveId && archiveId + (boxed ? '-box' : ''); // with and without its box are two designs in Saved
-          const openStudio = withFull((d) => { CL.store.saveDraft(d); CL.go(boxed && !shots ? '#/editor?step=4' : '#/editor'); });
+          const savedAs = archiveId && archiveId + (shots ? '-set' : boxed ? '-box' : ''); // the lipstick, its box and both are three designs in Saved
+          const openStudio = withFull((d) => { CL.store.saveDraft(d); CL.go('#/editor'); });
 
           const row = (label, ...value) => CL.h('div.sc-row', null,
             CL.h('span.sc-label', { text: label }), CL.h('span.sc-value', null, ...value));

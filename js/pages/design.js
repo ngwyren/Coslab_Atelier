@@ -190,7 +190,7 @@
         const d = CL.store.getDraft();
         const edited = d && d.parts && d.parts.cap && ((d.layers || []).length
           || JSON.stringify(d.parts) !== JSON.stringify(CL.templates.createForModel(d.model).parts));
-        if (edited) { d.model = m.id; CL.store.saveDraft(d); }
+        if (edited) { d.model = m.id; delete d.focus; CL.store.saveDraft(d); } // on to the lipstick, not its box
         else CL.store.saveDraft(CL.templates.createForModel(m.id));
         CL.go('#/editor');
       }

@@ -13,7 +13,8 @@
      - numbers that are not finite are removed (the drawing then falls back to its defaults)
      - the shape is put right: parts.cap / parts.base exist, layers is a list of known kinds,
        each layer has a plain id and sits on the cap or the base
-     - a box made in the Studio keeps its colours, lettering and pictures in the form box.js draws
+     - a box made in the Studio keeps its colours, lettering and pictures in the form box.js draws; the
+       drawing of an Archive box (art.print, SVG) is kept as text: box.js writes it anew, shape by shape
    ========================================================== */
 (function (CL) {
   'use strict';
@@ -34,6 +35,7 @@
     if (typeof v === 'string') {
       if (FREE_TEXT.has(key)) return v.length <= 2000;
       if (PICTURES.has(key)) return PICTURE.test(v);
+      if (key === 'print') return v.length <= 20000 && !v.includes('<!');
       return PLAIN.test(v);
     }
     if (typeof v !== 'object' || depth > MAX_DEPTH) return false;
@@ -60,7 +62,8 @@
     if (typeof b.text.content !== 'string') b.text.content = '';
     if (!isObj(b.note)) b.note = { content: '' };
     if (!isObj(b.logo)) b.logo = null;
-    if (!isObj(b.art) || typeof b.art.src !== 'string') b.art = null;
+    if (!isObj(b.art) || (typeof b.art.src !== 'string' && typeof b.art.print !== 'string')) b.art = null;
+    else if (b.art.print && !Array.isArray(b.art.colors)) b.art.colors = [];
     return b;
   }
 

@@ -360,6 +360,8 @@
 /* Saved designs: 3D picture on the card, one row of actions beside the name */
 /* a fixed row, so the shot's height:100% fits the tube instead of growing the row (and getting cut) */
 .gallery-tube.is-3d { inset: 0 0 9%; grid-template-rows: minmax(0, 1fr); }
+.gallery-tube.is-box { inset: 9% 0; grid-template-rows: minmax(0, 1fr); }
+.gallery-tube.is-box svg { max-width: 72%; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.2)); }
 .gallery-shot { height: 100%; width: auto; max-width: 100%; object-fit: contain; transition: transform 0.7s var(--ease-framer); }
 /* only a picture just made fades in; cached ones are there at once when the list is rebuilt */
 .gallery-shot.is-new { animation: framerFadeIn 0.35s var(--ease-framer) both; }

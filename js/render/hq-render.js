@@ -1723,7 +1723,7 @@
       saveBtn.hidden = job.state === 'failed' || busy;
       bgBtn.hidden = !busy;
       // only a finished picture goes to the Archive, once (the form closes if the picture changes)
-      shareBtn.hidden = saveBtn.hidden || !job.result;
+      shareBtn.hidden = saveBtn.hidden || !job.result || job.design.focus === 'box'; // the Archive pictures the lipstick
       shareBtn.disabled = !!job.result && sent === job.result;
       shareBtn.textContent = shareBtn.disabled ? t('ui.sent') : t('ui.toArchive');
       if (!form.hidden && (job.state !== 'done' || !job.result)) sharing(false);

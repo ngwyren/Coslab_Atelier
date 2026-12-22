@@ -33,6 +33,15 @@
     { id: 'graphics', num: '04', key: 'landing.step4' },
     { id: 'box', num: '05', key: 'box.step' },
   ];
+  // The paper box has steps of its own, on show in place of these while the box is on the stage (section 9b)
+  const BOX_STEPS = [
+    { id: 'box-size', num: '01', key: 'ui.size' },
+    { id: 'box-color', num: '02', key: 'landing.step2' },
+    { id: 'box-text', num: '03', key: 'landing.step3' },
+    { id: 'box-logo', num: '04', key: 'landing.step4' },
+    { id: 'box-back', num: '05', key: 'box.back' },
+  ];
+  const BOX_AT = STEPS.length - 1; // the lipstick's step that leads to them
 
   function stepLabel(s) {
     return t(s.key);
@@ -106,6 +115,13 @@
 
         const queryStep = ctx.query && ctx.query.step;
         let activeStepIdx = queryStep ? Math.max(0, Math.min(STEPS.length - 1, parseInt(queryStep, 10) - 1)) : (defaultStep || 0);
+        // Whose steps are on show: the lipstick's, or the box's. A design made for its box (design.focus
+        // 'box': a Packaging card of the Archive) opens on the box.
+        const boxFirst = () => design.focus === 'box' && !!design.box;
+        let boxSide = !!design.box && (activeStepIdx === BOX_AT || (boxFirst() && !queryStep));
+        if (boxSide) activeStepIdx = 0;
+        let tubeStep = 0; // the lipstick's step to come back to from the box
+        const steps = () => (boxSide ? BOX_STEPS : STEPS);
         let activeView = '2d';
         let activePart = 'base'; // strictly 'base' | 'cap'
         // colour step only: the palette colours the lip colour inside the body (the "Lip colour" chip)
@@ -118,10 +134,10 @@
         let panY = 0;
         let isSpaceDown = false;
         let preview3DInstance = null;
-        const stepId = () => STEPS[activeStepIdx].id;
+        const stepId = () => steps()[activeStepIdx].id;
         const onLayers = () => stepId() === 'text' || stepId() === 'graphics'; // the steps that show and move text and logos
-        const onBox = () => stepId() === 'box';
-        const boxShown = () => onBox() && !!design.box; // the paper box is on the stage instead of the lipstick (section 9b)
+        const onBox = () => boxSide || stepId() === 'box';
+        const boxShown = () => boxSide && !!design.box; // the paper box is on the stage instead of the lipstick (section 9b)
 
         /* ==========================================================
            2. Top bar: way back, name, undo / redo, steps, 2D / 3D
@@ -152,23 +168,38 @@
           onclick: redo,
         });
 
-        const stepperBar = CL.h('nav.studio-stepper', { 'aria-label': t('ui.steps') },
+        // Two rows of steps in one place, the lipstick's and the box's: one fades into the other
+        const stepPills = (list, ...first) => CL.h('nav.studio-stepper', { 'aria-label': t('ui.steps') },
+          ...first,
+          list.map((s, idx) => CL.h('button.studio-step-pill', {
+            type: 'button',
+            'data-step-idx': idx,
+            html: `<span class="step-num">${s.num}</span><span class="step-name">${stepLabel(s)}</span>`,
+            onclick: () => goToStep(idx),
+          })));
+        const tubePills = stepPills(STEPS,
           // Step 1 (shape) is already done on the Design page — tap it to go back and change
           CL.h('a.studio-step-pill.is-done', {
             href: '#/design',
             title: t('flow.pickShape'),
             html: `<span class="step-num">01</span><span class="step-name">${t('landing.step1')}</span>`,
-          }),
-          STEPS.map((s, idx) =>
-            CL.h('button.studio-step-pill' + (idx === activeStepIdx ? '.is-active' : idx < activeStepIdx ? '.is-done' : ''), {
-              type: 'button',
-              'data-step-idx': idx,
-              'aria-current': idx === activeStepIdx ? 'step' : null,
-              html: `<span class="step-num">${s.num}</span><span class="step-name">${stepLabel(s)}</span>`,
-              onclick: () => goToStep(idx),
-            })
-          )
-        );
+          }));
+        const boxPills = stepPills(BOX_STEPS);
+        const stepperBar = CL.h('div.studio-steppers', null, tubePills, boxPills);
+        function syncStepper() {
+          [tubePills, boxPills].forEach((nav) => {
+            const on = nav === (boxSide ? boxPills : tubePills);
+            nav.classList.toggle('is-off', !on);
+            nav.inert = !on;
+            if (!on) return;
+            nav.querySelectorAll('[data-step-idx]').forEach((b, i) => {
+              b.classList.toggle('is-active', i === activeStepIdx);
+              b.classList.toggle('is-done', i < activeStepIdx);
+              if (i === activeStepIdx) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+            });
+          });
+        }
+        syncStepper();
 
         const viewToggle = CL.h('div.segmented.view-toggle', { role: 'group', 'aria-label': '2D / 3D' },
           CL.h('button#btnView2D.is-active', {
@@ -431,7 +462,7 @@
         // back link asks then, as it always did. Set once the page is built (below).
         let visitSnap = null;
         const editedHere = () => isDirty() && (visitSnap === null || snap(design) !== visitSnap);
-        const confirmLeave = () => askLeave().then((answer) => {
+        const confirmLeave = () => askLeave('leave', !boxFirst()).then((answer) => {
           if (answer === 'stay') return false;
           if (answer === 'save' || answer.share) {
             if (!saveNow()) { CL.toast(t('editor.quotaWarning'), 'info'); return false; }
@@ -482,7 +513,7 @@
           html: CL.icon('save') + `<span>${t('editor.save')}</span>`,
           'aria-label': t('editor.save'),
           // the leave dialog's card: Save, and on its switch the Archive too (pictured for them)
-          onclick: () => askLeave('save').then((answer) => {
+          onclick: () => askLeave('save', !boxFirst()).then((answer) => {
             if (answer === 'stay') return;
             if (!saveNow()) { CL.toast(t('editor.quotaWarning'), 'info'); return; }
             CL.toast(t('editor.saved'));
@@ -543,6 +574,11 @@
           )
         );
 
+        // while the box is on show, in the chips' place: back to the lipstick it is made for
+        const sideBar = CL.h('div.canvas-part-Quickbar.is-side', { role: 'group', 'aria-label': t('box.step'), style: { display: 'none' } },
+          CL.h('button.canvas-part-chip', { type: 'button', 'aria-pressed': 'false', text: t('gallery.shotTube'), onclick: () => goToStep(tubeStep, false) }),
+          CL.h('button.canvas-part-chip.is-active', { type: 'button', 'aria-pressed': 'true', text: t('gallery.shotBox') }));
+
         const canvasViewport = CL.h('div.canvas-viewport#canvasViewport', null,
           CL.h('div#canvasSvgHolder')
         );
@@ -561,11 +597,11 @@
             type: 'button',
             title: t('ui.renderHint'),
             html: CL.icon('image') + `<span>${CL.esc(t('ui.render'))}</span>`,
-            onclick: () => (boxShown() ? CL.openRender(design, null, 'set') : CL.openRender(design, activeView === '3d' && preview3DInstance ? preview3DInstance.camera : null)),
+            onclick: () => (boxShown() ? CL.openRender(design, null, boxFirst() ? 'box' : 'set') : CL.openRender(design, activeView === '3d' && preview3DInstance ? preview3DInstance.camera : null)),
           }));
         // The stage's top row: the part chips in the middle, the 2D / 3D switch in the end corner and
         // the view pill right under it. In this order, so Tab follows the eye.
-        const canvasTop = CL.h('div.canvas-top#canvasTop', null, partQuickBar, viewToggle, viewHud);
+        const canvasTop = CL.h('div.canvas-top#canvasTop', null, partQuickBar, sideBar, viewToggle, viewHud);
 
         // The "?" in the stage's other bottom corner (the zoom bar's twin, on show in 2D and 3D):
         // shows the tour again. One round button; inside it the same small round button as the bar's.
@@ -885,6 +921,7 @@
 
         function syncPartChips() {
           partQuickBar.style.display = onBox() ? 'none' : 'flex'; // Body / Cap switch in both the 2D and the 3D view
+          sideBar.style.display = boxShown() ? 'flex' : 'none';
           // the lip colour is chosen in the colour step only: text and logos go on the body or the cap
           const inColours = stepId() === 'colors';
           if (!inColours) lipTarget = false;
@@ -939,7 +976,8 @@
           viewToggle.style.minWidth = viewHud.style.minWidth = pair + 'px';
           const gap = parseFloat(getComputedStyle(canvasTop).columnGap) || 0;
           // the chips' full width, also while they are cut and scrolling (0 while hidden)
-          const chips = partQuickBar.offsetWidth ? partQuickBar.scrollWidth + partQuickBar.offsetWidth - partQuickBar.clientWidth : 0;
+          const bar = boxShown() ? sideBar : partQuickBar;
+          const chips = bar.offsetWidth ? bar.scrollWidth + bar.offsetWidth - bar.clientWidth : 0;
           const sw = viewToggle.offsetWidth;
           canvasTop.classList.toggle('is-even', chips + 2 * (gap + sw) > W - 2); // 2px: the widths are rounded
         }
@@ -952,14 +990,14 @@
         /* ==========================================================
            8. Steps and the first-visit tour (js/studio/tour.js)
            ========================================================== */
-        function goToStep(idx) {
-          activeStepIdx = CL.clamp(idx, 0, STEPS.length - 1);
+        /** box: to a step of the box's own, or of the lipstick's (as now when left out). */
+        function goToStep(idx, box = boxSide) {
+          if (!boxSide && activeStepIdx < BOX_AT) tubeStep = activeStepIdx;
+          boxSide = box;
+          activeStepIdx = CL.clamp(idx, 0, steps().length - 1);
+          matchSide();
           deselected = false;
-          stepperBar.querySelectorAll('.studio-step-pill[data-step-idx]').forEach((b, i) => {
-            b.classList.toggle('is-active', i === activeStepIdx);
-            b.classList.toggle('is-done', i < activeStepIdx);
-            if (i === activeStepIdx) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
-          });
+          syncStepper();
           syncBoxStage();
           syncPartChips();
           render2DCanvas();
@@ -971,7 +1009,7 @@
         const startTour = () => CL.studio.tour({
           root, helpBtn,
           steps: [
-            { els: [stepperBar], title: 'ui.tourStepsTitle', body: 'ui.tourStepsBody' },
+            boxSide ? { els: [boxPills], title: 'box.tourTitle', body: 'box.tourBody' } : { els: [tubePills], title: 'ui.tourStepsTitle', body: 'ui.tourStepsBody' },
             { els: [partQuickBar], title: 'ui.tourPartsTitle', body: 'ui.tourPartsBody' },
             { els: [studioPanel], title: 'ui.tourPanelTitle', body: 'ui.tourPanelBody', pad: -8 },
             { els: [viewToggle], title: 'ui.tip3dTitle', body: 'ui.tip3dBody' },
@@ -1162,12 +1200,13 @@
         }
 
         /* ==========================================================
-           9b. The box (step 05): js/studio/box-stage.js on the stage, box-panel.js in the panel
-           The box is optional: a design has one (design.box) once the switch at the top of the panel is on.
-           It starts as the lipstick's own colours, lettering and logo.
+           9b. The box: js/studio/box-stage.js on the stage, box-panel.js in the panel
+           The box is optional: a design has one (design.box) once the switch of step 05 is on. It then has
+           steps of its own (BOX_STEPS); the chips over the stage lead back to the lipstick.
+           It starts as the lipstick's own colours, lettering and logo, or as the Archive's box for it.
            ========================================================== */
         let boxStage = null, boxView = '3d';
-        let sampleArt = null; // Promise: the box artwork of the Archive design this one started from, or null
+        let sampleBox = null; // Promise: the box of the Archive design this one started from, or null
         let boxOff = null; // the box as it was when it was switched off, for switching it on again
         const openExport = () => CL.openExport(design, boxShown() ? { view: 'box' } : undefined);
 
@@ -1178,11 +1217,12 @@
         /** The lipstick makes room for the box, or comes back. */
         function syncBoxStage() {
           const on = boxShown();
-          if (onBox() && !sampleArt) {
+          if (onBox() && !design.box && !sampleBox) {
             // asked for ahead, so the switch does not wait for it
-            sampleArt = CL.templates.boxOf(design.templateId)
-              ? CL.box.sampleArt(design.templateId, design.model).catch((e) => { console.warn(e); return null; }) : Promise.resolve(null);
+            sampleBox = CL.templates.boxOf(design.templateId)
+              ? CL.box.sampleBox(design.templateId, design.model).catch((e) => { console.warn(e); return null; }) : Promise.resolve(null);
           }
+          if (boxStage) boxStage.back(stepId() === 'box-back'); // the step of the box's back shows it
           if (canvasContainer.classList.contains('is-box') === on) return;
           canvasContainer.classList.toggle('is-box', on);
           if (preview3DInstance) preview3DInstance.paused = on || activeView !== '3d'; // no drawing while covered
@@ -1200,15 +1240,36 @@
           // lettering is sized by its letters: drawn again once its own face is here
           CL.box.faces(box).filter((tx) => !faceReady.has(faceKey(tx))).forEach((tx) => waitFace(tx).then(() => { if (root.isConnected && boxShown()) drawBox(true); }));
         }
+        /** Keeps the steps on show with the design (undo and redo add and remove the box too): step 05 of a design
+         *  with a box is the box's own first step. */
+        function matchSide() {
+          if (boxSide && !design.box) { boxSide = false; activeStepIdx = BOX_AT; }
+          else if (!boxSide && design.box && activeStepIdx === BOX_AT) { boxSide = true; activeStepIdx = 0; }
+        }
         /** The switch at the top of the panel: with a box, or the lipstick alone. */
         async function switchBox(on) {
           if (on) {
-            const art = await sampleArt;
+            const sample = await sampleBox;
             if (!root.isConnected || design.box) return;
-            design.box = boxOff || Object.assign(CL.box.fromDesign(design), { art });
+            design.box = boxOff || sample || CL.box.fromDesign(design);
           } else { boxOff = design.box; delete design.box; }
           pushHistory();
           refreshAll();
+        }
+        /** The switch itself: step 05 of a lipstick alone, and the box's first step. */
+        const boxSwitch = () => CL.h('label.box-switch', null,
+          CL.h('span', null, CL.h('strong', { text: t('box.add') }), CL.h('small', { text: t('box.addHint') })),
+          CL.h('input.leave-switch', { type: 'checkbox', role: 'switch', checked: !!design.box, onchange: (e) => switchBox(e.target.checked) }));
+        // a box opened from the Archive before its colours and words could be changed: one flat picture, named after it
+        if (design.box && design.box.art && design.box.art.src && design.box.art.name === t('templates.' + design.templateId)) {
+          CL.box.sampleBox(design.templateId, design.model).then((box) => {
+            if (!box || !root.isConnected || historyIdx) return;
+            design.box = box;
+            history[0] = CL.clone(design);
+            visitSnap = snap(design);
+            persistDraft();
+            refreshAll();
+          }).catch((e) => console.warn(e));
         }
         function buildBoxStep() {
           const edit = (fn, { live, still } = {}) => {
@@ -1222,12 +1283,11 @@
             if (fn) { pushHistory(); drawBox(!still); }
             if (!still) renderStepPanel();
           };
-          const box = design.box ? CL.box.of(design) : null;
-          stepBody.append(CL.h('label.box-switch', null,
-            CL.h('span', null, CL.h('strong', { text: t('box.add') }), CL.h('small', { text: t('box.addHint') })),
-            CL.h('input.leave-switch', { type: 'checkbox', role: 'switch', checked: !!box, onchange: (e) => switchBox(e.target.checked) })));
-          if (box) CL.studio.boxPanel(stepBody, {
-            box, model: design.model, edit,
+          const step = stepId();
+          if (!design.box) { stepBody.append(boxSwitch(), buildSummarySection()); return; }
+          if (step === 'box-size' && !boxFirst()) stepBody.append(boxSwitch());
+          CL.studio.boxPanel[step.slice(4)](stepBody, {
+            box: CL.box.of(design), model: design.model, edit,
             match: () => { design.box = CL.box.fromDesign(design); pushHistory(); drawBox(true); renderStepPanel(); },
             template: () => {
               const url = URL.createObjectURL(new Blob([CL.box.dieline(design.model)], { type: 'image/svg+xml' }));
@@ -1236,7 +1296,7 @@
             },
             bits: { colourLine, colourTip, savedBox, inks: TEXT_CODES, fontPicker: (...args) => fontPicker(fontsAt.box, ...args) },
           });
-          stepBody.append(buildSummarySection());
+          if (step === 'box-back') stepBody.append(buildBoxSummary());
         }
 
         function updateUndoRedoUI() {
@@ -2009,7 +2069,7 @@
               selectedLayerId = lid;
               activePart = lyr.part;
               syncPartChips();
-              const step = STEPS.findIndex((x) => x.id === (lyr.type === 'text' ? 'text' : 'graphics'));
+              const step = STEPS.findIndex((x) => x.id === (lyr.type === 'text' ? 'text' : 'graphics')); // only the lipstick has layers to press
               if (activeStepIdx !== step) goToStep(step);
               else {
                 render2DCanvas();
@@ -2081,7 +2141,7 @@
         }
 
         function renderStepPanel() {
-          const step = STEPS[activeStepIdx];
+          const step = steps()[activeStepIdx];
           // the dots are about to be replaced: their tip (and a pending show) goes with them
           hideColourTip(true);
           // a glide cut short by a step / part switch lands home and is kept as one undo step
@@ -2095,6 +2155,7 @@
             graphics: t('ui.addLogo'),
             box: t('box.title'),
           };
+          BOX_STEPS.forEach((s) => { TITLES[s.id] = `${t('box.title')} · ${stepLabel(s)}`; });
 
           stepHeader.innerHTML = '';
           stepHeader.append(CL.h('h1.sr-only', { text: TITLES[step.id] }));
@@ -2111,7 +2172,7 @@
           if (step.id === 'colors') buildColorStep();
           else if (step.id === 'text') buildTextStep();
           else if (step.id === 'graphics') buildLogoStep();
-          else if (step.id === 'box') buildBoxStep();
+          else buildBoxStep();
           stepBody.scrollTop = keepScroll;
           if (keepFocus) focusBack(keepFocus);
           // Undo / Redo of a swap: the two colours travel back; the chosen end is the same one, so it does not pop
@@ -2120,15 +2181,17 @@
 
           // Clean Footer Navigation
           stepFooter.innerHTML = '';
-          // Back always exists: on the first Studio step it returns to the shape picker
+          // Back always exists: on the first Studio step it returns to the shape picker, on the box's first one to
+          // the lipstick (or to where the box was opened from)
+          const before = () => (!boxSide ? CL.go('#/design') : boxFirst() ? topbar.querySelector('.studio-back-link').click() : goToStep(BOX_AT - 1, false));
           const backBtn = CL.h('button.btn.btn-outline', {
             html: CL.icon('arrowLeft'),
             'aria-label': t('common.back'),
-            onclick: () => (activeStepIdx > 0 ? goToStep(activeStepIdx - 1) : CL.go('#/design')),
+            onclick: () => (activeStepIdx > 0 ? goToStep(activeStepIdx - 1) : before()),
           });
 
           let nextBtn;
-          if (activeStepIdx < STEPS.length - 1) {
+          if (activeStepIdx < steps().length - 1) {
             nextBtn = CL.h('button.btn.btn-primary.studio-next-btn', {
               html: `<span>${t('common.next')}</span>`,
               onclick: () => goToStep(activeStepIdx + 1),
@@ -3718,7 +3781,6 @@
           };
           const textLayers = (design.layers || []).filter((l) => l.type === 'text' && l.visible !== false);
           const inkCodes = [...new Set(textLayers.map((l) => CL.pantone.label(CL.pantone.of({ color: l.text.color, pantone: l.text.pantone }, { ink: true }))))];
-          const box = design.box ? CL.box.of(design) : null, paper = box && CL.pantone.of({ color: box.color, pantone: box.pantone });
           const logoInks = [...new Set((design.layers || []).filter((l) => l.type === 'image' && l.visible !== false && l.image && l.image.ink)
             .map((l) => CL.pantone.label(CL.pantone.of({ color: l.image.ink.color, pantone: l.image.ink.pantone }, { ink: true }))))];
 
@@ -3739,23 +3801,35 @@
                 ? CL.h('div.flow-summary-row', null,
                     CL.h('span', { text: t('landing.step4') }),
                     CL.h('strong', { text: logoInks.join(', ') }))
-                : null,
-              box && CL.h('div.flow-summary-row', null,
-                box.art ? null : CL.h('i', { style: { background: paper.screen } }), // own artwork: no one colour
-                CL.h('span', { text: t('box.step') }),
-                CL.h('strong', { text: box.art ? box.art.name || t('box.upload') : CL.pantone.label(paper) }))
+                : null
             ),
-            // folded to one line, as on the colour step
-            CL.h('details.color-note-mini', null,
-              CL.h('summary', { text: t('flow.noteTitle') }),
-              CL.h('p', { text: t('flow.disclaimer') })
-            )
+            colourNote()
           );
+        }
+        // folded to one line, as on the colour step
+        const colourNote = () => CL.h('details.color-note-mini', null,
+          CL.h('summary', { text: t('flow.noteTitle') }),
+          CL.h('p', { text: t('flow.disclaimer') }));
+
+        /** The same for the box, on its last step: size, paper (or artwork) and ink. */
+        function buildBoxSummary() {
+          const box = CL.box.of(design), L = CL.box.layout(design.model), art = box.art;
+          const code = (c) => CL.pantone.label(CL.pantone.of(c, { ink: true }));
+          const papers = art ? (art.print ? art.colors.map((c) => ({ color: c })) : []) : [box, box.lid || box];
+          const row = (label, value) => CL.h('div.flow-summary-row', null, CL.h('span', { text: label }), CL.h('strong', null, CL.h('bdi', { dir: 'ltr', text: value })));
+          return CL.h('div.fg-section', null,
+            CL.h('div.flow-summary', null,
+              row(t('ui.size'), `${L.w} × ${L.w} × ${L.h} mm`),
+              row(t('landing.step2'), papers.length ? [...new Set(papers.map((c) => code(c)))].join(', ') : art.name || t('box.upload')),
+              papers.length && box.text.content ? row(t('landing.step3'), code(box.text)) : null),
+            colourNote());
         }
 
         function refreshAll() {
           // undo/redo swap the design: keep the name field in step
           titleInput.value = design.name || t('editor.untitled');
+          matchSide();
+          syncStepper();
           syncBoxStage();
           syncPartChips();
           render2DCanvas();
