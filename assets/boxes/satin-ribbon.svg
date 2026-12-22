@@ -1,14 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="113.26mm" height="154.4mm" viewBox="0 0 113.26 154.4">
 <title>Satin ribbon: sample box for CL-SS01</title>
-<rect width="113.26" height="154.4" fill="#e6baa8"/>
-<rect x="65.08" y="0" width="23" height="40.2" fill="#9b2242"/>
-<g transform="translate(65.08 40.2)"><g fill="none" stroke="#9b2242" stroke-width=".75" stroke-linecap="round" stroke-linejoin="round" transform="translate(11.5 24)"><path d="M0 0C-4-9-15-13-16-6S-6 4 0 0C4-9 13-13 14-6S6 4 0 0"/>
-<path d="M0 0C-3-5.6-10-8.4-11.6-5.6M0 0C3-5.6 8.4-8.4 10-5.6"/>
-<path d="M-1.6 1.4C-5 9-14 12-12 22S0 30-6 40-22 44-20 56"/>
-<path d="M1.6 1.4C3 10 11 12 8 23S-4 32 3 41 12 44 9 56"/>
-<ellipse rx="2" ry="1.7" fill="#e6baa8"/></g></g>
-<text x="75.98" y="78.6" text-anchor="middle" font-family="Parisienne" font-size="5.8" fill="#9b2242">satin</text>
-<text x="75.98" y="84.4" text-anchor="middle" font-family="Parisienne" font-size="5.8" fill="#9b2242">ribbon</text>
+<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="45.08" y1="40.2" x2="85.08" y2="106.2"><stop offset="0" stop-color="#dca28f"/><stop offset="0.24" stop-color="#f6dcd0"/><stop offset="0.42" stop-color="#e3b09e"/><stop offset="0.62" stop-color="#fbeae2"/><stop offset="0.82" stop-color="#d99c88"/><stop offset="1" stop-color="#efc9ba"/></linearGradient></defs>
+<rect width="113.26" height="154.4" fill="url(#g)"/>
+<g transform="translate(65.08 40.2)"><g fill="none" stroke="#9b2242" stroke-width=".55" stroke-linecap="round" stroke-linejoin="round" transform="translate(11.5 16)"><path d="M0 0C-1.8-4-6.6-5.8-7.2-2.6S-2.8 1.8 0 0C1.8-4 6.6-5.8 7.2-2.6S2.8 1.8 0 0"/>
+<path d="M-.6.8C-2 5-5.4 6.4-4.6 11.4M.6.8C2 5 5.4 6.4 4.6 11.4"/></g></g>
+<text x="76.58" y="98.8" text-anchor="middle" font-family="Parisienne" font-size="6.4" fill="#9b2242">satin</text>
+<text x="76.58" y="104.6" text-anchor="middle" font-family="Parisienne" font-size="6.4" fill="#9b2242">ribbon</text>
+<text x="76.58" y="109.2" text-anchor="middle" font-family="Plus Jakarta Sans" font-weight="600" font-size="1.75" fill="#9b2242">Lip tint 3 g</text>
 <g font-family="Plus Jakarta Sans" font-weight="600" font-size="2.6" fill="#9b2242"><text x="22.08" y="47.2">Lip tint</text>
 <text x="22.08" y="110.2">3 g</text></g>
 </svg>

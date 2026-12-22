@@ -30,6 +30,7 @@
 @media (hover: hover) { [data-theme="dark"] .is-locked .lp-ct:not(.is-active):hover { background: #161616; } }
 /* Archive: the cards keep their tint colour, so their words stay dark */
 [data-theme="dark"] .sc-card { color: #111; --muted: #666; }
+[data-theme="dark"] .sc-shots button.is-active { background: #f5f5f5; color: #111; } /* white as the menu's: the darker chip did not show */
 /* ...and their Customize button stays the light-theme black pill, or it vanishes on the light glass */
 [data-theme="dark"] .sc-card .btn-primary { background: #111; color: #fff; }
 @media (hover: hover) { [data-theme="dark"] .sc-card .btn-primary:hover { background: #333; } }

@@ -267,7 +267,7 @@
             if (blur) blur.src = shot[1];
             glide();
           };
-          const shotBar = shots ? CL.h('div.segmented.sc-shots', { role: 'group', 'aria-label': title, onclick: (e) => e.stopPropagation() },
+          const shotBar = shots ? CL.h('div.segmented.sc-shots', { role: 'group', 'aria-label': title },
             ...pics.map(([k], i) =>
               CL.h('button' + (i === 0 ? '.is-active' : ''), { type: 'button', 'aria-pressed': String(i === 0), text: t(k), onclick: () => pickShot(i) }))) : null;
 
@@ -288,7 +288,6 @@
             },
               CL.h('div.sc-tube', null,
                 CL.h('img', { src: img, alt: title, loading: first ? 'eager' : 'lazy', fetchpriority: first ? 'high' : null, decoding: 'async' })),
-              shotBar,
               // still in review: only this browser shows it, with this tag
               pending ? CL.h('span.sc-pending', { text: t('gallery.pending') }) : null,
               glass = CL.h('div.sc-glass', null,
@@ -365,8 +364,9 @@
           }
           card._close = () => setOpen(false);
           card.addEventListener('pointerenter', makeBlur, { once: true });
-          if (shots) card.addEventListener('pointerenter', loadShots, { once: true });
-          return card;
+          if (!shots) return card;
+          // the switch stands under the card: over the picture it hid the caps of the tallest containers
+          return CL.h('div.sc-concept', { onpointerenter: loadShots }, card, shotBar);
       }
 
       renderOwn();

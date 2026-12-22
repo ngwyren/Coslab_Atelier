@@ -1,13 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="103.93mm" height="171.93mm" viewBox="0 0 103.93 171.93">
 <title>Wine glass: sample box for CL-SC04</title>
-<rect width="103.93" height="171.93" fill="#f0ebe2"/>
-<path d="M0 77.76C30.28 89.76 42.88 83.76 53.38 71.76S74.38 59.76 84.88 71.76 103.93 79.76 103.93 79.76V171.93H0Z" fill="#a8475b"/>
-<path d="M0 80.96C30.28 92.96 42.88 86.96 53.38 74.96S74.38 62.96 84.88 74.96 103.93 82.96 103.93 82.96V171.93H0Z" fill="#5d1424"/>
-<g transform="translate(59.68 36.96)"><g fill="none" stroke="#d3bc8d" stroke-width=".35"><circle cx="15.6" cy="46" r="1.2"/>
-<circle cx="12.4" cy="51.4" r=".7"/>
-<circle cx="17.2" cy="55.6" r=".9"/></g></g>
-<text transform="translate(68.08 129.56) rotate(-90)" text-anchor="start" font-family="Cinzel" font-weight="600" font-size="6.2" fill="#d3bc8d" letter-spacing=".9">WINE</text>
-<text transform="translate(75.88 129.56) rotate(-90)" text-anchor="start" font-family="Cinzel" font-weight="600" font-size="6.2" fill="#d3bc8d" letter-spacing=".9">GLASS</text>
-<g font-family="Plus Jakarta Sans" font-weight="600" font-size="2.6" fill="#d3bc8d"><text x="20.68" y="43.96">Lip tint</text>
+<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="36.96" x2="0" y2="134.96"><stop offset="0" stop-color="#f6f0e8"/><stop offset="0.26" stop-color="#efd3cf"/><stop offset="0.5" stop-color="#b85a6b"/><stop offset="0.76" stop-color="#6b1629"/><stop offset="1" stop-color="#430c18"/></linearGradient></defs>
+<rect width="103.93" height="171.93" fill="url(#g)"/>
+<text transform="translate(72.18 129.96) rotate(-90)" text-anchor="start" font-family="Cinzel" font-weight="600" font-size="5.6" fill="#e2cda0" letter-spacing=".7">WINE GLASS</text>
+<text x="70.18" y="43.96" text-anchor="middle" font-family="Plus Jakarta Sans" font-weight="600" font-size="1.75" fill="#5d1424">Lip tint 4 g</text>
+<g font-family="Plus Jakarta Sans" font-weight="600" font-size="2.6" fill="#5d1424"><text x="20.68" y="43.96">Lip tint</text>
 <text x="20.68" y="130.96">4 g</text></g>
 </svg>
