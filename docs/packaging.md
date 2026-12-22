@@ -24,11 +24,11 @@ Hộp mới lấy sẵn màu, chữ và logo của cây son. Dữ liệu nằm t
 
 ## Thêm một thiết kế hộp vào Archive
 
-1. **Lấy khuôn:** mở `assets/boxes/templates/<mã mẫu>.svg` bằng Illustrator. Đỏ là đường cắt, xanh dương là đường gấp, tím là đường xé răng cưa, xanh lá là vùng an toàn. Tràn lề 3 mm.
+1. **Lấy khuôn:** mở `assets/boxes/templates/<mã mẫu>.svg` bằng Illustrator. Đỏ là đường cắt, xanh dương là đường gấp, xanh lá là vùng an toàn. Tràn lề 3 mm.
 2. **Thiết kế:** vẽ vào lớp `artwork`. Giữ nguyên khổ hình (artboard), tắt lớp `dieline` khi xuất.
 3. **Xuất file:** luôn là SVG, vì Studio đọc màu và chữ từ file này. Giữ chữ là chữ (`<text>`), không chuyển thành đường nét. Trong Illustrator chọn Styling: Presentation Attributes. Lưu vào `assets/boxes/<tên>.svg`.
 4. **Khai báo:** thêm một dòng vào `BOXES` trong `js/data/templates.js`, tên trùng với cây son đi kèm: `'<id>': { art: 'assets/boxes/<id>.svg?v=1', fonts: [...] }`. Thêm `<id>` vào `UNBOXED` để thẻ chưa hiện khi chưa có ảnh.
-5. **Render 2 ảnh** (chỉ hộp, cả bộ): `.\tools\render\render.ps1 -ids "<id>-box,<id>-set"`, rồi chạy lại với `-hd 4k`. Ảnh chỉ có son là `<id>.webp`, đã có sẵn.
+5. **Render 2 ảnh** (chỉ hộp, cả bộ): `.\tools\render\render.ps1 -ids "<id>-box,<id>-set"`, rồi chạy lại với `-hd 4k`. Ảnh chỉ có son là `<id>.webp`, đã có sẵn. Render xong, chạy một lần `python tools/render/even-set.py archive-new <id>=<mã mẫu>` để bỏ bóng của cây son trên cạnh hộp trong ảnh cả bộ (mỗi ảnh chỉ chạy một lần).
 6. **Đưa lên web:** `.\tools\render\render.ps1 -install`, bỏ id khỏi `UNBOXED`, tăng `?v=` của các file đã sửa.
 
 Chữ trong SVG phải khai font kèm các chữ cái dùng tới: `fonts: [['Shrikhand', 400, 'fig']]`.
@@ -36,7 +36,7 @@ Chữ trong SVG phải khai font kèm các chữ cái dùng tới: `fonts: [['Sh
 
 ## Khuôn bế
 
-Vẽ theo khuôn hộp son thật (19,6 × 19,6 × 73,3 mm), rồi phóng theo bề ngang hộp của từng cây son. Từ trái sang phải: tai dán, mặt sau, trái, **mặt trước**, phải. Nắp và đáy nối với mặt trước; mặt phải hẹp hơn một chút vì úp lên tai dán. Đường xé mở hộp chạy từ mặt sau vòng ra mặt trước; nó chỉ có trong khuôn và bản 2D, không hiện trên hộp 3D.
+Vẽ theo khuôn hộp son thật (19,6 × 19,6 × 73,3 mm), rồi phóng theo bề ngang hộp của từng cây son. Từ trái sang phải: tai dán, mặt sau, trái, **mặt trước**, phải. Nắp và đáy nối với mặt trước; mặt phải hẹp hơn một chút vì úp lên tai dán.
 
 ## Kích thước
 

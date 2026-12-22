@@ -89,7 +89,7 @@
         box.querySelectorAll('.sc-card:not(.sc-rise)').forEach((c) => { c.classList.add('sc-rise'); revealer.observe(c); });
       };
 
-      const photo = (id) => `assets/archive/${id}.webp?v=39`, photo4k = (id) => `assets/archive/4k/${id}.webp?v=2`;
+      const photo = (id) => `assets/archive/${id}.webp?v=40`, photo4k = (id) => `assets/archive/4k/${id}.webp?v=3`;
 
       function renderCards(kind) {
         const box = grids[kind], boxed = kind > 0;
@@ -229,33 +229,37 @@
           // picture; both are on show first.
           const pics = shots ? [['gallery.shotTube', photo(archiveId), photo4k(archiveId)], ['gallery.shotSet', img, large], ['gallery.shotBox', photo(archiveId + '-box'), photo4k(archiveId + '-box')]] : [];
           const SET = 1;
-          let shot = pics[SET], shotImgs = null;
+          let shot = pics[SET], shotEls = null;
           // The three pictures lie exactly over one another and move as one, so the liptint or the box glides to
           // the middle while the other fades. How each lies over the picture of both: [sideways, down (% of the
           // picture), larger], measured on the renders, which are all taken alike (the box stands 5 mm further
           // back beside the liptint, so it is a touch larger alone).
+          // Each picture goes on past both its sides, mirrored (WIDE: of its width): sliding, it used to uncover
+          // the edge of the card, where the shadow of the picture under it showed as a dark line.
+          const WIDE = 1.6;
           const LIES = [[4.01 + 0.5207 * m.w, 0, 1], [0, 0, 1], [-(2.45 + 0.43 * m.w), 0.3, 1.0153]];
-          const layShots = (i) => shotImgs.forEach((im, k) => {
-            const larger = LIES[i][2] / LIES[k][2], by = (axis) => (LIES[i][axis] - LIES[k][axis] * larger).toFixed(3);
-            im.style.transform = `translate3d(${by(0)}%, ${by(1)}%, 0) scale(${larger.toFixed(5)})`;
-            im.classList.toggle('is-on', k === SET || k === i); // the picture of both stays under the other two
+          const layShots = (i) => shotEls.forEach((el, k) => {
+            const larger = LIES[i][2] / LIES[k][2], by = (axis) => LIES[i][axis] - LIES[k][axis] * larger;
+            el.style.transform = `translate3d(${(by(0) / WIDE).toFixed(3)}%, ${by(1).toFixed(3)}%, 0) scale(${larger.toFixed(5)})`;
+            el.classList.toggle('is-on', k === SET || k === i); // the picture of both stays under the other two
           });
           // fetched and decoded ahead (the card is in view, or the pointer comes near), so a press answers at once
           const loadShots = () => {
-            if (shotImgs || !shots) return;
-            shotImgs = pics.map(([, src], k) => CL.h('img.sc-shot', { src, alt: '', decoding: 'async', style: { zIndex: k === SET ? 0 : 1 } }));
+            if (shotEls || !shots) return;
+            const pic = (src) => CL.h('img', { src, alt: '', decoding: 'async' });
+            shotEls = pics.map(([, src], k) => CL.h('div.sc-shot', { style: { zIndex: k === SET ? 0 : 1 } }, pic(src), pic(src), pic(src)));
             layShots(SET);
-            card.querySelector('.sc-tube').append(...shotImgs);
-            shotImgs.forEach((im) => im.decode().catch(() => {}));
+            card.querySelector('.sc-tube').append(...shotEls);
+            shotEls.forEach((el) => el.lastChild.decode().catch(() => {}));
           };
           const pickShot = async (i) => {
             loadShots();
             shot = pics[i];
             shotBar.querySelectorAll('button').forEach((b, k) => { b.classList.toggle('is-active', k === i); b.setAttribute('aria-pressed', String(k === i)); });
             if (blur) blur.src = shot[1];
-            try { await Promise.all([shotImgs[SET], shotImgs[i]].map((im) => im.decode())); } catch { return; } // no such picture: the one on show stays
+            try { await Promise.all([shotEls[SET], shotEls[i]].map((el) => el.lastChild.decode())); } catch { return; } // no such picture: the one on show stays
             if (shot !== pics[i]) return; // another one was picked meanwhile
-            void shotImgs[SET].offsetWidth; // pictures added just now glide from their place too
+            void shotEls[SET].offsetWidth; // pictures added just now glide from their place too
             layShots(i);
           };
           const shotBar = shots ? CL.h('div.segmented.sc-shots', { role: 'group', 'aria-label': title },

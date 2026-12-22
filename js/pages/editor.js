@@ -1073,11 +1073,12 @@
             await idle();
             if (here()) makeBoxStage();
             // then the studio render's own shader (the long "first time" wait), with a tiny picture. It holds
-            // the page up for a moment, so it waits until nothing has been touched for two seconds
+            // the page up for moments of up to a third of a second, so it waits until nothing has been touched
+            // for a while, or until the pointer comes to the Render button
             let touched = performance.now();
-            const touch = () => { touched = performance.now(); }, hands = ['pointerdown', 'pointermove', 'wheel', 'keydown'];
+            const touch = (e) => { touched = e.target.closest && e.target.closest('.hud-render') ? -1e6 : performance.now(); }, hands = ['pointerdown', 'pointermove', 'wheel', 'keydown'];
             hands.forEach((e) => window.addEventListener(e, touch, { capture: true, passive: true }));
-            while (here() && performance.now() - touched < 2000) await new Promise((r) => setTimeout(r, 400));
+            while (here() && performance.now() - touched < 9000) await new Promise((r) => setTimeout(r, 200));
             hands.forEach((e) => window.removeEventListener(e, touch, { capture: true }));
             await idle();
             if (here() && CL.warmRender) CL.warmRender();

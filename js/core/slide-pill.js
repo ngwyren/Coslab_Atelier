@@ -46,6 +46,12 @@
     return look;
   }
 
+  const paint = (pill, look) => {
+    pill.style.background = look.bgi && look.bgi !== 'none' ? look.bgi : look.bg;
+    pill.style.boxShadow = look.shadow;
+    pill.style.borderRadius = look.radius;
+  };
+
   function place(g, animate) {
     const pill = g._slidePill;
     const items = itemsOf(g);
@@ -57,9 +63,7 @@
     const x = btn.offsetLeft, y = btn.offsetTop, w = btn.offsetWidth, h = btn.offsetHeight;
     const same = g._slideAt && g._slideAt.x === x && g._slideAt.y === y && g._slideAt.w === w && g._slideAt.h === h;
     if (pill.style.opacity !== '1') pill.style.transition = 'none'; // a pill not shown yet takes its colour at once
-    pill.style.background = look.bgi && look.bgi !== 'none' ? look.bgi : look.bg;
-    pill.style.boxShadow = look.shadow;
-    pill.style.borderRadius = look.radius;
+    paint(pill, look);
     if (same && pill.style.opacity === '1') return;
     pill.style.transition = animate && !booting && !reduce() && g._slideAt ? '' : 'none';
     pill.style.width = w + 'px';
@@ -70,61 +74,69 @@
     if (pill.style.transition === 'none') { void pill.offsetWidth; pill.style.transition = ''; }
   }
 
-  function attach(g, sel, item) {
-    if (g._slidePill) return;
-    g._slideSel = sel;
-    g._slideItem = item;
-    if (getComputedStyle(g).position === 'static') g.style.position = 'relative';
-    const pill = document.createElement('i');
-    pill.className = 'slide-pill';
-    pill.setAttribute('aria-hidden', 'true');
-    g.prepend(pill);
-    g._slidePill = pill;
-    // the buttons give up their own background at once (no fade): a fade under the pill showed
-    // two highlights for a moment and the switch flickered each time its panel was drawn again
-    const btns = [...g.children].filter((c) => c.matches(item));
-    btns.forEach((b) => { b.style.transition = 'none'; });
-    g.classList.add('has-slide');
-    void g.offsetWidth;
-    btns.forEach((b) => { b.style.transition = ''; });
-    groups.add(g);
-    // a group drawn again (the panel was re-rendered): start the pill on the button that was active before
-    const before = last.get(signature(g));
-    const items = itemsOf(g);
-    if (before != null && items[before]) {
-      const b = items[before];
-      g._slideAt = { x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight };
+  /** Gives every new switch on the page its pill. All of them together, reading first and writing after:
+   *  one by one, a panel with four switches was laid out a dozen times, a stutter as its step opened. */
+  function attachAll() {
+    const fresh = [];
+    GROUPS.forEach(([sel, item]) => document.querySelectorAll(sel).forEach((g) => {
+      if (g._slidePill) return;
+      g._slideSel = sel;
+      g._slideItem = item;
+      fresh.push({ g, bare: getComputedStyle(g).position === 'static', btns: [...g.children].filter((c) => c.matches(item)) });
+    }));
+    if (!fresh.length) return;
+    fresh.forEach((f) => { const on = f.btns.find((b) => b.classList.contains('is-active')); if (on) lookOf(f.g, on); });
+    fresh.forEach(({ g, bare, btns }) => {
+      if (bare) g.style.position = 'relative';
+      const pill = document.createElement('i');
+      pill.className = 'slide-pill';
+      pill.setAttribute('aria-hidden', 'true');
+      g.prepend(pill);
+      g._slidePill = pill;
+      // the buttons give up their own background at once (no fade): a fade under the pill showed
+      // two highlights for a moment and the switch flickered each time its panel was drawn again
+      btns.forEach((b) => { b.style.transition = 'none'; });
+      g.classList.add('has-slide');
+      groups.add(g);
+    });
+    // a group drawn again (the panel was re-rendered): its pill starts on the button that was active before
+    fresh.forEach((f) => {
+      const items = itemsOf(f.g), b = items[last.get(signature(f.g))];
+      if (b) f.from = { x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight, look: lookOf(f.g, items.find((x) => x.classList.contains('is-active')) || b) };
+    });
+    fresh.forEach(({ g, btns, from }) => {
+      btns.forEach((b) => { b.style.transition = ''; });
+      if (!from) return;
+      const pill = g._slidePill;
+      g._slideAt = from;
       pill.style.transition = 'none';
-      // its colour from the start: a new pill faded in from clear while it slid, which flickered
-      const active = items.find((x) => x.classList.contains('is-active')) || b;
-      const look = lookOf(g, active);
-      pill.style.background = look.bgi && look.bgi !== 'none' ? look.bgi : look.bg;
-      pill.style.boxShadow = look.shadow;
-      pill.style.borderRadius = look.radius;
-      pill.style.width = g._slideAt.w + 'px';
-      pill.style.height = g._slideAt.h + 'px';
-      pill.style.transform = `translate(${g._slideAt.x}px, ${g._slideAt.y}px)`;
+      paint(pill, from.look); // its colour from the start: a new pill faded in from clear while it slid, which flickered
+      pill.style.width = from.w + 'px';
+      pill.style.height = from.h + 'px';
+      pill.style.transform = `translate(${from.x}px, ${from.y}px)`;
       pill.style.opacity = '1';
-      void pill.offsetWidth; // the start place is taken in, so the move below slides from it
-      pill.style.transition = '';
-      // slide to the active button now. (Waiting a frame let the size watcher below place the pill
-      // first, without sliding, whenever the group was drawn inside a frame callback: it then
-      // jumped on some changes and slid on others.)
-      place(g, true);
-    } else place(g, false);
-    // its buttons change size (fonts arriving, the window or a panel resized): follow without sliding
-    if (window.ResizeObserver) {
-      g._slideRO = new ResizeObserver(() => place(g, false));
-      g._slideRO.observe(g);
-      itemsOf(g).forEach((b) => g._slideRO.observe(b));
-    }
+    });
+    void fresh[0].g.offsetWidth; // the start places are taken in, so the moves below slide from them
+    // slide to the active button now. (Waiting a frame let the size watcher below place the pill
+    // first, without sliding, whenever the group was drawn inside a frame callback: it then
+    // jumped on some changes and slid on others.)
+    fresh.forEach(({ g, from }) => {
+      if (from) g._slidePill.style.transition = '';
+      place(g, !!from);
+      // its buttons change size (fonts arriving, the window or a panel resized): follow without sliding
+      if (window.ResizeObserver) {
+        g._slideRO = new ResizeObserver(() => place(g, false));
+        g._slideRO.observe(g);
+        itemsOf(g).forEach((b) => g._slideRO.observe(b));
+      }
+    });
   }
 
   let queued = false;
   function scan() {
     queued = false;
     groups.forEach((g) => { if (!g.isConnected) { g._slideRO && g._slideRO.disconnect(); groups.delete(g); } });
-    GROUPS.forEach(([sel, item]) => document.querySelectorAll(sel).forEach((g) => attach(g, sel, item)));
+    attachAll();
     groups.forEach((g) => place(g, true));
   }
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(scan); } };
@@ -140,7 +152,7 @@
     new MutationObserver((list) => {
       if (!list.some((m) => m.type === 'attributes' ? near(m.target) : [...m.addedNodes].some(near) || [...m.removedNodes].some((n) => n.nodeType === 1 && !ours(n) && (n.matches(ALL) || n.querySelector(ALL) || (m.target.nodeType === 1 && m.target.closest(ALL)))))) return;
       // a group drawn again gets its pill before the next paint, so it never shows a frame without it
-      if (list.some((m) => m.addedNodes.length)) GROUPS.forEach(([sel, item]) => document.querySelectorAll(sel + ':not(.has-slide)').forEach((g) => attach(g, sel, item)));
+      if (list.some((m) => m.addedNodes.length)) attachAll();
       queue();
     }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     new MutationObserver(queue).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

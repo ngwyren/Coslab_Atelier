@@ -25,7 +25,7 @@
      are [along, out]: along the end of the sheet from the front's left edge, and out from the fold. The sheet runs
      glue flap, back, left, front, right; lid and base both hang on the front, dust flaps on the two sides. The
      right side is TRIM narrower: it closes over the glue flap. One pair in a segment: a line; three: a curve. */
-  const DIE = 19.6, HIGH = 73.3, TRIM = 0.7, GLUE = 13.7, FLAP = 31.7, DUST = 9.5;
+  const DIE = 19.6, TRIM = 0.7, GLUE = 13.7, FLAP = 31.7, DUST = 9.5;
   const DUST_CUT = [
     [[-18.9, 3.8]], [[-14.8, DUST]], [[-3.1, DUST]], [[-2.7, 2.8]], [[-1.4, 0.4]],
     [[-1.2, 0.1], [-1, 0], [-0.7, 0]], [[-0.3, 0], [0, 0.3], [0, 0.8]],
@@ -34,14 +34,6 @@
   const BASE_CUT = [[[0, 20.3]], [[0.5, 20.3]], [[0.5, 26]], [[0.5, 29.2], [2.9, FLAP], [5.9, FLAP]]];
   // the two slits in the lid's tuck, and those that lock the base shut, on its fold
   const LID_SLIT = [[0.5, 24.1], [5.4, 24.1]], BASE_SLIT = [[0, 20.3], [5.5, 20.3], [5.5, 18.4]];
-  // the tear strip that opens the box, from the tab on the back round to the right side: [along, down from the lid's fold]
-  const TEAR = [
-    [[[-25, 42]], [[-25, 40.1]], [[-28.2, 40.1]], [[-29, 40.1], [-29.6, 39.5], [-29.6, 38.7]], [[-29.6, 32.1]], [[-29.6, 31.3], [-29, 30.7], [-28.2, 30.7]],
-      [[-25, 30.7]], [[-25, 28.8]], [[-22.1, 27.7]], [[-21.5, 27.5], [-20.8, 27.3], [-20.1, 27.3]], [[-15.3, 26.8]], [[-11.5, 26.5], [-7.9, 24.8], [-5.2, 22]],
-      [[-3.2, 20.1], [-0.8, 18.6], [1.8, 17.9]], [[3, 17.5], [4.3, 17.4], [5.6, 17.5]], [[9.6, 17.7], [13.5, 16.1], [16.2, 13.1]], [[17.7, 11.5], [19.5, 10.1], [21.4, 9.1]]],
-    [[[-25, 42]], [[-23.8, 42.5], [-22.5, 42.8], [-21, 43]], [[-17.1, 42.9], [-13.5, 41.6], [-10.4, 39.3]], [[-7.7, 37.4], [-4.8, 35.8], [-1.7, 34.7]],
-      [[-0.2, 34.1], [1.4, 33.9], [2.9, 33.9]], [[7.1, 33.9], [11, 32.3], [14, 29.3]], [[16.1, 27.2], [18.6, 25.6], [21.4, 24.6]]],
-  ];
 
   /** The box for a container: outside width (= depth) and height, and where each panel is on the flat. */
   function layout(modelId) {
@@ -94,12 +86,6 @@
   const slitPath = (L) => [[LID_SLIT, -1], [BASE_SLIT, 1]].map(([pts, end]) => [pts, pts.map(mirror)]
     .map((p) => 'M' + p.map((q) => spot(L, end)(q).join(' ')).join('L')).join('')).join('');
 
-  /** The perforated tear strip; it keeps its place on a taller or shorter box. */
-  const tearPath = (L) => TEAR.map((segs) => {
-    const to = ([a, down]) => [n2(L.front.x + a * L.k), n2(L.front.y + (down / HIGH) * L.h)];
-    return `M${to(segs[0][0]).join(' ')}` + draw(segs.slice(1), to);
-  }).join('');
-
   /** Where it is folded. */
   function foldPath(L) {
     const line = (end, o, ...along) => 'M' + along.map((a) => spot(L, end)([a, o]).join(' ')).join('L');
@@ -109,15 +95,14 @@
       + line(-1, 20.3, 0, DIE) + line(1, 19.4, 5.7, 13.9);
   }
 
-  /** The lines of the print template: cut lines solid, creases dashed, the tear strip dotted; `empty` adds the safe zones and names. */
+  /** The lines of the print template: cut lines solid, creases dashed; `empty` adds the safe zones and names. */
   function lines(L, empty) {
     const P = pieces(L), panels = ['back', 'left', 'front', 'right', 'lid', 'base'];
     const safe = panels.map((k) => `<rect x="${n2(P[k].x + SAFE)}" y="${n2(P[k].y + SAFE)}" width="${n2(P[k].w - 2 * SAFE)}" height="${n2(P[k].h - 2 * SAFE)}"/>`).join('');
     const names = [...panels, 'glue'].map((k) => `<text x="${n2(P[k].x + P[k].w / 2)}" y="${n2(P[k].y + P[k].h / 2)}">${k.toUpperCase()}</text>`).join('');
     return `<g id="dieline" fill="none" stroke-width="0.25">
 <path id="cut" stroke="#e4002b" d="${cutPath(L)}${slitPath(L)}"/>
-<path id="crease" stroke="#0085ca" stroke-dasharray="2 1" d="${foldPath(L)}"/>
-<path id="tear" stroke="#7a3ff2" stroke-dasharray="0.8 0.5" d="${tearPath(L)}"/>${empty ? `
+<path id="crease" stroke="#0085ca" stroke-dasharray="2 1" d="${foldPath(L)}"/>${empty ? `
 <g id="safe" stroke="#00843d" stroke-dasharray="0.5 0.8">${safe}</g>
 <g id="names" fill="#8a8a8a" stroke="none" font-family="sans-serif" font-size="3" text-anchor="middle">${names}</g>` : ''}
 </g>`;
@@ -368,7 +353,7 @@ ${inside}
   /** Creases and cuts drawn over it; k: px to the mm, for a picture. */
   function creaseSVG(modelId, k) {
     const L = layout(modelId), size = k ? ` width="${n2(L.W * k)}" height="${n2(L.H * k)}"` : '';
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n2(L.W)} ${n2(L.H)}"${size} aria-hidden="true"><g fill="none" stroke="#000" stroke-width="0.2"><path stroke-opacity="0.16" d="${cutPath(L)}"/><path stroke-opacity="0.34" d="${slitPath(L)}"/><path stroke-opacity="0.3" stroke-dasharray="1.4 0.9" d="${foldPath(L)}"/><path stroke-opacity="0.24" stroke-dasharray="0.7 0.5" d="${tearPath(L)}"/></g></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n2(L.W)} ${n2(L.H)}"${size} aria-hidden="true"><g fill="none" stroke="#000" stroke-width="0.2"><path stroke-opacity="0.16" d="${cutPath(L)}"/><path stroke-opacity="0.34" d="${slitPath(L)}"/><path stroke-opacity="0.3" stroke-dasharray="1.4 0.9" d="${foldPath(L)}"/></g></svg>`;
   }
 
   /** The lettering on a Studio box, each with its font: [{ font, weight, italic, content }]. */
