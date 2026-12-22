@@ -3,7 +3,7 @@
 Hộp giấy có ở hai nơi:
 
 - **Studio, bước 05 "Box":** khách tự thiết kế hộp cho cây son của mình. Hộp là tùy chọn, bật bằng công tắc ở đầu bảng.
-- **Archive:** một thẻ có thể có hộp mẫu. Người xem bấm chuyển giữa chỉ son, chỉ hộp và cả bộ.
+- **Archive:** chia ba phần. **Liptint** là son, **Packaging** là hộp, **Concept** là cả bộ (bấm chuyển được giữa cả bộ, son và hộp). Hộp mẫu hiện có: 12.
 
 Cả hai dùng chung một hình phẳng vẽ theo khuôn bế, máy tự gấp thành hộp 3D.
 
@@ -23,11 +23,12 @@ Hộp mới lấy sẵn màu, chữ và logo của cây son. Dữ liệu nằm t
 1. **Lấy khuôn:** mở `assets/boxes/templates/<mã mẫu>.svg` bằng Illustrator. Đỏ là đường cắt, xanh dương là đường gấp, tím là đường xé răng cưa, xanh lá là vùng an toàn. Tràn lề 3 mm.
 2. **Thiết kế:** vẽ vào lớp `artwork`. Giữ nguyên khổ hình (artboard), tắt lớp `dieline` khi xuất.
 3. **Xuất file:** SVG (chữ đã chuyển thành đường nét) hoặc PNG từ 300 dpi. Lưu vào `assets/boxes/<tên>.svg`.
-4. **Khai báo:** thêm một mẫu trong `js/data/templates.js`, có `box: { art: 'assets/boxes/<tên>.svg?v=1', at: [-12.7, 9.7] }`. `at` là vị trí cây son và hộp trong ảnh cả bộ, tính từ giữa ảnh, theo % bề ngang (đo trên ảnh đã render); web dùng nó để cây son lướt đúng chỗ khi chuyển kiểu xem. Thêm tên của nó vào `js/i18n/en.js` và id vào `UNRENDERED`.
-5. **Render 3 ảnh** (cả bộ, chỉ son, chỉ hộp): `.\tools\render\render.ps1 -ids "<id>,<id>-tube,<id>-box"`, rồi chạy lại với `-hd 4k`.
-6. **Đưa lên web:** `.\tools\render\render.ps1 -install`, bỏ id khỏi `UNRENDERED`, tăng `?v=` của các file đã sửa.
+4. **Khai báo:** thêm một dòng vào `BOXES` trong `js/data/templates.js`, tên trùng với cây son đi kèm: `'<id>': { art: 'assets/boxes/<id>.svg?v=1', fonts: [...] }`. Thêm `<id>` vào `UNBOXED` để thẻ chưa hiện khi chưa có ảnh.
+5. **Render 2 ảnh** (chỉ hộp, cả bộ): `.\tools\render\render.ps1 -ids "<id>-box,<id>-set"`, rồi chạy lại với `-hd 4k`. Ảnh chỉ có son là `<id>.webp`, đã có sẵn.
+6. **Đưa lên web:** `.\tools\render\render.ps1 -install`, bỏ id khỏi `UNBOXED`, tăng `?v=` của các file đã sửa.
 
-Chữ trong SVG chưa chuyển thành đường nét thì phải khai font: `fonts: [['Shrikhand', 400, 'fig']]`. Mẫu có sẵn: `fig`.
+Chữ trong SVG chưa chuyển thành đường nét thì phải khai font kèm các chữ cái dùng tới: `fonts: [['Shrikhand', 400, 'fig']]`.
+Ảnh tham khảo chỉ để lấy tinh thần: không vẽ lại hộp của hãng khác.
 
 ## Khuôn bế
 

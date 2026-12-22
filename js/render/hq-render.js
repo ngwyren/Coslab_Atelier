@@ -1639,7 +1639,7 @@
         },
       }, label)));
     const shots = CL.h('div.segmented.block.hq-quality', { role: 'radiogroup', 'aria-label': t('box.step') },
-      ...[['tube', 'gallery.shotTube'], ['box', 'gallery.shotBox'], ['set', 'gallery.shotSet']].map(([id, key]) => CL.h('button', {
+      ...[['set', 'gallery.shotSet'], ['tube', 'gallery.shotTube'], ['box', 'gallery.shotBox']].map(([id, key]) => CL.h('button', {
         type: 'button', role: 'radio', 'data-id': id, text: t(key),
         onclick: () => { if (job && job.shot !== id) start(job.design, job.cam, job.q, SWITCH_MS, job.look, stillOf(), id); },
       })));

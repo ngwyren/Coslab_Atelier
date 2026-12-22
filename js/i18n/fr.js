@@ -101,7 +101,8 @@
     gallery: {
       title: 'Galerie d’Inspirations',
       editAsTemplate: 'Personnaliser',
-      shotTube: "Rouge", shotBox: "Boîte", shotSet: "Ensemble",
+      liptint: "Liptint", packaging: "Packaging", concept: "Concept",
+      shotSet: "Ensemble", shotTube: "Liptint", shotBox: "Boîte",
       community: "Communauté", communityEmpty: "Aucun design pour l’instant. Ajoutez-en un depuis le rendu ou à l’enregistrement.", removeMine: "Retirer", loadFail: "Impossible d’ouvrir ce design, réessayez plus tard",
       pending: "En attente",
     },

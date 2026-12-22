@@ -9,7 +9,7 @@
          note: { content }, art: { src, name, model } }
        a logo without a picture is the lipstick's own; art: the customer's flat artwork, instead of all the rest.
        A design without a box has no design.box; of(design) gives the box ready to draw.
-     - an Archive design's box (js/data/templates.js): { art: 'assets/boxes/….svg', fonts, at }
+     - an Archive design's box (BOXES in js/data/templates.js): { art: 'assets/boxes/….svg', fonts }
    Both are laid out flat as dieline() draws the template.
    ========================================================== */
 (function (CL) {

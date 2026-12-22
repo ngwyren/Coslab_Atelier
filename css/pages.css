@@ -131,7 +131,7 @@
 }
 
 /* ---------- Archive: showcase cards (expand in place) ---------- */
-#galleryGrid { align-items: start; }
+#galleryGrid .gallery-grid { align-items: start; }
 /* Nested corners share a centre: each inner radius is its parent's less the gap between them,
    never under the smallest token (--r-xs). The closed name bar is a pill and its buttons round,
    concentric in its ends (23 - 7 = 16px, a circle); opened, the glass takes the card's corner less
@@ -373,7 +373,12 @@
 @media (min-width: 2500px) { .gallery-grid.grid-4 { grid-template-columns: repeat(9, 1fr); } }
 
 .gallery-page [hidden] { display: none !important; }
-/* Archive | Community: two titles in one row, the other one quieter; a tap switches the grid below */
+/* Archive | Community: two titles in one row, the other one quieter; a tap switches the grid below.
+   At the other end of the row, in the same lettering, the Archive's three parts */
+.gallery-heads { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 14px 1.5em; }
+.gallery-kinds { transition: opacity 0.25s ease; }
+.gallery-kinds[inert] { opacity: 0; }
+@media (max-width: 640px) { .page-head .gallery-kinds { font-size: clamp(20px, 6.3vw, 28px); } }
 .gallery-tabs { display: flex; align-items: baseline; gap: 0.55em; flex-wrap: wrap; }
 .gallery-tab { position: relative; font: inherit; letter-spacing: inherit; line-height: inherit; color: var(--muted); opacity: 0.55; padding: 0; background: none; border: 0; cursor: pointer; transition: color 0.2s ease, opacity 0.2s ease; }
 /* the titles are only ~29px tall on phones: a wider invisible hit area makes them easy to tap */

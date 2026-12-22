@@ -13,8 +13,12 @@
       const root = CL.h('div.page.container.gallery-page', { style: { paddingBottom: '72px' } });
 
       // Two collections under one title row: the house Archive, and Community (designs visitors
-      // added from the Render dialog or on leaving the Studio, with their author: js/core/community.js)
-      const grid = CL.h('div.gallery-grid.grid-4#galleryGrid');
+      // added from the Render dialog or on leaving the Studio, with their author: js/core/community.js).
+      // The Archive has three parts, named at the other end of that row: the liptints, the packaging
+      // (paper boxes), and the concepts (a liptint with its box). Each is drawn when first asked for.
+      const KINDS = ['liptint', 'packaging', 'concept'];
+      const grids = KINDS.map(() => CL.h('div.gallery-grid.grid-4', { hidden: true }));
+      const grid = CL.h('div', null, ...grids);
       const ownGrid = CL.h('div.gallery-grid.grid-4');
       const empty = CL.h('p.gallery-empty', { text: t('gallery.communityEmpty') });
       const own = CL.h('div', null, ownGrid, empty);
@@ -34,9 +38,13 @@
         next.focus();
         show(next.dataset.id);
       };
+      const kindBtns = KINDS.map((k, i) => CL.h('button.gallery-tab', { type: 'button', text: t('gallery.' + k), onclick: () => showKind(i) }));
+      const kindBar = CL.h('div.gallery-tabs.gallery-kinds', { role: 'group', 'aria-label': t('gallery.title') }, ...kindBtns);
       const head = CL.h('div.page-head', null,
         CL.h('h1.sr-only', { text: t('gallery.title') }),
-        CL.h('div.gallery-tabs', { role: 'tablist', 'aria-label': t('gallery.title'), onkeydown: onTabKey }, ...tabs));
+        CL.h('div.gallery-heads', null,
+          CL.h('div.gallery-tabs', { role: 'tablist', 'aria-label': t('gallery.title'), onkeydown: onTabKey }, ...tabs), kindBar));
+      const enter = (el) => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; };
       function show(id) {
         tabs.forEach((b) => {
           const on = b.dataset.id === id;
@@ -46,9 +54,17 @@
         });
         grid.hidden = id !== 'archive';
         own.hidden = id !== 'community';
-        if (!own.hidden) { own.style.animation = 'none'; void own.offsetWidth; own.style.animation = ''; }
-        if (!grid.hidden) { grid.style.animation = 'none'; void grid.offsetWidth; grid.style.animation = ''; }
+        kindBar.inert = grid.hidden; // the three parts are the Archive's: faded out over Community
+        enter(own.hidden ? grid : own);
         try { sessionStorage.setItem('coslab.galleryTab', id); } catch (e) { /* private mode */ }
+      }
+      function showKind(i) {
+        kindBtns.forEach((b, k) => { b.classList.toggle('is-active', k === i); b.setAttribute('aria-pressed', String(k === i)); });
+        if (!grids[i].hidden) return;
+        grids.forEach((g, k) => { g.hidden = k !== i; });
+        if (!grids[i].firstChild) renderCards(i);
+        enter(grid);
+        try { sessionStorage.setItem('coslab.galleryKind', KINDS[i]); } catch (e) { /* private mode */ }
       }
 
       root.append(head, grid, own);
@@ -70,12 +86,10 @@
         box.querySelectorAll('.sc-card:not(.sc-rise)').forEach((c) => { c.classList.add('sc-rise'); revealer.observe(c); });
       };
 
-      const photo = (id) => `assets/archive/${id}.webp?v=37`, photo4k = (id) => `assets/archive/4k/${id}.webp?v=1`;
+      const photo = (id) => `assets/archive/${id}.webp?v=38`, photo4k = (id) => `assets/archive/4k/${id}.webp?v=1`;
 
-      let cardsTurn = 0; // a newer drawing of the cards stops an older one still adding its batches
-      function renderCards() {
-        grid.innerHTML = '';
-        const turn = ++cardsTurn;
+      function renderCards(kind) {
+        const box = grids[kind], boxed = kind > 0;
         // the first row or two at once and first in line; the rest are fetched while the page is idle,
         // so they are there before they are scrolled to (each is about 10 KB)
         // a new mix each time the Archive is opened; the same one when it is come back to (Back), so
@@ -84,17 +98,18 @@
         let seed = entry && mixSeeds.get(entry);
         const back = !!seed; // come back to (Back): every card at once, so the place scrolled to is there to restore
         if (!seed) { seed = (Math.random() * 2 ** 31) | 0 || 1; if (entry) mixSeeds.set(entry, seed); }
-        const all = CL.templates.mixedSamples(seed);
+        const all = CL.templates.mixedSamples(seed, boxed);
+        const end = ['', '-box', '-set'][kind]; // which of a design's pictures
         const build = (from, to) => {
           const part = document.createDocumentFragment();
           all.slice(from, to).forEach(([tplId, modelId], k) => {
             const design = CL.templates.createDesign(tplId, modelId);
             const m = CL.models.getModel(modelId);
             design.name = `${t('templates.' + tplId)} (${m.name})`;
-            part.appendChild(makeCard({ design, title: t('templates.' + tplId), img: photo(tplId), large: photo4k(tplId), first: from + k < 8, archiveId: tplId, shots: (CL.templates.boxOf(tplId) || {}).at }));
+            part.appendChild(makeCard({ design, title: t('templates.' + tplId), img: photo(tplId + end), large: photo4k(tplId + end), first: from + k < 8, archiveId: tplId, boxed, shots: kind === 2 }));
           });
-          grid.appendChild(part);
-          reveal(grid);
+          box.appendChild(part);
+          reveal(box);
         };
         // The cards in sight are built with the page; the rest a few at a time, one batch a frame.
         // All 134 at once held the page's entrance about 50-75 ms (a fast desktop; far more on a phone).
@@ -102,14 +117,13 @@
         build(0, FIRST);
         let at = FIRST;
         const more = () => {
-          if (turn !== cardsTurn || !grid.isConnected) return;
+          if (!box.isConnected) return;
           build(at, at + STEP);
           at += STEP;
           if (at < all.length) requestAnimationFrame(more);
-          else (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => grid.querySelectorAll('.sc-tube img[loading="lazy"]').forEach((im) => { im.loading = 'eager'; }));
+          else (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => box.querySelectorAll('.sc-tube img[loading="lazy"]').forEach((im) => { im.loading = 'eager'; }));
         };
         if (at < all.length) requestAnimationFrame(() => requestAnimationFrame(more)); // after the entrance's first frames
-        renderOwn();
       }
 
       // this browser's own designs (still in review, or kept here only without a server) come first,
@@ -157,8 +171,9 @@
         return keptSet.has(keyOf(archiveId, name, model));
       };
 
-      /** One Archive card: picture, name bar, and the details that open over it. */
-      function makeCard({ design, title, img, large, author, pending, onRemove, first, load, archiveId, shots }) {
+      /** One Archive card: picture, name bar, and the details that open over it.
+       *  boxed: it opens in the Studio with its paper box; shots: its picture can also show the liptint or the box alone. */
+      function makeCard({ design, title, img, large, author, pending, onRemove, first, load, archiveId, boxed, shots }) {
           const m = CL.models.getModel(design.model) || CL.models.getModel('cl-sc01');
 
           /* Showcase card: closed = image + overlaid name bar with "+";
@@ -177,13 +192,18 @@
             busy = true;
             const at = location.hash;
             let d;
-            try { d = load ? await load() : design; }
+            try { d = load ? await load() : boxed ? await withBox() : design; }
             catch (err) { CL.toast(t('gallery.loadFail'), 'close'); return; }
             finally { busy = false; }
             // a slow fetch: whoever left the Archive meanwhile is not pulled into the Studio later
             if (location.hash === at && card.isConnected) fn(d);
           };
-          const openStudio = withFull((d) => { CL.store.saveDraft(d); CL.go('#/editor'); });
+          const withBox = async () => {
+            await CL.loadStudio();
+            return Object.assign({}, design, { box: Object.assign(CL.box.fromDesign(design), { art: await CL.box.sampleArt(archiveId, design.model) }) });
+          };
+          const savedAs = archiveId && archiveId + (boxed ? '-box' : ''); // with and without its box are two designs in Saved
+          const openStudio = withFull((d) => { CL.store.saveDraft(d); CL.go(boxed && !shots ? '#/editor?step=4' : '#/editor'); });
 
           const row = (label, ...value) => CL.h('div.sc-row', null,
             CL.h('span.sc-label', { text: label }), CL.h('span.sc-value', null, ...value));
@@ -201,23 +221,24 @@
             glass.prepend(blur);
             return true;
           };
-          // A design with a paper box: a switch between the lipstick, the box, and both. The pictures
-          // fade over one another; the two not shown first are fetched when the pointer comes near.
-          const pics = shots ? [['tube', photo(archiveId + '-tube'), photo4k(archiveId + '-tube')], ['box', photo(archiveId + '-box'), photo4k(archiveId + '-box')], ['set', img, large]] : [];
-          let shot = pics[2], shotImgs = null, shown = 2, moving = null, z = 1;
+          // A concept: a switch between both, the liptint and the box. The pictures fade over one
+          // another; the two not shown first are fetched when the pointer comes near.
+          const pics = shots ? [['gallery.shotSet', img, large], ['gallery.shotTube', photo(archiveId), photo4k(archiveId)], ['gallery.shotBox', photo(archiveId + '-box'), photo4k(archiveId + '-box')]] : [];
+          let shot = pics[0], shotImgs = null, shown = 0, moving = null, z = 1;
           const loadShots = () => {
             if (shotImgs || !shots) return;
             shotImgs = pics.map(([, src]) => CL.h('img.sc-shot', { src, alt: '', decoding: 'async' }));
             card.querySelector('.sc-tube').append(...shotImgs);
           };
-          // How far (in % of the picture) the lipstick and the box stand from the middle in the picture of both.
-          // The pictures travel by that much, so the lipstick glides to its place beside the box, not two of it.
-          const [tubeAt, boxAt] = shots || [];
+          // How far (in % of the picture) the liptint and the box stand from the middle in the picture of both
+          // (place() in js/render/box.js: 7 mm of air between them, the box 3 mm wider and seen at an angle).
+          // The pictures travel by that much, so the liptint glides to its place beside the box, not two of it.
+          const stands = [0, -0.389 * (7 + 1.224 * (m.w + 3)), 0.389 * (m.w + 7)];
           const glide = async () => {
             if (moving) { moving.forEach((m) => m.updatePlaybackRate(2.5)); return; } // the last pick follows at once
             const i = pics.indexOf(shot), from = shown;
             if (i === from) return;
-            const dx = i === 2 ? [tubeAt, boxAt][from] : from === 2 ? -[tubeAt, boxAt][i] : i === 0 ? -tubeAt : -boxAt;
+            const dx = i === 0 ? stands[from] : -stands[i];
             const next = shotImgs[i], old = shotImgs[from];
             moving = [];
             try { await Promise.all([next.decode(), old.decode()]); } catch { moving = null; return; } // no such picture: the one on show stays
@@ -247,8 +268,8 @@
             glide();
           };
           const shotBar = shots ? CL.h('div.segmented.sc-shots', { role: 'group', 'aria-label': title, onclick: (e) => e.stopPropagation() },
-            ...['gallery.shotTube', 'gallery.shotBox', 'gallery.shotSet'].map((k, i) =>
-              CL.h('button' + (i === 2 ? '.is-active' : ''), { type: 'button', 'aria-pressed': String(i === 2), text: t(k), onclick: () => pickShot(i) }))) : null;
+            ...pics.map(([k], i) =>
+              CL.h('button' + (i === 0 ? '.is-active' : ''), { type: 'button', 'aria-pressed': String(i === 0), text: t(k), onclick: () => pickShot(i) }))) : null;
 
           const toggle = CL.h('button.sc-toggle', {
             type: 'button',
@@ -260,7 +281,7 @@
 
           /* The name sits on a glass pill over the picture. Opening it, the glass grows upward over
              the picture (which blurs behind it) and the details rise into it; the card keeps its size. */
-          const card = CL.h('article.sc-card' + (isKept(archiveId, title, design.model) ? '.is-kept' : ''), null,
+          const card = CL.h('article.sc-card' + (isKept(savedAs, title, design.model) ? '.is-kept' : ''), null,
             CL.h('div.sc-media', {
               style: { '--tint': CL.render.tintOf(design, 0.8) },
               onclick: () => setOpen(!card.classList.contains('is-open')),
@@ -289,11 +310,11 @@
                         'aria-label': t('editor.save'),
                         html: CL.icon('bookmark'),
                         onclick: withFull((d) => {
-                          if (card._kept || isKept(archiveId, title, d.model)) { card.classList.add('is-kept'); CL.toast(t('editor.saved')); return; } // once: no second copy
-                          const kept = CL.store.saveDesign(Object.assign(CL.clone(d), { name: title }, archiveId ? { archive: archiveId } : null));
+                          if (card._kept || isKept(savedAs, title, d.model)) { card.classList.add('is-kept'); CL.toast(t('editor.saved')); return; } // once: no second copy
+                          const kept = CL.store.saveDesign(Object.assign(CL.clone(d), { name: title }, savedAs ? { archive: savedAs } : null));
                           if (!kept) { CL.toast(t('editor.quotaWarning'), 'close'); return; }
                           card._kept = kept.id;
-                          if (keptSet) keptSet.add(keyOf(archiveId, title, d.model));
+                          if (keptSet) keptSet.add(keyOf(savedAs, title, d.model));
                           card.classList.add('is-kept');
                           CL.toast(t('editor.saved'));
                         }),
@@ -348,9 +369,10 @@
           return card;
       }
 
-      renderCards();
-      let lastTab = null;
-      try { lastTab = sessionStorage.getItem('coslab.galleryTab'); } catch (e) { /* storage blocked */ }
+      renderOwn();
+      let lastTab = null, lastKind = null;
+      try { lastTab = sessionStorage.getItem('coslab.galleryTab'); lastKind = sessionStorage.getItem('coslab.galleryKind'); } catch (e) { /* storage blocked */ }
+      showKind(Math.max(0, KINDS.indexOf(lastKind)));
       show(lastTab === 'community' ? 'community' : 'archive');
 
       // a click anywhere outside the open card (or Escape) folds it again

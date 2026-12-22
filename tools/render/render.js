@@ -40,10 +40,10 @@
         throw new Error('fonts not embedded: ' + fams.join(', '));
       };
       const T = CL.templates;
-      // a design with a paper box has two more pictures: <id>-tube and <id>-box
+      // a design with a paper box has two more pictures: <id>-box, and <id>-set (the lipstick beside it)
       const find = (id) => {
-        const tp = T.TEMPLATES.find((t) => t.templateId === id), m = tp ? null : /^(.+)-(tube|box)$/.exec(id);
-        return m ? [T.TEMPLATES.find((t) => t.templateId === m[1] && t.box), m[2]] : [tp, 'set'];
+        const by = (x) => T.TEMPLATES.find((t) => t.templateId === x), m = by(id) ? null : /^(.+)-(box|set)$/.exec(id);
+        return m ? [T.boxOf(m[1]) && by(m[1]), m[2]] : [by(id), 'tube'];
       };
       const tallest = Math.max(...CL.models.MODELS.map((m) => m.h));
       if (q.get('mode') === 'sheet') {
@@ -81,7 +81,7 @@
         await CL.exporter.fontCSS(design); // fonts in first (throws if they cannot be)
         let step = 0; // progress in 5% steps, for the dashboard
         const canvas = await CL.renderHQ(design, {
-          width: W, height: H, samples, fill: 0.68, lift: 0.08, box: tp.box, shot,
+          width: W, height: H, samples, fill: 0.68, lift: 0.08, box: T.boxOf(tp.templateId), shot,
           size: CL.models.getModel(design.model).h / tallest,
           onProgress: (n, total) => { const s = Math.floor((20 * n) / total); if (s > step) { step = s; say(`  ${id} ${n}/${total}`); } },
         });

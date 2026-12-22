@@ -101,7 +101,8 @@
     gallery: {
       title: 'サンプルギャラリー',
       editAsTemplate: 'カスタマイズ',
-      shotTube: "リップ", shotBox: "箱", shotSet: "セット",
+      liptint: "ティント", packaging: "パッケージ", concept: "コンセプト",
+      shotSet: "セット", shotTube: "ティント", shotBox: "箱",
       community: "コミュニティ", communityEmpty: "まだデザインがありません。レンダーや保存のときに投稿できます。", removeMine: "削除", loadFail: "このデザインを開けませんでした。後でもう一度お試しください",
       pending: "審査中",
     },

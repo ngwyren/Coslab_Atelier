@@ -366,12 +366,10 @@
     { templateId: 'cute-berry', model: 'cl-ss06', category: 'k-cute', parts: { cap: one('#a50034'), base: one('#a50034') }, layers: LOGO('cl-ss06', 'berry', 'Rubik Bubbles', WHITE) },
     { templateId: 'cute-starry', model: 'cl-sc01', category: 'k-cute', parts: { cap: one('#012169'), base: one('#012169') }, layers: LOGO('cl-sc01', 'starry', 'Titan One', '#ffd100', { size: 32 }) },
     { templateId: 'cute-flutter', model: 'cl-sc02', category: 'k-cute', parts: { cap: one('#d7c6e6'), base: one('#f4f2ec') }, layers: LOGO('cl-sc02', 'flutter', 'Fredoka', '#9063cd', { size: 33, weight: 700 }) },
-    // a tube with its paper box: three pictures, <id> (both), <id>-tube and <id>-box (docs/packaging.md)
     {
       templateId: 'fig', model: 'cl-sc05', category: 'k-dewy',
       parts: { cap: jelly(CLEAR), base: filled('#6f263d') },
       layers: [V('fig', { font: 'Shrikhand', weight: 400, size: 46, color: '#c9d95b' })],
-      box: { art: 'assets/boxes/fig.svg?v=4', at: [-12.7, 9.7], fonts: [['Shrikhand', 400, 'fig'], ['Plus Jakarta Sans', 600, 'Lip tint 4.5 g']] },
     },
     {
       templateId: 'blank-liptint', model: 'cl-sc01', category: 'k-minimal',
@@ -379,6 +377,26 @@
       layers: [],
     },
   ];
+
+  /* Designs with a paper box of their own (docs/packaging.md): the flat artwork, and the web fonts it is
+     lettered in as [family, weight, the letters it uses]. Two more pictures each: <id>-box, and <id>-set
+     with the lipstick beside it. A box counts once both are rendered (UNBOXED holds it back until then). */
+  const NOTE = ['Plus Jakarta Sans', 600, 'Lip tint 0123456789.gml'];
+  const BOXES = {
+    fig: { art: 'assets/boxes/fig.svg?v=4', fonts: [['Shrikhand', 400, 'fig'], NOTE] },
+    'cute-cherry': { art: 'assets/boxes/cute-cherry.svg?v=1', fonts: [['Lilita One', 400, 'cherry'], NOTE] },
+    'peach-mochi': { art: 'assets/boxes/peach-mochi.svg?v=1', fonts: [['Quicksand', 700, 'peach mochi'], NOTE] },
+    'pastel-prism': { art: 'assets/boxes/pastel-prism.svg?v=1', fonts: [['Syne', 700, 'prism'], NOTE] },
+    'cute-pop': { art: 'assets/boxes/cute-pop.svg?v=1', fonts: [['Titan One', 400, 'pop!'], NOTE] },
+    'cute-froggy': { art: 'assets/boxes/cute-froggy.svg?v=1', fonts: [['Bagel Fat One', 400, 'froggy'], NOTE] },
+    'cute-glossy': { art: 'assets/boxes/cute-glossy.svg?v=1', fonts: [['Gluten', 800, 'glossy'], NOTE] },
+    'satin-ribbon': { art: 'assets/boxes/satin-ribbon.svg?v=1', fonts: [['Parisienne', 400, 'satin ribbon'], NOTE] },
+    'peony-bloom': { art: 'assets/boxes/peony-bloom.svg?v=1', fonts: [['Dancing Script', 700, 'peony'], NOTE] },
+    'guava-pop': { art: 'assets/boxes/guava-pop.svg?v=1', fonts: [['Archivo Black', 400, 'GUAVA POP!'], NOTE] },
+    'wine-glass': { art: 'assets/boxes/wine-glass.svg?v=1', fonts: [['Cinzel', 600, 'WINE GLASS'], NOTE] },
+    'porcelain-rose': { art: 'assets/boxes/porcelain-rose.svg?v=1', fonts: [['Cormorant Garamond', 600, 'maison rosé'], NOTE] },
+  };
+  const UNBOXED = new Set(['cute-cherry', 'peach-mochi', 'pastel-prism', 'cute-pop', 'cute-froggy', 'cute-glossy', 'satin-ribbon', 'peony-bloom', 'guava-pop', 'wine-glass', 'porcelain-rose']);
 
   function createDesign(templateId = 'blank-liptint', modelId = 'cl-sc01') {
     const tpl = TEMPLATES.find((x) => x.templateId === templateId) || TEMPLATES[0];
@@ -415,9 +433,10 @@
   const UNRENDERED = new Set([]);
   const SHOWN = TEMPLATES.filter((x) => x.layers.length && !UNRENDERED.has(x.templateId));
   const SAMPLES = SHOWN.map((x) => [x.templateId, x.model]);
+  const BOXED = SHOWN.filter((x) => BOXES[x.templateId] && !UNBOXED.has(x.templateId));
   /** The Archive's cards in a mixed order for this seed (any whole number): [templateId, model] each.
-   *  The designs with a paper box come first. */
-  const mixedSamples = (seed) => mixed(SHOWN, seed).sort((a, b) => !!b.box - !!a.box).map((x) => [x.templateId, x.model]);
+   *  boxed: only the designs with a paper box. */
+  const mixedSamples = (seed, boxed) => mixed(boxed ? BOXED : SHOWN, seed).map((x) => [x.templateId, x.model]);
 
   /** The Archive's order: mixed, not in the order the designs were made (all the cute-logo ones came
    *  last), and a new mix each time the Archive is opened (js/pages/gallery.js picks the seed). A card
@@ -461,7 +480,7 @@
     mixedSamples,
     createDesign,
     /** The paper box of an Archive design ({ art, fonts, model: the container it is made for }), or null. */
-    boxOf: (id) => { const x = TEMPLATES.find((y) => y.templateId === id); return x && x.box ? Object.assign({ model: x.model }, x.box) : null; },
+    boxOf: (id) => (BOXES[id] ? Object.assign({ model: TEMPLATES.find((x) => x.templateId === id).model }, BOXES[id]) : null),
     createForModel,
   };
 })(window.CL);

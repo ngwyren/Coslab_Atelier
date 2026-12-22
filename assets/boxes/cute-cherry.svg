@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="103.93mm" height="165.93mm" viewBox="0 0 103.93 165.93">
+<title>Cherry: sample box for CL-SC05</title>
+<rect width="103.93" height="165.93" fill="#ffb1bb"/>
+<g transform="translate(59.68 36.96)"><g fill="none" stroke="#a6192e" stroke-width="1.1"><path d="M-3 60C-2 34 5 10 12-24"/>
+<path d="M19 74C19 44 15 12 12-24"/></g>
+<circle cx="-3" cy="76" r="16.5" fill="#c8102e"/>
+<circle cx="22" cy="88" r="15.5" fill="#a6192e"/>
+<circle cx="-7.6" cy="69.6" r="2.6" fill="#ffd9de"/>
+<circle cx="17" cy="82" r="2.4" fill="#ffb1bb"/></g>
+<text transform="translate(71.28 75.96) rotate(-90)" text-anchor="middle" font-family="Lilita One" font-size="10.6" fill="#a6192e">cherry</text>
+<g font-family="Plus Jakarta Sans" font-weight="600" font-size="2.6" fill="#a6192e"><text x="20.68" y="43.96">Lip tint</text>
+<text x="20.68" y="124.96">4.5 g</text></g>
+</svg>

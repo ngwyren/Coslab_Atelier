@@ -152,7 +152,8 @@
     gallery: {
       title: 'Archive',
       editAsTemplate: 'Customize',
-      shotTube: "Lipstick", shotBox: "Box", shotSet: "Set",
+      liptint: "Liptint", packaging: "Packaging", concept: "Concept",
+      shotSet: "Set", shotTube: "Liptint", shotBox: "Box",
       community: "Community", communityEmpty: "No designs yet. Add one from Render or when you save.", removeMine: "Remove", loadFail: "Couldn’t open this design, try again later",
       pending: "In review",
     },

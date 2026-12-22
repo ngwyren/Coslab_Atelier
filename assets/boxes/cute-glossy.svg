@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="111.86mm" height="174.63mm" viewBox="0 0 111.86 174.63">
+<title>Glossy: sample box for CL-SS04</title>
+<rect width="111.86" height="174.63" fill="#fde3ee"/>
+<rect x="64.27" y="0" width="22.7" height="39.71" fill="#e31c79"/><clipPath id="f"><rect x="41.57" y="39.71" width="45.4" height="95.2"/></clipPath><g clip-path="url(#f)"><g transform="translate(64.27 39.71)"><g fill="none" stroke-linecap="round"><path d="M27-6C27 8-9 1-9 14S24 20 24 32-10 34-10 47 23 48 23 61-6 62-6 73 11 76 11 81" stroke="#f5a8ca" stroke-width="9.4" transform="translate(.8 1.4)"/>
+<path d="M27-6C27 8-9 1-9 14S24 20 24 32-10 34-10 47 23 48 23 61-6 62-6 73 11 76 11 81" stroke="#e31c79" stroke-width="8.4"/>
+<path d="M27-6C27 8-9 1-9 14S24 20 24 32-10 34-10 47 23 48 23 61-6 62-6 73 11 76 11 81" stroke="#f55aa0" stroke-width="4.6" transform="translate(-.5 -.9)"/>
+<path d="M27-6C27 8-9 1-9 14S24 20 24 32-10 34-10 47 23 48 23 61-6 62-6 73 11 76 11 81" stroke="#ffffff" stroke-width="1.1" stroke-dasharray="15 6 3 26" transform="translate(-.9 -1.9)"/></g></g></g>
+<text x="76.02" y="131.11" text-anchor="middle" font-family="Gluten" font-weight="800" font-size="4.8" fill="#e31c79">glossy</text>
+<g font-family="Plus Jakarta Sans" font-weight="600" font-size="2.6" fill="#e31c79"><text x="21.87" y="46.71">Lip tint</text>
+<text x="21.87" y="130.91">4.5 g</text></g>
+</svg>

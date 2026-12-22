@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="114.19mm" height="161.24mm" viewBox="0 0 114.19 161.24">
+<title>Guava pop: sample box for CL-SS02</title>
+<rect width="114.19" height="161.24" fill="#ff8da1"/>
+<rect x="65.62" y="0" width="23.2" height="40.52" fill="#78be20"/>
+<g transform="translate(65.62 40.52)"><g transform="translate(2.4 21)"><circle r="17.4" fill="#78be20"/>
+<circle r="16" fill="#eef7c4"/>
+<circle r="13.6" fill="#ff5f7e"/>
+<circle r="10.8" fill="#ff7f98"/>
+<g fill="#fff3d6"><ellipse transform="translate(8.9 1.34) rotate(8.59)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(5.65 3.41) rotate(31.1)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(5.34 7.24) rotate(53.6)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(1.59 6.41) rotate(76.1)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(-1.34 8.9) rotate(98.6)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(-3.41 5.65) rotate(121.1)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(-7.24 5.34) rotate(143.6)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(-6.41 1.59) rotate(166.11)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(-8.9 -1.34) rotate(188.61)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(-5.65 -3.41) rotate(211.11)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(-5.34 -7.24) rotate(233.61)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(-1.59 -6.41) rotate(256.11)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(1.34 -8.9) rotate(278.61)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(3.41 -5.65) rotate(301.12)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(7.24 -5.34) rotate(323.62)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(6.41 -1.59) rotate(346.12)" rx="1.3" ry=".75"/></g>
+<circle r="4.2" fill="#ffa9b8"/></g>
+<g fill="#fff3d6"><ellipse transform="translate(-9 43) rotate(20)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(-3 48) rotate(70)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(6 42) rotate(130)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(12 47) rotate(35)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(18.6 41) rotate(100)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(2 55) rotate(10)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(9.4 54) rotate(80)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(17 54.6) rotate(150)" rx="1.3" ry=".75"/>
+<ellipse transform="translate(-7 58) rotate(120)" rx="1.3" ry=".75"/></g></g>
+<text x="77.22" y="109.12" text-anchor="middle" font-family="Archivo Black" font-size="5.2" fill="#ffffff">GUAVA</text>
+<text x="77.22" y="114.52" text-anchor="middle" font-family="Archivo Black" font-size="5.2" fill="#ffffff">POP!</text>
+<g font-family="Plus Jakarta Sans" font-weight="600" font-size="2.6" fill="#ffffff"><text x="22.22" y="47.52">Lip tint</text>
+<text x="22.22" y="116.72">5 ml</text></g>
+</svg>
