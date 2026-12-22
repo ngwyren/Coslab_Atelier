@@ -2,9 +2,7 @@
 <title>Peach mochi: sample box for CL-SS06</title>
 <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="41.63" y1="38.54" x2="71.63" y2="142.54"><stop offset="0" stop-color="#fff3e6"/><stop offset="0.4" stop-color="#ffcfae"/><stop offset="0.72" stop-color="#ff9d6e"/><stop offset="1" stop-color="#f26a45"/></linearGradient></defs>
 <rect width="96.93" height="179.98" fill="url(#g)"/>
-<text x="58.63" y="130.14" text-anchor="start" font-family="Quicksand" font-weight="700" font-size="4.5" fill="#ffffff">peach</text>
-<text x="58.63" y="135.04" text-anchor="start" font-family="Quicksand" font-weight="700" font-size="4.5" fill="#ffffff">mochi</text>
-<text x="58.63" y="139.94" text-anchor="start" font-family="Plus Jakarta Sans" font-weight="600" font-size="1.75" fill="#ffffff">Lip tint 4.5 ml</text>
-<g font-family="Plus Jakarta Sans" font-weight="600" font-size="2.6" fill="#c23616"><text x="19.63" y="41.54">Lip tint</text>
-<text x="19.63" y="141.44">4.5 ml</text></g>
+<text x="58.63" y="134.34" text-anchor="start" font-family="Quicksand" font-weight="700" font-size="4.5" fill="#ffffff">peach</text>
+<text x="58.63" y="139.24" text-anchor="start" font-family="Quicksand" font-weight="700" font-size="4.5" fill="#ffffff">mochi</text>
+<g font-family="Plus Jakarta Sans" font-weight="600" font-size="2.6" fill="#c23616"><text x="19.63" y="41.54">Lip tint</text></g>
 </svg>

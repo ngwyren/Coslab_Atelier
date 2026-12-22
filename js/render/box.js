@@ -167,7 +167,7 @@ ${inside}
         color: ink.screen, pantone: ink.code, dir: upright ? 'v' : 'h', size: 'm', spot: 'mid', wrap: false,
       },
       logo: im ? { size: 'm', spot: tx ? 'top' : 'mid' } : null,
-      note: { content: `Lip tint\n${CL.models.getModel(d.model).capacity || ''}`.trim() },
+      note: { content: 'Lip tint' },
       art: null,
     };
   }

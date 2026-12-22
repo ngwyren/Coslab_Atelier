@@ -4,9 +4,7 @@
 <rect width="113.26" height="154.4" fill="url(#g)"/>
 <g transform="translate(65.08 40.2)"><g fill="none" stroke="#9b2242" stroke-width=".55" stroke-linecap="round" stroke-linejoin="round" transform="translate(11.5 16)"><path d="M0 0C-1.8-4-6.6-5.8-7.2-2.6S-2.8 1.8 0 0C1.8-4 6.6-5.8 7.2-2.6S2.8 1.8 0 0"/>
 <path d="M-.6.8C-2 5-5.4 6.4-4.6 11.4M.6.8C2 5 5.4 6.4 4.6 11.4"/></g></g>
-<text x="76.58" y="98.8" text-anchor="middle" font-family="Parisienne" font-size="6.4" fill="#9b2242">satin</text>
-<text x="76.58" y="104.6" text-anchor="middle" font-family="Parisienne" font-size="6.4" fill="#9b2242">ribbon</text>
-<text x="76.58" y="109.2" text-anchor="middle" font-family="Plus Jakarta Sans" font-weight="600" font-size="1.75" fill="#9b2242">Lip tint 3 g</text>
-<g font-family="Plus Jakarta Sans" font-weight="600" font-size="2.6" fill="#9b2242"><text x="22.08" y="47.2">Lip tint</text>
-<text x="22.08" y="110.2">3 g</text></g>
+<text x="76.58" y="102" text-anchor="middle" font-family="Parisienne" font-size="6.4" fill="#9b2242">satin</text>
+<text x="76.58" y="107.8" text-anchor="middle" font-family="Parisienne" font-size="6.4" fill="#9b2242">ribbon</text>
+<g font-family="Plus Jakarta Sans" font-weight="600" font-size="2.6" fill="#9b2242"><text x="22.08" y="47.2">Lip tint</text></g>
 </svg>

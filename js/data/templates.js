@@ -381,22 +381,22 @@
   /* Designs with a paper box of their own (docs/packaging.md): the flat artwork, and the web fonts it is
      lettered in as [family, weight, the letters it uses]. Two more pictures each: <id>-box, and <id>-set
      with the lipstick beside it. A box counts once both are rendered (UNBOXED holds it back until then). */
-  const NOTE = ['Plus Jakarta Sans', 600, 'Lip tint 0123456789.gml'];
+  const NOTE = ['Plus Jakarta Sans', 600, 'Lip tint'];
   const BOXES = {
-    fig: { art: 'assets/boxes/fig.svg?v=4', fonts: [['Shrikhand', 400, 'fig'], NOTE] },
-    'cute-cherry': { art: 'assets/boxes/cute-cherry.svg?v=2', fonts: [['Lilita One', 400, 'cherry'], NOTE] },
-    'peach-mochi': { art: 'assets/boxes/peach-mochi.svg?v=2', fonts: [['Quicksand', 700, 'peach mochi'], NOTE] },
-    'pastel-prism': { art: 'assets/boxes/pastel-prism.svg?v=2', fonts: [['Syne', 700, 'prism'], NOTE] },
-    'cute-pop': { art: 'assets/boxes/cute-pop.svg?v=2', fonts: [['Titan One', 400, 'pop!'], NOTE] },
-    'cute-froggy': { art: 'assets/boxes/cute-froggy.svg?v=2', fonts: [['Bagel Fat One', 400, 'froggy'], NOTE] },
-    'cute-glossy': { art: 'assets/boxes/cute-glossy.svg?v=2', fonts: [['Gluten', 800, 'glossy'], NOTE] },
-    'satin-ribbon': { art: 'assets/boxes/satin-ribbon.svg?v=2', fonts: [['Parisienne', 400, 'satin ribbon'], NOTE] },
-    'peony-bloom': { art: 'assets/boxes/peony-bloom.svg?v=2', fonts: [['Dancing Script', 700, 'peony'], NOTE] },
-    'guava-pop': { art: 'assets/boxes/guava-pop.svg?v=2', fonts: [['Archivo Black', 400, 'GUAVA POP!'], NOTE] },
-    'wine-glass': { art: 'assets/boxes/wine-glass.svg?v=2', fonts: [['Cinzel', 600, 'WINE GLASS'], NOTE] },
-    'porcelain-rose': { art: 'assets/boxes/porcelain-rose.svg?v=2', fonts: [['Cormorant Garamond', 600, 'maison rosé'], NOTE] },
+    fig: { art: 'assets/boxes/fig.svg?v=5', fonts: [['Shrikhand', 400, 'fig'], NOTE] },
+    'cute-cherry': { art: 'assets/boxes/cute-cherry.svg?v=3', fonts: [['Lilita One', 400, 'cherry'], NOTE] },
+    'peach-mochi': { art: 'assets/boxes/peach-mochi.svg?v=3', fonts: [['Quicksand', 700, 'peach mochi'], NOTE] },
+    'pastel-prism': { art: 'assets/boxes/pastel-prism.svg?v=3', fonts: [['Syne', 700, 'prism'], NOTE] },
+    'cute-pop': { art: 'assets/boxes/cute-pop.svg?v=3', fonts: [['Titan One', 400, 'pop!'], NOTE] },
+    'cute-froggy': { art: 'assets/boxes/cute-froggy.svg?v=3', fonts: [['Bagel Fat One', 400, 'froggy'], NOTE] },
+    'cute-glossy': { art: 'assets/boxes/cute-glossy.svg?v=3', fonts: [['Gluten', 800, 'glossy'], NOTE] },
+    'satin-ribbon': { art: 'assets/boxes/satin-ribbon.svg?v=3', fonts: [['Parisienne', 400, 'satin ribbon'], NOTE] },
+    'peony-bloom': { art: 'assets/boxes/peony-bloom.svg?v=3', fonts: [['Dancing Script', 700, 'peony'], NOTE] },
+    'guava-pop': { art: 'assets/boxes/guava-pop.svg?v=3', fonts: [['Archivo Black', 400, 'GUAVA POP!'], NOTE] },
+    'wine-glass': { art: 'assets/boxes/wine-glass.svg?v=3', fonts: [['Cinzel', 600, 'WINE GLASS'], NOTE] },
+    'porcelain-rose': { art: 'assets/boxes/porcelain-rose.svg?v=3', fonts: [['Cormorant Garamond', 600, 'maison rosé'], NOTE] },
   };
-  const UNBOXED = new Set(['pastel-prism', 'cute-pop', 'cute-froggy', 'cute-glossy', 'satin-ribbon', 'peony-bloom', 'guava-pop', 'wine-glass', 'porcelain-rose']);
+  const UNBOXED = new Set(['pastel-prism', 'cute-pop', 'cute-froggy', 'satin-ribbon', 'peony-bloom', 'guava-pop', 'wine-glass', 'porcelain-rose']);
 
   function createDesign(templateId = 'blank-liptint', modelId = 'cl-sc01') {
     const tpl = TEMPLATES.find((x) => x.templateId === templateId) || TEMPLATES[0];

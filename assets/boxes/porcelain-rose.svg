@@ -3,9 +3,7 @@
 <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="53.62" y1="40.52" x2="79.62" y2="118.52"><stop offset="0" stop-color="#fbfaf6"/><stop offset="0.45" stop-color="#f6efe9"/><stop offset="1" stop-color="#f0c9c4"/></linearGradient></defs>
 <rect width="114.19" height="161.24" fill="url(#g)"/>
 <g transform="translate(65.62 40.52)"><path d="M15.4-6L14.6 8 17.6 16 12.6 25 14.6 36 8.6 45 9.8 55 4.6 64 5.8 86" fill="none" stroke="#c08a6d" stroke-width=".55" stroke-linejoin="round" stroke-linecap="round"/></g>
-<text x="85.82" y="106.52" text-anchor="end" font-family="Cormorant Garamond" font-weight="600" font-size="4" fill="#97233f">maison</text>
-<text x="85.82" y="110.72" text-anchor="end" font-family="Cormorant Garamond" font-weight="600" font-size="4" fill="#97233f">rosé</text>
-<text x="85.82" y="115.12" text-anchor="end" font-family="Plus Jakarta Sans" font-weight="600" font-size="1.75" fill="#97233f">Lip tint 5 ml</text>
-<g font-family="Plus Jakarta Sans" font-weight="600" font-size="2.6" fill="#97233f"><text x="22.22" y="47.52">Lip tint</text>
-<text x="22.22" y="116.72">5 ml</text></g>
+<text x="85.82" y="110.12" text-anchor="end" font-family="Cormorant Garamond" font-weight="600" font-size="4" fill="#97233f">maison</text>
+<text x="85.82" y="114.32" text-anchor="end" font-family="Cormorant Garamond" font-weight="600" font-size="4" fill="#97233f">rosé</text>
+<g font-family="Plus Jakarta Sans" font-weight="600" font-size="2.6" fill="#97233f"><text x="22.22" y="47.52">Lip tint</text></g>
 </svg>
