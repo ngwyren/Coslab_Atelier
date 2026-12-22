@@ -70,7 +70,7 @@
         box.querySelectorAll('.sc-card:not(.sc-rise)').forEach((c) => { c.classList.add('sc-rise'); revealer.observe(c); });
       };
 
-      const photo = (id) => `assets/archive/${id}.webp?v=36`, photo4k = (id) => `assets/archive/4k/${id}.webp?v=1`;
+      const photo = (id) => `assets/archive/${id}.webp?v=37`, photo4k = (id) => `assets/archive/4k/${id}.webp?v=1`;
 
       let cardsTurn = 0; // a newer drawing of the cards stops an older one still adding its batches
       function renderCards() {

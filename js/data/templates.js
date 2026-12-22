@@ -415,8 +415,9 @@
   const UNRENDERED = new Set([]);
   const SHOWN = TEMPLATES.filter((x) => x.layers.length && !UNRENDERED.has(x.templateId));
   const SAMPLES = SHOWN.map((x) => [x.templateId, x.model]);
-  /** The Archive's cards in a mixed order for this seed (any whole number): [templateId, model] each. */
-  const mixedSamples = (seed) => mixed(SHOWN, seed).map((x) => [x.templateId, x.model]);
+  /** The Archive's cards in a mixed order for this seed (any whole number): [templateId, model] each.
+   *  The designs with a paper box come first. */
+  const mixedSamples = (seed) => mixed(SHOWN, seed).sort((a, b) => !!b.box - !!a.box).map((x) => [x.templateId, x.model]);
 
   /** The Archive's order: mixed, not in the order the designs were made (all the cute-logo ones came
    *  last), and a new mix each time the Archive is opened (js/pages/gallery.js picks the seed). A card
