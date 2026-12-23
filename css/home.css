@@ -299,16 +299,17 @@
 }
 /* same backdrop as the 3D card, so the clear plastic reads */
 .lp-ct-thumb { height: 100%; width: 58px; max-height: 92px; flex-shrink: 0; display: grid; place-items: center; min-height: 0; overflow: hidden; border-radius: 12px; background: #eceef1; }
-.lp-ct-thumb img { height: 100%; width: 100%; object-fit: cover; filter: brightness(0.7) contrast(1.5); transform: scale(1.04); }
+.lp-ct-thumb img { height: 100%; width: 100%; object-fit: cover; filter: brightness(0.7) contrast(1.5); transform: scale(1.2); }
 .lp-ct-text { display: flex; flex-direction: column; gap: 2px; color: #a19c97; transition: color 0.3s var(--ease); }
 .lp-ct-text strong { font-size: clamp(17px, 1.55vw, 24px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.1; white-space: nowrap; }
 @media (hover: hover) { .lp-ct:hover { background: var(--surface-2); } }
 .lp-ct.is-active { background: var(--surface-2); }
 .lp-ct.is-active .lp-ct-text { color: var(--text); }
 .lp-ct-card { display: flex; flex-direction: column; background: #e9ebee; }
-.lp-ct-visual { position: relative; flex: 1; min-height: 0; }
+.lp-ct-visual { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .lp-ct-still, .lp-ct-gl { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 0.4s var(--ease); }
-.lp-ct-still { object-fit: contain; }
+/* as tall as the view, whatever its width: the 3D view frames by height, so the two match and nothing jumps */
+.lp-ct-still { inset: 0 auto 0 50%; width: auto; max-width: none; transform: translateX(-50%); }
 .lp-ct-gl { opacity: 0; cursor: grab; }
 .lp-ct-gl canvas { touch-action: pan-y; }
 .lp-ct-visual.is-3d .lp-ct-gl { opacity: 1; }
