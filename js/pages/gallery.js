@@ -204,7 +204,7 @@
           const withBox = async () => {
             await CL.loadStudio();
             // a box on its own (Packaging) opens on the box, and is pictured by it in Saved
-            return Object.assign({}, design, { box: (await CL.box.sampleBox(archiveId, design.model)) || CL.box.fromDesign(design) }, shots ? null : { focus: 'box' });
+            return Object.assign({}, design, { box: (await CL.box.sampleBox(archiveId)) || CL.box.fromDesign(design) }, shots ? null : { focus: 'box' });
           };
           const savedAs = archiveId && archiveId + (shots ? '-set' : boxed ? '-box' : ''); // the lipstick, its box and both are three designs in Saved
           const openStudio = withFull((d) => { CL.store.saveDraft(d); CL.go('#/editor'); });

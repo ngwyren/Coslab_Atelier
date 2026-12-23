@@ -10,8 +10,13 @@
    Each stands in the middle of its photo, at its true size. Until the first ones are there, the row shows the
    empty containers (assets/models/photos).
 
-   CL.studio.shapePhotos({ wear, show, order, still, busy }) → { want, later, hurry, dispose }
+   The same serves the row of sizes of a box on its own, with a camera of its own (js/studio/box-stage.js).
+
+   CL.studio.shapePhotos({ wear, show, order, still, busy, camera, kind, stock }) → { want, later, hurry, dispose }
      wear(id)      the design on a shape: { design, front }; front: seen straight on
+     camera(w, h)  another camera than the lipstick's: resolves { shoot(id) → a canvas, dispose() }
+     kind(id)      what its first photo is slow for, as a text (the lipstick's: its kind of surface)
+     stock(id)     the photo a shape has until its own is taken, or null (the empty container)
      show(id, url, old) puts a photo in the row (null: the one there no longer shows the lipstick as it is; old: nor
                    does this one). May resolve false: the picture could not be shown
      order()       the shapes, the one in the middle first
@@ -34,7 +39,7 @@
   const PAPER = '#f5f4f2'; // of the empty containers' photos too (tools/render/render.js)
   const MIDDLE = 0.6627 / 2; // half the tallest one's height in the photo, as a share of the photo's (shape-carousel.js)
 
-  CL.studio.shapePhotos = ({ wear, show, order, still, busy = () => false }) => {
+  CL.studio.shapePhotos = ({ wear, show, order, still, busy = () => false, camera, kind, stock = CL.models.photo }) => {
     const small = matchMedia('(hover: none) and (pointer: coarse)').matches;
     const W = innerWidth < 760 ? 720 : 900, H = (W * 4) / 3;
     const tallest = Math.max(...CL.models.MODELS.map((m) => m.h));
@@ -44,7 +49,20 @@
     let booth = null; // kept for the next look; not on a phone, whose graphics memory is small
     // what a look is made of, its colours left out: the first photo of each is slow (the graphics card is taught it)
     const seen = new Set(), made = (d) => JSON.stringify([d.parts, (d.layers || []).map((l) => [l.part, l.type])]).replace(/#[0-9a-f]{3,8}\b/gi, '#').replace(/"pantone":"[^"]*"/g, '');
-    const quick = () => { const id = order()[0]; return !!booth && !!id && seen.has(made(wear(id).design)); };
+    // the lipstick's own camera
+    camera = camera || (async (w, h) => {
+      const b = await CL.photoBooth(w, h);
+      return {
+        shoot(id) {
+          const { design, front } = wear(id), size = CL.models.getModel(id).h / tallest;
+          // lift: a shorter one would stand on the tallest one's line, so it is raised to the middle
+          return b.shoot(design, { backdrop: PAPER, fill: 0.66, size, lift: MIDDLE * (1 - size), yaw: front ? 0 : undefined });
+        },
+        dispose: b.dispose,
+      };
+    });
+    kind = kind || ((id) => made(wear(id).design));
+    const quick = () => { const id = order()[0]; return !!booth && !!id && seen.has(kind(id)); };
     // touched: the pointer moved too. held: something was pressed, dragged, typed or scrolled
     const touch = (e) => { touched = performance.now(); if (e.type !== 'pointermove' || e.buttons) held = touched; };
     HANDS.forEach((e) => addEventListener(e, touch, { capture: true, passive: true }));
@@ -90,13 +108,11 @@
           await quiet(() => left()[0] === order()[0]);
           const id = left()[0];
           if (gone || !id) continue;
-          booth = booth || await CL.photoBooth(W, H);
-          const look = key, { design, front } = wear(id);
-          const size = CL.models.getModel(id).h / tallest;
-          // lift: a shorter one would stand on the tallest one's line, so it is raised to the middle
-          const canvas = await booth.shoot(design, { backdrop: PAPER, fill: 0.66, size, lift: MIDDLE * (1 - size), yaw: front ? 0 : undefined });
+          booth = booth || await camera(W, H);
+          const look = key, what = kind(id);
+          const canvas = await booth.shoot(id);
           taken[id] = look;
-          seen.add(made(design));
+          seen.add(what);
           // one photo that fails does not end the others
           last = Promise.all([last, develop(canvas, id, look).catch((e) => console.warn('Shape photo:', id, e))]);
           await wait(0);
@@ -106,7 +122,7 @@
       running = null;
     }
 
-    order().forEach((id) => show(id, CL.models.photo(id), true));
+    order().forEach((id) => show(id, stock(id), true));
 
     return {
       want(now) {

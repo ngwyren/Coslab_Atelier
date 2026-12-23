@@ -1,6 +1,7 @@
 /* ==========================================================
    COSLAB Studio — the box on the stage
-   CL.studio.boxStage(host, { onZoom, label }) → { el, set, view, reset, zoomBy, nudge, zoomLabel, destroy }
+   CL.studio.boxStage(host, { onZoom, label }) → { el, set, view, reset, back, zoomBy, nudge, zoomLabel, shot, fresh, destroy }
+   CL.studio.boxBooth(W, H) → { shoot, dispose }: photos of the box as it stands here, for the row of sizes
 
    The box is the printed sheet itself: every panel and flap is a piece of paper hinged where the sheet is
    creased, all with one picture of the print (WebGL). '3d' folds the sheet into the box (drag turns it),
@@ -99,8 +100,9 @@
     const drop = () => { if (sheet) { rig.remove(sheet); sheet.traverse((o) => o.geometry && o.geometry.dispose()); } };
     return {
       gl,
-      /** Cuts the sheet of a container's box into its pieces and hangs them together. */
-      build(layout, P) {
+      /** Cuts the sheet of a container's box into its pieces and hangs them together. bare: it is only ever
+       *  shown folded, where no crease is drawn. */
+      build(layout, P, bare) {
         drop();
         L = layout; trimmed = P.right.w; hang = {}; flaps = [];
         const cutOut = outline(CL.box.cutPath(L)), F = L.front;
@@ -127,7 +129,7 @@
         for (const key in HINGE) hang[HINGE[key][0]].add(hang[key]);
         if (own.lines.value) own.lines.value.dispose();
         own.lines.value = null;
-        CL.exporter.rasterize(CL.box.creaseSVG(L.model.id, 2048 / L.H), (2048 * L.W) / L.H, 2048)
+        if (!bare) CL.exporter.rasterize(CL.box.creaseSVG(L.model.id, 2048 / L.H), (2048 * L.W) / L.H, 2048)
           .then((c) => { if (L === layout) own.lines.value = picture(c); });
       },
       /** A new picture of the print; `melt` keeps the old one to blend from. */
@@ -421,7 +423,56 @@
       /** The arrow keys: turns the box, moves the sheet. */
       nudge: move,
       zoomLabel: tellZoom,
+      /** The print on show is the one last set (not one still being drawn). */
+      get fresh() { return !!(gl && gl.ready && art && drawn.slice(drawn.indexOf('|') + 1) === art.key); },
+      /** The box as it stands there, to carry it elsewhere: { node, x, y, h }: a copy of the picture with its shadow,
+       *  to lay exactly over the stage; the box's middle from the stage's corner and its height, px. Null unless it
+       *  stands at rest as a box, seen from where it is always first seen, and whole. */
+      shot() {
+        if (!gl || !gl.ready || !L || !W || mode !== '3d' || fold !== 1 || foldRun) return null;
+        const h = home(), k = fits()[0] * now.z, x = W / 2 + now.x, y = H / 2 + now.y;
+        if (Math.abs(now.rx - h.rx) > 0.6 || Math.abs((((now.ry - h.ry) % 360) + 540) % 360 - 180) > 0.6) return null;
+        if (x - L.w * k < 0 || x + L.w * k > W || y - (L.h / 2 + L.w / 2) * k < 0 || y + (L.h / 2 + L.w / 2) * k > H) return null;
+        paint(); // drawn and copied in the same moment
+        const copy = CL.h('canvas', { width: canvas.width, height: canvas.height, style: { position: 'absolute', inset: '0', width: '100%', height: '100%' } });
+        copy.getContext('2d').drawImage(canvas, 0, 0);
+        return { node: CL.h('div', null, shadow.cloneNode(false), copy), x, y, h: L.h * k };
+      },
       destroy() { gone = true; cancelAnimationFrame(raf); clearTimeout(restTimer); ro.disconnect(); if (gl) gl.close(); el.remove(); },
+    };
+  };
+
+  /** Photos of the box as the stage shows it (the same paper, folded, at the same angle):
+   *  shoot(box, modelId, { k, backdrop }) → a 2D canvas W x H, the box in its middle, k px to the mm. */
+  CL.studio.boxBooth = async function (W, H) {
+    await CL.loadThree();
+    const gl = paper(document.createElement('canvas'));
+    gl.size(W / 2, H / 2); // the paper is drawn at twice its size
+    return {
+      async shoot(box, modelId, { k, backdrop = '#f5f4f2' }) {
+        const L = CL.box.layout(modelId);
+        const print = await CL.box.flatCanvas(box, modelId, { px: CL.clamp(k * 1.6, 4, 2048 / L.H) });
+        gl.build(L, CL.box.pieces(L), true);
+        gl.put(print, false);
+        gl.draw(1, 1, k / 2, HOME.rx, HOME.ry, 1, 0, 0);
+        const out = document.createElement('canvas'), g = out.getContext('2d');
+        out.width = W; out.height = H;
+        g.fillStyle = backdrop;
+        g.fillRect(0, 0, W, H);
+        // the shadow on the floor, as the stage has it under the standing box (.box-shadow, paint)
+        const a = (HOME.ry * Math.PI) / 180, soft = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+        soft.addColorStop(0, 'rgba(0, 0, 0, 0.34)'); soft.addColorStop(0.52, 'rgba(0, 0, 0, 0.16)'); soft.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        g.save();
+        g.translate(W / 2, H / 2 + (L.h / 2) * k * Math.cos((HOME.rx * Math.PI) / 180));
+        g.scale(0.57 * L.w * k * (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a))), 0.21 * L.w * k);
+        g.globalAlpha = 1 - Math.abs(HOME.rx + 6) / 26;
+        g.fillStyle = soft;
+        g.fillRect(-1, -1, 2, 2);
+        g.restore();
+        g.drawImage(gl.gl.domElement, 0, 0, W, H);
+        return out;
+      },
+      dispose: () => gl.close(),
     };
   };
 })(window.CL);

@@ -1896,6 +1896,9 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   position: absolute; left: 50%; top: 50%; width: 100px; height: 100px; margin: -50px 0 0 -50px; pointer-events: none;
   background: radial-gradient(closest-side, rgba(0, 0, 0, 0.34), rgba(0, 0, 0, 0.16) 52%, rgba(0, 0, 0, 0) 100%);
 }
+/* a box on its own, step 01: it has left the stage for its photo in the row of sizes (editor.js syncSizes) */
+.is-away .box-stage { opacity: 0; }
+.is-swapping .box-stage { transition: none; }
 [data-theme="dark"] .box-stage::before { background: radial-gradient(circle at 50% 40%, #2c2c2f 0%, #161618 100%); }
 @media (prefers-reduced-motion: reduce) { .box-stage, .box-stage::before, .box-sheet { transition: none; } }
 /* its panel */

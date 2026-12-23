@@ -12,7 +12,8 @@
          { src, name, model }: the customer's own flat artwork, instead of all the rest;
          { print, colors, at, name, model }: an Archive box's drawing under the lettering and the logo. print is SVG
          markup with {0}, {1} … where colors[0], colors[1] … go; at: where that box has its lettering, until
-         another size, direction or place is picked.
+         another size, direction or place is picked. On another container's box it is laid out anew (refit);
+         the customer's own artwork is one picture for one size, and is left off there.
        A design without a box has no design.box; of(design) gives the box ready to draw.
      - an Archive design's box (BOXES in js/data/templates.js): { art: 'assets/boxes/….svg', fonts }
    Both are laid out flat as dieline() draws the template.
@@ -164,9 +165,9 @@ ${inside}
 
   /** A design's box ready to draw. */
   function of(design) {
-    const box = Object.assign({}, design.box);
-    // artwork made for another container's box does not fit this one
-    if (box.art && box.art.model !== CL.models.getModel(design.model).id) box.art = null;
+    const box = Object.assign({}, design.box), id = CL.models.getModel(design.model).id;
+    // artwork made for another container's box: an Archive drawing is laid out for this one, a picture does not fit
+    if (box.art && box.art.model !== id) box.art = box.art.print ? refit(box.art, id) : null;
     if (box.logo && !box.logo.src) {
       const im = printed(design, 'image');
       box.logo = im ? Object.assign({}, box.logo, { src: im.image.src, ratio: im.image.ratio || im.image.h / im.image.w || 1 }) : null;
@@ -232,6 +233,100 @@ ${inside}
       drawings.set(key, out);
     }
     return drawings.get(key);
+  }
+
+  /* ---- an Archive box's drawing on the box of another container ----
+     The sheet grows with the box in three bands: the sides by its width and its height, the lid and the base (and
+     their flaps) by its width alone; the bleed stays. Grounds and gradients follow that exactly. A figure keeps its
+     shape: it goes where its middle goes, as large as the side allows; one that runs along most of a side (a line
+     from top to bottom) is stretched with it. */
+  function bands(A, B) {
+    const sx = B.w / A.w, sy = B.h / A.h, top = A.front.y, foot = top + A.h;
+    return {
+      sx, sy, body: (y) => y >= top && y <= foot,
+      x: (x) => (x <= BLEED ? x : x >= A.W - BLEED ? B.W - (A.W - x) : BLEED + (x - BLEED) * sx),
+      y: (y) => (y <= BLEED ? y : y >= A.H - BLEED ? B.H - (A.H - y) : y < top ? B.front.y - (top - y) * sx : y <= foot ? B.front.y + (y - top) * sy : B.front.y + B.h + (y - foot) * sx),
+    };
+  }
+  const NS = 'http://www.w3.org/2000/svg', n4 = (v) => +v.toFixed(4);
+  let bench = null; // an unseen SVG on the page: shapes are measured in it
+  function refitPrint(print, A, B) {
+    let svg;
+    try { svg = parseSVG(`<svg xmlns="${NS}">${print}</svg>`); } catch (e) { console.warn(e); return print; }
+    if (!bench) {
+      bench = document.createElementNS(NS, 'svg');
+      bench.setAttribute('aria-hidden', 'true');
+      bench.setAttribute('style', 'position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none');
+    }
+    if (!bench.isConnected) document.body.append(bench);
+    const M = bands(A, B), used = new Set();
+    const open = (x) => `<${x.nodeName}${[...x.attributes].map((a) => ` ${a.name}="${a.value}"`).join('')}`;
+    const whole = (x) => (x.children.length ? `${open(x)}>${[...x.children].map(whole).join('')}</${x.nodeName}>` : `${open(x)}/>`);
+    /** One shape, in the groups it lies in (outermost first), where it belongs on the new sheet. */
+    function fit(el, groups) {
+      let node = document.importNode(el, true);
+      for (let i = groups.length - 1; i >= 0; i--) { const g = document.importNode(groups[i], false); g.append(node); node = g; }
+      const probe = document.createElementNS(NS, 'g');
+      probe.append(node);
+      bench.append(probe);
+      let b = null;
+      try { b = probe.getBBox(); } catch (e) { /* not drawn: left as it is */ }
+      probe.remove();
+      const long = b && (b.width > A.w * 1.5 || b.height > A.h * 0.6);
+      // a group of figures spread over a side: each of them for itself
+      if (long && el.nodeName === 'g' && el.children.length > 1) return [...el.children].map((c) => fit(c, [...groups, el])).join('');
+      const inside = groups.map((g) => `${open(g)}>`).join('') + whole(el) + groups.map(() => '</g>').join('');
+      if (!b || !(b.width + b.height)) return inside;
+      inside.replace(/url\(#([\w-]+)\)/g, (_, id) => used.add(id)); // its gradients come along as they are
+      const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+      let kx, ky, tx, ty;
+      if (long) {
+        kx = b.width > 1e-6 ? (M.x(b.x + b.width) - M.x(b.x)) / b.width : M.sx;
+        ky = b.height > 1e-6 ? (M.y(b.y + b.height) - M.y(b.y)) / b.height : M.sy;
+        tx = M.x(b.x) - b.x * kx; ty = M.y(b.y) - b.y * ky;
+      } else {
+        kx = ky = Math.min(M.sx, M.body(cy) ? M.sy : M.sx);
+        tx = M.x(cx) - cx * kx; ty = M.y(cy) - cy * ky;
+      }
+      return `<g transform="matrix(${n4(kx)} 0 0 ${n4(ky)} ${n2(tx)} ${n2(ty)})">${inside}</g>`;
+    }
+    let shapes = '', defs = '';
+    for (const el of svg.children) {
+      if (el.nodeName === 'defs') continue;
+      if (el.nodeName === 'rect' && !el.hasAttribute('transform')) {
+        // a ground: its corners go where the sheet's go
+        const num = (k) => +el.getAttribute(k) || 0, x = M.x(num('x')), y = M.y(num('y'));
+        const w = M.x(num('x') + num('width')) - x, h = M.y(num('y') + num('height')) - y;
+        [['x', x], ['y', y], ['width', w], ['height', h]].forEach(([k, v]) => el.setAttribute(k, String(n2(v))));
+        shapes += whole(el);
+      } else shapes += fit(el, []);
+    }
+    // a gradient laid over the sheet stretches with the sides
+    const stretch = `matrix(${n4(M.sx)} 0 0 ${n4(M.sy)} ${n2(BLEED - BLEED * M.sx)} ${n2(B.front.y - A.front.y * M.sy)})`;
+    for (const el of svg.children) {
+      if (el.nodeName !== 'defs') continue;
+      for (const g of el.children) {
+        if (/Gradient$/.test(g.nodeName) && g.getAttribute('gradientUnits') === 'userSpaceOnUse' && !used.has(g.getAttribute('id'))) g.setAttribute('gradientTransform', `${stretch} ${g.getAttribute('gradientTransform') || ''}`.trim());
+      }
+      defs += whole(el);
+    }
+    return defs + shapes;
+  }
+  const refits = new Map(); // the last ones, by drawing and the two containers
+  /** An Archive box's drawing (art, with print) as it is on the box of another container. */
+  function refit(art, modelId) {
+    const from = CL.models.getModel(art.model).id, to = CL.models.getModel(modelId).id;
+    if (from === to) return art;
+    const A = layout(from), B = layout(to), key = `${from}>${to}|${art.print}`;
+    if (!refits.has(key)) {
+      if (refits.size > 60) refits.clear();
+      refits.set(key, refitPrint(art.print, A, B));
+    }
+    const M = bands(A, B), s = Math.min(M.sx, M.sy), at = art.at;
+    return Object.assign({}, art, {
+      model: to, print: refits.get(key),
+      at: at ? Object.assign({}, at, { x: n2(M.x(+at.x || 0)), y: n2(M.y(+at.y || 0)), size: n2((+at.size || 5) * s) }, at.lead ? { lead: n2(at.lead * s) } : null, at.track ? { track: n2(at.track * s) } : null) : at,
+    });
   }
 
   const EDGE = SAFE + 2; // lettering and logo keep this far from the folds
@@ -437,10 +532,11 @@ ${inside}
   }
 
   /** An Archive design's box as one to change in the Studio (design.box): its drawing, its lettering in its place and
-   *  the words on its back. Null when it has none, or it was made for another container. */
-  async function sampleBox(templateId, modelId) {
+   *  the words on its back, as made for its own container (of() lays it out for any other). Null when it has none. */
+  async function sampleBox(templateId) {
     const sample = CL.templates.boxOf(templateId), P = CL.pantone;
-    if (!sample || CL.models.getModel(sample.model).id !== CL.models.getModel(modelId).id) return null;
+    if (!sample) return null;
+    const modelId = CL.models.getModel(sample.model).id;
     const res = await fetch(sample.art);
     if (!res.ok) throw new Error('box artwork: ' + sample.art + ' ' + res.status);
     const svg = parseSVG(await res.text());
@@ -464,7 +560,7 @@ ${inside}
       logo: null,
       note: { content: note.map((el) => el.textContent.trim()).join('\n'), color: note[0] ? say(note[0], 'fill') : ink },
       art: {
-        print, colors, name: t('templates.' + templateId), model: CL.models.getModel(modelId).id,
+        print, colors, name: t('templates.' + templateId), model: modelId,
         at: first ? { x, y, turn, size, anchor: say(first, 'text-anchor') || 'start', lead: n2(next ? (turn ? next[0] - x : next[1] - y) : size * 1.05), track: +say(first, 'letter-spacing') || 0 } : null,
       },
     };

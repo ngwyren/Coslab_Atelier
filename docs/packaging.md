@@ -20,6 +20,8 @@ Hộp mới lấy sẵn màu, chữ và logo của cây son. Dữ liệu nằm t
 
 - **Mở từ thẻ Packaging:** thiết kế có `focus: 'box'`, nên Studio, ảnh render và bảng xuất file đều mở sẵn ở hộp.
 - **Hộp mẫu sửa được:** `CL.box.sampleBox()` đọc file SVG của mẫu, tách hình vẽ (`box.art.print`), các màu (`box.art.colors`) và chữ (`box.text`) để khách đổi từng thứ. Chữ giữ đúng chỗ của mẫu (`box.art.at`) đến khi khách chọn cỡ, hướng hoặc vị trí khác.
+- **Hộp riêng chọn size:** thiết kế `focus: 'box'` có bước 01 là hàng ảnh 12 size (xem `docs/handoff.md`); file riêng và nút tải template của nó nằm ở bước Logo (`ctx.alone` trong `box-panel.js`).
+- **Hộp mẫu trên size khác:** `CL.box.of()` dàn lại hình vẽ (`refit`): mặt hộp co giãn theo rộng và cao, hình nhỏ giữ tỉ lệ, chữ giữ chỗ. File riêng của khách vẽ cho một size thì không hiện trên size khác.
 - **File riêng của khách** (`box.art.src`) phủ kín hộp, nên các bước màu, chữ, logo và mặt sau chỉ hiện một dòng báo.
 
 ## Thêm một thiết kế hộp vào Archive

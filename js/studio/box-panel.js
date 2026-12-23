@@ -2,7 +2,9 @@
    COSLAB Studio — the box's own steps: their panels
    CL.studio.boxPanel[step](body, ctx) fills the panel for one step of the box on show:
      size (its size, print template, own artwork) · color · text · logo · back
-   ctx: { box, model, edit(fn, { live, still }), match(), template(), bits }
+   ctx: { box, model, edit(fn, { live, still }), match(), template(), bits, alone }
+     alone               a box on its own: step 01 is a row of photos over the panel (editor.js, 12c), so its own
+                         artwork and the print template are under its logo
      edit(fn)            changes the box: one undo step, stage and panel drawn again
      edit(fn, { live })  while typing or dragging: the stage only; { still }: the panel stays as it is
      bits                the Studio's own colour line, colour dots, saved colours and font list
@@ -56,7 +58,9 @@
   /** The lettering leaves the place an Archive box has it in: it is laid out by size, direction and place from now on. */
   const free = (b) => { if (b.art) b.art.at = null; };
 
-  function size(body, { box, model, edit, match, template }) {
+  /** The customer's own artwork for the box, and the print template to draw it on. brief: without the large
+   *  field to drop it in (under the logo of a box on its own). */
+  function artwork({ box, model, edit, match, template }, brief) {
     const L = CL.box.layout(model), art = box.art;
     const artIn = filePick(async (file) => {
       const r = await CL.box.readArt(file, L);
@@ -64,17 +68,22 @@
       if (r.off) CL.toast(t('box.artOff'), 'info');
     });
     const drop = (b) => { b.art = null; delete b.note.color; keepReadable(b, b.color); };
+    return section(
+      art
+        ? CL.h('div.box-own', null, CL.h('i', { html: CL.icon('file'), 'aria-hidden': 'true' }), CL.h('strong', { text: art.name || t('box.upload') }),
+          CL.h('button.icon-btn.sm', { type: 'button', 'aria-label': t('common.delete'), title: t('common.delete'), html: CL.icon('trash'), onclick: () => edit(drop) }))
+        : brief ? null : dropzone(t('box.upload'), t('box.uploadHint'), () => artIn.click()),
+      artIn,
+      CL.h('div.box-acts', null,
+        button('download', t('box.template'), template),
+        art || brief ? button('upload', art ? t('box.replace') : t('box.upload'), () => artIn.click()) : button('sparkles', t('box.match'), match)));
+  }
+
+  function size(body, ctx) {
+    const L = CL.box.layout(ctx.model);
     body.append(
       section(CL.h('div.box-dims', { dir: 'ltr' }, CL.h('strong', { text: CL.models.sizeLabel(L) }), CL.h('span', { text: L.model.name }))),
-      section(
-        art
-          ? CL.h('div.box-own', null, CL.h('i', { html: CL.icon('file'), 'aria-hidden': 'true' }), CL.h('strong', { text: art.name || t('box.upload') }),
-            CL.h('button.icon-btn.sm', { type: 'button', 'aria-label': t('common.delete'), title: t('common.delete'), html: CL.icon('trash'), onclick: () => edit(drop) }))
-          : dropzone(t('box.upload'), t('box.uploadHint'), () => artIn.click()),
-        artIn,
-        CL.h('div.box-acts', null,
-          button('download', t('box.template'), template),
-          art ? button('upload', t('box.replace'), () => artIn.click()) : button('sparkles', t('box.match'), match))));
+      artwork(ctx));
   }
 
   function color(body, { box, edit, bits }) {
@@ -123,8 +132,8 @@
     fonts.place();
   }
 
-  function logo(body, { box, edit }) {
-    const lg = box.logo;
+  function logo(body, ctx) {
+    const { box, edit } = ctx, lg = box.logo;
     const logoIn = filePick(async (file) => {
       const svg = /svg/i.test(file.type) || /\.svg$/i.test(file.name);
       const n = svg ? await CL.logoVector.trim(await file.text()) : await CL.readImageFile(file, 1200);
@@ -141,6 +150,7 @@
       lg ? CL.h('div.box-acts', null,
         button('upload', t('box.replace'), () => logoIn.click()),
         button('trash', t('common.delete'), () => edit((b) => { b.logo = null; }))) : null));
+    if (ctx.alone) body.append(artwork(ctx, true));
   }
 
   function back(body, { box, edit, bits }) {
@@ -155,6 +165,7 @@
   const covered = (fill) => (body, ctx) => {
     if (!(ctx.box.art && ctx.box.art.src)) { fill(body, ctx); return; }
     body.append(section(CL.h('p.box-covered', { text: t('box.covers') })));
+    if (ctx.alone && fill === logo) body.append(artwork(ctx, true)); // where a box on its own has it, to take it away again
   };
 
   CL.studio.boxPanel = { size, color: covered(color), text: covered(text), logo: covered(logo), back: covered(back) };

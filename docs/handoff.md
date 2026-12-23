@@ -286,6 +286,12 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
   (`CL.models.photo`). Dựng lại: `tools\render\render.ps1 -ids shape-cl-sc01,…`, chép tay vào đó (bỏ `shape-`), tăng `?v=`
   trong `js/data/models.js`. Nền giấy của mọi ảnh trong hàng là `#f5f4f2`; đổi một chỗ thì đổi cả ba: `render.js`,
   `shape-photos.js`, `editor.css`.
+- **Hộp riêng chọn size như chọn dáng son** (23/12): thiết kế mở từ thẻ Packaging (`focus: 'box'`) có bước 01 Size là hàng 12
+  ảnh hộp phủ cả màn, không có khung phải (`sizes` trong `editor.js` mục 12c: cùng `CL.shapeCarousel`, thêm tuỳ chọn `caption`,
+  `tall`, `label`). Ảnh do `CL.studio.boxBooth` chụp (`box-stage.js`), chụp sẵn qua `shapePhotos` với `camera` riêng; hộp bay
+  giữa sân khấu và ảnh (`boxStage.shot()`). Studio mở vào bước 02 Color. Hình vẽ của hộp mẫu được dàn lại theo từng size
+  (`refit` trong `box.js`). Hộp đi kèm cây son vẫn theo size cây son, không có hàng ảnh. File riêng và nút tải template của hộp
+  riêng nằm ở bước Logo. `warm()` của hàng ảnh vẽ trước mọi vị trí, nên lần mở đầu không khựng.
 - **Bước Type: mỗi chữ một ô** (23/12): mỗi chữ trên phần đang chọn có một ô riêng (`textRow` trong `editor.js`), − (gỡ chữ đó)
   và + (thêm chữ, tối đa 4 mỗi phần, đặt ở chỗ ít đè nhất: `addText`) nằm trong ô. Ô của chữ đang chọn sáng viền; nhấn vào ô
   hay vào chữ trên sân khấu đều chọn chữ đó (`choose`). Bỏ nút Delete.

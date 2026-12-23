@@ -17,6 +17,7 @@
     11. Stage: drawing the 2D picture and the selection frame   (js/render/lipstick-svg.js)
     12. Panel: the step header, body and footer
     12b. Step 01 · Shape                      (js/components/shape-carousel.js, js/studio/shape-photos.js)
+    12c. A box on its own · Size              (the same row, of its twelve sizes)
     13. Step 02 · Colour
     14. Step 03 · Text
     15. Step 04 · Logo
@@ -92,7 +93,13 @@
           else historyIdx++;
           persistDraft();
           updateUndoRedoUI();
-          photos.later(() => syncPhotos());
+          photosAhead();
+        }
+        /** The photos of step 01 are taken ahead (js/studio/shape-photos.js), for the side on show: the lipstick on
+         *  the twelve shapes, or a box on its own in the twelve sizes. */
+        function photosAhead() {
+          if (!boxSide) photos.later(() => syncPhotos());
+          else if (boxFirst()) boxPhotos.later(() => syncBoxPhotos());
         }
 
         function undo() {
@@ -120,10 +127,11 @@
         const queryStep = ctx.query && ctx.query.step;
         let activeStepIdx = queryStep ? Math.max(0, Math.min(STEPS.length - 1, parseInt(queryStep, 10) - 1)) : (defaultStep || 0);
         // Whose steps are on show: the lipstick's, or the box's. A design made for its box (design.focus
-        // 'box': a Packaging card of the Archive) opens on the box.
+        // 'box': a Packaging card of the Archive) opens on the box, at its colours: like a lipstick's shape, its
+        // size is chosen by then (step 01, a row of the twelve sizes: section 12c).
         const boxFirst = () => design.focus === 'box' && !!design.box;
         let boxSide = !!design.box && (activeStepIdx === BOX_AT || (boxFirst() && !queryStep));
-        if (boxSide) activeStepIdx = 0;
+        if (boxSide) activeStepIdx = boxFirst() && !queryStep ? 1 : 0;
         let tubeStep = COLOUR_AT; // the lipstick's step to come back to from the box
         const steps = () => (boxSide ? BOX_STEPS : STEPS);
         let activeView = '2d';
@@ -184,6 +192,7 @@
         // on its way to step 01: the photo the lipstick lands in is taken now (js/studio/shape-photos.js)
         ['pointerenter', 'focus'].forEach((e) => tubePills.firstElementChild.addEventListener(e, () => { if (stepId() !== 'shape') photos.hurry(); }));
         const boxPills = stepPills(BOX_STEPS);
+        ['pointerenter', 'focus'].forEach((e) => boxPills.firstElementChild.addEventListener(e, () => { if (boxFirst() && stepId() !== 'box-size') boxPhotos.hurry(); }));
         const stepperBar = CL.h('div.studio-steppers', null, tubePills, boxPills);
         function syncStepper() {
           [tubePills, boxPills].forEach((nav) => {
@@ -992,6 +1001,7 @@
           const lipstick = !boxShown(); // it stands on the stage now
           if (!boxSide && activeStepIdx < BOX_AT) tubeStep = activeStepIdx;
           shapes.land(); // step 01 left while the row still glides: the shape it is going to
+          sizes.land();
           boxSide = box;
           activeStepIdx = CL.clamp(idx, 0, steps().length - 1);
           matchSide();
@@ -1002,6 +1012,8 @@
           render2DCanvas();
           renderStepPanel();
           syncShapes(lipstick);
+          syncSizes(!lipstick);
+          photosAhead(); // the other side may be on show now
         }
 
         /* ---- First visit: a short tour of the Studio (js/studio/tour.js) ---- */
@@ -1074,8 +1086,8 @@
             if (here()) makeBoxStage();
             await idle();
             if (!here()) return;
-            await syncPhotos(); // step 01
-            await shapes.warm();
+            // step 01: the photos of what the Studio opened on, ahead
+            if (!boxSide) { await syncPhotos(); await shapes.warm(); } else if (boxFirst()) { await syncBoxPhotos(); await sizes.warm(); }
             // then the studio render's own shader (the long "first time" wait), with a tiny picture. It holds
             // the page up for moments of up to a third of a second, so it waits until nothing has been touched
             // for a while, or until the pointer comes to the Render button
@@ -1225,7 +1237,7 @@
           if (onBox() && !design.box && !sampleBox) {
             // asked for ahead, so the switch does not wait for it
             sampleBox = CL.templates.boxOf(design.templateId)
-              ? CL.box.sampleBox(design.templateId, design.model).catch((e) => { console.warn(e); return null; }) : Promise.resolve(null);
+              ? CL.box.sampleBox(design.templateId).catch((e) => { console.warn(e); return null; }) : Promise.resolve(null);
           }
           if (boxStage) boxStage.back(stepId() === 'box-back'); // the step of the box's back shows it
           if (canvasContainer.classList.contains('is-box') === on) return;
@@ -1267,7 +1279,7 @@
           CL.h('input.leave-switch', { type: 'checkbox', role: 'switch', checked: !!design.box, onchange: (e) => switchBox(e.target.checked) }));
         // a box opened from the Archive before its colours and words could be changed: one flat picture, named after it
         if (design.box && design.box.art && design.box.art.src && design.box.art.name === t('templates.' + design.templateId)) {
-          CL.box.sampleBox(design.templateId, design.model).then((box) => {
+          CL.box.sampleBox(design.templateId).then((box) => {
             if (!box || !root.isConnected || historyIdx) return;
             design.box = box;
             history[0] = CL.clone(design);
@@ -1292,7 +1304,7 @@
           if (!design.box) { stepBody.append(boxSwitch(), buildSummarySection()); return; }
           if (step === 'box-size' && !boxFirst()) stepBody.append(boxSwitch());
           CL.studio.boxPanel[step.slice(4)](stepBody, {
-            box: CL.box.of(design), model: design.model, edit,
+            box: CL.box.of(design), model: design.model, edit, alone: boxFirst(),
             match: () => { design.box = CL.box.fromDesign(design); pushHistory(); drawBox(true); renderStepPanel(); },
             template: () => {
               const url = URL.createObjectURL(new Blob([CL.box.dieline(design.model)], { type: 'image/svg+xml' }));
@@ -2199,13 +2211,14 @@
            12b. Step 01 · Shape: this lipstick in all twelve shapes, a row of photos over the stage and the panel
            (js/components/shape-carousel.js, js/studio/shape-photos.js). Colours, text, logo and box stay.
            ========================================================== */
-        const shapes = CL.shapeCarousel({ onPick: pickShape, onNext: () => goToStep(COLOUR_AT) });
+        const shapes = CL.shapeCarousel({ onPick: (id) => pickShape(id), onNext: () => goToStep(COLOUR_AT) });
         workspace.append(shapes.el);
+        /** Something on the stage is moving by itself, or is on its way to or from a row of photos: no photo is taken meanwhile. */
+        const stageBusy = () => canvasContainer.classList.contains('is-turning') || !!workspace.querySelector('.is-zooming, .box-stage.is-moving, .shape-step.is-carried');
         const photos = CL.studio.shapePhotos({
           // lettering on a clear body with lip colour in it is seen straight on: from the side it slips off the colour
           wear: (id) => ({ design: Object.assign(CL.clone(design), { model: id, layers: fitArt(id) }), front: lipShows() && design.layers.some((l) => l.part === 'base') }),
-          show: shapes.photo, order: () => shapes.order(design.model), still: shapes.still,
-          busy: () => canvasContainer.classList.contains('is-turning') || !!canvasContainer.querySelector('.is-zooming, .box-stage.is-moving'),
+          show: shapes.photo, order: () => shapes.order(design.model), still: shapes.still, busy: stageBusy,
         });
         /** Tells the photos how the lipstick looks now. */
         function syncPhotos() { readArt(); return photos.want(JSON.stringify([design.parts, ownArt])); }
@@ -2215,7 +2228,7 @@
         let covered = false;
         async function syncShapes(carry) {
           const on = stepId() === 'shape';
-          canvasContainer.inert = studioPanel.inert = on;
+          underRow();
           if (on) syncPhotos();
           if (on === covered) { if (on) shapes.open(design.model); return; }
           covered = on;
@@ -2275,18 +2288,72 @@
         function readArt() {
           if (!ownArt || JSON.stringify(fitArt(design.model)) !== JSON.stringify(design.layers)) ownArt = { from: design.model, layers: CL.clone(design.layers) };
         }
-        function pickShape(id) {
+        /** box: picked as the size of a box on its own, which the design stays. */
+        function pickShape(id, box) {
           if (id === design.model) return;
           readArt();
           const was = CL.models.getModel(design.model).name, now = CL.models.getModel(id).name;
           design.layers = fitArt(id);
           design.model = id;
-          delete design.focus; // on to the lipstick, not its box
+          if (!box) delete design.focus; // on to the lipstick, not its box
           // an Archive design is named after its shape too: "Champagne Toast (CL-SS01)"
           if (design.name && design.name.includes(`(${was})`)) titleInput.value = design.name = design.name.replace(`(${was})`, `(${now})`);
-          sampleBox = null; // the Archive's box is made for one shape
           pushHistory();
           render2DCanvas();
+          if (box) renderStepPanel(); // its size, in the panel
+        }
+
+        /* ==========================================================
+           12c. A box on its own · Size (step 01 of a Packaging card of the Archive): the box in the twelve sizes, the
+           same row of photos over the whole workspace (its own artwork and the print template are under its logo,
+           step 04). The box is carried between the stage and its photo as the lipstick is. A box that goes with a
+           lipstick has that lipstick's size, and no row. An Archive box's drawing is laid out for each size (CL.box.of).
+           ========================================================== */
+        const sizes = CL.shapeCarousel({
+          onPick: (id) => pickShape(id, true), onNext: () => goToStep(1), label: t('ui.size'),
+          caption: (m) => [CL.models.sizeLabel(CL.box.layout(m.id)), m.name], tall: (m) => CL.box.layout(m.id).h,
+        });
+        workspace.append(sizes.el);
+        const tallestBox = Math.max(...CL.models.MODELS.map((m) => CL.box.layout(m.id).h));
+        const boxPhotos = CL.studio.shapePhotos({
+          show: sizes.photo, order: () => sizes.order(design.model), still: sizes.still, busy: stageBusy,
+          stock: () => null, kind: () => 'box',
+          camera: async (w, h) => {
+            const booth = await CL.studio.boxBooth(w, h);
+            return { shoot: (id) => booth.shoot(CL.box.of(Object.assign({}, design, { model: id })), id, { k: (CL.shapeCarousel.TALL * h) / tallestBox }), dispose: booth.dispose };
+          },
+        });
+        /** Tells the photos how the box looks now, whatever its size. */
+        function syncBoxPhotos() {
+          if (!design.box) return Promise.resolve();
+          const logos = design.layers.filter((l) => l.type === 'image' && l.visible !== false).map((l) => [l.part, l.image.src.length, l.image.src.slice(-32)]);
+          return boxPhotos.want(JSON.stringify([design.box, logos]));
+        }
+        let sized = false; // the row is on show
+        const sizeOn = () => boxShown() && boxFirst() && stepId() === 'box-size';
+        /** A row of photos covers the workspace: what is under it rests. */
+        function underRow() { canvasContainer.inert = studioPanel.inert = stepId() === 'shape' || sizeOn(); }
+        async function syncSizes(carry) {
+          const on = sizeOn();
+          underRow();
+          if (on) syncBoxPhotos();
+          if (on === sized) { if (on) sizes.open(design.model); return; }
+          sized = on;
+          if (!on && carry && boxStage && !boxStage.fresh) { // the box in a size just picked: it goes over as soon as it stands there
+            await new Promise((done) => { const t0 = performance.now(); (function look() { if (boxStage.fresh || performance.now() - t0 > 500) done(); else setTimeout(look, 30); })(); });
+            if (sized || !root.isConnected) return;
+          }
+          const stage = carry && boxShown() && boxStage ? boxOnStage() : null;
+          if (stage) awayFromStage(true);
+          if (on) sizes.open(design.model, stage); else sizes.close(stage, () => { if (!sized) awayFromStage(false); });
+        }
+        /** The box as the stage shows it (shape-carousel.js, `stage`). Null unless it stands there at rest, as first seen. */
+        function boxOnStage() {
+          const shot = boxStage.shot();
+          if (!shot) return null;
+          const o = sizes.el.getBoundingClientRect(), r = boxStage.el.getBoundingClientRect();
+          shot.node.style.cssText = `position:absolute;left:${r.left - o.left}px;top:${r.top - o.top}px;width:${r.width}px;height:${r.height}px`;
+          return { node: shot.node, x: r.left - o.left + shot.x, y: r.top - o.top + shot.y, h: shot.h, over: stageControls };
         }
 
         /* ==========================================================
@@ -3977,6 +4044,7 @@
           render2DCanvas();
           renderStepPanel();
           syncShapes();
+          syncSizes();
         }
 
         // A design opened with lettering (Customize in the Archive, Saved): its letters wait, unseen,
@@ -4028,12 +4096,13 @@
             e.preventDefault();
             return;
           }
-          // step 01: the row of photos covers the stage, whose keys rest meanwhile
-          if (stepId() === 'shape') {
+          // step 01: the row of photos (the shapes, or the sizes of a box on its own) covers the stage, whose keys rest meanwhile
+          const row = stepId() === 'shape' ? shapes : sized ? sizes : null;
+          if (row) {
             if (isEditingInput || e.ctrlKey || e.metaKey || e.altKey) return;
             const n = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-            if (n) shapes.step(n);
-            else if ((e.key === 'Enter' || e.key === ' ') && ae === shapes.el) goToStep(COLOUR_AT);
+            if (n) row.step(n);
+            else if ((e.key === 'Enter' || e.key === ' ') && ae === row.el) goToStep(row === shapes ? COLOUR_AT : 1);
             else if (e.key !== 'Backspace') return;
             e.preventDefault();
             return;
@@ -4159,6 +4228,8 @@
           topFit.disconnect();
           shapes.dispose();
           photos.dispose();
+          sizes.dispose();
+          boxPhotos.dispose();
           if (endTour) endTour(true);
           if (preview3DInstance) preview3DInstance.dispose();
           if (boxStage) boxStage.destroy();

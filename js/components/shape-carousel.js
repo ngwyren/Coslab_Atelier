@@ -1,5 +1,6 @@
 /* ==========================================================
-   COSLAB — the twelve shapes as a row of photos: the Design page, and step 01 of the Studio
+   COSLAB — the twelve shapes as a row of photos: the Design page, and step 01 of the Studio (of the lipstick,
+   and of a box on its own: its twelve sizes)
    The chosen shape stands large and in colour in the middle, its name and size under it; the others stand small
    and grey beside it and go out of focus with distance. While the row moves the caption is a flicker of signs,
    from which it is spelt out, left to right, as the row comes to rest. A drag, a flick, the scroll wheel, the arrows or a press
@@ -7,8 +8,11 @@
    In the Studio the lipstick itself carries over: it leaves the stage and shrinks into the photo in the middle
    while that photo comes up around it, and it goes back the same way.
 
-   CL.shapeCarousel({ onPick, onNext }) → { el, open, close, step, land, photo, order, still, warm, dispose }
+   CL.shapeCarousel({ onPick, onNext, label, caption, tall }) → { el, open, close, step, land, photo, order, still, warm, dispose }
      el        the element, for the page
+     label     what the row is, for a screen reader (the shapes, if left out)
+     caption(m)  the two lines under the photo in the middle: [name, size] (the shape's own, if left out)
+     tall(m)   how tall the thing in photo m is, in mm (the container, if left out): the tallest fills TALL of its photo
      onPick(id)  another shape stands in the middle and the row has come to rest
      onNext()    the photo in the middle was pressed
      open(id, stage)  shows the row with this shape in the middle; already open, it moves there (undo)
@@ -40,13 +44,13 @@
   // tallest one is there, as a share of the photo's height
   const TALL = 0.6627;
 
-  CL.shapeCarousel = ({ onPick, onNext }) => {
-    const { MODELS } = CL.models, N = MODELS.length, tallest = Math.max(...MODELS.map((m) => m.h));
+  CL.shapeCarousel = ({ onPick, onNext, label: what, caption, tall }) => {
+    const { MODELS } = CL.models, N = MODELS.length, heights = MODELS.map(tall || ((m) => m.h)), tallest = Math.max(...heights);
     const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     const wrap = (d) => ((d % N) + N * 1.5) % N - N / 2; // the short way round, -6 … 6
     const at = (id) => MODELS.findIndex((m) => m.id === id);
     const nth = (n) => ((Math.round(n) % N) + N) % N;
-    const spec = (m) => CL.models.specRows(m, true).map(([, v]) => v).join(' · ');
+    const says = caption || ((m) => [m.name, CL.models.specRows(m, true).map(([, v]) => v).join(' · ')]);
     const soft = (v, a, b) => { const x = CL.clamp((v - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 
     const cards = MODELS.map((m, i) => {
@@ -57,7 +61,7 @@
     const label = CL.h('div.shape-label', null, name, size);
     const back = CL.h('div.shape-back');
     const row = CL.h('div.shape-row', { 'aria-hidden': 'true' }, cards.map((c) => c.el), label);
-    const el = CL.h('div.shape-step.is-off', { tabindex: '0', role: 'slider', 'aria-label': t('flow.pickShape'), 'aria-valuemin': '1', 'aria-valuemax': String(N) }, back, row);
+    const el = CL.h('div.shape-step.is-off', { tabindex: '0', role: 'slider', 'aria-label': what || t('flow.pickShape'), 'aria-valuemin': '1', 'aria-valuemax': String(N) }, back, row);
 
     let on = false, width = 0, gap = 0, room = 0, middle = 0; // px: a large photo, the space between two, the middle to the edge, the row's middle from the top
     let pos = 0, vel = 0, goal = 0; // which shape is in the middle; it runs on past 11, and below 0
@@ -119,17 +123,18 @@
       const mid = nth(pos);
       if (mid !== named) {
         named = mid;
-        [[name, MODELS[mid].name], [size, spec(MODELS[mid])]].forEach(([node, text]) => node.replaceChildren(...[...text].map((c) => CL.h('i', { text: c }))));
+        const lines = says(MODELS[mid]);
+        [name, size].forEach((node, i) => node.replaceChildren(...[...lines[i]].map((c) => CL.h('i', { text: c }))));
         if (coding) flicker(true);
         el.setAttribute('aria-valuenow', String(mid + 1));
-        el.setAttribute('aria-valuetext', `${MODELS[mid].name}, ${spec(MODELS[mid])}`);
+        el.setAttribute('aria-valuetext', lines.join(', '));
       }
       if (Math.abs(pos - (drag ? Math.round(pos) : goal)) > 0.25) scramble();
     }
 
     /* ---- the lipstick between the stage and its photo ---- */
     /** The lipstick in photo i: its middle from the photo's top, its height, both px. */
-    const inPhoto = (i) => { const H = (width * 4) / 3; return { y: H / 2, h: TALL * (MODELS[i].h / tallest) * H, H }; };
+    const inPhoto = (i) => { const H = (width * 4) / 3; return { y: H / 2, h: TALL * (heights[i] / tallest) * H, H }; };
     /** Where that takes its card: from its place in the row (px), and how large. */
     function along(c) {
       const p = inPhoto(c.i), s = Math.pow(c.h / p.h, c.z), off = p.y - p.H / 2;
@@ -316,7 +321,7 @@
       el.classList.add('is-warming');
       measure();
       fan = 1;
-      for (let i = 0.5; i < N && idle(); i += 2) { pos = i; put(); await frames(); }
+      for (let i = 0; i < N && idle(); i += 1) { pos = i; put(); await frames(); } // every place: each photo in each of its looks
       el.classList.remove('is-warming');
     }
     function step(n) { if (on && !drag) { goal += n; settle(); } }
@@ -377,4 +382,5 @@
 
     return { el, open, close, step, land, photo, order, still, warm, dispose() { on = false; carry = null; ro.disconnect(); } };
   };
+  CL.shapeCarousel.TALL = TALL;
 })(window.CL);
