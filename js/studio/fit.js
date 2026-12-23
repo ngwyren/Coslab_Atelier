@@ -7,6 +7,7 @@
    - xRange / yRange(model, lyr)   centre limits that keep the whole layer in the print area
    - keepInside(model, lyr)        pulls the layer's height back inside
    - applySpot / spotOf(model, lyr) the Top / Middle / Bottom places
+   - refit(from, to, lyr, filled)  the layer on another container: same size level and place, never cut
    ========================================================== */
 (function (CL) {
   CL.studio = CL.studio || {};
@@ -121,5 +122,37 @@
     return near(0.5) ? 'mid' : near(top) ? 'top' : near(bottom) ? 'bottom' : null;
   }
 
-  CL.studio.fit = { isVertical, maxFit, imgRatio, applyLevel, xRange, yRange, keepInside, applySpot, spotOf };
+  /** How wide the lip colour stands in a clear body (its cavity, seen from the front). */
+  const colourWidth = (model) => { const L = CL.models.layout(model); return 2 * L.scale * Math.max(...L.model.cavity.map((p) => p[1])); };
+
+  /** The layer goes from the container `from` to `to`: Small / Medium / Large and Top / Middle / Bottom stay
+   *  what they are there. A size set otherwise is kept, or becomes the largest that fits if it would be cut;
+   *  one that ran past the print area by hand (free) does so as far as before.
+   *  `filled`: a clear body with lip colour in it. Lettering that stood on that colour still does: it is
+   *  slimmer than the print area, and pale letters beside it are lost on the clear wall. */
+  function refit(from, to, lyr, filled) {
+    const spot = lyr.free ? null : spotOf(from, lyr);
+    const wide = () => { const s = layerSize(lyr); return isVertical(lyr) ? s.h : s.w; };
+    const onColour = filled && lyr.part === 'base' && wide() <= colourWidth(from);
+    if (lyr.fit && !lyr.free) applyLevel(to, lyr, lyr.fit);
+    else {
+      const room = (model) => maxFit(model, lyr) / (lyr.type === 'text' ? lyr.text.size || 13 : 1);
+      const was = room(from), now = room(to), past = !!lyr.free && was < 0.999, k = past ? now / was : Math.min(1, now);
+      if (Number.isFinite(k) && k > 0 && Math.abs(k - 1) > 0.001) {
+        if (lyr.type === 'text') lyr.text.size = Math.max(7, CL.round(lyr.text.size * k, 1));
+        else { const box = lyr[lyr.type]; box.w = CL.round(box.w * k, 2); box.h = CL.round(box.h * k, 2); }
+      }
+      if (!past) keepInside(to, lyr);
+    }
+    const k = onColour ? (colourWidth(to) * 0.82) / wide() : 1;
+    if (k < 1) {
+      delete lyr.fit;
+      if (lyr.type === 'text') lyr.text.size = Math.max(7, Math.floor(lyr.text.size * k * 10) / 10);
+      else { const box = lyr[lyr.type]; box.w = CL.round(box.w * k, 2); box.h = CL.round(box.h * k, 2); }
+    }
+    if (spot) applySpot(to, lyr, spot);
+    return lyr;
+  }
+
+  CL.studio.fit = { isVertical, maxFit, imgRatio, applyLevel, xRange, yRange, keepInside, applySpot, spotOf, refit };
 })(window.CL);

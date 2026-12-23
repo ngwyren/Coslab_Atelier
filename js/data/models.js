@@ -146,10 +146,11 @@
     try { return new Intl.NumberFormat(I18N.meta.locale).format(v); } catch (e) { return String(v); }
   }
 
-  /** e.g. "Ø26.7 × 60.5 mm" or "20 × 20 × 71 mm" */
-  function sizeLabel(m) {
+  /** Width × height, e.g. "Ø26.7 × 60.5 mm" or "20 × 71 mm": every square shape and box is as deep as it is wide.
+   *  `full` names all three sides ("20 × 20 × 71 mm"), for the production PDF. */
+  function sizeLabel(m, full = false) {
     const w = num(m.w), h = num(m.h);
-    return m.shape === 'round' ? `Ø${w} × ${h} mm` : `${w} × ${w} × ${h} mm`;
+    return m.shape === 'round' ? `Ø${w} × ${h} mm` : `${full ? `${w} × ` : ''}${w} × ${h} mm`;
   }
 
   function materialLabel(m) {
@@ -163,7 +164,7 @@
   function specRows(m, brief = false) {
     const rows = [
       [t('models.capacity'), String(m.capacity).replace(/\d+(?:\.\d+)?/, (v) => num(+v))], // '4.5 ml' → '4,5 ml' in FR
-      [t('models.size'), sizeLabel(m)],
+      [t('models.size'), sizeLabel(m, !brief)],
       [t('models.structure'), `${t('models.single')} · ${t('models.' + m.shape)}`],
       [t('models.material'), materialLabel(m)],
       [t('models.moq'), `${num(m.moq)} ${t('models.ea')}`],

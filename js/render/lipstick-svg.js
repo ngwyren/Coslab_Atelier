@@ -9,34 +9,6 @@
 
   const FONT_FALLBACK = "'Noto Sans KR','Noto Serif KR','Noto Sans SC','Noto Sans JP','Noto Naskh Arabic',sans-serif";
 
-  // Soft form shading across the tube, left to right: [offset, opacity]. No light streaks:
-  // only a deep tone of the part's own colour (see shadeTone) towards both edges.
-  const SHADES = {
-    round: {
-      matte: [[0, .32], [.12, .15], [.3, .03], [.46, 0], [.64, .03], [.86, .16], [1, .36]],
-      satin: [[0, .32], [.12, .14], [.28, .03], [.44, 0], [.64, .03], [.86, .16], [1, .36]],
-      gloss: [[0, .32], [.1, .14], [.26, .03], [.44, 0], [.66, .03], [.88, .16], [1, .36]],
-      metallic: [[0, .46], [.14, .18], [.32, .03], [.46, 0], [.64, .06], [.86, .24], [1, .5]],
-    },
-    square: {
-      matte: [[0, .18], [.05, .05], [.2, 0], [.75, .02], [.95, .08], [1, .22]],
-      satin: [[0, .18], [.05, .05], [.2, 0], [.75, .02], [.95, .08], [1, .22]],
-      gloss: [[0, .18], [.05, .05], [.2, 0], [.75, .02], [.95, .08], [1, .22]],
-      metallic: [[0, .3], [.06, .1], [.3, 0], [.7, .05], [.94, .14], [1, .32]],
-    },
-  };
-
-  function gradStops(stops, tone) {
-    return stops.map(([o, a]) => `<stop offset="${o}" stop-color="${tone}" stop-opacity="${a}"/>`).join('');
-  }
-
-  /** Deep tone of a part's colour for its shadows. */
-  function shadeTone(part) {
-    const [a, b] = fillColors(part && part.fill);
-    const c = CL.color.mix(a, b, 0.5);
-    return CL.color.luminance(c) > 0.8 ? CL.color.mix(c, '#4d4852', 0.85) : CL.color.mix(c, '#1a0a10', 0.62);
-  }
-
   function angleToVector(angle) {
     const a = (angle * Math.PI) / 180;
     const dx = Math.sin(a), dy = -Math.cos(a);
@@ -295,8 +267,8 @@
 
   /* Where cap meets body. The live 3D view and the HQ render close the models' slot there and cut a
      small groove in its place (seamGroove in preview3d.js), seen as a fine line in a deeper tone of
-     each part's own colour. The drawing paints the same line on each opaque part's own edge, under
-     its shading (seamBand): SEAM_TONE times the part's colour at the seam, at least SEAM_FLOOR of it,
+     each part's own colour. The drawing paints the same line on each opaque part's own edge
+     (seamBand): SEAM_TONE times the part's colour at the seam, at least SEAM_FLOOR of it,
      in linear light as the 3D view does (a dark part gets a softer line), full at the seam and gone
      SEAM_BEVEL of the container's height away, the groove's size. Clear plastic keeps the slot in
      3D and has its own outline here. The three numbers are shared with preview3d.js. */
@@ -325,7 +297,7 @@
     const [o0, c0] = st[j - 1], [o1, c1] = st[j];
     return CL.color.mix(c0, c1, o1 > o0 ? (s - o0) / (o1 - o0) : 1);
   }
-  /** The seam's line on one part, drawn over its colour and under its shading; none on clear plastic. */
+  /** The seam's line on one part, drawn over its colour; none on clear plastic. */
   function seamBand(p, shell, L, isCap, id, defs) {
     if (!p || isClear(p)) return '';
     const h = SEAM_BEVEL * (L.capShell.h + L.baseShell.h), tone = seamTone(seamColour(p, isCap));
@@ -347,17 +319,27 @@
     const px = () => CL.round(rect.x + 3 + rnd() * (rect.w - 6), 2);
     const py = () => CL.round(rect.y + 3 + rnd() * (rect.h - 6), 2);
     const light = CL.color.mix(color, '#ffffff', 0.65);
-    let m = '';
-    // deep layer: fine, faint specks
-    for (let i = 0; i < area / 55; i++) m += `<circle cx="${px()}" cy="${py()}" r="${CL.round(0.35 + rnd() * 0.45, 2)}" fill="#ffffff" opacity="${CL.round(0.25 + rnd() * 0.35, 2)}"/>`;
-    // mid layer: tinted flakes
-    for (let i = 0; i < area / 160; i++) m += `<circle cx="${px()}" cy="${py()}" r="${CL.round(0.7 + rnd() * 0.9, 2)}" fill="${light}" opacity="${CL.round(0.35 + rnd() * 0.4, 2)}"/>`;
-    // top layer: four-point sparkles
-    for (let i = 0; i < area / 900; i++) {
-      const x = px(), y = py(), s = CL.round(1.6 + rnd() * 2.2, 2);
-      m += `<path d="M${x} ${y - s} L${x + s * 0.22} ${y - s * 0.22} L${x + s} ${y} L${x + s * 0.22} ${y + s * 0.22} L${x} ${y + s} L${x - s * 0.22} ${y + s * 0.22} L${x - s} ${y} L${x - s * 0.22} ${y - s * 0.22} Z" fill="#ffffff" opacity="${CL.round(0.7 + rnd() * 0.3, 2)}"/>`;
-    }
-    return m;
+    // Specks equally strong are one shape: a part has five hundred of them, and a node each (with an opacity
+    // of its own) made every frame of a moving lipstick slow
+    const layer = (n, fill, speck, faint, strong) => {
+      const sets = new Map();
+      for (let i = 0; i < n; i++) {
+        const d = speck(), o = CL.round(Math.round((faint + rnd() * (strong - faint)) * 20) / 20, 2);
+        sets.set(o, (sets.get(o) || '') + d);
+      }
+      return [...sets].map(([o, d]) => `<path d="${d}" fill="${fill}" fill-opacity="${o}"/>`).join('');
+    };
+    const dot = (small, more) => () => {
+      const x = px(), y = py(), r = CL.round(small + rnd() * more, 2), w = CL.round(r * 2, 2);
+      return `M${CL.round(x - r, 2)} ${y}a${r} ${r} 0 1 0 ${w} 0a${r} ${r} 0 1 0 ${-w} 0z`;
+    };
+    const star = () => {
+      const x = px(), y = py(), s = CL.round(1.6 + rnd() * 2.2, 2), n = CL.round(s * 0.22, 2), f = CL.round(s - n, 2);
+      return `M${x} ${CL.round(y - s, 2)}l${n} ${f} ${f} ${n} ${-f} ${n} ${-n} ${f} ${-n} ${-f} ${-f} ${-n} ${f} ${-n}z`;
+    };
+    return layer(area / 55, '#ffffff', dot(0.35, 0.45), 0.25, 0.6) // deep: fine, faint specks
+      + layer(area / 160, light, dot(0.7, 0.9), 0.35, 0.75) // between: tinted flakes
+      + layer(area / 900, '#ffffff', star, 0.7, 1); // on top: four-point sparkles
   }
 
   /**
@@ -436,34 +418,27 @@
       if (f.def) defs.push(f.def);
       m += shape(rect, f.paint);
     }
+    // near-white on a near-white page: a hairline in a deeper tone of its own colour, only where it is that pale
+    const pale = (c) => CL.color.luminance(c) > 0.8;
+    if (!isClear(p) && (pale(cA) || pale(cB))) {
+      const line = (o, c) => `<stop offset="${o}" stop-color="${seamTone(c)}" stop-opacity="${pale(c) ? 0.6 : 0}"/>`;
+      vGrad(`${id}-line`, line(0, cA) + line(1, cB));
+      m += shape(rect, 'none', ` stroke="url(#${id}-line)" stroke-width="1.6"`);
+    }
     return { defs, markup: m };
   }
 
+  /** The 2D drawing: flat colour and artwork only, no shadow and no shading, as the live 3D view shows them. */
   function renderSVG(design, opts = {}) {
     const u = opts.uid || CL.uid('lt');
     const L = CL.models.layout(design.model);
-    const sil = L.model.silhouette;
     const P = design.parts;
-    const shading = opts.shading !== false;
     const inter = !!opts.interactive;
     const defs = [];
 
     const sCap = surfaceBody(P.cap, L.capShell, partShape, `${u}-f-cap`, true);
     const sBase = surfaceBody(P.base, L.baseShell, partShape, `${u}-f-base`, false);
     defs.push(...sCap.defs, ...sBase.defs);
-
-    const shadeKey = sil === 'square' ? 'square' : 'round';
-    const shadeCapId = `${u}-sh-cap`;
-    const shadeBaseId = `${u}-sh-base`;
-
-    defs.push(`<linearGradient id="${shadeCapId}" x1="0" y1="0" x2="1" y2="0">${gradStops((SHADES[shadeKey] || SHADES.round)[P.cap?.finish || 'gloss'], shadeTone(P.cap))}</linearGradient>`);
-    defs.push(`<linearGradient id="${shadeBaseId}" x1="0" y1="0" x2="1" y2="0">${gradStops((SHADES[shadeKey] || SHADES.round)[P.base?.finish || 'matte'], shadeTone(P.base))}</linearGradient>`);
-
-    const tCap = shadeTone(P.cap), tBase = shadeTone(P.base);
-    defs.push(`<linearGradient id="${u}-v-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tCap}" stop-opacity=".06"/><stop offset=".04" stop-color="${tCap}" stop-opacity="0"/><stop offset="1" stop-color="${tCap}" stop-opacity="0"/></linearGradient>`);
-    defs.push(`<linearGradient id="${u}-v-bot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tBase}" stop-opacity="0"/><stop offset=".92" stop-color="${tBase}" stop-opacity="0"/><stop offset="1" stop-color="${tBase}" stop-opacity=".2"/></linearGradient>`);
-
-    defs.push(`<radialGradient id="${u}-shadow"><stop offset="0" stop-color="#141312" stop-opacity=".16"/><stop offset=".45" stop-color="#141312" stop-opacity=".06"/><stop offset="1" stop-color="#141312" stop-opacity="0"/></radialGradient>`);
 
     // Exact shape clip paths + Safe Zone clip paths
     defs.push(`<clipPath id="${u}-clip-cap">${partShape(L.capShell, '#000')}</clipPath>`);
@@ -477,10 +452,6 @@
     let body = '';
     if (opts.background) {
       body += `<rect x="-1000" y="-1000" width="3000" height="3000" fill="${opts.background}"/>`;
-    }
-
-    if (opts.shadow !== false) {
-      body += `<ellipse cx="${L.scene.cx}" cy="${L.scene.ground + 5}" rx="${L.base.w * 0.68}" ry="10" fill="url(#${u}-shadow)"/>`;
     }
 
     // Inside of clear parts, drawn after the real thick-walled acrylic tubes: a round bore,
@@ -546,13 +517,6 @@
     // Artwork on Base (Strictly inside Safe Zone)
     body += artwork('base');
 
-    if (shading) {
-      body += `<g pointer-events="none" clip-path="url(#${u}-clip-base)">`;
-      body += partShape(L.baseShell, `url(#${shadeBaseId})`);
-      body += partShape(L.baseShell, `url(#${u}-v-bot)`);
-      body += `</g>`;
-    }
-
     // 2. Cap (Nắp son)
     const capAttr = inter ? ` data-part="cap" class="cl-part"` : '';
     body += `<g${capAttr} clip-path="url(#${u}-clip-cap)">`;
@@ -562,13 +526,6 @@
 
     // Artwork on Cap (Strictly inside Safe Zone)
     body += artwork('cap');
-
-    if (shading) {
-      body += `<g pointer-events="none" clip-path="url(#${u}-clip-cap)">`;
-      body += partShape(L.capShell, `url(#${shadeCapId})`);
-      body += partShape(L.capShell, `url(#${u}-v-top)`);
-      body += `</g>`;
-    }
 
     // Optional Safe Zone visual guide frame when editing Text or Logo
     if (opts.showSafeZone) {
@@ -619,7 +576,7 @@
     const vw = B.w + padX * 2;
     const vh = (B.y + B.h) - S.y + padTop + padBottom;
     const w = opts.width || 160;
-    return renderSVG(design, Object.assign({ shadow: true }, opts, {
+    return renderSVG(design, Object.assign({}, opts, {
       width: w,
       height: Math.round((w * vh) / vw),
       viewBox: `${x} ${y} ${vw} ${vh}`,

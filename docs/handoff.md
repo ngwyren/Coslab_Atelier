@@ -275,6 +275,13 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 - **Bộ Cute, sửa theo góp ý** (16/12): bỏ `cute-bunny` và `cute-piggy` (Archive còn 134 mẫu, tên vẫn giữ trong `en.js` cho thiết kế đã lưu). 13 mẫu trùng màu có màu mới. Bỏ vòng tròn đè lên chữ ở Bubbly, Twinkle, Starry. Sau đó bỏ nốt tai, mắt ở Kitty, Mochi, Bear, Panda, Froggy: logo Cute giờ chỉ còn chữ, phần vẽ hình (`DECO`, `D`) đã xoá khỏi `templates.js`. Đã render lại 21 ảnh, ảnh Archive lên `?v=36`.
 - **Ảnh tải về 4K** (đủ 134/134 ảnh): nút Render trong hộp Tải về lấy ảnh 3072×3840 ở `assets/archive/4k/<id>.webp` (`photoLarge` của `CL.openExport`). Mẫu mới chưa có ảnh 4K thì tự tải ảnh nhỏ 960×1200; render xong chỉ cần chép ảnh vào thư mục này.
 
+- **Bước 01 Shape mới** (23/12): hàng 12 ảnh cây son đang thiết kế trên 12 dáng, phủ cả canvas lẫn khung phải
+  (`js/studio/shape-carousel.js`, `shape-photos.js`). Ảnh chụp ngay trên máy khách bằng renderer của khung 3D, khoảng
+  0,05 s một ảnh, chụp sẵn lúc rảnh tay. Bấm ảnh giữa (hoặc Enter) sang bước Color. Chữ dưới ảnh nhảy ký tự rồi hiện
+  dần khi hàng dừng; tắt khi máy bật giảm chuyển động.
+- **2D bỏ hết bóng và mảng sáng tối** (23/12): không còn `svg.canvas-svg-shadow`; phần trắng có viền mảnh để thấy trên nền trắng.
+- **Kích thước ghi gọn** (23/12): dáng vuông và hộp ghi một cạnh × cao (`CL.models.sizeLabel`); PDF sản xuất vẫn ghi đủ ba cạnh.
+
 ## Việc còn dở
 
 - Render cloud (AI qua worker `coslab-atelier`) vẫn tắt (`renderApi` rỗng), vì Google chặn khóa ở gói

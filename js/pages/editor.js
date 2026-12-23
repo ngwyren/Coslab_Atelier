@@ -1,7 +1,8 @@
 /* ==========================================================
-   COSLAB — Studio page (#/editor): steps 02 Colour → 03 Text → 04 Logo
-   Step 01 (the shape) is the Design page. One render() builds the page; its parts share the
-   design and what is on show, so they live together here, in this order:
+   COSLAB — Studio page (#/editor): steps 01 Shape → 02 Colour → 03 Text → 04 Logo → 05 Box
+   A new design starts on the Design page, where its first shape is chosen; the Studio opens on 02.
+   One render() builds the page; its parts share the design and what is on show, so they live
+   together here, in this order:
 
      1. The design, undo history and what is on show
      2. Top bar: way back, name, undo / redo, steps, 2D / 3D
@@ -15,6 +16,7 @@
     10. Sizes and places: fitting text and logos inside the print area   (js/studio/fit.js)
     11. Stage: drawing the 2D picture and the selection frame   (js/render/lipstick-svg.js)
     12. Panel: the step header, body and footer
+    12b. Step 01 · Shape                      (js/studio/shape-carousel.js, shape-photos.js)
     13. Step 02 · Colour
     14. Step 03 · Text
     15. Step 04 · Logo
@@ -26,8 +28,8 @@
 (function (CL) {
   CL.pages = CL.pages || {};
 
-  // Studio covers steps 2–5 of the customer flow; step 1 (shape) lives on the Design page.
   const STEPS = [
+    { id: 'shape', num: '01', key: 'landing.step1' },
     { id: 'colors', num: '02', key: 'landing.step2' },
     { id: 'text', num: '03', key: 'landing.step3' },
     { id: 'graphics', num: '04', key: 'landing.step4' },
@@ -42,6 +44,7 @@
     { id: 'box-back', num: '05', key: 'box.back' },
   ];
   const BOX_AT = STEPS.length - 1; // the lipstick's step that leads to them
+  const COLOUR_AT = STEPS.findIndex((s) => s.id === 'colors'); // where the Studio opens: the shape is chosen by then
 
   function stepLabel(s) {
     return t(s.key);
@@ -89,6 +92,7 @@
           else historyIdx++;
           persistDraft();
           updateUndoRedoUI();
+          photos.later(() => syncPhotos());
         }
 
         function undo() {
@@ -120,7 +124,7 @@
         const boxFirst = () => design.focus === 'box' && !!design.box;
         let boxSide = !!design.box && (activeStepIdx === BOX_AT || (boxFirst() && !queryStep));
         if (boxSide) activeStepIdx = 0;
-        let tubeStep = 0; // the lipstick's step to come back to from the box
+        let tubeStep = COLOUR_AT; // the lipstick's step to come back to from the box
         const steps = () => (boxSide ? BOX_STEPS : STEPS);
         let activeView = '2d';
         let activePart = 'base'; // strictly 'base' | 'cap'
@@ -169,21 +173,14 @@
         });
 
         // Two rows of steps in one place, the lipstick's and the box's: one fades into the other
-        const stepPills = (list, ...first) => CL.h('nav.studio-stepper', { 'aria-label': t('ui.steps') },
-          ...first,
+        const stepPills = (list) => CL.h('nav.studio-stepper', { 'aria-label': t('ui.steps') },
           list.map((s, idx) => CL.h('button.studio-step-pill', {
             type: 'button',
             'data-step-idx': idx,
             html: `<span class="step-num">${s.num}</span><span class="step-name">${stepLabel(s)}</span>`,
             onclick: () => goToStep(idx),
           })));
-        const tubePills = stepPills(STEPS,
-          // Step 1 (shape) is already done on the Design page — tap it to go back and change
-          CL.h('a.studio-step-pill.is-done', {
-            href: '#/design',
-            title: t('flow.pickShape'),
-            html: `<span class="step-num">01</span><span class="step-name">${t('landing.step1')}</span>`,
-          }));
+        const tubePills = stepPills(STEPS);
         const boxPills = stepPills(BOX_STEPS);
         const stepperBar = CL.h('div.studio-steppers', null, tubePills, boxPills);
         function syncStepper() {
@@ -677,8 +674,7 @@
          *  (#canvasSvgHolder's --z, see editor.css). At each step of a zoom the picture is laid out
          *  and drawn again at its real size, so it is sharp all the way and when it stops. A scale
          *  on the drawn picture instead (transform) left it blurry while zoomed in: under the
-         *  layer's will-change the browser keeps the first drawing and stretches it. The soft shadow
-         *  is only scaled: blurred, it looks the same. */
+         *  layer's will-change the browser keeps the first drawing and stretches it. */
         let shownZoom = null;
         function applyCanvasTransform() {
           const vp = document.getElementById('canvasViewport');
@@ -697,8 +693,6 @@
           vp.style.transform = `translate(${px(panX)}px, ${px(panY)}px)`;
           const z = CL.round(zoomLevel, 4);
           const holder = document.getElementById('canvasSvgHolder');
-          const shade = vp.querySelector(':scope > .canvas-svg-shadow');
-          if (shade) shade.style.transform = `scale(${z})`;
           // A zoom never waits for a drawing (one at 350% takes 16-33 ms: a stutter each time).
           // Zooming in, the picture is drawn once, at the largest size it can reach (the most zoom,
           // within what the graphics memory takes), and only scaled down on a layer of its own on
@@ -993,6 +987,7 @@
         /** box: to a step of the box's own, or of the lipstick's (as now when left out). */
         function goToStep(idx, box = boxSide) {
           if (!boxSide && activeStepIdx < BOX_AT) tubeStep = activeStepIdx;
+          shapes.land(); // step 01 left while the row still glides: the shape it is going to
           boxSide = box;
           activeStepIdx = CL.clamp(idx, 0, steps().length - 1);
           matchSide();
@@ -1002,6 +997,7 @@
           syncPartChips();
           render2DCanvas();
           renderStepPanel();
+          syncShapes();
         }
 
         /* ---- First visit: a short tour of the Studio (js/studio/tour.js) ---- */
@@ -1018,7 +1014,7 @@
           ],
           onOpen: (close) => { endTour = close; },
         });
-        if ((ctx.query && ctx.query.tour) || !(CL.store.settings || {}).seenTour) setTimeout(startTour, 1200);
+        if ((ctx.query && ctx.query.tour) || !(CL.store.settings || {}).seenTour) setTimeout(() => { if (stepId() !== 'shape') startTour(); }, 1200);
 
         /* ==========================================================
            9. 3D view
@@ -1072,6 +1068,10 @@
             if (here() && view === preview3DInstance && activeView !== '3d' && view.ok && !view._disposed) view.warm();
             await idle();
             if (here()) makeBoxStage();
+            await idle();
+            if (!here()) return;
+            await syncPhotos(); // step 01
+            await shapes.warm();
             // then the studio render's own shader (the long "first time" wait), with a tiny picture. It holds
             // the page up for moments of up to a third of a second, so it waits until nothing has been touched
             // for a while, or until the pointer comes to the Render button
@@ -1585,8 +1585,6 @@
             imageSrc: logoURL,
             width: 440,
             height: 600,
-            shading: true,
-            shadow: true,
             showSafeZone,
           });
 
@@ -1616,28 +1614,6 @@
           svgEl.classList.add('canvas-svg-root');
           if (oldRoot) oldRoot.replaceWith(svgEl);
           else holder.replaceChildren(svgEl);
-          // the tube's soft shadow, beside the picture in #canvasViewport (.canvas-svg-shadow): made again only when
-          // the shape changes, so dragging, zooming and new colours never redraw it. Its blur is part of
-          // the drawing (44px, 24px down, as the drop-shadow the picture had), so it is worked out once
-          // and not on every frame of a drag or zoom. Clear parts cast it in full too: they are drawn
-          // milky, and measured on screen they cast all but the same shadow as opaque ones.
-          {
-            const vp = holder.parentElement;
-            const shade = vp.querySelector(':scope > svg.canvas-svg-shadow');
-            if (!shade || shade.dataset.model !== design.model) {
-              const L = CL.models.layout(design.model);
-              const { w, h } = L.scene;
-              const px = (v) => CL.round(v / Math.min(440 / w, 600 / h), 2); // screen px in scene units (the picture is 440 x 600)
-              const box = document.createElement('div');
-              box.innerHTML = `<svg class="canvas-svg-shadow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" aria-hidden="true">`
-                + `<filter id="canvasShadowBlur" filterUnits="userSpaceOnUse" x="${-w}" y="${-h}" width="${3 * w}" height="${3 * h}"><feGaussianBlur stdDeviation="${px(44)}"/></filter>`
-                + `<g filter="url(#canvasShadowBlur)" transform="translate(0 ${px(24)})"><path d="${L.capShell.d}"/><path d="${L.baseShell.d}"/></g></svg>`;
-              const fresh = box.firstElementChild;
-              fresh.dataset.model = design.model;
-              fresh.style.transform = `scale(${CL.round(zoomLevel, 4)})`; // the zoom, as the picture (applyCanvasTransform)
-              if (shade) shade.replaceWith(fresh); else vp.prepend(fresh);
-            }
-          }
           if (ghost) {
             ghost.classList.add('canvas-ghost');
             ghost.setAttribute('aria-hidden', 'true');
@@ -2143,6 +2119,7 @@
 
         function renderStepPanel() {
           const step = steps()[activeStepIdx];
+          if (step.id === 'shape') { shownStep = step.id; return; } // no panel: the row of photos covers it
           // the dots are about to be replaced: their tip (and a pending show) goes with them
           hideColourTip(true);
           // a glide cut short by a step / part switch lands home and is kept as one undo step
@@ -2150,7 +2127,6 @@
           if (settleGlide) { const settle = settleGlide; settleGlide = null; if (settle()) pushHistory(); }
 
           const TITLES = {
-            model: t('ui.chooseModel'),
             colors: t('ui.chooseColor'),
             text: t('ui.addText'),
             graphics: t('ui.addLogo'),
@@ -2182,9 +2158,9 @@
 
           // Clean Footer Navigation
           stepFooter.innerHTML = '';
-          // Back always exists: on the first Studio step it returns to the shape picker, on the box's first one to
-          // the lipstick (or to where the box was opened from)
-          const before = () => (!boxSide ? CL.go('#/design') : boxFirst() ? topbar.querySelector('.studio-back-link').click() : goToStep(BOX_AT - 1, false));
+          // Back always exists: on the first step it leaves the Studio like the link at the top, on the box's first one
+          // it goes to the lipstick (or to where the box was opened from)
+          const before = () => (!boxSide || boxFirst() ? topbar.querySelector('.studio-back-link').click() : goToStep(BOX_AT - 1, false));
           const backBtn = CL.h('button.btn.btn-outline', {
             html: CL.icon('arrowLeft'),
             'aria-label': t('common.back'),
@@ -2206,6 +2182,51 @@
 
           if (backBtn) stepFooter.append(backBtn);
           stepFooter.append(nextBtn);
+        }
+
+        /* ==========================================================
+           12b. Step 01 · Shape: this lipstick in all twelve shapes, a row of photos over the stage and the panel
+           (js/studio/shape-carousel.js, shape-photos.js). Colours, text, logo and box stay.
+           ========================================================== */
+        const shapes = CL.studio.shapeCarousel({ onPick: pickShape, onNext: () => goToStep(COLOUR_AT) });
+        workspace.append(shapes.el);
+        const photos = CL.studio.shapePhotos({
+          // lettering on a clear body with lip colour in it is seen straight on: from the side it slips off the colour
+          wear: (id) => ({ design: Object.assign(CL.clone(design), { model: id, layers: fitArt(id) }), front: lipShows() && design.layers.some((l) => l.part === 'base') }),
+          show: shapes.photo, order: () => shapes.order(design.model), still: shapes.still,
+        });
+        /** Tells the photos how the lipstick looks now; those of the shapes `first` are wanted at once. */
+        function syncPhotos(first) { readArt(); return photos.want(JSON.stringify([design.parts, ownArt]), first); }
+        /** Shows the row in its step, with the design's shape in the middle, and hides it in the others. */
+        async function syncShapes() {
+          const on = stepId() === 'shape';
+          canvasContainer.inert = studioPanel.inert = on;
+          if (!on) { shapes.close(); return; }
+          // they are there already, unless the look has only just changed
+          await Promise.race([syncPhotos(shapes.order(design.model).slice(0, innerWidth < 760 ? 3 : 5)), new Promise((r) => setTimeout(r, 900))]);
+          if (root.isConnected && stepId() === 'shape') shapes.open(design.model);
+        }
+        // the lettering and logos as the customer left them, and on which shape: every shape tried after that is
+        // fitted from these, so going through the row and back changes nothing
+        let ownArt = null;
+        const lipShows = () => { const b = design.parts.base; return !!(b && b.product && b.product.color && CL.render.isClear(b)); };
+        const fitArt = (id) => CL.clone(ownArt.layers).map((l) => (id === ownArt.from ? l : geom.refit(ownArt.from, id, l, lipShows())));
+        /** Reads them again if they were changed since. */
+        function readArt() {
+          if (!ownArt || JSON.stringify(fitArt(design.model)) !== JSON.stringify(design.layers)) ownArt = { from: design.model, layers: CL.clone(design.layers) };
+        }
+        function pickShape(id) {
+          if (id === design.model) return;
+          readArt();
+          const was = CL.models.getModel(design.model).name, now = CL.models.getModel(id).name;
+          design.layers = fitArt(id);
+          design.model = id;
+          delete design.focus; // on to the lipstick, not its box
+          // an Archive design is named after its shape too: "Champagne Toast (CL-SS01)"
+          if (design.name && design.name.includes(`(${was})`)) titleInput.value = design.name = design.name.replace(`(${was})`, `(${now})`);
+          sampleBox = null; // the Archive's box is made for one shape
+          pushHistory();
+          render2DCanvas();
         }
 
         /* ==========================================================
@@ -2375,7 +2396,7 @@
               if (!comboCache.has(key)) {
                 const d = CL.templates.createDesign(id, design.model);
                 d.layers = [];
-                comboCache.set(key, { parts: d.parts, html: CL.render.renderTight(d, { width: 34, shadow: false }) });
+                comboCache.set(key, { parts: d.parts, html: CL.render.renderTight(d, { width: 34 }) });
               }
               const preview = comboCache.get(key);
               comboParts.push(preview.parts);
@@ -3820,7 +3841,7 @@
           const row = (label, value) => CL.h('div.flow-summary-row', null, CL.h('span', { text: label }), CL.h('strong', null, CL.h('bdi', { dir: 'ltr', text: value })));
           return CL.h('div.fg-section', null,
             CL.h('div.flow-summary', null,
-              row(t('ui.size'), `${L.w} × ${L.w} × ${L.h} mm`),
+              row(t('ui.size'), CL.models.sizeLabel(L)),
               row(t('landing.step2'), papers.length ? [...new Set(papers.map((c) => code(c)))].join(', ') : art.name || t('box.upload')),
               papers.length && box.text.content ? row(t('landing.step3'), code(box.text)) : null),
             colourNote());
@@ -3835,6 +3856,7 @@
           syncPartChips();
           render2DCanvas();
           renderStepPanel();
+          syncShapes();
         }
 
         // A design opened with lettering (Customize in the Archive, Saved): its letters wait, unseen,
@@ -3883,6 +3905,16 @@
           }
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
             redo();
+            e.preventDefault();
+            return;
+          }
+          // step 01: the row of photos covers the stage, whose keys rest meanwhile
+          if (stepId() === 'shape') {
+            if (isEditingInput || e.ctrlKey || e.metaKey || e.altKey) return;
+            const n = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+            if (n) shapes.step(n);
+            else if ((e.key === 'Enter' || e.key === ' ') && ae === shapes.el) goToStep(COLOUR_AT);
+            else if (e.key !== 'Backspace') return;
             e.preventDefault();
             return;
           }
@@ -4005,6 +4037,8 @@
           window.removeEventListener('scroll', onTipScroll, true);
           if (tipNode) { tipNode.remove(); tipNode = null; }
           topFit.disconnect();
+          shapes.dispose();
+          photos.dispose();
           if (endTour) endTour(true);
           if (preview3DInstance) preview3DInstance.dispose();
           if (boxStage) boxStage.destroy();
@@ -4018,5 +4052,5 @@
     };
   }
 
-  CL.pages.editor = createStudioPage(0);
+  CL.pages.editor = createStudioPage(COLOUR_AT);
 })(window.CL);

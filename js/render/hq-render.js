@@ -751,8 +751,9 @@
     }
     // The live view turns by itself, so the moment of the click could show the print from the
     // side or the back: a design with print is always shot with the printed face to the camera.
-    if ((design.layers || []).some((l) => l.visible !== false)) {
-      const yaw = CL.clamp(Math.atan2(x, z), PRINT_YAW - PRINT_PLAY, PRINT_YAW + PRINT_PLAY), flat = Math.hypot(x, z);
+    const front = opts.yaw != null; // opts.yaw: this angle and no other (rad, 0 = the front)
+    if (front || (design.layers || []).some((l) => l.visible !== false)) {
+      const yaw = front ? opts.yaw : CL.clamp(Math.atan2(x, z), PRINT_YAW - PRINT_PLAY, PRINT_YAW + PRINT_PLAY), flat = Math.hypot(x, z);
       x = Math.sin(yaw) * flat;
       z = Math.cos(yaw) * flat;
     }
@@ -995,27 +996,42 @@
    *  its soft floor shadow. opts: { width, height, camera, signal, backdrop, fill, lift, size,
    *  onProgress }. Resolves with a 2D canvas. */
   async function renderQuick(design, opts = {}) {
+    const booth = await quickBooth(opts.width || 1080, opts.height || 1350);
+    try { return await booth.shoot(design, opts); } finally { booth.dispose(); }
+  }
+  /** The same for several pictures of one size, without setting everything up again for each:
+   *  { shoot(design, opts) → a 2D canvas, dispose() }. */
+  async function quickBooth(W, H) {
     await CL.loadThree();
-    const W = opts.width || 1080, H = opts.height || 1350;
     const host = CL.h('div', { 'aria-hidden': 'true', style: { position: 'fixed', left: '-10000px', top: '0', width: `${W}px`, height: `${H}px`, pointerEvents: 'none' } });
     document.body.append(host);
-    let view = null;
+    let view = null, first = true;
+    const dispose = () => {
+      if (view && view.ok) { try { view.dispose(); } catch (e) { /* a view that never got a context has nothing to free */ } }
+      host.remove();
+    };
     try {
       view = new CL.Preview3D(host, { autoRotate: false, interactive: false, lit: true }); // throws where there is no WebGL
-      if (!view.ok || !(await view.setDesign(design))) throw new Error('3D view unavailable');
+      if (!view.ok) throw new Error('3D view unavailable');
+    } catch (e) { dispose(); throw e; }
+    const r = view.renderer, gl = r.getContext();
+    // drawn at twice the size where the device has the room, then scaled down: cleaner edges and print
+    const room = weakDevice() || noGpu() ? 4e6 : 9e6;
+    const twice = W * H * 4 <= room && Math.max(W, H) * 2 <= gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
+
+    async function shoot(design, opts = {}) {
+      if (!(await view.setDesign(design))) throw new Error('3D view unavailable');
       if (opts.signal && opts.signal.aborted) throw new DOMException('cancelled', 'AbortError');
       cancelAnimationFrame(view._raf); // the one frame is drawn by hand below, so a hidden tab works too
-      const r = view.renderer, gl = r.getContext();
-      // drawn at twice the size where the device has the room, then scaled down: cleaner edges and print
-      const room = weakDevice() || noGpu() ? 4e6 : 9e6;
-      const twice = W * H * 4 <= room && Math.max(W, H) * 2 <= gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
       r.setPixelRatio(twice ? 2 : 1);
       r.setSize(W, H, false);
       aimShot(view.camera, design, opts, W, H);
-      // a still, not the live view: the studio room gives the product its shading
-      const env = view.scene.environment;
-      view.scene.environment = CL.Preview3D.internals.makeEnv(r, true);
-      if (env) env.dispose();
+      if (first) {
+        // a still, not the live view: the studio room gives the product its shading
+        const env = view.scene.environment;
+        view.scene.environment = CL.Preview3D.internals.makeEnv(r, true);
+        if (env) env.dispose();
+      }
       r.render(view.scene, view.camera);
       const out = document.createElement('canvas');
       out.width = W; out.height = H;
@@ -1032,13 +1048,12 @@
       } else ctx.drawImage(r.domElement, 0, 0, W, H);
       if (gl.isContextLost()) throw new Error('WebGL context lost');
       // the paper is painted first, so black there means the 3D picture itself came out black
-      if (blankCanvas(out, opts.backdrop || setOf(design).paper)) throw new Error('the 3D picture came out black');
+      if (first && blankCanvas(out, opts.backdrop || setOf(design).paper)) throw new Error('the 3D picture came out black');
+      first = false;
       if (opts.onProgress) opts.onProgress(1, 1, out);
       return out;
-    } finally {
-      if (view && view.ok) { try { view.dispose(); } catch (e) { /* a view that never got a context has nothing to free */ } }
-      host.remove();
     }
+    return { shoot, dispose };
   }
   CL.renderQuick = renderQuick;
 
@@ -1065,6 +1080,16 @@
     if (opts.onProgress) opts.onProgress(1, 1, out);
     return out;
   }
+
+  /** Quick pictures one after the other, for the Studio's step 01 (js/studio/shape-photos.js), on every device:
+   *  { shoot(design, opts) → a 2D canvas, dispose() }, opts as renderQuick. */
+  CL.photoBooth = async (W, H) => {
+    const flat = (design, opts) => renderFlat(design, Object.assign({}, opts, { width: W, height: H }));
+    try {
+      const booth = await quickBooth(W, H);
+      return { shoot: (design, opts) => booth.shoot(design, opts).catch((e) => { console.warn('3D picture not possible here, drawing the 2D one:', e); return flat(design, opts); }), dispose: booth.dispose };
+    } catch (e) { return { shoot: flat, dispose() {} }; }
+  };
 
   /* A tracer that takes the whole page down with it (a phone that runs out of memory) throws
      nothing to catch. So a trace is counted in this tab's sessionStorage while it runs in a tab

@@ -310,24 +310,6 @@
 }
 /* the picture before a colour change, fading away on top of the new one */
 .canvas-svg-root.canvas-ghost { pointer-events: none; }
-/* The tube's soft shadow: its outline alone, blurred under the picture. It looks the same as the
-   drop-shadow(0 24px 44px rgba(0, 0, 0, 0.09)) the picture had (that filter blurs by 44px, like
-   blur(44px): measured on screen), but that filter redrew the blur over the whole picture on every
-   frame of a drag or zoom and on every change, which made them stutter. Here the blur is drawn into
-   a layer of its own, once, and made again only when the shape changes (editor.js render2DCanvas). */
-.canvas-svg-shadow {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.09;
-  overflow: visible; /* the blur reaches past the picture's box */
-  transform-origin: center center; /* scaled with the zoom, never drawn again for it */
-  will-change: transform;
-}
-
 .cl-part { cursor: pointer; }
 .cl-layer {
   cursor: move;
@@ -881,6 +863,7 @@
   body.app-mode .toast-host { left: calc((100% - 370px) / 2); }
   [dir="rtl"] body.app-mode .toast-host { left: calc(370px + (100% - 370px) / 2); }
 }
+body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 @media (max-width: 760px) {
   .editor-topbar {
     padding-inline: 10px;
@@ -1024,6 +1007,36 @@
 .fg-section .easy-advanced { padding: 0; }
 .fg-section .easy-advanced > summary { padding: 6px 0; }
 .combo-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+
+/* ---------- Step 01 · Shape: a row of photos over the stage and the panel (js/studio/shape-carousel.js) ---------- */
+.shape-step { position: absolute; inset: 0; z-index: 60; overflow: hidden; background: var(--fg-bg); outline: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: opacity 0.32s ease; }
+.shape-step.is-off { opacity: 0; visibility: hidden; transition: opacity 0.26s ease, visibility 0s 0.26s; }
+.shape-step.is-off.is-warming { opacity: 0.002; visibility: visible; pointer-events: none; transition: none; }
+.shape-row { position: absolute; top: calc(50% - 24px); left: 50%; width: var(--w); aspect-ratio: 3 / 4; translate: -50% -50%; }
+.shape-step:focus-visible .shape-row { outline: 2px solid var(--fg-focus); outline-offset: 4px; }
+/* every photo is a layer of its own, and so is each of its looks: the row only moves and fades them */
+.shape-photo { position: absolute; inset: 0; cursor: pointer; will-change: transform, opacity; }
+.shape-photo { transition: background-color 0s 0.3s; }
+.shape-photo.is-blank { background: #ebe9e4; transition: none; } /* its photo is being taken: the paper alone */
+.shape-look { position: absolute; inset: 0; will-change: opacity; }
+.shape-look img { display: block; width: 100%; height: 100%; -webkit-user-drag: none; transition: opacity 0.3s ease; }
+.is-blank img { opacity: 0; transition: none; }
+/* a photo beside the middle one stands at 0.52 of its size, and so does its blur: 2.5px and 7.5px on screen */
+.shape-look.is-grey img { filter: grayscale(1) brightness(0.92); }
+.shape-look.is-soft img { filter: grayscale(1) brightness(0.92) blur(5px); }
+.shape-look.is-softer img { filter: grayscale(1) brightness(0.92) blur(14px); }
+.shape-step.is-dragging, .is-dragging .shape-photo { cursor: grabbing; }
+.shape-label { position: absolute; top: 100%; inset-inline: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 34px; font-size: 16px; line-height: 1.4; color: var(--fg-text); white-space: nowrap; }
+.shape-label span + span { font-size: 14px; font-variant-numeric: tabular-nums; }
+.shape-label::before { content: ""; position: absolute; top: 20px; left: 50%; translate: -50% 0; border: 4px solid transparent; border-top: 0; border-bottom: 7px solid var(--fg-text); }
+.shape-label i { position: relative; font-style: normal; }
+/* spelt out of a flicker of signs: a sign stands over its letter (shape-carousel.js) */
+.shape-label i[data-sign] { color: transparent; }
+.shape-label i[data-sign]::after { content: attr(data-sign); position: absolute; top: 0; left: 50%; translate: -50% 0; color: var(--fg-text); opacity: 0.55; }
+.shape-label.is-coding::before { animation: shapeTick 0.24s step-end infinite; }
+@keyframes shapeTick { 50% { opacity: 0.15; } }
+@media (max-width: 760px) { .shape-label { font-size: 15px; } .shape-label span + span { font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { .shape-step, .shape-step.is-off, .shape-photo, .shape-look img { transition: none; } }
 
 /* Between phone and desktop: icons only, so the whole bar fits */
 @media (max-width: 960px) {

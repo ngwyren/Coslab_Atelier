@@ -65,7 +65,7 @@
     });
     const drop = (b) => { b.art = null; delete b.note.color; keepReadable(b, b.color); };
     body.append(
-      section(CL.h('div.box-dims', { dir: 'ltr' }, CL.h('strong', { text: `${L.w} × ${L.w} × ${L.h} mm` }), CL.h('span', { text: L.model.name }))),
+      section(CL.h('div.box-dims', { dir: 'ltr' }, CL.h('strong', { text: CL.models.sizeLabel(L) }), CL.h('span', { text: L.model.name }))),
       section(
         art
           ? CL.h('div.box-own', null, CL.h('i', { html: CL.icon('file'), 'aria-hidden': 'true' }), CL.h('strong', { text: art.name || t('box.upload') }),
