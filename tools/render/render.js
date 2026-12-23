@@ -57,7 +57,7 @@
             const id = part[i], tp = find(id)[0];
             const design = T.createDesign(tp.templateId, tp.model);
             await CL.exporter.fontCSS(design);
-            const c = await CL.renderQuick(design, { width: 600, height: 750, fill: 0.68, lift: 0.08, size: CL.models.getModel(design.model).h / tallest });
+            const c = await CL.renderQuick(design, { width: 600, height: 750, fill: 0.585, lift: 0.0765, size: CL.models.getModel(design.model).h / tallest });
             const x = (i % cols) * tw, y = Math.floor(i / cols) * (th + lab);
             g.drawImage(c, x, y, tw, th);
             const name = tr('templates.' + id);
@@ -81,7 +81,7 @@
         await CL.exporter.fontCSS(design); // fonts in first (throws if they cannot be)
         let step = 0; // progress in 5% steps, for the dashboard
         const canvas = await CL.renderHQ(design, {
-          width: W, height: H, samples, fill: 0.68, lift: 0.08, box: T.boxOf(tp.templateId), shot,
+          width: W, height: H, samples, fill: 0.585, lift: 0.0765, box: T.boxOf(tp.templateId), shot,
           size: CL.models.getModel(design.model).h / tallest,
           onProgress: (n, total) => { const s = Math.floor((20 * n) / total); if (s > step) { step = s; say(`  ${id} ${n}/${total}`); } },
         });

@@ -7,8 +7,9 @@ to each other.
 ## Recipe
 
 - 960 × 1200 px, 320 samples, WebP at quality 0.92
-- `fill: 0.68`, `lift: 0.08`: the tallest container (107.9 mm) takes 68% of the frame height and
-  every container stands on the same line, clear of the name bar on the card
+- `fill: 0.585`, `lift: 0.0765`: the tallest container (107.9 mm) takes 58.5% of the frame height, as far
+  from the top as from the name bar on the card, and every container stands on the same line. The
+  pictures made before 23-12-2026 (0.68, 0.08) were brought to this frame by drawing them at 86%
 - `size`: the container's height divided by the tallest container's height
 - backdrop and studio: left to the renderer, which picks one of four sets from the product's own
   colours (`SETS` in `js/render/hq-render.js`): white for dark products, ivory for yellow and
@@ -36,7 +37,7 @@ for (let i = 0; i < T.TEMPLATES.length; i++) {
   if (tp.templateId === 'blank-liptint' || (only.length && !only.includes(tp.templateId))) continue;
   const design = T.createDesign(tp.templateId, tp.model);
   const canvas = await CL.renderHQ(design, {
-    width: 960, height: 1200, samples: 320, fill: 0.68, lift: 0.08,
+    width: 960, height: 1200, samples: 320, fill: 0.585, lift: 0.0765,
     size: CL.models.getModel(design.model).h / tallest,
   });
   const blob = await new Promise((done) => canvas.toBlob(done, 'image/webp', 0.92));

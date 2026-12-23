@@ -1174,12 +1174,12 @@
   /** The picture for an Archive entry sent from the leave dialog: rendered here, unseen, while the
    *  visitor goes on elsewhere (the studio render where the device can, else the quick picture). */
   //  The Archive's own recipe (docs/archive-renders.md): one fixed camera, the tallest container at
-  //  68% of the frame, all standing on one line, each at its true size. A community card then sits
+  //  58.5% of the frame, all standing on one line, each at its true size. A community card then sits
   //  among the Archive's cards like one of them (the live view's angle and fill are not used).
   CL.renderForArchive = (design) => {
     const tallest = Math.max(...CL.models.MODELS.map((m) => m.h));
     const m = CL.models.getModel(design.model);
-    return renderBest(CL.clone(design), { width: 640, height: 800, samples: 96, fill: 0.68, lift: 0.08, size: m && tallest ? m.h / tallest : 1, light: () => true });
+    return renderBest(CL.clone(design), { width: 640, height: 800, samples: 96, fill: 0.585, lift: 0.0765, size: m && tallest ? m.h / tallest : 1, light: () => true });
   };
 
   /* ---------- Render: one job at a time, shown in a dialog or as a small card in a corner ----------

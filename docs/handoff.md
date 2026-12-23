@@ -281,6 +281,11 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
   dần khi hàng dừng; tắt khi máy bật giảm chuyển động.
 - **2D bỏ hết bóng và mảng sáng tối** (23/12): không còn `svg.canvas-svg-shadow`; phần trắng có viền mảnh để thấy trên nền trắng.
 - **Kích thước ghi gọn** (23/12): dáng vuông và hộp ghi một cạnh × cao (`CL.models.sizeLabel`); PDF sản xuất vẫn ghi đủ ba cạnh.
+- **Dung tích ghi ml cho cả 12 dáng** (23/12): PDF nhà cung cấp ghi g cho 7 dáng (SC03–SC06, SS01, SS04, SS05), đổi 1 g = 1 ml;
+  số gần đúng, nên hỏi lại nhà cung cấp trước khi đặt hàng.
+- **Ảnh Archive thoáng hơn** (23/12): son thu còn 86% trong khung, không render lại; công thức mới `fill 0.585`, `lift 0.0765`.
+  Ảnh cũ trong `archive-new/` còn khung cũ: đừng chép lại vào `assets/archive/`.
+- **Nắp son để trơn** (23/12): 4 mẫu có chữ trên nắp (mauve line, grey latte, graphite red, crimson no.7) đã bỏ chữ, cả thiết kế lẫn ảnh.
 
 ## Việc còn dở
 

@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
-TUBE_H, FOV, YAW, PITCH, FILL, LIFT = 5.4, 26, -0.28, 0.09, 0.68, 0.08  # hq-render.js, render.js
+TUBE_H, FOV, YAW, PITCH, FILL, LIFT = 5.4, 26, -0.28, 0.09, 0.585, 0.0765  # hq-render.js, render.js
 BOARD, SIDE, TOP, GAP, BACK = 0.4, 2.2, 2.2, 7, 5  # box.js
 
 

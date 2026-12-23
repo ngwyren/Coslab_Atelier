@@ -100,7 +100,6 @@
       parts: { cap: one('#844551', 'matte'), base: one('#a56e75', 'matte') },
       layers: [
         V('MAUVE', { y: 0.62, font: 'Montserrat', weight: 700, size: 40, spacing: 5, color: WHITE }),
-        T('cap', '06', { y: 0.332, font: 'Montserrat', weight: 500, size: 18, color: '#eab8c3' }),
       ],
     },
     {
@@ -191,7 +190,6 @@
       parts: { cap: one('#53565a', 'matte'), base: one('#d6d2c4', 'matte') },
       layers: [
         V('LATTE', { font: 'Montserrat', weight: 700, size: 42, spacing: 6, color: '#53565a' }),
-        T('cap', 'no.02', { font: 'Instrument Serif', italic: true, weight: 400, size: 20, color: '#d6d2c4' }),
       ],
     },
     {
@@ -256,7 +254,6 @@
       parts: { cap: one('#53565a', 'matte'), base: one('#53565a', 'matte') },
       layers: [
         V('RED 01', { font: 'Montserrat', weight: 700, size: 40, spacing: 4, color: '#e5554f' }),
-        T('cap', '01', { y: 0.332, font: 'Montserrat', weight: 500, size: 18, color: '#e5554f' }),
       ],
     },
     {
@@ -301,7 +298,7 @@
     { templateId: 'guava-pop', model: 'cl-ss02', category: 'k-gradient', parts: { cap: one('#78be20'), base: one('#ff8da1') }, layers: [T('base', 'GUAVA\nPOP!', { y: 0.58, font: 'Archivo Black', weight: 400, size: 30, color: WHITE })] },
     { templateId: 'nude-silk', model: 'cl-ss03', category: 'k-minimal', parts: { cap: one('#d7d2cb'), base: one('#dcbfa6') }, layers: [V('nude silk', { font: 'Italiana', weight: 400, size: 40, spacing: 3, color: '#6e6259' })] },
     { templateId: 'raspberry-ripple', model: 'cl-ss04', category: 'k-gradient', parts: { cap: jelly('#a50034', CLEAR), base: two('solid-gradient', '#a50034', '#fabbcb') }, layers: [V('ripple', { y: 0.62, font: 'Style Script', weight: 400, size: 64, color: WHITE })] },
-    { templateId: 'crimson-no7', model: 'cl-ss05', category: 'k-luxury', parts: { cap: one('#101820'), base: one('#a6192e') }, layers: [V('CRIMSON', { y: 0.62, font: 'Cinzel', weight: 700, size: 38, spacing: 5, color: WHITE }), T('cap', 'N°7', { y: 0.34, font: 'Cormorant Garamond', weight: 600, size: 18, color: '#d3bc8d' })] },
+    { templateId: 'crimson-no7', model: 'cl-ss05', category: 'k-luxury', parts: { cap: one('#101820'), base: one('#a6192e') }, layers: [V('CRIMSON', { y: 0.62, font: 'Cinzel', weight: 700, size: 38, spacing: 5, color: WHITE })] },
     { templateId: 'cloud-lilac', model: 'cl-ss06', category: 'k-minimal', parts: { cap: one('#f4f2ec', 'matte'), base: one('#d7c6e6', 'matte') }, layers: [V('cloud lilac', { font: 'Outfit', weight: 600, size: 36, color: '#753bbd' })] },
     { templateId: 'chili-oil', model: 'cl-sc01', category: 'k-velvet', parts: { cap: one('#7c2529', 'matte'), base: one('#c63527', 'matte') }, layers: [T('base', 'CHILI\nOIL', { y: 0.6, font: 'Anton', weight: 400, size: 34, color: '#ffbe9f' })] },
     { templateId: 'mint-blush', model: 'cl-sc02', category: 'k-gradient', parts: { cap: one('#a2e4b8'), base: jelly('#e0628a', '#ffb1bb') }, layers: [V('mint blush', { font: 'Josefin Sans', weight: 700, size: 34, spacing: 2, color: WHITE })] },
