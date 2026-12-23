@@ -2,24 +2,28 @@
    COSLAB Studio — step 01: photos of the customer's lipstick on each of the twelve shapes
    Taken here with the 3D view's own renderer (CL.photoBooth, js/render/hq-render.js), about a twentieth of a second
    each: beforehand while nobody touches anything, so they are ready when the step opens, and in the step only
-   while the row is at rest. Each stands in the middle of its photo, at its true size. Until the first ones are there, the row shows
-   the empty containers (assets/models/photos).
+   while the row is at rest (never while it moves: a photo holds a frame up). The photo of the shape the lipstick
+   has comes first and does not wait that long: it is taken a moment after every change, so the lipstick lands in
+   its own photo. Only a kind of surface the camera has not seen yet waits like the rest: its first photo holds the
+   page up for half a second. Each stands in the middle of its photo, at its true size. Until the first ones are
+   there, the row shows the empty containers (assets/models/photos).
 
    CL.studio.shapePhotos({ wear, show, order, still }) → { want, later, dispose }
      wear(id)      the design on a shape: { design, front }; front: seen straight on
      show(id, url, old) puts a photo in the row (null: the one there no longer shows the lipstick as it is; old: nor
-                   does this one)
+                   does this one). May resolve false: the picture could not be shown
      order()       the shapes, the one in the middle first
-     still()       null while the step is closed, else whether the row is at rest
+     still(loose)  null while the step is closed, else whether the row is at rest
      want(key)     what the lipstick looks like now, as a text: photos of another look are taken again. A promise: all
                    are there
-     later(fn)     calls fn once nothing has been touched for a while. Not on phones: there the photos of a new
-                   look wait for the step
+     later(fn)     calls fn once nothing has been pressed for a moment (a look the camera takes quickly) or touched
+                   for a while (any other). Not on phones: there the photos of a new look wait for the step
    ========================================================== */
 (function (CL) {
   CL.studio = CL.studio || {};
 
   const QUIET = 2000; // ms without a touch before a photo is taken beforehand
+  const SOON = 350; // ... and without a press or a key before the one of the shape the lipstick has is
   const HANDS = ['pointerdown', 'pointermove', 'wheel', 'keydown'];
   const PAPER = '#f5f4f2'; // of the empty containers' photos too (tools/render/render.js)
   const MIDDLE = 0.6627 / 2; // half the tallest one's height in the photo, as a share of the photo's (shape-carousel.js)
@@ -28,26 +32,37 @@
     const small = matchMedia('(hover: none) and (pointer: coarse)').matches;
     const W = innerWidth < 760 ? 720 : 900, H = (W * 4) / 3;
     const tallest = Math.max(...CL.models.MODELS.map((m) => m.h));
-    const have = {}, urls = {}; // by shape: the look on its photo, the photo
-    let key = null, running = null, gone = false, timer = 0, touched = performance.now();
+    const have = {}, urls = {}, failed = {}; // by shape: the look on its photo, the photo, how often it could not be shown
+    let key = null, running = null, gone = false, timer = 0, touched = performance.now(), held = touched;
     let booth = null; // kept for the next look; not on a phone, whose graphics memory is small
-    const touch = () => { touched = performance.now(); };
+    // what a look is made of, its colours left out: the first photo of each is slow (the graphics card is taught it)
+    const seen = new Set(), made = (d) => JSON.stringify([d.parts, (d.layers || []).map((l) => [l.part, l.type])]).replace(/#[0-9a-f]{3,8}\b/gi, '#').replace(/"pantone":"[^"]*"/g, '');
+    const quick = () => { const id = order()[0]; return !!booth && !!id && seen.has(made(wear(id).design)); };
+    // a pointer that only moves may be on its way to step 01: that does not hold the first photo up
+    const touch = (e) => { touched = performance.now(); if (e.type !== 'pointermove' || e.buttons) held = touched; };
     HANDS.forEach((e) => addEventListener(e, touch, { capture: true, passive: true }));
 
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const missing = () => order().filter((id) => have[id] !== key);
-    async function quiet() {
-      const free = () => gone || (still() === null ? performance.now() - touched > QUIET && !document.hidden : still());
-      do await wait(still() === null ? 60 : 16); while (!free());
+    /** Waits until a photo holds nothing up. `first()`: it is the one in the middle. */
+    async function quiet(first) {
+      const free = () => {
+        if (gone) return true;
+        const mid = first(), rest = still(true);
+        if (rest === null) return !document.hidden && (mid && quick() ? performance.now() - held > SOON : performance.now() - touched > QUIET);
+        return rest;
+      };
+      do await wait(still() === null ? 60 : 16); while (!free()); // looked at a moment later: a step that is opening is open by then
     }
     /** The picture is encoded and decoded off the page's own thread, while the next one is taken. */
     async function develop(canvas, id, look) {
       const blob = await new Promise((r) => canvas.toBlob(r, 'image/webp', 0.92));
+      if (!blob) throw new Error('no picture');
       const url = URL.createObjectURL(blob), img = new Image();
       img.src = url;
-      await img.decode();
+      try { await img.decode(); } catch (e) { /* the row waits for it itself */ }
       if (gone || look !== key) { URL.revokeObjectURL(url); return; }
-      show(id, url);
+      if ((await show(id, url)) === false && (failed[id] = (failed[id] || 0) + 1) < 3) { URL.revokeObjectURL(url); return; } // taken again
       if (urls[id]) URL.revokeObjectURL(urls[id]);
       urls[id] = url;
       have[id] = look;
@@ -63,7 +78,7 @@
             taken = {}; // the look changed meanwhile
             continue;
           }
-          await quiet();
+          await quiet(() => left()[0] === order()[0]);
           const id = left()[0];
           if (gone || !id) continue;
           booth = booth || await CL.photoBooth(W, H);
@@ -72,8 +87,9 @@
           // lift: a shorter one would stand on the tallest one's line, so it is raised to the middle
           const canvas = await booth.shoot(design, { backdrop: PAPER, fill: 0.66, size, lift: MIDDLE * (1 - size), yaw: front ? 0 : undefined });
           taken[id] = look;
-          const before = last;
-          last = Promise.all([before, develop(canvas, id, look)]);
+          seen.add(made(design));
+          // one photo that fails does not end the others
+          last = Promise.all([last, develop(canvas, id, look).catch((e) => console.warn('Shape photo:', id, e))]);
           await wait(0);
         }
       } catch (e) { console.warn('Shape photos:', e); }
@@ -94,8 +110,12 @@
       later(fn) {
         clearTimeout(timer);
         if (small) return;
-        const look = () => { if (gone) return; const left = QUIET - (performance.now() - touched); if (left > 0) timer = setTimeout(look, left + 20); else fn(); };
-        timer = setTimeout(look, QUIET);
+        const look = () => {
+          if (gone) return;
+          const left = quick() ? SOON - (performance.now() - held) : QUIET - (performance.now() - touched);
+          if (left > 0) timer = setTimeout(look, left + 20); else fn();
+        };
+        timer = setTimeout(look, quick() ? SOON : QUIET);
       },
       dispose() {
         gone = true;

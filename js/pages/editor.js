@@ -2089,15 +2089,22 @@
           const ae = document.activeElement;
           if (!ae || ae === stepBody || !stepBody.contains(ae)) return null;
           const all = focusables(), key = focusKey(ae);
-          return { key, nth: all.filter((x) => focusKey(x) === key).indexOf(ae), pos: all.indexOf(ae), text: ae.matches('input[type="text"], input:not([type]), textarea') };
+          const text = ae.matches('input[type="text"], input:not([type]), textarea');
+          // a text of the Type step keeps the place in it too (a press into its field draws the panel again)
+          return { key, nth: all.filter((x) => focusKey(x) === key).indexOf(ae), pos: all.indexOf(ae), text, row: !!ae.closest('.text-row'), value: text ? ae.value : '', sel: text ? [ae.selectionStart, ae.selectionEnd] : null };
         }
+        let refocusing = false; // focus is being put back, not moved by the customer
         function focusBack(m) {
           const all = focusables();
           const same = all.filter((x) => focusKey(x) === m.key);
-          const el = same[Math.max(m.nth, 0)] || same[0] || all[Math.min(Math.max(m.pos, 0), all.length - 1)];
+          // the fields of the Type step are all alike: the one of the text the panel is about
+          const el = (m.row && stepBody.querySelector('.text-row.is-active .fg-text-input')) || same[Math.max(m.nth, 0)] || same[0] || all[Math.min(Math.max(m.pos, 0), all.length - 1)];
           if (!el) return;
-          el.focus({ preventScroll: true });
-          if (m.text && el.setSelectionRange) el.setSelectionRange(el.value.length, el.value.length);
+          refocusing = true;
+          try { el.focus({ preventScroll: true }); } finally { refocusing = false; }
+          if (!m.text || !el.setSelectionRange) return;
+          if (m.row && el.value === m.value) el.setSelectionRange(m.sel[0], m.sel[1]);
+          else el.setSelectionRange(el.value.length, el.value.length);
         }
 
         // The chosen swatch, card or slot of a redrawn panel is a new element, so it would just appear
@@ -3056,7 +3063,7 @@
             pushHistory();
             render2DCanvas();
             renderStepPanel();
-            const field = stepBody.querySelector('.fg-text-input');
+            const field = stepBody.querySelector('.text-row.is-active .fg-text-input') || stepBody.querySelector('.fg-text-input');
             field.focus();
             field.select(); // typing replaces the word it starts with
           }
@@ -3065,72 +3072,94 @@
             b.disabled = off;
             return b;
           };
-          const removeTextBtn = countBtn('minus', t('ui.deleteText'), !curLayer || !!curLayer.locked, () => removeLayer(curLayer));
-          const addTextBtn = countBtn('plus', t('ui.addText'), texts.length >= MAX_TEXTS, addText);
-
-          // An emptied field takes the layer off the tube but keeps it here: typing again brings back
-          // the same layer (font, colour, place, size) instead of a fresh default one.
-          let parked = null;
-          // grows with its lines, so a two-line name shows both
-          const autosize = () => { textInput.style.height = 'auto'; textInput.style.height = `${textInput.scrollHeight + 3}px`; };
-          // a textarea: Archive names hold line breaks ('cherry\njelly'), which a one-line field drops
-          const textInput = CL.h('textarea.fg-text-input', {
-            rows: 1,
-            'aria-label': t('ui.text'),
-            text: curLayer ? curLayer.text.content : '',
-            placeholder: t('ui.textPlaceholder'),
-            // Enter starts a new line; Ctrl/Cmd+Enter finishes (blur fires change, which commits)
-            onkeydown: (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); textInput.blur(); } },
-            oninput: () => {
-              autosize();
-              const val = textInput.value;
-              if (!val.trim() && curLayer) {
-                if (curLayer.locked) return;
-                parked = { layer: curLayer, index: design.layers.indexOf(curLayer) };
-                design.layers = design.layers.filter((l) => l.id !== curLayer.id);
-                curLayer = null;
-                selectedLayerId = null;
+          /** The text the rest of the panel is about, from now on: this one (its field is lit, the blue frame is on it). */
+          function choose(lyr) {
+            if (!lyr || lyr === curLayer) return;
+            curLayer = lyr;
+            selectedLayerId = lyr.id;
+            deselected = false;
+            stepBody.querySelectorAll('.text-row').forEach((r) => r.classList.toggle('is-active', r.dataset.layer === lyr.id));
+            render2DCanvas();
+            // the controls below are drawn for it; not under a press, which a panel drawn again would swallow
+            const redraw = () => setTimeout(() => { if (root.isConnected && stepId() === 'text') renderStepPanel(); });
+            if (stepBody.matches(':active') || pressedInPanel) window.addEventListener('pointerup', redraw, { once: true });
+            else redraw();
+          }
+          /** One text of this part: its field, with − (takes it off) and + (one more) inside. `own`: null while there is none. */
+          function textRow(own) {
+            // An emptied field takes the layer off the tube but keeps it here: typing again brings back
+            // the same layer (font, colour, place, size) instead of a fresh default one.
+            let parked = null;
+            // grows with its lines, so a two-line name shows both
+            const autosize = () => { textInput.style.height = 'auto'; textInput.style.height = `${textInput.scrollHeight + textInput.offsetHeight - textInput.clientHeight}px`; };
+            // a textarea: Archive names hold line breaks ('cherry\njelly'), which a one-line field drops
+            const textInput = CL.h('textarea.fg-text-input', {
+              rows: 1,
+              'aria-label': t('ui.text'),
+              text: own ? own.text.content : '',
+              placeholder: t('ui.textPlaceholder'),
+              onfocus: () => { if (!refocusing) choose(own); },
+              // Enter starts a new line; Ctrl/Cmd+Enter finishes (blur fires change, which commits)
+              onkeydown: (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); textInput.blur(); } },
+              oninput: () => {
+                autosize();
+                const val = textInput.value;
+                if (!val.trim() && own) {
+                  if (own.locked) return;
+                  parked = { layer: own, index: design.layers.indexOf(own) };
+                  design.layers = design.layers.filter((l) => l.id !== own.id);
+                  if (curLayer === own) curLayer = null;
+                  own = null;
+                  selectedLayerId = null;
+                  render2DCanvas();
+                  return;
+                }
+                if (!val.trim()) return; // nothing to draw yet
+                if (!own && parked) {
+                  const at = Math.min(Math.max(parked.index, 0), design.layers.length);
+                  design.layers.splice(at, 0, parked.layer);
+                  own = parked.layer;
+                  selectedLayerId = own.id;
+                  parked = null;
+                }
+                const isNew = !own;
+                curLayer = own;
+                const lyr = own = ensureTextLayer(val);
+                lyr.text.content = val;
+                lyr.name = val.replace(/\s*\n\s*/g, ' '); // layer lists stay on one line
+                refit(lyr);
                 render2DCanvas();
-                return;
-              }
-              if (!val.trim()) return; // nothing to draw yet
-              if (!curLayer && parked) {
-                const at = Math.min(Math.max(parked.index, 0), design.layers.length);
-                design.layers.splice(at, 0, parked.layer);
-                curLayer = parked.layer;
-                selectedLayerId = curLayer.id;
-                parked = null;
-              }
-              const isNew = !curLayer;
-              const lyr = ensureTextLayer(val);
-              lyr.text.content = val;
-              lyr.name = val.replace(/\s*\n\s*/g, ' '); // layer lists stay on one line
-              refit(lyr);
-              render2DCanvas();
-              // kept while typing too: a phone closing the tab never fires the change that commits
-              clearTimeout(typingSave);
-              typingSave = setTimeout(() => { if (root.isConnected) persistDraft(); }, 400);
-              if (isNew) {
-                // Show the remaining controls without losing the cursor
-                renderStepPanel();
-                const again = stepBody.querySelector('.fg-text-input');
-                again.focus();
-                again.setSelectionRange(again.value.length, again.value.length);
-              }
-            },
-            // redraw once focus has moved on (Tab), so the control it moved to is the one found again
-            // ... but not under a press: a tap on Small right after typing blurs this field first, and a
-            // panel drawn again between the finger going down and up swallowed that tap
-            onchange: () => {
-              pushHistory();
-              const redraw = () => setTimeout(() => { if (root.isConnected) renderStepPanel(); });
-              if (stepBody.matches(':active') || pressedInPanel) window.addEventListener('pointerup', redraw, { once: true });
-              else redraw();
-            },
-          });
-          queueMicrotask(() => { if (textInput.isConnected) autosize(); }); // once the panel is in the page
+                // kept while typing too: a phone closing the tab never fires the change that commits
+                clearTimeout(typingSave);
+                typingSave = setTimeout(() => { if (root.isConnected) persistDraft(); }, 400);
+                if (isNew) {
+                  // Show the remaining controls without losing the cursor
+                  renderStepPanel();
+                  const again = stepBody.querySelector('.text-row.is-active .fg-text-input') || stepBody.querySelector('.fg-text-input');
+                  again.focus();
+                  again.setSelectionRange(again.value.length, again.value.length);
+                }
+              },
+              // redraw once focus has moved on (Tab), so the control it moved to is the one found again
+              // ... but not under a press: a tap on Small right after typing blurs this field first, and a
+              // panel drawn again between the finger going down and up swallowed that tap
+              onchange: () => {
+                pushHistory();
+                const redraw = () => setTimeout(() => { if (root.isConnected) renderStepPanel(); });
+                if (stepBody.matches(':active') || pressedInPanel) window.addEventListener('pointerup', redraw, { once: true });
+                else redraw();
+              },
+            });
+            queueMicrotask(() => { if (textInput.isConnected) autosize(); }); // once the panel is in the page
+            return CL.h('div.text-row' + (own && own === curLayer ? '.is-active' : ''), { 'data-layer': own ? own.id : '' }, textInput,
+              countBtn('minus', t('ui.deleteText'), !own || !!own.locked, () => removeLayer(own || (parked && parked.layer))),
+              countBtn('plus', t('ui.addText'), texts.length >= MAX_TEXTS, addText));
+          }
 
-          const contentSection = CL.h('div.fg-section', null, CL.h('div.text-row', null, textInput, removeTextBtn, addTextBtn));
+          // a field for every text on this part; with none yet, one to start in
+          // what stands in the field of the text the panel is about: a control used before any text is there makes one of it
+          const typed = () => { const f = stepBody.querySelector('.text-row.is-active .fg-text-input') || stepBody.querySelector('.fg-text-input'); return (f && f.value) || 'COSLAB'; };
+          const contentSection = CL.h('div.fg-section', null, CL.h('div.text-rows', null, (texts.length ? texts : [null]).map(textRow)));
 
           // --- SECTION 2: POSITION & ROTATION (FIGMA POSITION BLOCK) ---
           const curPctX = Math.round((curLayer ? (curLayer.x ?? 0.5) : 0.5) * 100);
@@ -3148,11 +3177,11 @@
             unit: '%',
             scrubScale: 0.35,
             onInput: (v) => {
-              const lyr = ensureTextLayer(textInput.value || 'COSLAB');
+              const lyr = ensureTextLayer(typed());
               lyr.x = CL.clamp(v / 100, ...xRange(lyr));
               render2DCanvas();
             },
-            onCommit: () => { showPos(ensureTextLayer(textInput.value || 'COSLAB')); pushHistory(); },
+            onCommit: () => { showPos(ensureTextLayer(typed())); pushHistory(); },
           });
 
           const yField = scrubField({
@@ -3166,11 +3195,11 @@
             unit: '%',
             scrubScale: 0.35,
             onInput: (v) => {
-              const lyr = ensureTextLayer(textInput.value || 'COSLAB');
+              const lyr = ensureTextLayer(typed());
               lyr.y = CL.clamp(v / 100, ...yRange(lyr));
               render2DCanvas();
             },
-            onCommit: () => { showPos(ensureTextLayer(textInput.value || 'COSLAB')); pushHistory(); },
+            onCommit: () => { showPos(ensureTextLayer(typed())); pushHistory(); },
           });
 
           const rotSlider = CL.h('input.fg-range#studioLayerRotSlider', {
@@ -3183,7 +3212,7 @@
             step: '1',
             value: String(curRot),
             oninput: () => {
-              const lyr = ensureTextLayer(textInput.value || 'COSLAB');
+              const lyr = ensureTextLayer(typed());
               const val = parseInt(rotSlider.value, 10);
               setRange(rotSlider, val);
               lyr.rotation = val;
@@ -3205,7 +3234,7 @@
             unit: '°',
             scrubScale: 0.7,
             onInput: (v) => {
-              const lyr = ensureTextLayer(textInput.value || 'COSLAB');
+              const lyr = ensureTextLayer(typed());
               lyr.rotation = v;
               setRange(rotSlider, v);
               syncPresetActive(v);
@@ -3230,7 +3259,7 @@
                 dir: 'ltr', // keeps '-90°' in order in RTL
                 text: p.label,
                 onclick: () => {
-                  const lyr = ensureTextLayer(textInput.value || 'COSLAB');
+                  const lyr = ensureTextLayer(typed());
                   lyr.rotation = p.deg;
                   rotField.input.value = String(p.deg);
                   setRange(rotSlider, p.deg);
@@ -3265,7 +3294,7 @@
           // Scrolling font list: name on the left, the customer's own text on the right
           const sample = (curLayer && curLayer.text.content.split('\n')[0].trim().slice(0, 14)) || 'Coslab';
           const pickFont = (font) => {
-            const lyr = ensureTextLayer(textInput.value || 'COSLAB');
+            const lyr = ensureTextLayer(typed());
             lyr.text.font = font;
             lyr.text.weight = CL.fonts.snapWeight(font, lyr.text.weight || 400); // a weight the new face has
             refit(lyr);
@@ -3292,7 +3321,7 @@
             step: '1',
             value: String(curSize),
             oninput: () => {
-              const lyr = ensureTextLayer(textInput.value || 'COSLAB');
+              const lyr = ensureTextLayer(typed());
               const val = parseInt(sizeSlider.value, 10);
               setRange(sizeSlider, val);
               lyr.text.size = val;
@@ -3316,7 +3345,7 @@
             scrubScale: 0.25,
             showSteppers: true,
             onInput: (v) => {
-              const lyr = ensureTextLayer(textInput.value || 'COSLAB');
+              const lyr = ensureTextLayer(typed());
               lyr.text.size = v;
               delete lyr.fit;
               lyr.free = true;
@@ -3337,7 +3366,7 @@
             unit: 'px',
             scrubScale: 0.18,
             onInput: (v) => {
-              const lyr = ensureTextLayer(textInput.value || 'COSLAB');
+              const lyr = ensureTextLayer(typed());
               lyr.text.spacing = v;
               render2DCanvas();
             },
@@ -3361,7 +3390,7 @@
                   'aria-pressed': String(curWeight === wt.w),
                   text: wt.label,
                   onclick: () => {
-                    const lyr = ensureTextLayer(textInput.value || 'COSLAB');
+                    const lyr = ensureTextLayer(typed());
                     lyr.text.weight = wt.w;
                     refit(lyr); // a bolder face is wider: its size level is a new size
                     fadeNext = true; // a one-tap change: the tube blends into it
@@ -3382,7 +3411,7 @@
                 style: { fontStyle: 'italic', fontFamily: 'serif', fontSize: '15px' },
                 text: 'I',
                 onclick: () => {
-                  const lyr = ensureTextLayer(textInput.value || 'COSLAB');
+                  const lyr = ensureTextLayer(typed());
                   lyr.text.italic = !lyr.text.italic;
                   refit(lyr); // a slanted face swings further: its size level is a new size
                   fadeNext = true; // a one-tap change: the tube blends into it
@@ -3415,12 +3444,12 @@
             oninput: () => {
               const v = readOpacity();
               if (v == null) return;
-              ensureTextLayer(textInput.value || 'COSLAB').opacity = v / 100;
+              ensureTextLayer(typed()).opacity = v / 100;
               render2DCanvas();
             },
             // the clamped value is written back only on commit, so it never fights the typing
             onchange: () => {
-              const lyr = ensureTextLayer(textInput.value || 'COSLAB');
+              const lyr = ensureTextLayer(typed());
               const v = readOpacity() ?? Math.round((lyr.opacity ?? 1) * 100);
               opacityInput.value = String(v);
               lyr.opacity = v / 100;
@@ -3447,7 +3476,7 @@
 
           // a swatch (or a saved colour) sets the text's colour in one tap
           const setTextColour = (p) => {
-            const lyr = ensureTextLayer(textInput.value || 'COSLAB');
+            const lyr = ensureTextLayer(typed());
             lyr.text.color = p.screen;
             lyr.text.pantone = p.code;
             fadeNext = true; // a one-tap change: the tube blends into it
@@ -3472,7 +3501,7 @@
             value: curTxt,
             ink: true,
             onInput: (p) => {
-              const lyr = ensureTextLayer(textInput.value || 'COSLAB');
+              const lyr = ensureTextLayer(typed());
               lyr.text.color = p.screen;
               lyr.text.pantone = p.code;
               render2DCanvas();

@@ -20,9 +20,10 @@
      step(n)   n shapes on
      land()    does not wait for the row to come to rest: onPick now, if there is anything to pick
      photo(id, url, old)  the photo of a shape (3:4). old: it does not show the lipstick as it is now, so it stays
-               grey even in the middle; url null: the one there has become old
-     order(id) the shapes, the one in the middle first (this one while closed); still(): null while closed, else
-               whether the row is at rest
+               grey even in the middle; url null: the one there has become old. Resolves false if the picture
+               could not be shown
+     order(id) the shapes, the one in the middle first (this one while closed); still(loose): null while closed, else
+               whether the row is at rest (loose: the caption may still flicker)
      warm()    draws every photo once, unseen: the first time takes the browser a moment
    Moving only changes transform and opacity: a photo's grey and blurred looks are pictures of their own, drawn once.
    Look: css/editor.css, .shape-*.
@@ -287,8 +288,12 @@
       }
       // a photo comes in from the edge in its blurred look, which may be a moment late; no frame waits for it
       const imgs = c.looks.map((look, j) => (old && !j ? null : CL.h('img', { alt: '', draggable: 'false', decoding: j < 2 ? 'sync' : 'async', src: url })));
-      try { await imgs[1].decode(); } catch (e) { return; }
-      if (turn !== c.turn) return;
+      // a picture the browser would not decode ahead (it happens on a busy machine) is shown as soon as it has loaded
+      try { await imgs[1].decode(); } catch (e) {
+        const there = await new Promise((r) => { const img = imgs[1]; if (img.complete) r(img.naturalWidth > 0); else { img.onload = () => r(true); img.onerror = () => r(false); } });
+        if (!there) return false;
+      }
+      if (turn !== c.turn) return true;
       const held = carry && carry.i === i; // the lipstick stands over it: the photo is there at once, and it gives way
       c.fresh = !old;
       if (!held || !old) c.el.classList.remove('is-blank');
@@ -300,9 +305,10 @@
         else img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease' }).onfinish = bare;
       });
       if (held && on) run();
+      return true;
     }
     const order = (id) => { const mid = on ? nth(goal) : at(id); return MODELS.map((m, i) => [Math.abs(wrap(i - mid)), m.id]).sort((a, b) => a[0] - b[0]).map((x) => x[1]); };
-    const still = () => (on ? (!raf || nearly) && !drag && !coding : null);
+    const still = (loose) => (on ? (!raf || nearly) && !drag && (loose || !coding) : null);
     async function warm() {
       const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const idle = () => !on && !carry;

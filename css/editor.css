@@ -489,26 +489,33 @@
   box-shadow: 0 0 0 3px var(--fg-accent-soft);
 }
 
-/* the words on a part: the field, then − (takes this text off) and + (one more) */
-.text-row { display: flex; align-items: flex-start; gap: 8px; }
-.text-row .fg-text-input { flex: 1; min-width: 0; }
-.text-count {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 45px; /* the field's height with one line */
-  height: 45px;
-  border: none;
-  border-radius: 10px;
+/* the words on a part, a field each: the text, with − (takes it off) and + (one more) inside; the field of the
+   text the panel is about is lit. Corners: the field's 10px less the 4px to the buttons */
+.text-rows { display: grid; gap: 8px; }
+.text-row {
+  display: flex; align-items: flex-start;
+  padding: 2.5px; border: 1.5px solid transparent; border-radius: 10px;
   background: var(--fg-field);
-  color: var(--fg-text);
-  cursor: pointer;
-  transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.15s var(--ease-framer);
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
+@media (hover: hover) { .text-row:hover { background: var(--fg-field-hover); } }
+.text-row.is-active, .text-row:focus-within { background: var(--fg-bg); border-color: var(--fg-accent); }
+.text-row:focus-within { box-shadow: 0 0 0 3px var(--fg-accent-soft); }
+.text-row .fg-text-input, .text-row .fg-text-input:hover, .text-row .fg-text-input:focus {
+  flex: 1; min-width: 0; min-height: 36px; padding: 7.5px 4px 7.5px 10px;
+  border: 0; border-radius: 6px; background: none; box-shadow: none;
+}
+.text-count {
+  position: relative; flex: none; display: grid; place-items: center;
+  width: 36px; height: 36px;
+  border: none; border-radius: 6px; background: none; color: var(--fg-text-2); cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, transform 0.15s var(--ease-framer);
+}
+.text-count::after { content: ""; position: absolute; inset: -4px 0; } /* a finger's height */
 .text-count svg { width: 16px; height: 16px; }
-@media (hover: hover) { .text-count:hover:not(:disabled) { background: var(--fg-field-hover); } }
+@media (hover: hover) { .text-count:hover:not(:disabled) { background: var(--fg-field); color: var(--fg-text); } }
 .text-count:active:not(:disabled) { transform: scale(0.94); }
-.text-count:disabled { opacity: 0.35; cursor: default; }
+.text-count:disabled { opacity: 0.3; cursor: default; }
 
 .fg-field {
   display: flex;
