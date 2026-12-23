@@ -289,9 +289,11 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 - **Bước Type: mỗi chữ một ô** (23/12): mỗi chữ trên phần đang chọn có một ô riêng (`textRow` trong `editor.js`), − (gỡ chữ đó)
   và + (thêm chữ, tối đa 4 mỗi phần, đặt ở chỗ ít đè nhất: `addText`) nằm trong ô. Ô của chữ đang chọn sáng viền; nhấn vào ô
   hay vào chữ trên sân khấu đều chọn chữ đó (`choose`). Bỏ nút Delete.
-- **Ảnh dáng đang chọn có sẵn** (23/12): `shape-photos.js` chụp ảnh của dáng đang dùng 0,35 giây sau mỗi thay đổi (chỉ khi
-  kiểu bề mặt đã chụp rồi, vì lần đầu của một kiểu làm đứng trang nửa giây), nên cây son bay vào đúng ảnh của nó. Ảnh
-  không còn chờ chữ nhấp nháy xong, và một ảnh lỗi không làm dừng các ảnh còn lại.
+- **Ảnh bước Shape chụp sẵn** (23/12): `shape-photos.js` không còn chờ 2 giây ngừng tay. Ảnh được chụp sau khi Studio mở và
+  sau mỗi thay đổi, lúc không nhấn gì và chuột nghỉ 0,15 giây: dáng đang dùng sau 0,35 giây (kiểu bề mặt mới: 0,6 giây, vì
+  lần đầu của một kiểu làm đứng trang tới nửa giây), các dáng khác sau 1 giây. Chuột chạm nút Shape thì chụp ngay
+  (`photos.hurry()`), nên cây son bay vào đúng ảnh của nó. Không chụp khi sân khấu đang xoay 2D/3D, zoom hay gập hộp
+  (`busy`). Một ảnh lỗi không làm dừng các ảnh còn lại.
 - **Cây son nằm giữa ảnh** (23/12): ảnh bước Shape và trang Design đặt cây son giữa khung ở mọi dáng (`lift` trong
   `shape-photos.js`, dời ảnh trong `tools/render/render.js`); trước đó ảnh vỏ trống bị nâng 7,65% như ảnh Archive.
 - **CL-SC02 theo bản R14** (23/12): thân và nắp mới từ `Coslab Containers.glb` R14 (đáy thu dần từ 12,8 mm, mặt tì phẳng); que,

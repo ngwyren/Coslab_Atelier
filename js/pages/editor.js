@@ -181,6 +181,8 @@
             onclick: () => goToStep(idx),
           })));
         const tubePills = stepPills(STEPS);
+        // on its way to step 01: the photo the lipstick lands in is taken now (js/studio/shape-photos.js)
+        ['pointerenter', 'focus'].forEach((e) => tubePills.firstElementChild.addEventListener(e, () => { if (stepId() !== 'shape') photos.hurry(); }));
         const boxPills = stepPills(BOX_STEPS);
         const stepperBar = CL.h('div.studio-steppers', null, tubePills, boxPills);
         function syncStepper() {
@@ -2203,6 +2205,7 @@
           // lettering on a clear body with lip colour in it is seen straight on: from the side it slips off the colour
           wear: (id) => ({ design: Object.assign(CL.clone(design), { model: id, layers: fitArt(id) }), front: lipShows() && design.layers.some((l) => l.part === 'base') }),
           show: shapes.photo, order: () => shapes.order(design.model), still: shapes.still,
+          busy: () => canvasContainer.classList.contains('is-turning') || !!canvasContainer.querySelector('.is-zooming, .box-stage.is-moving'),
         });
         /** Tells the photos how the lipstick looks now. */
         function syncPhotos() { readArt(); return photos.want(JSON.stringify([design.parts, ownArt])); }

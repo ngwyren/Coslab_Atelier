@@ -1,44 +1,51 @@
 /* ==========================================================
    COSLAB Studio — step 01: photos of the customer's lipstick on each of the twelve shapes
    Taken here with the 3D view's own renderer (CL.photoBooth, js/render/hq-render.js), about a twentieth of a second
-   each: beforehand while nobody touches anything, so they are ready when the step opens, and in the step only
-   while the row is at rest (never while it moves: a photo holds a frame up). The photo of the shape the lipstick
-   has comes first and does not wait that long: it is taken a moment after every change, so the lipstick lands in
-   its own photo. Only a kind of surface the camera has not seen yet waits like the rest: its first photo holds the
-   page up for half a second. Each stands in the middle of its photo, at its true size. Until the first ones are
-   there, the row shows the empty containers (assets/models/photos).
+   each, beforehand: once the Studio has opened and after every change, so they are ready when the step opens. A
+   photo holds the page up for that moment, so each waits until nothing is pressed and the pointer rests, and no
+   view is turning. The photo of the shape the lipstick has comes first, a third of a second after the change; a
+   kind of surface the camera has not seen yet a little later (its first photo takes up to half a second); the
+   other shapes after a second. A pointer that comes to the step's own button does not wait at all: the lipstick
+   lands in its own photo. In the step, photos are taken only while the row is at rest (never while it moves).
+   Each stands in the middle of its photo, at its true size. Until the first ones are there, the row shows the
+   empty containers (assets/models/photos).
 
-   CL.studio.shapePhotos({ wear, show, order, still }) → { want, later, dispose }
+   CL.studio.shapePhotos({ wear, show, order, still, busy }) → { want, later, hurry, dispose }
      wear(id)      the design on a shape: { design, front }; front: seen straight on
      show(id, url, old) puts a photo in the row (null: the one there no longer shows the lipstick as it is; old: nor
                    does this one). May resolve false: the picture could not be shown
      order()       the shapes, the one in the middle first
      still(loose)  null while the step is closed, else whether the row is at rest
+     busy()        something on the stage is moving by itself: no photo now
      want(key)     what the lipstick looks like now, as a text: photos of another look are taken again. A promise: all
                    are there
-     later(fn)     calls fn once nothing has been pressed for a moment (a look the camera takes quickly) or touched
-                   for a while (any other). Not on phones: there the photos of a new look wait for the step
+     later(fn)     calls fn once nothing has been pressed for a moment. Not on phones: there the photos of a new
+                   look wait for the step
+     hurry()       the pointer is on the step's button: the photo of the shape the lipstick has is taken now
    ========================================================== */
 (function (CL) {
   CL.studio = CL.studio || {};
 
-  const QUIET = 2000; // ms without a touch before a photo is taken beforehand
-  const SOON = 350; // ... and without a press or a key before the one of the shape the lipstick has is
+  // ms without a press, a key or the wheel before a photo is taken beforehand: of the shape the lipstick has, of
+  // that shape in a kind of surface new to the camera, of the other shapes; and how long the pointer has rested
+  const SOON = 350, SLOW = 600, REST = 1000, PAUSE = 150;
+  const HURRY = 1500; // ms a pointer on the step's button counts for
   const HANDS = ['pointerdown', 'pointermove', 'wheel', 'keydown'];
   const PAPER = '#f5f4f2'; // of the empty containers' photos too (tools/render/render.js)
   const MIDDLE = 0.6627 / 2; // half the tallest one's height in the photo, as a share of the photo's (shape-carousel.js)
 
-  CL.studio.shapePhotos = ({ wear, show, order, still }) => {
+  CL.studio.shapePhotos = ({ wear, show, order, still, busy = () => false }) => {
     const small = matchMedia('(hover: none) and (pointer: coarse)').matches;
     const W = innerWidth < 760 ? 720 : 900, H = (W * 4) / 3;
     const tallest = Math.max(...CL.models.MODELS.map((m) => m.h));
     const have = {}, urls = {}, failed = {}; // by shape: the look on its photo, the photo, how often it could not be shown
     let key = null, running = null, gone = false, timer = 0, touched = performance.now(), held = touched;
+    let pending = null, hurried = -1e9; // what later() still has to call; when the pointer came to the step's button
     let booth = null; // kept for the next look; not on a phone, whose graphics memory is small
     // what a look is made of, its colours left out: the first photo of each is slow (the graphics card is taught it)
     const seen = new Set(), made = (d) => JSON.stringify([d.parts, (d.layers || []).map((l) => [l.part, l.type])]).replace(/#[0-9a-f]{3,8}\b/gi, '#').replace(/"pantone":"[^"]*"/g, '');
     const quick = () => { const id = order()[0]; return !!booth && !!id && seen.has(made(wear(id).design)); };
-    // a pointer that only moves may be on its way to step 01: that does not hold the first photo up
+    // touched: the pointer moved too. held: something was pressed, dragged, typed or scrolled
     const touch = (e) => { touched = performance.now(); if (e.type !== 'pointermove' || e.buttons) held = touched; };
     HANDS.forEach((e) => addEventListener(e, touch, { capture: true, passive: true }));
 
@@ -48,9 +55,11 @@
     async function quiet(first) {
       const free = () => {
         if (gone) return true;
-        const mid = first(), rest = still(true);
-        if (rest === null) return !document.hidden && (mid && quick() ? performance.now() - held > SOON : performance.now() - touched > QUIET);
-        return rest;
+        const rest = still(true), now = performance.now();
+        if (rest !== null) return rest;
+        if (document.hidden) return false;
+        if (first() && now - hurried < HURRY) return true;
+        return now - held > (first() ? (quick() ? SOON : SLOW) : REST) && now - touched > PAUSE && !busy();
       };
       do await wait(still() === null ? 60 : 16); while (!free()); // looked at a moment later: a step that is opening is open by then
     }
@@ -110,12 +119,22 @@
       later(fn) {
         clearTimeout(timer);
         if (small) return;
+        pending = fn;
         const look = () => {
           if (gone) return;
-          const left = quick() ? SOON - (performance.now() - held) : QUIET - (performance.now() - touched);
-          if (left > 0) timer = setTimeout(look, left + 20); else fn();
+          const left = SOON - (performance.now() - held);
+          if (left > 0) timer = setTimeout(look, left + 20); else { pending = null; fn(); }
         };
-        timer = setTimeout(look, quick() ? SOON : QUIET);
+        timer = setTimeout(look, SOON);
+      },
+      hurry() {
+        if (!booth || small) return; // a camera still to be set up would hold the press itself up
+        hurried = performance.now();
+        if (!pending) return;
+        clearTimeout(timer);
+        const fn = pending;
+        pending = null;
+        fn();
       },
       dispose() {
         gone = true;

@@ -34,10 +34,10 @@
     'js/studio/leave-dialog.js?v=3',
     'js/studio/tour.js?v=4',
     'js/studio/fit.js?v=3',
-    'js/studio/shape-photos.js?v=4',
+    'js/studio/shape-photos.js?v=5',
     'js/studio/box-stage.js?v=7',
     'js/studio/box-panel.js?v=4',
-    'js/pages/editor.js?v=189',
+    'js/pages/editor.js?v=190',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
