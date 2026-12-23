@@ -16,16 +16,18 @@ pre{margin:0;color:var(--mute);font-size:12px;white-space:pre-wrap}
 .now-line{display:flex;justify-content:space-between;gap:12px;font-weight:600;margin-top:14px}#nowbar{background:var(--ok)}
 </style>
 <main><section class="top"><h1 id="st"><i></i><span>Đang render</span></h1>
-<div class="big"><span id="n">0</span> <small>/ <span id="all">0</span> ảnh <span id="kind"></span></small></div>
+<div class="big"><span id="n">0</span> <small>/ <span id="all">0</span> ảnh <span id="kind"></span> <span id="eta"></span></small></div>
 <div class="bar"><b id="bar"></b></div><div class="now-line"><span id="now">–</span><span id="pct"></span></div><div class="bar"><b id="nowbar"></b></div><pre id="log"></pre></section><section id="grid"></section></main>
 <script>
 const hd = new URLSearchParams(location.search).get('hd') === '4k', sfx = hd ? '-4k' : '', $ = (id) => document.getElementById(id), cells = new Map();
+let batch = null; // the pictures of this run (render.ps1 lists them); all of them when there is no list
 $('kind').textContent = hd ? '4K' : 'thường';
 async function tick() {
   let d; try { d = await fetch('/__render', { cache: 'no-store' }).then((r) => r.json()); }
   catch (e) { $('st').className = 'bad'; $('st').lastChild.textContent = 'Mất kết nối với máy render'; return; }
+  if (!batch) { const s = await fetch('/archive-new/render-ids.txt', { cache: 'no-store' }).then((r) => r.text()).catch(() => ''); batch = !s || s.includes('<') ? d.ids : s.trim().split(','); }
   const done = new Set(d.done.map((x) => x.id));
-  for (const id of d.ids) if (!cells.has(id)) {
+  for (const id of batch) if (!cells.has(id)) {
     const a = document.createElement('a'), img = new Image(); a.href = '/__save/' + id + sfx + '.webp'; a.target = '_blank'; a.title = id;
     img.alt = id; img.onload = () => img.classList.add('on'); a.append(img); $('grid').append(a); cells.set(id, img);
   }
@@ -40,6 +42,8 @@ async function tick() {
   const p = m && id === m[1] ? m[2] / m[3] : 0, pct = Math.round(p * 100) + "%";
   for (const [x, img] of cells) { const a = img.parentNode; a.classList.toggle("now", x === id); if (x === id) a.dataset.pct = pct; }
   $("now").textContent = id ? "Đang render: " + id : "–"; $("pct").textContent = id ? pct : ""; $("nowbar").style.transform = `scaleX(${p})`;
+  const took = [...d.log.matchAll(/ done \S+ (\d+)s/g)].map((x) => +x[1]), left = took.length ? Math.max(1, Math.round((took.reduce((a, b) => a + b) / took.length) * (cells.size - n - p) / 60)) : 0;
+  $('eta').textContent = n < cells.size && left ? `· còn khoảng ${left >= 60 ? Math.floor(left / 60) + ' giờ ' : ''}${left % 60} phút` : '';
   $('log').textContent = tail;
 }
 tick(); setInterval(tick, 3000);

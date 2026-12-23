@@ -41,6 +41,8 @@ $log = Join-Path $out "render-log.txt"
 # every Archive card by default (one picture per card in assets/archive)
 $all = if ($ids) { @($ids -split ',' | Where-Object { $_ }) } else { @(Get-ChildItem (Join-Path $repo 'assets\archive\*.webp') | ForEach-Object { $_.BaseName }) }
 
+[IO.File]::WriteAllText((Join-Path $out 'render-ids.txt'), ($all -join ',')) # what this run makes, for the dashboard
+
 $up = { try { (Invoke-WebRequest "http://localhost:$port/__render" -UseBasicParsing -TimeoutSec 5).StatusCode -eq 200 } catch { $false } }
 if (-not (& $up)) {
   Start-Process powershell -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\serve.ps1`" -Port $port"

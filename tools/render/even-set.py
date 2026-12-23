@@ -70,10 +70,8 @@ def even(both, alone, model, sizes):
     w, h = both.size
     there, here = left_side(model, sizes, True, w, h), left_side(model, sizes, False, w, h)
     side = alone.transform((w, h), Image.PERSPECTIVE, lens(there, here), Image.BICUBIC)
-    # a hair past the outer edges, so no dark line of the old side is left; not past the front's edge
-    (ax, ay), (bx, by), (cx, cy), (dx, dy) = there
-    grow, n = w / 960, 4
-    shape = [(ax, ay - grow), (bx, by + grow * 0.6), (cx - grow * 1.2, cy + grow * 0.6), (dx - grow * 1.2, dy - grow)]
+    # exactly to the side's edges: past them the box alone has its own, lighter floor, which showed as a pale line
+    n, shape = 4, there
     mask = Image.new('L', (w * n, h * n))
     ImageDraw.Draw(mask).polygon([(px * n, py * n) for px, py in shape], fill=255)
     return Image.composite(side, both, mask.resize((w, h), Image.BOX))
