@@ -2142,7 +2142,8 @@
 
         function renderStepPanel() {
           const step = steps()[activeStepIdx];
-          if (step.id === 'shape') { shownStep = step.id; return; } // no panel: the row of photos covers it
+          // no panel: the row of photos covers it (the shapes; the sizes of a box on its own)
+          if (step.id === 'shape' || (step.id === 'box-size' && boxFirst())) { shownStep = 'shape'; return; }
           // the dots are about to be replaced: their tip (and a pending show) goes with them
           hideColourTip(true);
           // a glide cut short by a step / part switch lands home and is kept as one undo step
@@ -2300,7 +2301,6 @@
           if (design.name && design.name.includes(`(${was})`)) titleInput.value = design.name = design.name.replace(`(${was})`, `(${now})`);
           pushHistory();
           render2DCanvas();
-          if (box) renderStepPanel(); // its size, in the panel
         }
 
         /* ==========================================================
