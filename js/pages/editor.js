@@ -921,7 +921,7 @@
 
         function syncPartChips() {
           partQuickBar.style.display = onBox() ? 'none' : 'flex'; // Body / Cap switch in both the 2D and the 3D view
-          sideBar.style.display = boxShown() ? 'flex' : 'none';
+          sideBar.style.display = boxShown() ? '' : 'none';
           // the lip colour is chosen in the colour step only: text and logos go on the body or the cap
           const inColours = stepId() === 'colors';
           if (!inColours) lipTarget = false;

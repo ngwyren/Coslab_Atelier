@@ -6,7 +6,8 @@
      - design.box, made in the Studio (js/studio/box-panel.js):
        { color, pantone, lid: { color, pantone }, text: { content, font, weight, italic, color, pantone,
          dir: 'v' | 'h', size: 's' | 'm' | 'l', spot: 'top' | 'mid' | 'bottom', wrap }, logo: { src, ratio, size, spot },
-         note: { content, color }, art }
+         note: { content, color, own }, art }
+       note: what the customer writes on the back (own: they typed it).
        a logo without a picture is the lipstick's own. art is one of two things, for one container (model):
          { src, name, model }: the customer's own flat artwork, instead of all the rest;
          { print, colors, at, name, model }: an Archive box's drawing under the lettering and the logo. print is SVG
@@ -156,7 +157,7 @@ ${inside}
         color: ink.screen, pantone: ink.code, dir: upright ? 'v' : 'h', size: 'm', spot: 'mid', wrap: false,
       },
       logo: im ? { size: 'm', spot: tx ? 'top' : 'mid' } : null,
-      note: { content: 'Lip tint' },
+      note: { content: '' },
       art: null,
     };
   }

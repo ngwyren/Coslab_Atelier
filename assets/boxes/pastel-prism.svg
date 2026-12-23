@@ -3,5 +3,4 @@
 <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="35.63" y1="40.54" x2="75.63" y2="140.54"><stop offset="0" stop-color="#a9d6f5"/><stop offset="0.22" stop-color="#c3b4f0"/><stop offset="0.42" stop-color="#f3b1dd"/><stop offset="0.6" stop-color="#ffc9b8"/><stop offset="0.76" stop-color="#fdeebb"/><stop offset="1" stop-color="#b8e6d3"/></linearGradient></defs>
 <rect width="96.93" height="179.98" fill="url(#g)"/>
 <text transform="translate(67.58 140.54) rotate(-90)" text-anchor="start" font-family="Syne" font-weight="700" font-size="9" fill="#753bbd">prism</text>
-<g font-family="Plus Jakarta Sans" font-weight="600" font-size="2.6" fill="#753bbd"><text x="19.63" y="41.54">Lip tint</text></g>
 </svg>

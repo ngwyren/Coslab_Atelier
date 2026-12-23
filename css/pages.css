@@ -403,7 +403,8 @@
 .sc-concept { display: grid; justify-items: center; gap: 10px; }
 .sc-concept .sc-card { width: 100%; }
 .gallery-grid:has(> .sc-concept) { row-gap: 32px; } /* each switch plainly belongs to the card above it */
-.sc-concept .sc-shots { transition: opacity 0.6s ease 0.2s; }
+.sc-concept .sc-shots { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; transition: opacity 0.6s ease 0.2s; } /* even thirds: Set stands under the middle of the card */
+.sc-concept .sc-shots button { justify-content: center; }
 .sc-rise:not(.is-in) + .sc-shots { opacity: 0; } /* it comes with its card */
 @media (max-width: 640px) { .sc-shots { padding: 2px; gap: 0; } .sc-shots button { padding-inline: 8px; font-size: 11px; } }
 /* they glide from wherever they are, so another press halfway just turns them round (js/pages/gallery.js, layShots) */

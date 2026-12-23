@@ -5,7 +5,4 @@
 <rect x="59.68" y="0" width="21" height="36.96" fill="#4b1f3a"/>
 <!-- one word round the front's left edge: most on the front, the tops of the letters on the left side -->
 <g clip-path="url(#sides)"><text transform="translate(71.68 82.96) rotate(-90)" text-anchor="middle" font-family="Shrikhand" font-size="30" fill="#4b1f3a">fig</text></g>
-<g font-family="Plus Jakarta Sans" font-weight="600" font-size="2.6" fill="#4b1f3a">
-<text x="20.68" y="43.96">Lip tint</text>
-</g>
 </svg>

@@ -381,20 +381,19 @@
   /* Designs with a paper box of their own (docs/packaging.md): the flat artwork, and the web fonts it is
      lettered in as [family, weight, the letters it uses]. Two more pictures each: <id>-box, and <id>-set
      with the lipstick beside it. A box counts once both are rendered (UNBOXED holds it back until then). */
-  const NOTE = ['Plus Jakarta Sans', 600, 'Lip tint'];
   const BOXES = {
-    fig: { art: 'assets/boxes/fig.svg?v=5', fonts: [['Shrikhand', 400, 'fig'], NOTE] },
-    'cute-cherry': { art: 'assets/boxes/cute-cherry.svg?v=3', fonts: [['Lilita One', 400, 'cherry'], NOTE] },
-    'peach-mochi': { art: 'assets/boxes/peach-mochi.svg?v=3', fonts: [['Quicksand', 700, 'peach mochi'], NOTE] },
-    'pastel-prism': { art: 'assets/boxes/pastel-prism.svg?v=3', fonts: [['Syne', 700, 'prism'], NOTE] },
-    'cute-pop': { art: 'assets/boxes/cute-pop.svg?v=3', fonts: [['Titan One', 400, 'pop!'], NOTE] },
-    'cute-froggy': { art: 'assets/boxes/cute-froggy.svg?v=3', fonts: [['Bagel Fat One', 400, 'froggy'], NOTE] },
-    'cute-glossy': { art: 'assets/boxes/cute-glossy.svg?v=3', fonts: [['Gluten', 800, 'glossy'], NOTE] },
-    'satin-ribbon': { art: 'assets/boxes/satin-ribbon.svg?v=3', fonts: [['Parisienne', 400, 'satin ribbon'], NOTE] },
-    'peony-bloom': { art: 'assets/boxes/peony-bloom.svg?v=3', fonts: [['Dancing Script', 700, 'peony'], NOTE] },
-    'guava-pop': { art: 'assets/boxes/guava-pop.svg?v=3', fonts: [['Archivo Black', 400, 'GUAVA POP!'], NOTE] },
-    'wine-glass': { art: 'assets/boxes/wine-glass.svg?v=3', fonts: [['Cinzel', 600, 'WINE GLASS'], NOTE] },
-    'porcelain-rose': { art: 'assets/boxes/porcelain-rose.svg?v=3', fonts: [['Cormorant Garamond', 600, 'maison rosé'], NOTE] },
+    fig: { art: 'assets/boxes/fig.svg?v=6', fonts: [['Shrikhand', 400, 'fig']] },
+    'cute-cherry': { art: 'assets/boxes/cute-cherry.svg?v=4', fonts: [['Lilita One', 400, 'cherry']] },
+    'peach-mochi': { art: 'assets/boxes/peach-mochi.svg?v=4', fonts: [['Quicksand', 700, 'peach mochi']] },
+    'pastel-prism': { art: 'assets/boxes/pastel-prism.svg?v=4', fonts: [['Syne', 700, 'prism']] },
+    'cute-pop': { art: 'assets/boxes/cute-pop.svg?v=4', fonts: [['Titan One', 400, 'pop!']] },
+    'cute-froggy': { art: 'assets/boxes/cute-froggy.svg?v=4', fonts: [['Bagel Fat One', 400, 'froggy']] },
+    'cute-glossy': { art: 'assets/boxes/cute-glossy.svg?v=4', fonts: [['Gluten', 800, 'glossy']] },
+    'satin-ribbon': { art: 'assets/boxes/satin-ribbon.svg?v=4', fonts: [['Parisienne', 400, 'satin ribbon']] },
+    'peony-bloom': { art: 'assets/boxes/peony-bloom.svg?v=4', fonts: [['Dancing Script', 700, 'peony']] },
+    'guava-pop': { art: 'assets/boxes/guava-pop.svg?v=4', fonts: [['Archivo Black', 400, 'GUAVA POP!']] },
+    'wine-glass': { art: 'assets/boxes/wine-glass.svg?v=4', fonts: [['Cinzel', 600, 'WINE GLASS']] },
+    'porcelain-rose': { art: 'assets/boxes/porcelain-rose.svg?v=4', fonts: [['Cormorant Garamond', 600, 'maison rosé']] },
   };
   const UNBOXED = new Set([]);
 

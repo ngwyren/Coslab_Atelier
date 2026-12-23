@@ -147,7 +147,7 @@
     const note = box.note || {}, ink = CL.pantone.of({ color: note.color || box.text.color }, { ink: true });
     const set = (p) => edit((b) => { b.note = Object.assign({}, b.note, { color: p.screen }); });
     body.append(section(
-      area(note.content || '', t('box.back'), t('box.backHint'), edit, (b, v) => { b.note = Object.assign({}, b.note, { content: v }); }),
+      area(note.content || '', t('box.back'), t('box.backHint'), edit, (b, v) => { b.note = Object.assign({}, b.note, { content: v, own: true }); }),
       ...inkPicker(ink, set, bits)));
   }
 

@@ -61,6 +61,7 @@
     if (!HEX.test(b.text.color || '')) b.text.color = '#111111';
     if (typeof b.text.content !== 'string') b.text.content = '';
     if (!isObj(b.note)) b.note = { content: '' };
+    if (b.note.content === 'Lip tint' && !b.note.own) b.note.content = ''; // boxes used to start with these words on the back
     if (!isObj(b.logo)) b.logo = null;
     if (!isObj(b.art) || (typeof b.art.src !== 'string' && typeof b.art.print !== 'string')) b.art = null;
     else if (b.art.print && !Array.isArray(b.art.colors)) b.art.colors = [];

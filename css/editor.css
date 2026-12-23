@@ -1746,8 +1746,11 @@
   /* 36px, 11px dot, 16px padding */
   .canvas-part-chip { gap: 12.5px; padding-inline: 12.5px 19.9px; }
   /* 36px, a label alone; 16px padding */
-  .view-toggle button { padding-inline: 19.9px; }
+  .view-toggle button, .canvas-part-Quickbar.is-side .canvas-part-chip { padding-inline: 19.9px; }
 }
+/* Liptint | Box: names with no dot, in two even halves like the 2D / 3D switch */
+.canvas-part-Quickbar.is-side { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.canvas-part-Quickbar.is-side .canvas-part-chip { justify-content: center; }
 
 /* ---------- Motion pass (2/12): ease every change, give under every press ----------
    Hover rings on swatches start from the swatch's own inset rim: shadow lists only blend when their
