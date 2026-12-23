@@ -154,5 +154,5 @@
     return lyr;
   }
 
-  CL.studio.fit = { isVertical, maxFit, imgRatio, applyLevel, xRange, yRange, keepInside, applySpot, spotOf, refit };
+  CL.studio.fit = { isVertical, maxFit, imgRatio, applyLevel, half, xRange, yRange, keepInside, applySpot, spotOf, refit };
 })(window.CL);

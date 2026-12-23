@@ -2,7 +2,7 @@
    COSLAB Studio — step 01: photos of the customer's lipstick on each of the twelve shapes
    Taken here with the 3D view's own renderer (CL.photoBooth, js/render/hq-render.js), about a twentieth of a second
    each: beforehand while nobody touches anything, so they are ready when the step opens, and in the step only
-   while the row is at rest. All stand on one line at their true sizes. Until the first ones are there, the row shows
+   while the row is at rest. Each stands in the middle of its photo, at its true size. Until the first ones are there, the row shows
    the empty containers (assets/models/photos).
 
    CL.studio.shapePhotos({ wear, show, order, still }) → { want, later, dispose }
@@ -22,6 +22,7 @@
   const QUIET = 2000; // ms without a touch before a photo is taken beforehand
   const HANDS = ['pointerdown', 'pointermove', 'wheel', 'keydown'];
   const PAPER = '#f5f4f2'; // of the empty containers' photos too (tools/render/render.js)
+  const MIDDLE = 0.6627 / 2; // half the tallest one's height in the photo, as a share of the photo's (shape-carousel.js)
 
   CL.studio.shapePhotos = ({ wear, show, order, still }) => {
     const small = matchMedia('(hover: none) and (pointer: coarse)').matches;
@@ -67,7 +68,9 @@
           if (gone || !id) continue;
           booth = booth || await CL.photoBooth(W, H);
           const look = key, { design, front } = wear(id);
-          const canvas = await booth.shoot(design, { backdrop: PAPER, fill: 0.66, size: CL.models.getModel(id).h / tallest, yaw: front ? 0 : undefined });
+          const size = CL.models.getModel(id).h / tallest;
+          // lift: a shorter one would stand on the tallest one's line, so it is raised to the middle
+          const canvas = await booth.shoot(design, { backdrop: PAPER, fill: 0.66, size, lift: MIDDLE * (1 - size), yaw: front ? 0 : undefined });
           taken[id] = look;
           const before = last;
           last = Promise.all([before, develop(canvas, id, look)]);

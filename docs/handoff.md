@@ -286,6 +286,10 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
   (`CL.models.photo`). Dựng lại: `tools\render\render.ps1 -ids shape-cl-sc01,…`, chép tay vào đó (bỏ `shape-`), tăng `?v=`
   trong `js/data/models.js`. Nền giấy của mọi ảnh trong hàng là `#f5f4f2`; đổi một chỗ thì đổi cả ba: `render.js`,
   `shape-photos.js`, `editor.css`.
+- **Bước Type: − và +** (23/12): cạnh ô chữ, − gỡ chữ đang chọn, + thêm một chữ nữa (tối đa 4 mỗi phần), đặt ở chỗ ít đè lên
+  chữ và logo đang có nhất (`addText` trong `editor.js`). Bỏ nút Delete.
+- **Cây son nằm giữa ảnh** (23/12): ảnh bước Shape và trang Design đặt cây son giữa khung ở mọi dáng (`lift` trong
+  `shape-photos.js`, dời ảnh trong `tools/render/render.js`); trước đó ảnh vỏ trống bị nâng 7,65% như ảnh Archive.
 - **CL-SC02 theo bản R14** (23/12): thân và nắp mới từ `Coslab Containers.glb` R14 (đáy thu dần từ 12,8 mm, mặt tì phẳng); que,
   đầu cọ, nút gạt giữ nguyên. Đường viền 2D lấy lại từ lưới mới. 13 ảnh Archive của dáng này còn là dáng cũ cho tới khi dựng lại.
 - **Khung phải đi vào từng lớp** (23/12): vào một bước, các hàng trượt lên lần lượt, chấm màu nảy vào theo sóng

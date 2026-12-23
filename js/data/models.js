@@ -173,7 +173,7 @@
   }
 
   /** The studio photo of an empty container, 3:4 (tools/render: -ids shape-<id>). */
-  const photo = (id) => `assets/models/photos/${id}.webp?v=2`;
+  const photo = (id) => `assets/models/photos/${id}.webp?v=3`;
 
   CL.models = {
     SCENE,

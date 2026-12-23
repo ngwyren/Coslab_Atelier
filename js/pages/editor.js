@@ -3033,12 +3033,40 @@
           }
 
           // --- SECTION 1: CONTENT ---
-          const deleteTextBtn = CL.h('button.fg-action-btn.is-danger', {
-            type: 'button',
-            title: (t('ui.deleteText')) + ' (Delete)',
-            html: CL.icon('trash') + `<span>${t('common.delete')}</span>`,
-            onclick: () => removeLayer(curLayer),
-          });
+          // beside the field: − takes this text off, + puts one more on this part, next to the ones there
+          const MAX_TEXTS = 4;
+          function addText() {
+            const others = design.layers.filter((l) => l.part === targetPart && l.visible !== false);
+            curLayer = null;
+            const lyr = ensureTextLayer();
+            if (others.length) {
+              // smaller, and where it covers least of what is there: its own place first, then the sides and the ends
+              applyLevel(lyr, 's');
+              const box = (l) => { const w = geom.half(design.model, l, true), h = geom.half(design.model, l, false); return [(l.x ?? 0.5) - w, (l.y ?? 0.5) - h, (l.x ?? 0.5) + w, (l.y ?? 0.5) + h]; };
+              const there = others.map(box);
+              let best = null;
+              [lyr.x, ...xRange(lyr)].forEach((x) => [lyr.y, ...yRange(lyr)].forEach((y) => {
+                const [l, t, r, b] = box({ ...lyr, x, y });
+                const hit = there.reduce((sum, [ol, ot, or, ob]) => sum + Math.max(0, Math.min(r, or) - Math.max(l, ol)) * Math.max(0, Math.min(b, ob) - Math.max(t, ot)), 0);
+                if (!best || hit < best.hit - 1e-6) best = { x, y, hit };
+              }));
+              Object.assign(lyr, { x: best.x, y: best.y });
+            }
+            fadeNext = true;
+            pushHistory();
+            render2DCanvas();
+            renderStepPanel();
+            const field = stepBody.querySelector('.fg-text-input');
+            field.focus();
+            field.select(); // typing replaces the word it starts with
+          }
+          const countBtn = (icon, label, off, onclick) => {
+            const b = CL.h('button.text-count', { type: 'button', title: label, 'aria-label': label, html: CL.icon(icon), onclick });
+            b.disabled = off;
+            return b;
+          };
+          const removeTextBtn = countBtn('minus', t('ui.deleteText'), !curLayer || !!curLayer.locked, () => removeLayer(curLayer));
+          const addTextBtn = countBtn('plus', t('ui.addText'), texts.length >= MAX_TEXTS, addText);
 
           // An emptied field takes the layer off the tube but keeps it here: typing again brings back
           // the same layer (font, colour, place, size) instead of a fresh default one.
@@ -3102,12 +3130,7 @@
           });
           queueMicrotask(() => { if (textInput.isConnected) autosize(); }); // once the panel is in the page
 
-          const contentSection = CL.h('div.fg-section', null,
-            CL.h('div.fg-section-head', null,
-              curLayer ? deleteTextBtn : null
-            ),
-            textInput
-          );
+          const contentSection = CL.h('div.fg-section', null, CL.h('div.text-row', null, textInput, removeTextBtn, addTextBtn));
 
           // --- SECTION 2: POSITION & ROTATION (FIGMA POSITION BLOCK) ---
           const curPctX = Math.round((curLayer ? (curLayer.x ?? 0.5) : 0.5) * 100);

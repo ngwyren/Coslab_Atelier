@@ -52,8 +52,9 @@
    *  paper one even colour and keeps the container's own shadow. Half the noise goes with the scaling (900 x 1200). */
   let set = null;
   async function shapeShot(design, opts) {
-    set = set || await CL.renderHQ(design, { ...opts, ...SHAPE, samples: 200, dress: cards(true) });
-    const pic = await CL.renderHQ(design, { ...opts, ...SHAPE, dress: cards(false) });
+    // every container is shot standing on the same line (one set for all), then moved up to the middle of its photo
+    set = set || await CL.renderHQ(design, { ...opts, ...SHAPE, lift: 0, samples: 200, dress: cards(true) });
+    const pic = await CL.renderHQ(design, { ...opts, ...SHAPE, lift: 0, dress: cards(false) });
     const W = 900, H = 1200, draw = (c, w, h) => { const o = document.createElement('canvas'); o.width = w; o.height = h; const x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, w, h); return o; };
     const out = draw(pic, W, H), ctx = out.getContext('2d'), img = ctx.getImageData(0, 0, W, H), paper = draw(draw(draw(set, 300, 400), 75, 100), W, H).getContext('2d').getImageData(0, 0, W, H).data;
     for (let i = 0; i < img.data.length; i++) {
@@ -62,7 +63,12 @@
       img.data[i] = v + (PAPER[i % 4] - v) * side; // beside the container and its shadow: the bare paper
     }
     ctx.putImageData(img, 0, 0);
-    return out;
+    // to the middle, as the Studio's own photos (js/studio/shape-photos.js): the tallest one is there already
+    const mid = draw(out, W, H), m = mid.getContext('2d');
+    m.fillStyle = `rgb(${PAPER})`;
+    m.fillRect(0, 0, W, H);
+    m.drawImage(out, 0, -Math.round((0.6627 / 2) * (1 - opts.size) * H));
+    return mid;
   }
   const lines = [];
   const say = (s) => { lines.push(new Date().toISOString().slice(11, 19) + ' ' + s); return fetch('/__save/' + (q.get('log') || 'render-log.txt'), { method: 'POST', body: lines.join('\n') }).catch(() => {}); };

@@ -35,9 +35,9 @@
   const OPEN = 7; // … and opens
   const CARRY = 6.5; // … and the lipstick goes between the stage and its photo; firmer the longer it is on its way, so it does not creep in
   const SIGNS = [[/[0-9]/, '0123456789'], [/[A-Z]/, 'ACEFHKLNSTVXZ']]; // the units (ml, mm) stay
-  // where the lipstick stands in a photo (js/studio/shape-photos.js, tools/render/render.js), in shares of the photo's
-  // height: its foot, and how tall the tallest one is
-  const FOOT = 0.8313, TALL = 0.6627;
+  // the lipstick stands in the middle of its photo (js/studio/shape-photos.js, tools/render/render.js); how tall the
+  // tallest one is there, as a share of the photo's height
+  const TALL = 0.6627;
 
   CL.shapeCarousel = ({ onPick, onNext }) => {
     const { MODELS } = CL.models, N = MODELS.length, tallest = Math.max(...MODELS.map((m) => m.h));
@@ -128,7 +128,7 @@
 
     /* ---- the lipstick between the stage and its photo ---- */
     /** The lipstick in photo i: its middle from the photo's top, its height, both px. */
-    const inPhoto = (i) => { const H = (width * 4) / 3, h = TALL * (MODELS[i].h / tallest) * H; return { y: FOOT * H - h / 2, h, H }; };
+    const inPhoto = (i) => { const H = (width * 4) / 3; return { y: H / 2, h: TALL * (MODELS[i].h / tallest) * H, H }; };
     /** Where that takes its card: from its place in the row (px), and how large. */
     function along(c) {
       const p = inPhoto(c.i), s = Math.pow(c.h / p.h, c.z), off = p.y - p.H / 2;
