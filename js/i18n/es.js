@@ -59,7 +59,6 @@
       disclaimer: 'Los colores en pantalla son solo de referencia. El color final debe confirmarse y aprobarse con una muestra de color física o una maqueta real antes de la producción.',
     },
     landing: {
-      forms: '12 siluetas',
       step1: 'Forma', step2: 'Color', step3: 'Texto', step4: 'Logo',
     },
     models: {

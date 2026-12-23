@@ -16,7 +16,7 @@
     10. Sizes and places: fitting text and logos inside the print area   (js/studio/fit.js)
     11. Stage: drawing the 2D picture and the selection frame   (js/render/lipstick-svg.js)
     12. Panel: the step header, body and footer
-    12b. Step 01 · Shape                      (js/studio/shape-carousel.js, shape-photos.js)
+    12b. Step 01 · Shape                      (js/components/shape-carousel.js, js/studio/shape-photos.js)
     13. Step 02 · Colour
     14. Step 03 · Text
     15. Step 04 · Logo
@@ -916,6 +916,7 @@
         function syncPartChips() {
           partQuickBar.style.display = onBox() ? 'none' : 'flex'; // Body / Cap switch in both the 2D and the 3D view
           sideBar.style.display = boxShown() ? '' : 'none';
+          if (stepId() === 'shape') { lipTarget = false; return; } // the row of photos comes up over the bar as it is
           // the lip colour is chosen in the colour step only: text and logos go on the body or the cap
           const inColours = stepId() === 'colors';
           if (!inColours) lipTarget = false;
@@ -986,6 +987,7 @@
            ========================================================== */
         /** box: to a step of the box's own, or of the lipstick's (as now when left out). */
         function goToStep(idx, box = boxSide) {
+          const lipstick = !boxShown(); // it stands on the stage now
           if (!boxSide && activeStepIdx < BOX_AT) tubeStep = activeStepIdx;
           shapes.land(); // step 01 left while the row still glides: the shape it is going to
           boxSide = box;
@@ -997,7 +999,7 @@
           syncPartChips();
           render2DCanvas();
           renderStepPanel();
-          syncShapes();
+          syncShapes(lipstick);
         }
 
         /* ---- First visit: a short tour of the Studio (js/studio/tour.js) ---- */
@@ -2138,10 +2140,9 @@
           stepHeader.append(CL.h('h1.sr-only', { text: TITLES[step.id] }));
 
           // Same step again (a choice was made): swap the content in place — no fade, same scroll position
-          const same = shownStep === step.id;
+          const same = shownStep === step.id, uncovered = shownStep === 'shape'; // the row of photos is still fading off it
           const keepScroll = same ? stepBody.scrollTop : 0;
           shownStep = step.id;
-          stepBody.classList.toggle('is-still', same);
           const keepFocus = same ? focusMark() : null;
           const wasOn = same ? onKeys() : null;
           const wasBlend = same && step.id === 'colors' ? blendSnap() : null;
@@ -2151,6 +2152,7 @@
           else if (step.id === 'graphics') buildLogoStep();
           else buildBoxStep();
           stepBody.scrollTop = keepScroll;
+          stepBody.classList.toggle('is-still', same || panelIn(uncovered ? 160 : 0)); // else its sections fade in (CSS)
           if (keepFocus) focusBack(keepFocus);
           // Undo / Redo of a swap: the two colours travel back; the chosen end is the same one, so it does not pop
           if (blendPlay(wasBlend)) stepBody.querySelectorAll('.colour-slot.is-active').forEach((el) => wasOn.add(onKey(el)));
@@ -2186,25 +2188,73 @@
 
         /* ==========================================================
            12b. Step 01 · Shape: this lipstick in all twelve shapes, a row of photos over the stage and the panel
-           (js/studio/shape-carousel.js, shape-photos.js). Colours, text, logo and box stay.
+           (js/components/shape-carousel.js, js/studio/shape-photos.js). Colours, text, logo and box stay.
            ========================================================== */
-        const shapes = CL.studio.shapeCarousel({ onPick: pickShape, onNext: () => goToStep(COLOUR_AT) });
+        const shapes = CL.shapeCarousel({ onPick: pickShape, onNext: () => goToStep(COLOUR_AT) });
         workspace.append(shapes.el);
         const photos = CL.studio.shapePhotos({
           // lettering on a clear body with lip colour in it is seen straight on: from the side it slips off the colour
           wear: (id) => ({ design: Object.assign(CL.clone(design), { model: id, layers: fitArt(id) }), front: lipShows() && design.layers.some((l) => l.part === 'base') }),
           show: shapes.photo, order: () => shapes.order(design.model), still: shapes.still,
         });
-        /** Tells the photos how the lipstick looks now; those of the shapes `first` are wanted at once. */
-        function syncPhotos(first) { readArt(); return photos.want(JSON.stringify([design.parts, ownArt]), first); }
-        /** Shows the row in its step, with the design's shape in the middle, and hides it in the others. */
-        async function syncShapes() {
+        /** Tells the photos how the lipstick looks now. */
+        function syncPhotos() { readArt(); return photos.want(JSON.stringify([design.parts, ownArt])); }
+        /** Shows the row in its step, with the design's shape in the middle, and hides it in the others. The lipstick
+         *  goes over from the stage and comes back to it (`carry`), like 2D into 3D: the stage's own is hidden while it
+         *  is on its way, and the 3D view rests while it is covered. */
+        let covered = false;
+        async function syncShapes(carry) {
           const on = stepId() === 'shape';
           canvasContainer.inert = studioPanel.inert = on;
-          if (!on) { shapes.close(); return; }
-          // they are there already, unless the look has only just changed
-          await Promise.race([syncPhotos(shapes.order(design.model).slice(0, innerWidth < 760 ? 3 : 5)), new Promise((r) => setTimeout(r, 900))]);
-          if (root.isConnected && stepId() === 'shape') shapes.open(design.model);
+          if (on) syncPhotos();
+          if (on === covered) { if (on) shapes.open(design.model); return; }
+          covered = on;
+          const view = preview3DInstance;
+          if (!on && activeView === '3d' && view && view._building) { // the tube of a shape just picked: the lipstick goes to it, as soon as it stands there
+            await Promise.race([view._built, new Promise((r) => setTimeout(r, 700))]);
+            if (covered || !root.isConnected) return;
+          }
+          const stage = carry && !boxShown() ? onStage() : null;
+          if (stage) awayFromStage(true);
+          else if (view) view.paused = true;
+          if (on) shapes.open(design.model, stage); else shapes.close(stage, () => { if (!covered) awayFromStage(false); });
+        }
+        /** Hides the stage's own lipstick, or shows it, in one step (their fades are for the box). */
+        function awayFromStage(on) {
+          if (!on) stageControls('');
+          canvasContainer.classList.add('is-swapping');
+          canvasContainer.classList.toggle('is-away', on);
+          void canvasContainer.offsetWidth;
+          canvasContainer.classList.remove('is-swapping');
+          if (preview3DInstance) preview3DInstance.paused = on || boxShown() || activeView !== '3d';
+        }
+        /** The buttons over the stage fade with the way, above the lipstick (CSS: .is-away). */
+        const stageControls = (v) => [canvasTop, helpBtn, document.getElementById('canvasFloatingControls')].forEach((n) => { n.style.opacity = v; });
+        /** The lipstick as the stage shows it: a copy of the 2D drawing, or of the 3D picture (shape-carousel.js, `stage`).
+         *  Null while it is turning from one into the other, or is being built. */
+        function onStage() {
+          if (canvasContainer.classList.contains('is-turning')) return null;
+          const o = shapes.el.getBoundingClientRect(), lay = (node, r) => {
+            node.style.cssText = `position:absolute;left:${r.left - o.left}px;top:${r.top - o.top}px;width:${r.width}px;height:${r.height}px`;
+            return node;
+          };
+          if (activeView === '2d') {
+            const svg = document.querySelector('#canvasSvgHolder svg.canvas-svg-root:not(.canvas-ghost)');
+            if (!svg) return null;
+            const at = flatPlace(shapes.el), x = at.x + o.width / 2, y = at.y + o.height / 2, tube = CL.models.getModel(design.model);
+            const w = (at.h * tube.w) / tube.h, s = canvasContainer.getBoundingClientRect();
+            const cut = [s.left - o.left, s.top - o.top, s.right - o.left, s.bottom - o.top];
+            const inside = x - w / 2 >= cut[0] && y - at.h / 2 >= cut[1] && x + w / 2 <= cut[2] && y + at.h / 2 <= cut[3];
+            return { node: lay(svg.cloneNode(true), svg.getBoundingClientRect()), x, y, h: at.h, cut: inside ? null : cut, over: stageControls };
+          }
+          const view = preview3DInstance;
+          if (!view || !view.ok || !view._tube || view._building) return null;
+          const src = view.renderer.domElement, r = src.getBoundingClientRect(), copy = CL.h('canvas', { width: src.width, height: src.height });
+          view.renderer.render(view.scene, view.camera); // drawn and copied in the same moment
+          copy.getContext('2d').drawImage(src, 0, 0);
+          const at = (y) => { const p = new THREE.Vector3(0, y, 0).project(view.camera); return { x: r.left - o.left + ((p.x + 1) / 2) * r.width, y: r.top - o.top + ((1 - p.y) / 2) * r.height }; };
+          const foot = at(0), top = at(CL.Preview3D.internals.TUBE_H);
+          return { node: lay(copy, r), x: (foot.x + top.x) / 2, y: (foot.y + top.y) / 2, h: foot.y - top.y, over: stageControls };
         }
         // the lettering and logos as the customer left them, and on which shape: every shape tried after that is
         // fitted from these, so going through the row and back changes nothing
@@ -2346,6 +2396,21 @@
               borderRadius: '10px',
               backgroundColor: 'var(--fg-bg)', // solid while it travels: the two cards pass over each other
             })));
+          });
+          return true;
+        }
+
+        /** A step's panel comes in: its rows rise one after the other, and the colour dots pop in as a wave. Only
+         *  transform and opacity move. `wait`: ms before the first (the row of photos is still fading off it). */
+        function panelIn(wait) {
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches || !stepBody.animate) return false;
+          const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+          let n = 0;
+          stepBody.querySelectorAll('.fg-section > *').forEach((row) => {
+            const at = wait + n++ * 34;
+            if (!row.classList.contains('dots')) { row.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: at, easing: ease, fill: 'backwards' }); return; }
+            [...row.children].forEach((dot, i) => dot.animate([{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: at + ((i % 8) + Math.floor(i / 8) * 1.5) * 16, easing: ease, fill: 'backwards' }));
+            n += 2;
           });
           return true;
         }

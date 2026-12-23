@@ -1,5 +1,6 @@
 /* Archive render runner: renders Archive cards with the recipe in docs/archive-renders.md and posts each
    picture to /__save/<id>.webp (serve.ps1 writes it to archive-new/ in the repo, git-ignored).
+   shape-<model> is the empty clear container instead, for the Design page (3:4, framed like shape-photos.js).
    Loaded by render.html, which serve.ps1 builds from index.html: render.html?ids=a,b,c[&samples=320][&hd=4k]#/design
    Started by render.ps1 in its own headless browser profile. */
 (() => {
@@ -15,6 +16,54 @@
   const hdq = q.get('hd'), k = hdq === '4k' ? 3.2 : Math.max(1, Math.min(3, +hdq || 1)), W = Math.round(960 * k), H = Math.round(1200 * k), suffix = hdq === '4k' ? '-4k' : k > 1 ? '-' + k + 'x' : '';
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const until = async (fn, ms = 60000) => { const t = performance.now(); while (performance.now() - t < ms) { const v = fn(); if (v) return v; await sleep(100); } throw new Error('timeout waiting for the app'); };
+  // The empty containers of the Design page (ids shape-<model>), 3:4, framed like the Studio's step 01
+  // (js/studio/shape-photos.js), on its paper.
+  const SHAPE = { width: 1200, height: 1600, fill: 0.66, backdrop: '#f4f3f1' }, PAPER = [245, 244, 242];
+  /** Clear plastic all but vanishes on white paper. As in a photo studio, two dark cards stand just out of the
+   *  frame, darker towards the sides: they are what draws the edges of the plastic. `bare`: the set alone. */
+  const cards = (bare) => (scene, T, facing) => {
+    const half = Math.tan((13 * Math.PI) / 180), far = (CL.Preview3D.internals.TUBE_H / SHAPE.fill / 2 / half) * Math.cos(0.09), side = half * 0.75 * 1.05;
+    const ramp = document.createElement('canvas'); ramp.width = 256; ramp.height = 1; // 0 to 2 rad from straight behind the container
+    const g = ramp.getContext('2d');
+    for (let i = 0; i < 256; i++) {
+      const t = CL.clamp((i / 127.5 - 0.3) / 0.5, 0, 1), light = 1 - 0.96 * t * t * (3 - 2 * t), v = Math.round(255 * (1.055 * Math.pow(light, 1 / 2.4) - 0.055));
+      g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(i, 0, 1, 1);
+    }
+    const map = new T.CanvasTexture(ramp); map.colorSpace = T.SRGBColorSpace;
+    const card = new T.MeshPhysicalMaterial({ color: 0x000000, emissive: new T.Color(0.95, 0.95, 0.94), emissiveMap: map, roughness: 1, side: T.DoubleSide });
+    [-1, 1].forEach((s) => {
+      const at = [], uv = [], tri = [], n = 48;
+      for (let i = 0; i <= n; i++) {
+        const z = 1.5 - 25.5 * Math.pow(i / n, 1.6), x = (far - z) * side, u = Math.atan2(x, -z) / 2, q = i * 2;
+        at.push(s * x, 0, z, s * x, 6 + Math.max(0, -z) * 0.08, z);
+        uv.push(u, 0.5, u, 0.5);
+        if (i < n) tri.push(q, q + 1, q + 2, q + 1, q + 3, q + 2);
+      }
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.Float32BufferAttribute(at, 3));
+      geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+      geo.setIndex(tri); geo.computeVertexNormals();
+      const mesh = new T.Mesh(geo, card); mesh.rotation.y = facing; scene.add(mesh);
+    });
+    scene.traverse((o) => { if (o.material && o.material.transmission === 1 && o.material.color.getHex() === 0xffffff) o.material.color.set('#fafbfc'); }); // a breath of glass in the clear walls
+    if (bare) scene.children.filter((c) => c.isGroup).forEach((c) => scene.remove(c));
+  };
+  /** The cards shade the paper a little: every picture is divided by one of the set alone, which leaves the
+   *  paper one even colour and keeps the container's own shadow. Half the noise goes with the scaling (900 x 1200). */
+  let set = null;
+  async function shapeShot(design, opts) {
+    set = set || await CL.renderHQ(design, { ...opts, ...SHAPE, samples: 200, dress: cards(true) });
+    const pic = await CL.renderHQ(design, { ...opts, ...SHAPE, dress: cards(false) });
+    const W = 900, H = 1200, draw = (c, w, h) => { const o = document.createElement('canvas'); o.width = w; o.height = h; const x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, w, h); return o; };
+    const out = draw(pic, W, H), ctx = out.getContext('2d'), img = ctx.getImageData(0, 0, W, H), paper = draw(draw(draw(set, 300, 400), 75, 100), W, H).getContext('2d').getImageData(0, 0, W, H).data;
+    for (let i = 0; i < img.data.length; i++) {
+      if (i % 4 > 2) continue;
+      const v = (img.data[i] / paper[i]) * PAPER[i % 4], side = CL.clamp((Math.abs(((i >> 2) % W) / W - 0.5) - 0.28) / 0.12, 0, 1);
+      img.data[i] = v + (PAPER[i % 4] - v) * side; // beside the container and its shadow: the bare paper
+    }
+    ctx.putImageData(img, 0, 0);
+    return out;
+  }
   const lines = [];
   const say = (s) => { lines.push(new Date().toISOString().slice(11, 19) + ' ' + s); return fetch('/__save/' + (q.get('log') || 'render-log.txt'), { method: 'POST', body: lines.join('\n') }).catch(() => {}); };
   addEventListener('load', async () => {
@@ -42,6 +91,7 @@
       const T = CL.templates;
       // a design with a paper box has two more pictures: <id>-box, and <id>-set (the lipstick beside it)
       const find = (id) => {
+        if (id.startsWith('shape-')) return [{ model: id.slice(6) }, 'shape'];
         const by = (x) => T.TEMPLATES.find((t) => t.templateId === x), m = by(id) ? null : /^(.+)-(box|set)$/.exec(id);
         return m ? [T.boxOf(m[1]) && by(m[1]), m[2]] : [by(id), 'tube'];
       };
@@ -77,11 +127,11 @@
         // a second renderer may have made it meanwhile (two run at once, from opposite ends)
         if (await fetch('/__save/' + id + suffix + '.webp', { cache: 'no-store' }).then((r) => r.ok, () => false)) { await say('skip ' + id + ': already made'); continue; }
         const t0 = performance.now();
-        const design = T.createDesign(tp.templateId, tp.model);
+        const empty = shot === 'shape', design = empty ? T.createForModel(tp.model) : T.createDesign(tp.templateId, tp.model);
         await CL.exporter.fontCSS(design); // fonts in first (throws if they cannot be)
         let step = 0; // progress in 5% steps, for the dashboard
-        const canvas = await CL.renderHQ(design, {
-          width: W, height: H, samples, fill: 0.585, lift: 0.0765, box: T.boxOf(tp.templateId), shot,
+        const canvas = await (empty ? shapeShot : CL.renderHQ)(design, {
+          width: W, height: H, samples, fill: 0.585, lift: 0.0765, box: T.boxOf(tp.templateId), shot: empty ? 'tube' : shot,
           size: CL.models.getModel(design.model).h / tallest,
           onProgress: (n, total) => { const s = Math.floor((20 * n) / total); if (s > step) { step = s; say(`  ${id} ${n}/${total}`); } },
         });

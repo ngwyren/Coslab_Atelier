@@ -25,6 +25,7 @@ Lệnh này dựng 134 ảnh 4K (3072 × 3840). Mỗi ảnh mất khoảng 4–5
 - **Dừng giữa chừng:** chạy lại đúng lệnh cũ, ảnh nào đã có sẽ được bỏ qua.
 - **Theo dõi tiến độ:** mở http://localhost:8090/tools/render/dashboard.html, thêm `?hd=4k` để xem ảnh 4K.
 - **Chỉ dựng vài thẻ:** dùng `-ids petal-water,peach-fizz`.
+- **Ảnh vỏ trống của trang Design:** dùng `-ids shape-cl-sc01,…` rồi chép tay vào `assets/models/photos/` (bỏ `shape-` ở tên), tăng `?v=` trong `js/data/models.js`.
 
 ## Đưa ảnh vào web
 

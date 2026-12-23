@@ -67,8 +67,8 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
   biên dịch shader: đo trên máy bàn nhanh 30 + 93 + 60 + 114 ms, máy yếu hơn 1 s. Giờ Studio làm sẵn
   từng phần lúc máy rảnh, bắt đầu 1,5 s sau khi mở (`warm3D` trong `editor.js`), và vẽ khung đầu tiên
   khi còn ẩn để shader biên dịch trước; bấm 3D chỉ còn việc hiện ra. Trang Design chờ trang vào xong
-  (0,6 s) rồi mới dựng 3D từng phần lúc rảnh (`make3D` trong `design.js`), ảnh tĩnh hiện trong lúc
-  đó. Không làm sẵn khi bật tiết kiệm dữ liệu hoặc mạng 2G. Dựng mỗi trang chỉ mất 3–22 ms, không
+  (0,6 s) rồi mới dựng 3D từng phần lúc rảnh (từ 23/12 trang Design chỉ còn ảnh, không còn 3D).
+  Không làm sẵn khi bật tiết kiệm dữ liệu hoặc mạng 2G. Dựng mỗi trang chỉ mất 3–22 ms, không
   phải nguyên nhân giật.
 - **Gọn hơn ở Studio** (2/12): bước Logo không còn khung "Colour note" mở sẵn, chỉ còn một dòng gấp
   lại như ở bước Màu (cả hai dùng `details.color-note-mini`; PDF vẫn in đủ). Rê chuột vào bảng "Drag
@@ -276,9 +276,18 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 - **Ảnh tải về 4K** (đủ 134/134 ảnh): nút Render trong hộp Tải về lấy ảnh 3072×3840 ở `assets/archive/4k/<id>.webp` (`photoLarge` của `CL.openExport`). Mẫu mới chưa có ảnh 4K thì tự tải ảnh nhỏ 960×1200; render xong chỉ cần chép ảnh vào thư mục này.
 
 - **Bước 01 Shape mới** (23/12): hàng 12 ảnh cây son đang thiết kế trên 12 dáng, phủ cả canvas lẫn khung phải
-  (`js/studio/shape-carousel.js`, `shape-photos.js`). Ảnh chụp ngay trên máy khách bằng renderer của khung 3D, khoảng
+  (`js/components/shape-carousel.js`, `js/studio/shape-photos.js`). Ảnh chụp ngay trên máy khách bằng renderer của khung 3D, khoảng
   0,05 s một ảnh, chụp sẵn lúc rảnh tay. Bấm ảnh giữa (hoặc Enter) sang bước Color. Chữ dưới ảnh nhảy ký tự rồi hiện
   dần khi hàng dừng; tắt khi máy bật giảm chuyển động.
+- **2D/3D sang Shape liền một mạch** (23/12): cây son trên canvas thu nhỏ rồi vào đúng ảnh giữa, bấm về thì bay ra lại
+  (`onStage`, `syncShapes` trong `editor.js`; `send`, `along` trong `shape-carousel.js`). Không còn chờ chụp ảnh rồi mới mở:
+  chưa có ảnh mới thì cây son đứng trên nền giấy trống.
+- **Trang Design là hàng ảnh như bước Shape** (23/12): 12 ảnh vỏ trống dựng bằng path tracing ở `assets/models/photos/`
+  (`CL.models.photo`). Dựng lại: `tools\render\render.ps1 -ids shape-cl-sc01,…`, chép tay vào đó (bỏ `shape-`), tăng `?v=`
+  trong `js/data/models.js`. Nền giấy của mọi ảnh trong hàng là `#f5f4f2`; đổi một chỗ thì đổi cả ba: `render.js`,
+  `shape-photos.js`, `editor.css`.
+- **Khung phải đi vào từng lớp** (23/12): vào một bước, các hàng trượt lên lần lượt, chấm màu nảy vào theo sóng
+  (`panelIn` trong `editor.js`; chỉ đổi transform và opacity, tắt khi máy bật giảm chuyển động).
 - **2D bỏ hết bóng và mảng sáng tối** (23/12): không còn `svg.canvas-svg-shadow`; phần trắng có viền mảnh để thấy trên nền trắng.
 - **Kích thước ghi gọn** (23/12): dáng vuông và hộp ghi một cạnh × cao (`CL.models.sizeLabel`); PDF sản xuất vẫn ghi đủ ba cạnh.
 - **Dung tích ghi ml cho cả 12 dáng** (23/12): PDF nhà cung cấp ghi g cho 7 dáng (SC03–SC06, SS01, SS04, SS05), đổi 1 g = 1 ml;

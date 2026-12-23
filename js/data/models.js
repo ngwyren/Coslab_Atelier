@@ -172,6 +172,9 @@
     return brief ? rows.slice(0, 2) : rows;
   }
 
+  /** The studio photo of an empty container, 3:4 (tools/render: -ids shape-<id>). */
+  const photo = (id) => `assets/models/photos/${id}.webp?v=1`;
+
   CL.models = {
     SCENE,
     MODELS,
@@ -179,5 +182,6 @@
     layout,
     sizeLabel,
     specRows,
+    photo,
   };
 })(window.CL);

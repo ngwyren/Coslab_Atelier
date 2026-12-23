@@ -59,7 +59,6 @@
       disclaimer: 'Les couleurs à l’écran sont données à titre indicatif. La couleur finale doit être confirmée et validée sur un nuancier physique ou une maquette réelle avant la production.',
     },
     landing: {
-      forms: '12 silhouettes',
       step1: 'Forme', step2: 'Couleur', step3: 'Texte', step4: 'Logo',
     },
     models: {

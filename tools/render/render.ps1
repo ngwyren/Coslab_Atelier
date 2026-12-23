@@ -3,6 +3,8 @@
 #   .\tools\render\render.ps1                 all cards, normal size (960 x 1200)
 #   .\tools\render\render.ps1 -hd 4k          all cards, 4K (3072 x 3840)
 #   .\tools\render\render.ps1 -ids a,b,c      only these cards
+#   .\tools\render\render.ps1 -ids shape-cl-sc01,...   the empty containers of the Design page: copy them by
+#                                             hand to assets/models/photos/<model>.webp and bump ?v= in js/data/models.js
 #   .\tools\render\render.ps1 -install        copy finished pictures into assets/archive and bump their ?v=
 # Pictures already in archive-new are skipped, so a rerun picks up where it stopped. The browser is
 # restarted when it stalls, errors or closes.
@@ -15,7 +17,7 @@ if ($install) {
   # normal pictures -> assets/archive/<id>.webp, 4K -> assets/archive/4k/<id>.webp; bump the stamps in gallery.js
   $n = 0; $n4 = 0
   foreach ($f in Get-ChildItem (Join-Path $out '*.webp')) {
-    if ($f.BaseName -like 'zz-*') { continue }
+    if ($f.BaseName -like 'zz-*' -or $f.BaseName -like 'shape-*') { continue }
     if ($f.BaseName -like '*-4k') { Copy-Item $f.FullName (Join-Path $repo "assets\archive\4k\$($f.BaseName -replace '-4k$', '').webp"); $n4++ }
     else { Copy-Item $f.FullName (Join-Path $repo "assets\archive\$($f.Name)"); $n++ }
   }

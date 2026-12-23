@@ -21,13 +21,6 @@
 [data-theme="dark"] .ex-preview { background: #1b1b1b; }
 [data-theme="dark"] .toast { background: #fff; color: #000; }
 
-/* Design page */
-[data-theme="dark"] .lp-ct-card { background: #17181a; }
-[data-theme="dark"] .lp-ct-thumb { background: #222326; }
-[data-theme="dark"] .lp-ct-text { color: #6e6e6e; }
-[data-theme="dark"] .lp-ct-specs dt { color: var(--muted); }
-[data-theme="dark"] .is-locked .lp-ct.is-active { box-shadow: inset 0 0 0 1.5px #fff; }
-@media (hover: hover) { [data-theme="dark"] .is-locked .lp-ct:not(.is-active):hover { background: #161616; } }
 /* Archive: the cards keep their tint colour, so their words stay dark */
 [data-theme="dark"] .sc-card { color: #111; --muted: #666; }
 [data-theme="dark"] .sc-shots button.is-active { background: #f5f5f5; color: #111; } /* white as the menu's: the darker chip did not show */
@@ -63,7 +56,6 @@
 [data-theme="dark"] .studio-step-footer .btn-primary,
 [data-theme="dark"] .editor-topbar .btn-primary { background: #fff; color: #000; }
 [data-theme="dark"] .icon-btn { color: var(--fg-text, var(--text)); }
-[data-theme="dark"] .lp-ss-cta { background: #fff; color: #000; }
 
 /* Studio canvas a step lighter than the page, so black caps still read; swatches get a fine ring */
 [data-theme="dark"] .editor-canvas-container { background: #1a1a1c; }

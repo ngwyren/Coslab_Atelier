@@ -828,6 +828,7 @@
     env = await studioEnv(T, look, facing);
     await breathe();
     ({ scene, textures } = await buildScene(T, design, backdrop, facing, env.userData.floor, opts.size || 1, opts.box, opts.shot));
+    if (opts.dress) opts.dress(scene, T, facing); // something of the caller's own in the set (tools/render/render.js)
     scene.environment = env;
     scene.background = paperLight(T, backdrop); // same as the wall, should the frame ever look past it
 

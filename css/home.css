@@ -1,7 +1,6 @@
 /* ==========================================================
    COSLAB — Home (landing) page
-   Typographic hero, full-bleed renders, and the Design-page
-   silhouette picker styles.
+   Typographic hero, full-bleed renders; the Design page's one screen.
    ========================================================== */
 
 /* ---------- 1. Hero: fitted wordmark + quiet info row ---------- */
@@ -154,85 +153,8 @@
   .lp-hero-cta { --h: 32px; --px: 16px; font-size: 10px; }
 }
 
-/* ---------- 3. Silhouettes: the shape picker on the Design page ---------- */
-.lp-ss-stage {
-  position: sticky;
-  top: calc(var(--header-h) + 12px);
-  height: calc(100vh - var(--header-h) - 24px);
-  min-height: 460px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  align-items: stretch;
-  gap: clamp(20px, 4vw, 64px);
-}
-.lp-ss-side {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding-block: clamp(8px, 2vw, 24px);
-}
-.lp-ss-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.lp-ss-card {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--r-xl);
-  background: var(--surface-2);
-}
-
-.lp-ss-cta {
-  white-space: nowrap;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 22.8px; /* 18px, plus what the round ends take (pill geometry, base.css) */
-  border-radius: var(--r-pill);
-  background: #000;
-  color: #fff;
-  font-weight: 600;
-  font-size: 14px;
-  transition: background-color var(--dur-fast) var(--ease), scale 0.25s var(--ease-ps5);
-}
-/* the arrow moves on hover, not the gap: a gap change shifts the label and lays the row out again */
-.lp-ss-cta svg { width: 16px; height: 16px; transition: transform var(--dur-fast) var(--ease); }
-@media (hover: hover) { .lp-ss-cta:hover svg { transform: translateX(4px); } [dir="rtl"] .lp-ss-cta:hover svg { transform: translateX(-4px); } }
-
-/* ---------- Responsive ---------- */
-@media (max-width: 640px) {
-  .lp-ss-stage { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 16px; }
-  .lp-ss-side { padding-block: 0; gap: 12px; }
-  .lp-ss-card { border-radius: var(--r-lg); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .lp-title, .lp-hero-note { animation: none !important; }
-}
-
-/* ---------- Design route: static silhouette picker ---------- */
-.design-pick { padding-block: 12px 24px; }
-.lp-ss-stage.is-static {
-  position: relative;
-  top: auto;
-  height: calc(100vh - var(--header-h) - 48px);
-  min-height: 520px;
-  outline: none;
-}
-/* same title scale as Archive / Saved (.page-head h1) */
-.design-pick .lp-ss-head h1 { font-size: clamp(28px, 3.8vw, 44px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; color: var(--text); }
-@media (max-width: 640px) {
-  .lp-ss-stage.is-static {
-    display: grid;
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 16px;
-    min-height: 480px;
-  }
 }
 
 /* ---------- 2. Works grid: edge to edge, tight gutters, images only ---------- */
@@ -279,72 +201,26 @@
   .lp-work img { transform: none; opacity: 1; transition: none; }
 }
 
-/* ---------- Design route: container picker (12 containers) ---------- */
-.lp-ct-side { gap: 20px; min-height: 0; justify-content: flex-start; }
-.lp-ct-list { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 2vw, 32px); }
-.lp-ct-group { display: flex; flex-direction: column; min-height: 0; }
-.lp-ct-group h3 { font-size: 13px; font-weight: 500; color: var(--muted); padding: 0 6px 8px; } /* on the thumbnails' edge (the row's 6px padding) */
-.lp-ct {
-  flex: 1 1 0;
-  min-height: 56px;
-  max-height: 104px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 4px 14px 4px 6px;
-  border-radius: 16px;
-  text-align: start;
-  cursor: pointer;
-  transition: background 0.3s var(--ease), box-shadow 0.3s var(--ease), scale 0.25s var(--ease-ps5);
+/* ---------- Design route: the row of photos (css/editor.css, .shape-*) on one screen ---------- */
+.design-pick {
+  --fg-bg: var(--bg); --fg-text: var(--text); --fg-focus: #0077d6;
+  position: relative;
+  height: calc(100vh - var(--header-h));
+  height: calc(100svh - var(--header-h));
+  min-height: 280px;
 }
-/* same backdrop as the 3D card, so the clear plastic reads */
-.lp-ct-thumb { height: 100%; width: 58px; max-height: 92px; flex-shrink: 0; display: grid; place-items: center; min-height: 0; overflow: hidden; border-radius: 12px; background: #eceef1; }
-.lp-ct-thumb img { height: 100%; width: 100%; object-fit: cover; filter: brightness(0.7) contrast(1.5); transform: scale(1.2); }
-.lp-ct-text { display: flex; flex-direction: column; gap: 2px; color: #a19c97; transition: color 0.3s var(--ease); }
-.lp-ct-text strong { font-size: clamp(17px, 1.55vw, 24px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.1; white-space: nowrap; }
-@media (hover: hover) { .lp-ct:hover { background: var(--surface-2); } }
-.lp-ct.is-active { background: var(--surface-2); }
-.lp-ct.is-active .lp-ct-text { color: var(--text); }
-.lp-ct-card { display: flex; flex-direction: column; background: #e9ebee; }
-.lp-ct-visual { position: relative; flex: 1; min-height: 0; overflow: hidden; }
-.lp-ct-still, .lp-ct-gl { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 0.4s var(--ease); }
-/* as tall as the view, whatever its width: the 3D view frames by height, so the two match and nothing jumps */
-.lp-ct-still { inset: 0 auto 0 50%; width: auto; max-width: none; transform: translateX(-50%); }
-.lp-ct-gl { opacity: 0; cursor: grab; }
-.lp-ct-gl canvas { touch-action: pan-y; }
-.lp-ct-visual.is-3d .lp-ct-gl { opacity: 1; }
-.lp-ct-visual.is-3d .lp-ct-still { opacity: 0; }
-.lp-ct-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: clamp(16px, 2vw, 28px); }
-.lp-ct-info { min-width: 0; }
-.lp-ct-name { font-size: clamp(24px, 2.4vw, 36px); font-weight: 600; letter-spacing: -0.04em; margin-bottom: 4px; }
-.lp-ct-specs { display: flex; gap: 20px; font-size: 16px; }
-.lp-ct-specs > div { display: block; white-space: nowrap; }
-.lp-ct-specs dt { color: #6f6c69; }
-.lp-ct-specs dd { margin: 0; color: var(--text); font-weight: 500; }
-@media (max-width: 900px) {
-  .lp-ct { padding: 6px 8px; gap: 8px; }
-  .lp-ct-group h3 { padding-inline: 8px; }
+/* the page's own rise would move the photos twice */
+.design-pick .shape-step { transition: none; }
+.design-go { position: absolute; z-index: 61; left: 50%; bottom: calc(clamp(16px, 4vh, 40px) + var(--safe-bottom)); translate: -50% 0; }
+/* a phone on its side: the photos end above the button */
+@media (max-height: 560px) {
+  .design-pick .shape-step { bottom: 40px; }
+  .design-pick .shape-label { padding-top: 22px; }
+  .design-pick .shape-label::before { top: 10px; }
+  .design-go { bottom: calc(10px + var(--safe-bottom)); }
 }
-@media (max-width: 640px) {
-  .lp-ss-stage.is-static.is-static { height: auto; min-height: 0; grid-template-rows: auto auto; }
-  .lp-ct-side { min-width: 0; gap: 10px; }
-  .lp-ct-list { display: flex; gap: 18px; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
-  .lp-ct-group { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; gap: 0 4px; flex-shrink: 0; }
-  .lp-ct-group h3 { grid-row: 1; padding: 0 8px 4px; }
-  .lp-ct { grid-row: 2; flex-direction: column; width: 78px; max-height: none; gap: 4px; padding: 8px 4px; }
-  .lp-ct-thumb { height: 80px; width: 54px; }
-  .lp-ct-text strong { font-size: 13px; letter-spacing: -0.02em; }
-  .lp-ct-visual { flex: none; height: 34svh; min-height: 240px; }
-  .lp-ct-foot { flex-direction: column; align-items: stretch; gap: 16px; }
-  .lp-ct-foot .lp-ss-cta { justify-content: center; }
-}
-/* locked choice: black outline; hover is then only a soft highlight */
-.is-locked .lp-ct.is-active { box-shadow: inset 0 0 0 1.5px #000; }
-@media (hover: hover) { .is-locked .lp-ct:not(.is-active):hover { background: #fafafa; } }
-@media (hover: hover) { .is-locked .lp-ct:not(.is-active):hover .lp-ct-text { color: var(--text-2); } }
-
-/* RTL: "4.5 ml" and "Ø22.3 × 75 mm" keep their reading order, like the other specs */
-[dir="rtl"] .lp-ct-specs dd { unicode-bidi: plaintext; }
+/* the wheel turns the row, so there is nothing to scroll to */
+#app:has(.design-pick) + .site-footer { display: none; }
 
 /* Home: the footer's wordmark follows the last render at the works grid's gutter */
 /* (the letters start ~0.0135em = 0.375vw below their line box, so that much is taken back) */

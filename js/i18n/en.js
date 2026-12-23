@@ -32,7 +32,6 @@
       disclaimer: 'On-screen colours are for reference only. The final colour must be confirmed and approved against a physical colour swatch or a physical mockup sample before production.',
     },
     landing: {
-      forms: '12 silhouettes',
       step1: 'Shape', step2: 'Color', step3: 'Type', step4: 'Logo',
     },
     models: {

@@ -1008,18 +1008,23 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .fg-section .easy-advanced > summary { padding: 6px 0; }
 .combo-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 
-/* ---------- Step 01 · Shape: a row of photos over the stage and the panel (js/studio/shape-carousel.js) ---------- */
-.shape-step { position: absolute; inset: 0; z-index: 60; overflow: hidden; background: var(--fg-bg); outline: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: opacity 0.32s ease; }
+/* ---------- Step 01 · Shape: a row of photos over the stage and the panel (js/components/shape-carousel.js); the Design page has the same ---------- */
+.shape-step { position: absolute; inset: 0; z-index: 60; overflow: hidden; outline: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: opacity 0.32s ease; }
 .shape-step.is-off { opacity: 0; visibility: hidden; transition: opacity 0.26s ease, visibility 0s 0.26s; }
 .shape-step.is-off.is-warming { opacity: 0.002; visibility: visible; pointer-events: none; transition: none; }
+/* the lipstick goes over from the stage and back frame by frame: nothing fades by itself */
+.shape-step.is-carried, .shape-step.is-off.is-carried { transition: none; }
+.shape-back { position: absolute; inset: 0; background: var(--fg-bg); will-change: opacity; }
 .shape-row { position: absolute; top: calc(50% - 24px); left: 50%; width: var(--w); aspect-ratio: 3 / 4; translate: -50% -50%; }
 .shape-step:focus-visible .shape-row { outline: 2px solid var(--fg-focus); outline-offset: 4px; }
 /* every photo is a layer of its own, and so is each of its looks: the row only moves and fades them */
 .shape-photo { position: absolute; inset: 0; cursor: pointer; will-change: transform, opacity; }
-.shape-photo { transition: background-color 0s 0.3s; }
-.shape-photo.is-blank { background: #ebe9e4; transition: none; } /* its photo is being taken: the paper alone */
+.shape-pics { position: absolute; inset: 0; transition: background-color 0s 0.3s; }
+.is-blank .shape-pics { background: #f5f4f2; transition: none; } /* its photo is not there yet: the paper alone */
+.shape-stand { position: absolute; top: 0; left: 0; width: 0; height: 0; transform-origin: 0 0; pointer-events: none; will-change: transform, opacity; }
+.shape-stand > * { max-width: none; }
 .shape-look { position: absolute; inset: 0; will-change: opacity; }
-.shape-look img { display: block; width: 100%; height: 100%; -webkit-user-drag: none; transition: opacity 0.3s ease; }
+.shape-look img { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; transition: opacity 0.3s ease; }
 .is-blank img { opacity: 0; transition: none; }
 /* a photo beside the middle one stands at 0.52 of its size, and so does its blur: 2.5px and 7.5px on screen */
 .shape-look.is-grey img { filter: grayscale(1) brightness(0.92); }
@@ -1036,7 +1041,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .shape-label.is-coding::before { animation: shapeTick 0.24s step-end infinite; }
 @keyframes shapeTick { 50% { opacity: 0.15; } }
 @media (max-width: 760px) { .shape-label { font-size: 15px; } .shape-label span + span { font-size: 13px; } }
-@media (prefers-reduced-motion: reduce) { .shape-step, .shape-step.is-off, .shape-photo, .shape-look img { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .shape-step, .shape-step.is-off, .shape-pics, .shape-look img { transition: none; } }
 
 /* Between phone and desktop: icons only, so the whole bar fits */
 @media (max-width: 960px) {
@@ -1090,7 +1095,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .font-list.is-empty .font-none { display: block; }
 @media (max-width: 760px) { .font-search, .pp-type, .input { font-size: 16px; } /* 16px stops iOS zooming in on focus */ .font-row { height: 44px; min-height: 44px; } .font-list { height: 222px; } }
 
-.studio-step-body.is-still > * { animation: none; }
+.studio-step-body.is-still > * { animation: none; } /* drawn again in place, or its rows come in one by one (editor.js panelIn) */
 
 .cl-layer, .cl-transform-gizmo { touch-action: none; }
 
@@ -1431,7 +1436,10 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* 2D ⇄ 3D: the drawing turns into the 3D tube (editor.js switchView, frame by frame); the zoom buttons,
    for 2D only, step aside. Going to or from the box, the lipstick fades. */
 .canvas-viewport, .preview-3d-host, .studio-wall { transition: opacity 0.32s ease 0.12s; }
-.is-turning :is(.canvas-viewport, .preview-3d-host, .studio-wall) { transition: none; }
+:is(.is-turning, .is-swapping) :is(.canvas-viewport, .preview-3d-host, .studio-wall) { transition: none; }
+/* step 01: the lipstick has left the stage for its photo (editor.js syncShapes) */
+.is-away :is(.canvas-viewport, .preview-3d-host) { opacity: 0; }
+.is-away :is(.canvas-top, .canvas-help, .canvas-floating-controls) { z-index: 61; transition: none; } /* above .shape-step, fading with the way */
 .canvas-floating-controls { transition: opacity 0.3s ease, transform 0.42s var(--ease-framer); }
 .canvas-floating-controls.is-dim { opacity: 0; transform: translateY(8px); pointer-events: none; }
 /* the state class is listed too: the bare class alone loses to it on specificity */
@@ -1774,9 +1782,9 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* Press: a small squeeze, as .btn and .icon-btn have. The `scale` property, not `transform`, so it adds
    to whatever transform a control already has; each control's transition lists `scale`. Small round
    controls give more, wide cards and rows less. */
-:is(.segmented button, .lang-btn, .studio-back-link, .studio-step-pill, .canvas-part-chip, .fg-seg-btn, .lp-ss-cta):active:not(:disabled) { scale: 0.96; }
+:is(.segmented button, .lang-btn, .studio-back-link, .studio-step-pill, .canvas-part-chip, .fg-seg-btn):active:not(:disabled) { scale: 0.96; }
 :is(.theme-btn, .sc-toggle, .dot):active:not(:disabled) { scale: 0.92; }
-:is(.surface-card, .colour-slot, .studio-upload-dropzone, .lp-ct):active:not(:disabled) { scale: 0.98; }
+:is(.surface-card, .colour-slot, .studio-upload-dropzone):active:not(:disabled) { scale: 0.98; }
 /* The Studio's own theme switch stands in its top bar as one of the small round buttons
    (.icon-btn.sm.theme-btn): it gives with the theme button's squeeze, not the icon button's on top of it. */
 .icon-btn.theme-btn:active:not(:disabled) { transform: none; }

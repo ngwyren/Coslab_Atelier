@@ -59,7 +59,6 @@
       disclaimer: 'Màu sắc trên màn hình chỉ mang tính tham khảo. Màu cuối cùng cần được xác nhận và phê duyệt bằng bảng màu mẫu thực tế hoặc mẫu mockup thực tế trước khi sản xuất.',
     },
     landing: {
-      forms: '12 dáng vỏ',
       step1: 'Dáng', step2: 'Màu', step3: 'Chữ', step4: 'Logo',
     },
     models: {

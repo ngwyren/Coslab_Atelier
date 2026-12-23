@@ -11,8 +11,8 @@ object, `window.CL`. There is no build step and no framework. Routes are hashes 
 | `js/core/` | Helpers every page uses: `utils` (`CL.h` builds elements, `CL.clamp`…), `store` (designs, draft, settings in localStorage), `ui` (toasts, dialogs), `nav`, `icons`, `slide-pill` (the sliding highlight in switches), `community` (Archive uploads), `config` | i18n |
 | `js/data/` | Fixed data: containers and their print areas, models, Archive templates, fonts, Pantone colours | core |
 | `js/render/` | Pictures of a design: `lipstick-svg` (the 2D drawing), `preview3d` (live 3D), `hq-render` (studio render, Archive recipe), `exporter` (PNG, JPG, SVG, PDF), `box` (the paper box: die, artwork, print file, 3D box), `logo-vector` (redraws a logo as vectors) | data |
-| `js/components/` | `pantone-picker` (colour list, copy and bookmark buttons), `glass-rim` (the moving light round the glass panes) | data |
-| `js/studio/` | Parts of the Studio that stand on their own: `fit` (sizes and places of text and logos in the print area), `fields` (number boxes, sliders), `box-stage` (the sheet that folds into the box), `box-panel` (its controls), `shape-carousel` (step 01: a row of photos over the stage and the panel), `shape-photos` (takes those photos), `leave-dialog`, `tour` | core, data |
+| `js/components/` | `pantone-picker` (colour list, copy and bookmark buttons), `glass-rim` (the moving light round the glass panes), `shape-carousel` (the twelve shapes as a row of photos: the Design page and step 01 of the Studio) | data |
+| `js/studio/` | Parts of the Studio that stand on their own: `fit` (sizes and places of text and logos in the print area), `fields` (number boxes, sliders), `box-stage` (the sheet that folds into the box), `box-panel` (its controls), `shape-photos` (step 01: takes the photos of the row), `leave-dialog`, `tour` | core, data |
 | `js/pages/` | One file per page; each sets `CL.pages.<name> = { render(container, ctx) }` and `render` returns a clean-up function | everything above |
 | `js/app.js` | Router (`ROUTES`), page change, header | pages |
 | `css/` | `tokens` (colours, sizes, easing) → `base` (type, buttons, dialogs) → `layout` (header, footer) → `pages`, `home`, `editor` → `dark` (dark theme last) | — |
@@ -58,7 +58,10 @@ the geometry of a layer (largest size that fits, Small/Medium/Large, Top/Middle/
 
 - Step 01, Shape, shows the customer's own design on all twelve shapes. `shape-photos` takes the pictures with
   `CL.photoBooth` (`js/render/hq-render.js`, the 3D view's renderer): beforehand while nothing is touched, again after
-  each change of the design. `shape-carousel` moves them; it knows nothing of the design.
+  each change of the design; until they are there the row shows the empty containers of the Design page
+  (`assets/models/photos`). `shape-carousel` moves them; it knows nothing of the design.
+- Between the stage and step 01 the lipstick itself carries over: `onStage` in `editor.js` hands the row a copy of the 2D
+  drawing or of the 3D picture where it stands, and the row moves it into the photo, or back.
 - A change to the design: change `design`, then `pushHistory()` (undo step + saves the draft),
   then `render2DCanvas()` and, if the panel shows it, `renderStepPanel()`.
 - 2D, the blend bar, 3D and the studio render must look the same: colours and fades come from
