@@ -35,7 +35,7 @@
     return m;
   };
 
-  const MODEL_VERSION = 15;
+  const MODEL_VERSION = 16;
   const modelCache = new Map();
 
   /** Load one container: { body, cap, wand, foot, wiper, art_body, art_cap } as raw attributes (mm, y-up).

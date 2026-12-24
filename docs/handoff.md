@@ -12,6 +12,9 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 ## Đã xong (đã push lên main)
 
+- **CL-SC02 theo mẫu in: nắp 30 / thân 45 mm** (24/12, chủ dự án chọn). File Blender R14 là 31 / 44; trên web đường ráp, cổ và ren
+  dời lên 1 mm, phần thành thẳng bù lại (`containers.js`, `assets/models/cl-sc02.bin`). **Xuất lại từ R14 sẽ mất chỗ sửa này**
+  trừ khi file Blender cũng được đổi. Ảnh vỏ trống đã dựng lại; ảnh Archive của dáng này vẫn là dáng cũ.
 - **2D → Shape một nhịp, nút cam nhạt, menu ngôn ngữ** (24/12).
   - **2D → Shape:** không dựng 3D trên sân trước nữa. Khung 3D nằm phẳng đúng dưới hình 2D (`lift` trong `editor.js`,
     `shotLies` trong `preview3d.js`), rồi vừa bay về thẻ vừa xoay ra. Bản đang phóng to hoặc kéo lệch cũng vậy
@@ -24,7 +27,7 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
   Gradation, Color layout, Print layout, Proposed print area. Đường nét và chữ là vector; màu, artwork là ảnh theo DPI
   đã chọn. Mọi nhóm chung một đường đáy và một đường ráp nắp, kích thước chung một hàng. Mực trắng vẽ màu cyan.
   - "Proposed print area" là vùng an toàn của Studio, chưa phải vùng in nhà máy xác nhận.
-  - Số đo lấy từ `containers.js`. **CL-SC02 còn lệch:** web là nắp 31 / thân 44 mm, mẫu in ghi 30 / 45 mm.
+  - Số đo lấy từ `containers.js`, khớp bảng số đo của mẫu in ở cả 12 mã.
   - Nút quay lại ở góc trái Studio cũng nền xanh. Tên file có chữ "đ" không còn bị rớt chữ (`CL.slug`).
 - **Shape về 2D một nhịp, không bóng ma, nút xanh** (24/12).
   - **Shape → 2D:** vừa bay về vừa gập phẳng (`foldK` trong `preview3d.js`, `folds / lie()` của `onStage` trong
