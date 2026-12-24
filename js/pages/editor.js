@@ -530,7 +530,7 @@
           location.hash = origin.hash;
         }
 
-        const saveBtn = CL.h('button.btn.btn-sm.btn-peach', {
+        const saveBtn = CL.h('button.btn.btn-sm.btn-second', {
           html: CL.icon('save') + `<span>${t('editor.save')}</span>`,
           'aria-label': t('editor.save'),
           // the leave dialog's card: Save, and on its switch the Archive too (pictured for them)
@@ -2287,7 +2287,7 @@
           // Back always exists: on the first step it leaves the Studio like the link at the top, on the box's first one
           // it goes to the lipstick (or to where the box was opened from)
           const before = () => (!boxSide || boxFirst() ? topbar.querySelector('.studio-back-link').click() : goToStep(BOX_AT - 1, false));
-          const backBtn = CL.h('button.btn.btn-peach', {
+          const backBtn = CL.h('button.btn.btn-second', {
             html: CL.icon('arrowLeft'),
             'aria-label': t('common.back'),
             onclick: () => (activeStepIdx > 0 ? goToStep(activeStepIdx - 1) : before()),
@@ -3286,7 +3286,7 @@
           const lipHint = productMode && !seeThrough
             ? CL.h('div.lip-hint', { 'data-flip': 'hint' },
                 CL.h('p', { text: t('ui.lipHidden') }),
-                CL.h('button.btn.btn-peach.btn-sm', { type: 'button', text: t('ui.makeBodyClear'), onclick: () => { makeBodyClear(); commit(); } }))
+                CL.h('button.btn.btn-second.btn-sm', { type: 'button', text: t('ui.makeBodyClear'), onclick: () => { makeBodyClear(); commit(); } }))
             : null;
           // On the body's own panel: what is inside, one tap from the Lip colour chip
           const lipRow = !productMode && activePart === 'base' && seeThrough
@@ -4166,7 +4166,7 @@
             };
             let vecBtn = null;
             if (isImg && !isVec) {
-              vecBtn = CL.h('button.btn.btn-peach.btn-rect.logo-vec-btn', {
+              vecBtn = CL.h('button.btn.btn-second.btn-rect.logo-vec-btn', {
                 type: 'button',
                 style: { flex: 1, height: '40px', fontSize: '13.5px', borderRadius: '10px' },
                 html: CL.icon('edit') + `<span>${CL.esc(t('ui.vectorize'))}</span>`,
@@ -4243,7 +4243,7 @@
                     }
                   },
                 }) : null,
-                CL.h('button.btn.btn-peach.btn-rect', {
+                CL.h('button.btn.btn-second.btn-rect', {
                   style: { color: 'var(--danger)', height: '40px', fontSize: '13.5px', borderRadius: '10px', flex: isImg && !isVec ? '0 0 auto' : '1' },
                   html: CL.icon('trash') + `<span>${t('ui.remove')}</span>`,
                   onclick: () => {

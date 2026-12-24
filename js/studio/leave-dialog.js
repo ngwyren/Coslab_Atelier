@@ -70,7 +70,7 @@
           share ? shareRow : null,
           CL.h('div.leave-actions' + (saving ? '.is-two' : ''), null,
             CL.h('button.btn.btn-ghost.leave-stay', { type: 'button', text: t(saving ? 'common.cancel' : 'ui.leaveStay'), onclick: () => close('stay') }),
-            saving ? null : CL.h('button.btn.btn-peach', { type: 'button', text: t('ui.leaveDiscard'), onclick: () => close('discard') }),
+            saving ? null : CL.h('button.btn.btn-second', { type: 'button', text: t('ui.leaveDiscard'), onclick: () => close('discard') }),
             saveB)),
         CL.h('span.leave-cap', { 'aria-hidden': 'true' }));
       const modal = CL.h('div.modal.leave-modal' + (share ? '' : '.is-plain'), { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'leaveTitle', 'aria-describedby': 'leaveMsg' },

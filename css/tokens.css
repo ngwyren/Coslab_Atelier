@@ -25,9 +25,9 @@
 
   /* Accents */
   --accent: #000000;
-  --peach: #ffbf8f; /* the second button beside the black one, a light orange in both themes */
-  --on-peach: #1b1714; /* … and its words: 11:1 */
-  --peach-deep: #ffad70; /* … under the pointer */
+  --second: #0b66f0; /* the second button beside the black one, blue in both themes */
+  --on-second: #fff; /* … and its words: 5:1 */
+  --second-deep: #0955cc; /* … under the pointer */
   --danger: #b42832; /* delete, wrong input: 6:1 on white */
   --danger-soft: rgb(200 50 60 / 0.14);
 

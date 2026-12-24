@@ -140,12 +140,12 @@ html:not(.has-mq) .footer-marquee { animation: faceWait 4s step-end; }
 .btn-danger { background: var(--danger); color: #fff; }
 @media (hover: hover) { .btn-danger:hover { background: var(--danger); filter: brightness(1.08); box-shadow: 0 8px 24px -6px var(--danger-soft); } }
 [data-theme="dark"] .btn-danger { color: #1a0507; }
-/* the second button (Save beside Export, Don't save, Run in background): a light orange shape, no outline */
-.btn-peach {
-  background: var(--peach);
-  color: var(--on-peach);
+/* the second button (Save beside Export, Don't save, Run in background): a filled shape, no outline */
+.btn-second {
+  background: var(--second);
+  color: var(--on-second);
 }
-@media (hover: hover) { .btn-peach:hover { background: var(--peach-deep); } }
+@media (hover: hover) { .btn-second:hover { background: var(--second-deep); } }
 
 .btn-ghost {
   background: transparent;

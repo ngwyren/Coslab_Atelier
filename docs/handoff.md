@@ -15,12 +15,12 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 - **CL-SC02 theo mẫu in: nắp 30 / thân 45 mm** (24/12, chủ dự án chọn). File Blender R14 là 31 / 44; trên web đường ráp, cổ và ren
   dời lên 1 mm, phần thành thẳng bù lại (`containers.js`, `assets/models/cl-sc02.bin`). **Xuất lại từ R14 sẽ mất chỗ sửa này**
   trừ khi file Blender cũng được đổi. Ảnh vỏ trống đã dựng lại; ảnh Archive của dáng này vẫn là dáng cũ.
-- **2D → Shape một nhịp, nút cam nhạt, menu ngôn ngữ** (24/12).
+- **2D → Shape một nhịp, menu ngôn ngữ** (24/12).
   - **2D → Shape:** không dựng 3D trên sân trước nữa. Khung 3D nằm phẳng đúng dưới hình 2D (`lift` trong `editor.js`,
     `shotLies` trong `preview3d.js`), rồi vừa bay về thẻ vừa xoay ra. Bản đang phóng to hoặc kéo lệch cũng vậy
     (`cut` trong `onStage`: chỉ thấy trong khung sân, mở dần khi bay). 3D chưa sẵn sàng (mới mở Studio) thì đi đường cũ.
   - **Zoom trong 3D:** cây son vẫn tự xoay; chỉ bấm chuột hoặc phím mới dừng.
-  - **Màu:** `--blue` thành `--peach` (cam nhạt, chữ `--on-peach`), `.btn-blue` thành `.btn-peach`; dấu tích bước xong cũng cam.
+  - **Màu:** nút thứ hai, nút ngôn ngữ và dấu tích bước xong nền xanh dương. Thử cam nhạt một hôm rồi quay lại xanh. Đổi màu chỉ ở `--second`, `--on-second`, `--second-deep` (`tokens.css`), nút dùng `.btn-second`.
   - **Menu:** cuộn mở từ nút xuống và cuộn lên khi đóng (`menuDown` / `menuUp`), chữ đứng yên dưới mép cuộn.
 - **PDF xuất từ web theo mẫu in** (24/12). Trang 2 của PDF giờ là Print Guideline 480 × 270 mm, tỉ lệ 1:1, dựng theo
   bố cục "Coslab - Mau in cho Claude.pdf" (`js/render/print-guide.js`): khung thông tin, rồi năm nhóm Front & back,

@@ -67,13 +67,13 @@
   padding: 0 14px;
   border-radius: 10px;
   border: 1px solid transparent;
-  background: var(--peach);
+  background: var(--second);
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--on-peach);
+  color: var(--on-second);
   transition: background-color 0.2s var(--ease-framer), opacity 0.12s ease;
 }
-@media (hover: hover) { .studio-back-link:hover { background: var(--peach-deep); } }
+@media (hover: hover) { .studio-back-link:hover { background: var(--second-deep); } }
 .studio-back-link svg {
   width: 15px;
   height: 15px;
@@ -158,12 +158,12 @@
 .studio-step-pill.is-done {
   color: var(--fg-text);
 }
-/* finished step: light orange circle with a drawn, centred tick (::before below) */
+/* finished step: blue circle with a drawn, centred tick (::before below) */
 .studio-step-pill.is-done .step-num {
   position: relative;
   font-size: 0;
-  background: var(--peach);
-  color: var(--on-peach);
+  background: var(--second);
+  color: var(--on-second);
 }
 .studio-step-pill.is-active {
   background: #18181b;
@@ -1243,7 +1243,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   content: '';
   position: absolute;
   inset: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b1714' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 12.4l3.4 3.4L17 8.8'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 12.4l3.4 3.4L17 8.8'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 
 /* Fewer words: code shown quietly */
@@ -1739,7 +1739,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 [dir="rtl"] .fg-num-input { direction: ltr; text-align: end; }
 
 /* RTL: back and undo/redo arrows point the reading way; after the hover reset above so hover keeps the flip */
-[dir="rtl"] .studio-back-link svg, [dir="rtl"] .studio-step-footer .btn-peach svg,
+[dir="rtl"] .studio-back-link svg, [dir="rtl"] .studio-step-footer .btn-second svg,
 [dir="rtl"] #btnUndo svg, [dir="rtl"] #btnRedo svg { transform: scaleX(-1); }
 
 /* touch screens: small stage and field controls grow to at least 34-36px; the desktop look is unchanged */
