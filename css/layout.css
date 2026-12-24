@@ -259,27 +259,24 @@ body.nav-ov-open .nav-ov-foot { opacity: 1; }
   padding-block: 0;
   padding-inline: 14.4px 11px; /* the label's round end takes 3.4px (pill geometry, base.css) */
   border-radius: var(--r-pill);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
+  border: 1px solid transparent;
+  background: var(--blue);
+  color: #fff;
   font-size: 11px;
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease, opacity 0.12s ease;
   -webkit-user-select: none; user-select: none;
 }
-.lang-btn:active { background: var(--border); } /* pressed: a shade darker, its letters where they are */
+.lang-btn:active { opacity: 0.8; } /* pressed: it dims, its letters where they are */
 .lang-btn:hover,
 .lang-btn.menu-open,
-.lang-btn[aria-expanded="true"] {
-  border-color: var(--text);
-  background: var(--surface-2);
-}
+.lang-btn[aria-expanded="true"] { background: var(--blue-deep); }
 .lang-code-pill {
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
-  opacity: 0.65;
+  opacity: 0.9;
 }
 .lang-label {
   font-size: 11px;
@@ -289,7 +286,7 @@ body.nav-ov-open .nav-ov-foot { opacity: 1; }
 .lang-chevron {
   width: 8px;
   height: 5px;
-  opacity: 0.55;
+  opacity: 0.85;
   transition: transform 0.2s var(--ease);
   flex-shrink: 0;
 }

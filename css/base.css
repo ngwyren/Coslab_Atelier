@@ -140,15 +140,12 @@ html:not(.has-mq) .footer-marquee { animation: faceWait 4s step-end; }
 .btn-danger { background: var(--danger); color: #fff; }
 @media (hover: hover) { .btn-danger:hover { background: var(--danger); filter: brightness(1.08); box-shadow: 0 8px 24px -6px var(--danger-soft); } }
 [data-theme="dark"] .btn-danger { color: #1a0507; }
-.btn-outline {
-  border-color: var(--border-strong);
-  background: transparent;
-  color: var(--text);
+/* the second button (Save beside Export, Don't save, Run in background): a blue shape, no outline */
+.btn-blue {
+  background: var(--blue);
+  color: #fff;
 }
-@media (hover: hover) { .btn-outline:hover {
-  background: var(--surface-2);
-  box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.06);
-} }
+@media (hover: hover) { .btn-blue:hover { background: var(--blue-deep); } }
 
 .btn-ghost {
   background: transparent;
@@ -374,7 +371,7 @@ svg.ic {
 .menu-simple-lang:has(.menu-lang-opt:focus-visible) .menu-glide { box-shadow: inset 0 0 0 1.5px var(--text); }
 /* a language chosen: the names go where they stand (the menu's own leaving shrinks and lifts them) */
 .menu-simple-lang.is-leaving { animation: leaveFade 0.12s ease forwards; }
-@keyframes langMenuIn { from { opacity: 0; transform: scale(0.94) translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes langMenuIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes langRowIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .menu-simple-lang > .menu-lang-opt { animation: none; }
@@ -440,7 +437,10 @@ svg.ic {
   border-radius: var(--r-xl);
   padding: 28px;
   box-shadow: var(--shadow-lg);
-  animation: scaleUp 0.25s var(--ease);
+  /* a layer of its own for as long as it is open: without one the browser draws the letters one way while the dialog
+     fades in and another way (coloured edges) once it stands, and they are seen to shift */
+  will-change: opacity;
+  animation: fadeIn 0.25s var(--ease);
 }
 .modal h3 { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
 .modal p { color: var(--muted); font-size: 13px; line-height: 1.5; }
@@ -537,10 +537,11 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
 .modal-backdrop.is-leaving .modal { animation: leaveModal 0.18s ease forwards; }
 .menu.is-leaving { animation: leaveMenu 0.12s ease forwards; }
 @keyframes leaveFade { to { opacity: 0; } }
-@keyframes leaveModal { to { opacity: 0; transform: scale(0.97); } }
-@keyframes leaveMenu { to { opacity: 0; transform: scale(0.97) translateY(-4px); } }
+/* What holds words comes and goes by fading only: grown or moved into place, its letters were seen to shift */
+@keyframes leaveModal { to { opacity: 0; } }
+@keyframes leaveMenu { to { opacity: 0; } }
 /* Entrances used by .menu, .toast, .modal and .modal-backdrop (they were never defined, so these popped in) */
-@keyframes scaleUp { from { opacity: 0; transform: scale(0.97) translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes scaleUp { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .modal-backdrop.is-leaving, .modal-backdrop.is-leaving .modal, .menu.is-leaving { animation-duration: 1ms; }

@@ -12,6 +12,16 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 ## Đã xong (đã push lên main)
 
+- **Shape về 2D một nhịp, không bóng ma, nút xanh** (24/12).
+  - **Shape → 2D:** vừa bay về vừa gập phẳng (`foldK` trong `preview3d.js`, `folds / lie()` của `onStage` trong
+    `editor.js`), tới nơi là hình 2D luôn. Ảnh trong thẻ ẩn ngay khi cây son 3D thay chỗ (`bare` trong
+    `shape-carousel.js`), nên không lộ viền ảnh cũ. Bản 2D đang phóng to hoặc kéo lệch khỏi khung: về 3D rồi mới gập.
+  - **3D → Shape:** xoay về đúng góc của ảnh ngay trên sân trước (`facePhoto`), rồi mới bay.
+  - **Bóng ma khi 3D → 2D rồi bấm nút đặt lại góc nhìn:** hình 2D trượt đi trong khi khung 3D gập về chỗ cũ. Giờ khung
+    3D đi theo hình 2D trong đúng khung hình đó (`followDrawing`).
+  - **Chữ trong hộp thoại đứng yên:** hộp thoại, menu, toast chỉ mờ hiện, không phóng hay trượt; hộp thoại giữ lớp vẽ
+    riêng suốt lúc mở (trước đó chữ đổi cách vẽ khi hiệu ứng xong nên trông như nhích).
+  - **Nút viền mảnh bỏ hết:** `.btn-outline` thành `.btn-blue` (nền `--blue`, chữ trắng), nút ngôn ngữ cũng vậy.
 - **Bước Shape: chính cây son 3D bay vào hàng ảnh** (24/12). Trước đây hàng nhận một bản chụp của thứ đang
   hiện trên sân (hình vẽ 2D phẳng, hoặc khung 3D ở góc bất kỳ) rồi mờ sang ảnh chụp ở tư thế khác: thấy hình
   phẳng nằm trong thẻ, chữ bị nhân đôi, tư thế giật.

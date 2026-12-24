@@ -1670,10 +1670,10 @@
     const status = CL.h('p.hq-status', { 'aria-live': 'polite' });
     const saveBtn = CL.h('button.btn.btn-primary', { type: 'button', html: CL.icon('download') + `<span>${t('ui.savePng')}</span>`, onclick: savePng });
     const note = CL.h('p.hq-note');
-    const bgBtn = CL.h('button.btn.btn-outline', { type: 'button', text: t('ui.runInBackground'), onclick: toDock });
+    const bgBtn = CL.h('button.btn.btn-blue', { type: 'button', text: t('ui.runInBackground'), onclick: toDock });
     const stopBtn = CL.h('button.btn.btn-ghost', { type: 'button', onclick: cancel });
     // Add to Archive: the side of the dialog turns into a short form (design name, author) and back
-    const shareBtn = CL.h('button.btn.btn-outline', { type: 'button', text: t('ui.toArchive'), onclick: () => sharing(true) });
+    const shareBtn = CL.h('button.btn.btn-blue', { type: 'button', text: t('ui.toArchive'), onclick: () => sharing(true) });
     const nameIn = CL.h('input.input', { type: 'text', maxlength: '60', autocomplete: 'off' });
     const authorIn = CL.h('input.input', { type: 'text', maxlength: '16', autocomplete: 'name', 'aria-required': 'true', oninput: () => CL.fieldError(authorIn, null) });
     const field = (label, input) => CL.h('label.field.hq-field', null, CL.h('span.label', { text: label }), input);

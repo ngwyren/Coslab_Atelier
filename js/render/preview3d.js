@@ -462,6 +462,7 @@
       this.targetRotX = 0.08;
       this.stood = 1; // 0: exactly over the 2D drawing, 1: the free 3D view (turnTo)
       this.shotK = 0; // 0: the free view … 1: as its product photo shows it (shotAt)
+      this.foldK = 0; // from that pose, 1: straight in front and flat, as the 2D drawing (set with shotK 1)
 
       // K-Beauty Studio Lights & Softbox Highlights
       const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 0.03);
@@ -734,7 +735,17 @@
       const free = ends();
       stand(0, 0.08, shot.home.dist, new THREE.Vector3(0, shot.home.panY, 0).add(this.target), 0);
       const home = ends();
-      stand(mix(rotY, shot.yaw), mix(rotX, shot.rotX), mix(dist, shot.dist), at.lerp(this.target, k), k);
+      let yaw = mix(rotY, shot.yaw), tilt = mix(rotX, shot.rotX), far = mix(dist, shot.dist);
+      const flat = this.foldK, turn1 = Math.PI * 2;
+      if (flat) { // it comes round to the front and the camera goes far off: no perspective is left in the end
+        yaw += (Math.round(yaw / turn1) * turn1 - yaw) * flat;
+        tilt *= 1 - flat;
+        far = 1 / ((1 - flat) / far + flat / 300);
+        this._shadow.opacity *= 1 - flat;
+      }
+      cam.near = flat ? Math.max(0.1, far - 12) : 0.1;
+      cam.far = flat ? far + 60 : 100;
+      stand(yaw, tilt, far, at.lerp(this.target, k), k);
       const now = ends(), foot = { x: mix(free[0].x, home[0].x), y: mix(free[0].y, home[0].y) }, top = mix(free[1].y, home[1].y);
       cam.zoom = (top - foot.y) / (now[1].y - now[0].y);
       cam.setViewOffset(this._w, this._h, ((now[0].x * cam.zoom - foot.x) * this._w) / 2, ((foot.y - now[0].y * cam.zoom) * this._h) / 2, this._w, this._h);
@@ -761,6 +772,14 @@
       this.targetPan.copy(this.pan);
       this._free = true;
       this._dirty = true;
+    }
+
+    /** It has come from its photo straight into the drawing (foldK 1): from here on it is the 2D view's, at rest. */
+    shotFlat(flat) {
+      this.shotFree();
+      this._shot = this._free = this._turn = null;
+      this.shotK = this.foldK = this.stood = 0;
+      this._flat = flat;
     }
 
     /** The 2D / 3D switch: the tube turns out of the 2D drawing (to 1) or back into it (to 0). `flat`: the

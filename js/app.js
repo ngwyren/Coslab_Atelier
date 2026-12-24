@@ -89,17 +89,17 @@
   // compressed that every visit used to download and parse before the home page could start
   const STUDIO = [
     'js/render/box.js?v=16',
-    'js/render/hq-render.js?v=179',
+    'js/render/hq-render.js?v=180',
     'js/render/logo-vector.js?v=4',
     'js/components/pantone-picker.js?v=21',
     'js/studio/fields.js?v=1',
-    'js/studio/leave-dialog.js?v=3',
+    'js/studio/leave-dialog.js?v=4',
     'js/studio/tour.js?v=4',
     'js/studio/fit.js?v=3',
     'js/studio/shape-photos.js?v=9',
     'js/studio/box-stage.js?v=10',
-    'js/studio/box-panel.js?v=6',
-    'js/pages/editor.js?v=198',
+    'js/studio/box-panel.js?v=7',
+    'js/pages/editor.js?v=199',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
@@ -322,7 +322,7 @@
           markNav(route);
           app.replaceChildren(CL.h('div.page.container', { style: { padding: '120px 0', textAlign: 'center' } },
             CL.h('p', { text: t('ui.studioFail') }),
-            CL.h('p', null, CL.h('button.btn.btn-outline', { type: 'button', text: 'Studio', onclick: () => render(opts) }))));
+            CL.h('p', null, CL.h('button.btn.btn-blue', { type: 'button', text: 'Studio', onclick: () => render(opts) }))));
         });
       return;
     }
@@ -365,7 +365,7 @@
       cleanup = null;
       app.replaceChildren(CL.h('div.page.container', { style: { padding: '120px 0', textAlign: 'center' } },
         CL.h('h1', { text: 'COSLAB' }),
-        CL.h('p', null, CL.h('a.btn.btn-outline', { href: '#/', text: t('nav.home') }))));
+        CL.h('p', null, CL.h('a.btn.btn-blue', { href: '#/', text: t('nav.home') }))));
     }
     I18N.apply(document);
     if (stay) {

@@ -1452,6 +1452,8 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* … and is on its way there or back: the 3D view's own picture is moved over the row (editor.js onStage) */
 .editor-canvas-container.is-flying { overflow: visible; }
 .is-flying > .preview-3d-host { z-index: 61; pointer-events: none; transition: none; transform-origin: 0 0; will-change: transform, opacity; }
+.is-flying > :is(.canvas-viewport, .studio-wall) { transition: none; }
+.is-flying :is(.canvas-top, .canvas-floating-controls) button { pointer-events: none; } /* they fade in with the way: not before it is over */
 .canvas-floating-controls { transition: opacity 0.3s ease, transform 0.42s var(--ease-framer); }
 .canvas-floating-controls.is-dim { opacity: 0; transform: translateY(8px); pointer-events: none; }
 /* the state class is listed too: the bare class alone loses to it on specificity */
@@ -1476,7 +1478,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .leave-modal.is-sharing :is(.leave-shadow, .leave-clip, .leave-body, .leave-share, .leave-share-in, .leave-actions) { transform: none; transition-duration: 0.5s; }
 /* the top edge stays put while the share card opens, so the dialog grows only downward; --leave-half (half the open height plus
    the slide, set by editor.js) sits it just above the middle on any screen; the backdrop scrolls a dialog taller than the screen */
-.modal-backdrop:has(> .leave-modal) { align-items: start; padding-top: max(20px, calc(50vh - var(--leave-half, 175px))); padding-top: max(20px, calc(50dvh - var(--leave-half, 175px))); overflow-y: auto; overscroll-behavior: contain; }
+.modal-backdrop:has(> .leave-modal) { align-items: start; padding-top: max(20px, calc(50vh - var(--leave-half, 175px))); padding-top: max(20px, calc(50dvh - var(--leave-half, 175px))); padding-top: max(20px, round(down, 50dvh - var(--leave-half, 175px), 1px)); overflow-y: auto; overscroll-behavior: contain; }
 @media (max-height: 600px) { .modal-backdrop:has(> .leave-modal) { align-items: center; padding-top: 20px; } }
 .leave-modal.is-plain { --leave-d: 0px !important; }
 .leave-modal h3 { margin: 22px 16px 6px; font-size: 19px; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; }
@@ -1485,9 +1487,6 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .leave-actions.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .leave-actions .btn { width: 100%; min-width: 0; height: auto; min-height: var(--h, 40px); padding: 6px 10px; white-space: normal; line-height: 1.2; text-wrap: balance; }
 .leave-actions .leave-stay { background: var(--surface-2); }
-/* "Don't save": its outline a little firmer than a hairline. A ring inside the border, so the button keeps its size */
-.leave-actions .btn-outline { box-shadow: inset 0 0 0 0.5px var(--border-strong); }
-@media (hover: hover) { .leave-actions .btn-outline:hover { box-shadow: inset 0 0 0 0.5px var(--border-strong), 0 6px 18px -4px rgba(0, 0, 0, 0.06); } }
 @media (hover: hover) { .leave-actions .leave-stay:hover { background: var(--surface-2); background: color-mix(in srgb, var(--text) 8%, var(--surface-2)); } }
 /* a phone: the two answers stack (the longest, FR, needs 153px each), Save on top (DOM order and focus unchanged) */
 @media (max-width: 440px) {
@@ -1519,7 +1518,6 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .icon-btn:disabled { opacity: 0.35; cursor: default; }
 @media (hover: hover) { .icon-btn:disabled:hover { background: transparent; } }
 @media (hover: hover) { .btn-primary:hover { background: #333; box-shadow: none; } }
-@media (hover: hover) { .btn-outline:hover { box-shadow: none; } }
 @media (hover: hover) { [data-theme="dark"] .btn-primary:hover { background: #d9d9d9; } }
 
 /* ---- 2D / 3D switch: larger and bolder than the other segmented controls, found at a glance ---- */
@@ -1745,7 +1743,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 [dir="rtl"] .fg-num-input { direction: ltr; text-align: end; }
 
 /* RTL: back and undo/redo arrows point the reading way; after the hover reset above so hover keeps the flip */
-[dir="rtl"] .studio-back-link svg, [dir="rtl"] .studio-step-footer .btn-outline svg,
+[dir="rtl"] .studio-back-link svg, [dir="rtl"] .studio-step-footer .btn-blue svg,
 [dir="rtl"] #btnUndo svg, [dir="rtl"] #btnRedo svg { transform: scaleX(-1); }
 
 /* touch screens: small stage and field controls grow to at least 34-36px; the desktop look is unchanged */
@@ -1846,12 +1844,11 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .leave-author-field .input, .leave-author-field .input:focus { height: 40px; padding-left: 0; border: 0; border-radius: 0 14px 14px 0; background: none; box-shadow: none; }
 .leave-author-field:has(.is-invalid) { border-color: var(--danger); animation: leave-shake 0.35s ease; }
 @keyframes leave-shake { 20%, 60% { translate: -4px 0; } 40%, 80% { translate: 4px 0; } }
-/* a phone keeps the moving parts on layers of their own while the dialog is open: the switch then starts
-   and ends without making or dropping layers (that cost a slow phone a 150-200 ms hitch on the first tap) */
-@media (pointer: coarse) {
-  .leave-shadow, .leave-clip, .leave-body, .leave-share, .leave-share-in, .leave-actions { will-change: transform; }
-  .leave-share-icon-on, .leave-author-field { will-change: opacity, transform; }
-}
+/* the moving parts keep layers of their own while the dialog is open: the switch then starts and ends without
+   making or dropping layers (a 150-200 ms hitch on a slow phone's first tap), and the letters on them are drawn
+   the same way moving and at rest */
+.leave-shadow, .leave-clip, .leave-body, .leave-share, .leave-share-in, .leave-actions { will-change: transform; }
+.leave-share-icon-on, .leave-author-field { will-change: opacity, transform; }
 @media (prefers-reduced-motion: reduce) {
   .leave-shadow, .leave-clip, .leave-body, .leave-share, .leave-share-in, .leave-actions, .leave-share-icon-on,
   .leave-switch::before, .leave-switch::after, .leave-author-field { transition: none !important; }

@@ -25,6 +25,8 @@
 
   /* Accents */
   --accent: #000000;
+  --blue: #0b66f0; /* the second button beside the black one: 5:1 with white words, both themes */
+  --blue-deep: #0955cc; /* … under the pointer */
   --danger: #b42832; /* delete, wrong input: 6:1 on white */
   --danger-soft: rgb(200 50 60 / 0.14);
 
