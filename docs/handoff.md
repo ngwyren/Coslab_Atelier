@@ -30,6 +30,10 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
     Studio; bấm Shape sớm hơn thế thì dáng giữa đứng một mình khoảng 1 s rồi các dáng kia mới xoè ra.
   - **Bấm Shape khi khung 3D chưa kịp có:** chờ tối đa 2,4 s (thêm 1,5 s nếu son đang dựng dở, trước đây hết giờ
     giữa chừng là kẹt `is-turning`); vẫn chưa có thì hàng tự hiện trên hình 2D.
+  - **Khách vào lần đầu:** ảnh của mỗi dáng phải chờ tải file 3D của dáng đó (`assets/models/*.bin`, 0,6–1 MB,
+    khoảng 1 s mỗi file trên bản live) nên 12 ảnh mất hơn 10 s. Giờ Studio tải sẵn cả 12 file ngay sau thư viện 3D
+    (`CL.Preview3D.preload`, ngoài luồng chính; file của dáng đang dùng trước, rồi ba file một lượt, dáng gần
+    trước). Lần sau thì service worker đã giữ sẵn.
   - Nút **Don't save**: viền đậm hơn (một vòng 0,5 px bên trong viền, nút giữ nguyên cỡ).
 - **Tải lần đầu: không khựng** (24/12). Lần đầu trình duyệt vẽ một thứ gì (lớp, ảnh, nhất là shader 3D) nó
   phải "làm" thứ đó, và đứng hình đúng lúc hiệu ứng đang chạy. Không bỏ được, chỉ dời đi hoặc cắt nhỏ:

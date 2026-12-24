@@ -99,7 +99,7 @@
     'js/studio/shape-photos.js?v=9',
     'js/studio/box-stage.js?v=10',
     'js/studio/box-panel.js?v=6',
-    'js/pages/editor.js?v=197',
+    'js/pages/editor.js?v=198',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {

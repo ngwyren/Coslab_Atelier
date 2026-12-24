@@ -1105,6 +1105,14 @@
             allFaces(); // the list of fonts will not wait for them
             if (slow) return;
             try { await CL.loadThree(); } catch (e) { return; } // the switch tries (and tells) again
+            // The twelve containers' 3D files are fetched from now on, off the page: the lipstick's own first, then
+            // three at a time, the nearest shapes first. The photos of step 01 need them all, and on a first visit
+            // each photo waited for its own file (about a second apiece on a good line).
+            if (!boxSide) (async () => {
+              const [own, ...others] = shapes.order(design.model);
+              await CL.Preview3D.preload(own);
+              for (let i = 0; i < others.length && here(); i += 3) await Promise.all(others.slice(i, i + 3).map((id) => CL.Preview3D.preload(id)));
+            })();
             await rest();
             if (!here() || !window.THREE) return;
             if (preview3DInstance || activeView === '3d') {
