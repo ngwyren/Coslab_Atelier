@@ -5,8 +5,6 @@
 [data-theme="dark"] .site-header,
 [data-theme="dark"] .site-header.scrolled { --hdr: rgba(11, 11, 11, 0.86); border-bottom-color: var(--border); }
 [data-theme="dark"] .nav-indicator { filter: none; }
-[data-theme="dark"] .nav-indicator i { background: #fff; }
-[data-theme="dark"] .main-nav a.is-lit { color: #000; }
 [data-theme="dark"] .nav-toggle-bars { background: #fff; }
 [data-theme="dark"] .nav-toggle-bars i { background: #000; }
 [data-theme="dark"] .nav-toggle.is-open { background: #fff; color: #000; border-color: #fff; }
@@ -23,7 +21,6 @@
 
 /* Archive: the cards keep their tint colour, so their words stay dark */
 [data-theme="dark"] .sc-card { color: #111; --muted: #666; }
-[data-theme="dark"] .sc-shots button.is-active { background: #f5f5f5; color: #111; } /* white as the menu's: the darker chip did not show */
 /* ...and their Customize button stays the light-theme black pill, or it vanishes on the light glass */
 [data-theme="dark"] .sc-card .btn-primary { background: #111; color: #fff; }
 @media (hover: hover) { [data-theme="dark"] .sc-card .btn-primary:hover { background: #333; } }
@@ -43,12 +40,8 @@
 }
 [data-theme="dark"] .editor-topbar { background: #131313; }
 [data-theme="dark"] .editor-canvas-container::before { background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px); }
-[data-theme="dark"] .canvas-part-Quickbar { background: #2b2b2d; }
-[data-theme="dark"] .canvas-floating-controls,
-[data-theme="dark"] .view-toggle { background: rgba(28, 28, 28, 0.96); }
-[data-theme="dark"] .canvas-part-chip.is-active { background: #fff; color: #000; }
-[data-theme="dark"] .studio-step-pill:not(.is-done) .step-num { background: rgba(255, 255, 255, 0.1); }
-[data-theme="dark"] .studio-step-pill.is-active .step-num { background: rgba(255, 255, 255, 0.22); }
+[data-theme="dark"] .canvas-floating-controls { background: rgba(28, 28, 28, 0.96); }
+[data-theme="dark"] .studio-step-pill:not(.is-done, .is-active) .step-num { background: rgba(255, 255, 255, 0.1); }
 [data-theme="dark"] .font-row.is-active { background: #2c2c2c; }
 [data-theme="dark"] .fg-range { background: #333; }
 [data-theme="dark"] .fg-range::-webkit-slider-thumb { background: #131313; border-color: #fff; }

@@ -1,6 +1,6 @@
 /* ==========================================================
    COSLAB — Navigation
-   Desktop: floating pill nav with a sliding black indicator
+   Desktop: floating pill nav with a sliding white indicator
             (stays on the active route; hover only changes the text colour,
             keyboard focus still moves it so the focused item is visible).
    Mobile:  "Menu" button opens a full-screen overlay with

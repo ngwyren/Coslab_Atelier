@@ -9,6 +9,7 @@
   --bg: #ffffff;
   --bg-soft: #fafafa;
   --surface: #ffffff;
+  --track: #e6e6e9; /* every switch: a grey bar, and a white pill on the chosen one */
   --surface-2: #f7f7f7;
   --surface-3: #eeeeee;
 
@@ -76,6 +77,7 @@
   --bg: #0b0b0b;
   --bg-soft: #111111;
   --surface: #141414;
+  --track: #2b2b2d;
   --surface-2: #1c1c1c;
   --surface-3: #262626;
   --border: #262626;

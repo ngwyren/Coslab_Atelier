@@ -200,9 +200,7 @@ html:not(.has-mq) .footer-marquee { animation: faceWait 4s step-end; }
   display: inline-flex;
   padding: 3px;
   gap: 2px;
-  background: var(--surface-2);
   border-radius: var(--r-pill);
-  border: 1px solid var(--border);
 }
 .segmented button {
   height: 30px;
@@ -210,20 +208,28 @@ html:not(.has-mq) .footer-marquee { animation: faceWait 4s step-end; }
   border-radius: var(--r-pill);
   font-size: 12px;
   font-weight: 500;
-  color: var(--muted);
-  transition: color 0.16s var(--ease), background-color 0.16s var(--ease), box-shadow 0.16s var(--ease), opacity 0.12s ease;
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-.segmented button.is-active {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow-xs);
-  font-weight: 600;
-}
 .segmented.block { display: flex; }
 .segmented.block button { flex: 1; justify-content: center; }
+
+/* One look for every switch (the design steps, Body / Cap, 2D / 3D, Solid / Gradient, qualities): a grey bar;
+   the chosen one shows in full on the white pill that slides to it (js/core/slide-pill.js), the others stand back */
+:is(.segmented, .fg-seg, .studio-stepper, .canvas-part-Quickbar) { background: var(--track); border: 1px solid transparent; }
+:is(.segmented button, .fg-seg-btn, .studio-step-pill, .canvas-part-chip) {
+  color: var(--text);
+  opacity: 0.6; /* 4.6:1 on the bar */
+  transition: color 0.2s var(--ease), opacity 0.3s var(--ease);
+}
+@media (hover: hover) { :is(.segmented button, .fg-seg-btn, .studio-step-pill, .canvas-part-chip):hover { opacity: 0.85; } }
+:is(.segmented button, .fg-seg-btn, .studio-step-pill, .canvas-part-chip).is-active {
+  background: #fff;
+  color: #000;
+  opacity: 1;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 3px 10px rgba(0, 0, 0, 0.1);
+}
 
 /* Forms */
 .field { display: grid; gap: 6px; }
@@ -490,7 +496,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
   .ex-preview { container-type: size; }
   .ex-preview[data-format='pdf'] canvas:not(:only-child) { width: min(100cqw, calc((100cqh - 16px) * 0.787)); max-height: none; }
 }
-.ex-modal .ex-view button.is-active { background: var(--second); color: var(--on-second); }
 .ex-preview.is-loading canvas, .ex-preview.is-loading img { opacity: 0.25; }
 .ex-preview.is-loading::after {
   content: '';
@@ -510,7 +515,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
 .ex-head h3 { margin: 0; }
 .ex-side .segmented button { min-height: 38px; }
 .ex-side .segmented button:disabled { opacity: 0.35; cursor: not-allowed; }
-.ex-view button.is-active { background: #111; color: #fff; }
 .ex-formats { display: grid; gap: 8px; }
 .ex-formats button { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px; border: 1.5px solid var(--border); border-radius: 12px; text-align: start; }
 @media (hover: hover) { .ex-formats button:hover { background: var(--surface-2); } }
@@ -560,7 +564,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
 .has-slide { isolation: isolate; }
 .has-slide > :not(.slide-pill) { position: relative; z-index: 1; }
 .has-slide > .is-active { background: transparent !important; background-image: none !important; box-shadow: none !important; }
-.segmented.has-slide button.is-active { font-weight: 500; } /* same weight as the others: the label never jumps */
 .slide-pill {
   position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; opacity: 0;
   transition: transform var(--dur-slide) var(--ease-out), width var(--dur-slide) var(--ease-out), height var(--dur-slide) var(--ease-out), background-color 0.2s ease, opacity 0.15s ease;

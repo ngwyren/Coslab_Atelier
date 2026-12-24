@@ -16,9 +16,10 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
   dời lên 1 mm, phần thành thẳng bù lại (`containers.js`, `assets/models/cl-sc02.bin`). **Xuất lại từ R14 sẽ mất chỗ sửa này**
   trừ khi file Blender cũng được đổi. Ảnh vỏ trống đã dựng lại; 13 ảnh Archive của dáng này và ảnh bộ Froggy
   cũng đã dựng lại theo 30 / 45 (ảnh tải 4K đang dựng, tới lúc đó vẫn là dáng cũ).
-- **Nút xanh, Don't save đỏ, thanh Body / Cap xám** (24/12). Bước đang mở, 2D / 3D, Render, Next, Export (và Download trong đó) và Save dùng
-  `--second` như các nút phụ; Don't save và nút xóa dùng đỏ `#d42a37` ở cả hai nền. Thanh phần: nền xám, viên trắng trượt tới
-  phần đang chọn, các phần khác mờ.
+- **Nút xanh, Don't save đỏ, thanh Body / Cap xám** (24/12). Render, Next, Export (và Download trong đó) và Save dùng
+  `--second` như các nút phụ; Don't save và nút xóa dùng đỏ `#d42a37` ở cả hai nền.
+  **Mọi thanh chọn một kiểu** (menu trên cùng, các bước, Body / Cap, 2D / 3D, Solid / Gradient, chất lượng...): nền xám `--track`,
+  viên trắng trượt tới phần đang chọn, phần khác mờ 0.6. Luật chung ở `base.css` ("One look for every switch"); thanh mới không cần tô màu riêng.
 - **Hộp Export: xem trước PDF nằm trọn** (24/12). Hai trang rộng bằng nhau, luôn thấy hết, không phải cuộn (`.ex-preview` trong `base.css`).
 - **2D / 3D ↔ Shape: một chuyển động, một bóng đổ** (24/12). Từ 3D thì quay và bay gối lên nhau. Bóng loãng và rộng ra khi cây son
   ở trên không (`lift`), rồi nhường hẳn cho bóng của ảnh (`shade`), không bao giờ có hai bóng. Các thẻ bên chỉ hiện khi thẻ giữa đã đục.

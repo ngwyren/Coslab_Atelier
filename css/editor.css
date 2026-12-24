@@ -117,10 +117,8 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  background: var(--fg-field);
   padding: 4px;
   border-radius: 999px;
-  border: 1px solid var(--fg-border);
 }
 .studio-step-pill {
   display: inline-flex;
@@ -131,17 +129,11 @@
   border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--fg-text-2);
   border: none;
   background: transparent;
   cursor: pointer;
-  transition: color 0.2s var(--ease-framer), background-color 0.2s var(--ease-framer), box-shadow 0.2s var(--ease-framer), opacity 0.12s ease;
   white-space: nowrap;
 }
-@media (hover: hover) { .studio-step-pill:hover {
-  color: var(--fg-text);
-  background: rgba(0, 0, 0, 0.04);
-} }
 .studio-step-pill .step-num {
   font-size: 11.5px;
   font-weight: 700;
@@ -155,9 +147,6 @@
   color: var(--fg-text-2);
   transition: color 0.2s var(--ease-framer), background-color 0.2s var(--ease-framer);
 }
-.studio-step-pill.is-done {
-  color: var(--fg-text);
-}
 /* finished step: blue circle with a drawn, centred tick (::before below) */
 .studio-step-pill.is-done .step-num {
   position: relative;
@@ -165,15 +154,10 @@
   background: var(--second);
   color: var(--on-second);
 }
-.studio-step-pill.is-active {
+/* the step that is open: its number in blue */
+.studio-step-pill.is-active .step-num {
   background: var(--second);
   color: var(--on-second);
-  font-weight: 600;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
-}
-.studio-step-pill.is-active .step-num {
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
 }
 
 /* ---------- Split Studio Workspace ---------- */
@@ -215,12 +199,10 @@
   gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
-  background: #e6e6e9;
   /* no backdrop blur on the bars over the stage: at 96% white it could not be seen, and it was
      drawn again every frame the stage moved (3D turning, pan, zoom) */
   padding: 5px;
   border-radius: 14px;
-  border: 1px solid transparent;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.05);
 }
 .canvas-part-chip {
@@ -234,18 +216,9 @@
   border-radius: 10px;
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--fg-text);
   border: none;
   background: transparent;
   cursor: pointer;
-  opacity: 0.55; /* the white pill (js/core/slide-pill.js) goes to the chosen one, which shows in full; the others stand back */
-  transition: opacity 0.3s var(--ease-framer);
-}
-@media (hover: hover) { .canvas-part-chip:hover { opacity: 0.85; } }
-.canvas-part-chip.is-active {
-  background: #fff;
-  opacity: 1;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 3px 10px rgba(0, 0, 0, 0.1);
 }
 .part-tab-dot {
   width: 11px;
@@ -596,7 +569,6 @@
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   gap: 3px;
-  background: var(--fg-field);
   padding: 3px;
   border-radius: 10px;
 }
@@ -608,26 +580,16 @@
   background: transparent;
   font-size: 13px;
   font-weight: 600;
-  color: var(--fg-text-2);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  transition: color 0.18s var(--ease-framer), background-color 0.18s var(--ease-framer), box-shadow 0.18s var(--ease-framer), opacity 0.12s ease;
   white-space: nowrap;
 }
-@media (hover: hover) { .fg-seg-btn:hover {
-  color: var(--fg-text);
-} }
 /* Rotation presets: four buttons fit half a row, so their edges line up with the 1fr 1fr rows around them */
 .fg-seg.is-tight { grid-auto-columns: minmax(0, 1fr); }
 .fg-seg.is-tight .fg-seg-btn { padding: 0; }
-.fg-seg-btn.is-active {
-  background: var(--fg-bg);
-  color: var(--fg-text);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.04);
-}
 
 /* ---------- Figma Range Slider ---------- */
 .fg-range {
@@ -1383,8 +1345,6 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 @media (prefers-reduced-motion: reduce) { .hq-bar-fill { transition: none; } }
 [data-theme="dark"] .hq-bar-fill { background: #fff; }
 .hq-status { margin: 0; font-size: 12px; color: var(--muted); min-height: 1.5em; }
-.hq-quality button.is-active { background: #111; color: #fff; }
-[data-theme="dark"] .hq-quality button.is-active { background: #fff; color: #000; }
 
 /* side panel on phones: a little less air */
 .fg-section .color-note-mini { margin-top: 2px; }
@@ -1504,7 +1464,6 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 
 /* ---- 2D / 3D switch: larger and bolder than the other segmented controls, found at a glance ---- */
 .view-toggle button { height: 36px; min-width: 56px; padding-inline: 16px; justify-content: center; font-size: 13px; font-weight: 600; letter-spacing: 0.02em; }
-.view-toggle button.is-active, [data-theme="dark"] .view-toggle button.is-active { background: var(--second); color: var(--on-second); box-shadow: none; }
 @media (max-width: 760px) { .view-toggle button { min-width: 46px; padding-inline: 12px; } }
 
 /* ---- First-visit tour (editor.js startTour): everything dims except the control a hint is about,
@@ -1585,9 +1544,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   padding: 5px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid var(--fg-border);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.07);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.05);
 }
 /* phones: a tighter row and a smaller switch */
 @media (max-width: 760px) {

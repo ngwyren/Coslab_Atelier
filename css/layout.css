@@ -76,12 +76,11 @@
   grid-auto-columns: 1fr;
   align-items: center;
   gap: 2px;
-  background: var(--surface-2);
+  background: var(--track); /* the look of every switch: base.css */
   padding: 4px;
   border-radius: var(--r-pill);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   z-index: 2;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
 }
 .main-nav a {
   position: relative;
@@ -90,16 +89,16 @@
   border-radius: var(--r-pill);
   font-size: 12.5px;
   font-weight: 500;
-  color: var(--muted);
+  color: var(--text);
+  opacity: 0.6;
   letter-spacing: 0.01em;
   text-align: center;
-  transition: color 0.35s var(--ease-framer);
+  transition: color 0.35s var(--ease-framer), opacity 0.35s var(--ease-framer);
   white-space: nowrap;
 }
-@media (hover: hover) { .main-nav a:hover { color: var(--text); } }
-.main-nav a.is-active { color: var(--text); } /* same weight as the others, so the label keeps its width */
-/* Text over the sliding black pill turns white */
-.main-nav a.is-lit { color: #fff; }
+@media (hover: hover) { .main-nav a:hover { opacity: 0.85; } }
+.main-nav a.is-active, .main-nav a.is-lit { opacity: 1; } /* same weight as the others, so the label keeps its width */
+.main-nav a.is-lit { color: #000; } /* over the white pill, in the dark theme too */
 
 /* Sliding pill indicator (Floating Pill Nav). It is made of three pieces, a stretching middle and
    two round ends, that move by transform alone. The browser animates transforms off the main
@@ -113,7 +112,7 @@
   opacity: 0;
   pointer-events: none;
   z-index: 0;
-  filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.24));
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.12));
   transition: opacity 0.2s var(--ease);
 }
 .nav-indicator i {
@@ -121,7 +120,7 @@
   top: 0;
   bottom: 0;
   left: 0;
-  background: #000;
+  background: #fff;
   will-change: transform;
   transition: transform var(--dur-slide) var(--ease-out); /* same glide as the Studio's slide pills */
 }
