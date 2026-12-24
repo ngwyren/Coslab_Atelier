@@ -89,7 +89,7 @@
         box.querySelectorAll('.sc-card:not(.sc-rise)').forEach((c) => { c.classList.add('sc-rise'); revealer.observe(c); });
       };
 
-      const photo = (id) => `assets/archive/${id}.webp?v=42`, photo4k = (id) => `assets/archive/4k/${id}.webp?v=6`;
+      const photo = (id) => `assets/archive/${id}.webp?v=43`, photo4k = (id) => `assets/archive/4k/${id}.webp?v=6`;
 
       function renderCards(kind) {
         const box = grids[kind], boxed = kind > 0;
