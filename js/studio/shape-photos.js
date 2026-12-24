@@ -17,6 +17,11 @@
      camera(w, h)  another camera than the lipstick's: resolves { shoot(id) → a canvas, dispose() }
      kind(id)      what its first photo is slow for, as a text (the lipstick's: its kind of surface)
      stock(id)     the photo a shape has until its own is taken, or null (the empty container)
+     keep          a photo of the look before stays until the new one is there (not the one in the middle, which
+                   the thing itself stands over): for photos that have no stock one
+     eager         the photos are taken as soon as nothing on the stage moves, not when the hand rests: for a
+                   camera that never holds the page up
+     format        the picture's file type (image/webp): image/jpeg is made several times sooner
      show(id, url, old) puts a photo in the row (null: the one there no longer shows the lipstick as it is; old: nor
                    does this one). May resolve false: the picture could not be shown
      order()       the shapes, the one in the middle first
@@ -39,7 +44,7 @@
   const PAPER = '#f5f4f2'; // of the empty containers' photos too (tools/render/render.js)
   const MIDDLE = 0.6627 / 2; // half the tallest one's height in the photo, as a share of the photo's (shape-carousel.js)
 
-  CL.studio.shapePhotos = ({ wear, show, order, still, busy = () => false, camera, kind, stock = CL.models.photo }) => {
+  CL.studio.shapePhotos = ({ wear, show, order, still, busy = () => false, camera, kind, stock = CL.models.photo, keep, eager, format = 'image/webp' }) => {
     const small = matchMedia('(hover: none) and (pointer: coarse)').matches;
     const W = innerWidth < 760 ? 720 : 900, H = (W * 4) / 3;
     const tallest = Math.max(...CL.models.MODELS.map((m) => m.h));
@@ -76,14 +81,15 @@
         const rest = still(true), now = performance.now();
         if (rest !== null) return rest;
         if (document.hidden) return false;
+        if (eager) return !busy();
         if (first() && now - hurried < HURRY) return true;
         return now - held > (first() ? (quick() ? SOON : SLOW) : REST) && now - touched > PAUSE && !busy();
       };
-      do await wait(still() === null ? 60 : 16); while (!free()); // looked at a moment later: a step that is opening is open by then
+      do await wait(still() === null && !eager ? 60 : 16); while (!free()); // looked at a moment later: a step that is opening is open by then
     }
     /** The picture is encoded and decoded off the page's own thread, while the next one is taken. */
     async function develop(canvas, id, look) {
-      const blob = await new Promise((r) => canvas.toBlob(r, 'image/webp', 0.92));
+      const blob = await new Promise((r) => canvas.toBlob(r, format, 0.92));
       if (!blob) throw new Error('no picture');
       const url = URL.createObjectURL(blob), img = new Image();
       img.src = url;
@@ -128,7 +134,7 @@
       want(now) {
         if (now !== key) {
           key = now;
-          order().forEach((id) => show(id, have[id] === key ? urls[id] : null));
+          order().forEach((id, i) => { if (have[id] === key) show(id, urls[id]); else if (!keep || !i || !urls[id]) show(id, null); });
         }
         return (running = running || run());
       },

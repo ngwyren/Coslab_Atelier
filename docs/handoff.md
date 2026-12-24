@@ -12,6 +12,22 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 ## Đã xong (đã push lên main)
 
+- **Đổi ngôn ngữ: chữ đứng yên** (24/12). Ba nguyên nhân làm chữ xê dịch: (1) chữ tiếng Việt, Hàn,
+  Trung, Nhật là file font riêng, vẽ bằng font thay thế trước rồi mới đổi; (2) Home và Archive chạy lại
+  hiệu ứng trượt lên; (3) Archive dài (nhất là điện thoại) bị cuộn về đầu. Sửa trong `js/app.js`:
+  `CL.setLang` chờ font của ngôn ngữ mới (`lettersIn`, tối đa 0,7 giây) rồi mới hiện;
+  `CL.smoothly(change, until)`; `render()` giữ chiều cao `#app` và chỗ đang cuộn khi `rerender`, gắn
+  `#app.is-redrawn` 2,5 giây (layout.css cho thời gian hiệu ứng vào = 0, không dùng `animation: none`
+  vì gỡ ra sẽ chạy lại). Dấu tiếng Việt tải sẵn lúc rảnh (`viLetters`). Menu ngôn ngữ đóng chỉ mờ đi;
+  nút ngôn ngữ nhấn không co lại nữa. Trang nào thêm hiệu ứng vào mới thì thêm vào dòng
+  `#app.is-redrawn` đó.
+- **Hộp riêng, bước Size: 4 lỗi** (24/12). Ô size bên cạnh không còn trống: ảnh size chụp ngay khi mở
+  Studio và ngay khi sân khấu đứng yên (`shapePhotos` thêm `keep`, `eager`, `format`; ảnh hộp là JPEG
+  cho nhanh), ảnh cũ ở lại cho đến khi có ảnh mới. Từ tờ 2D bấm Size: hộp gập lại 3D (hoặc quay về
+  đúng mặt) rồi mới bay sang hàng ảnh (`boxStage.standing`, `syncSizes` chờ tối đa 1,6 giây). Nền sau
+  hộp ở lại khi hộp bay đi (`.is-away .box-stage > *`), không lộ nền chấm 2D. Chữ mẫu trong danh sách
+  font chỉ hiện khi font của nó đã tải (`is-waiting`), không nhảy kiểu chữ.
+
 - **Gradient màu → Trong suốt học theo Illustrator** (file `gradient test.ai`, kiểu Classic):
   stop 0% opacity vẫn giữ màu riêng của nó, nên màu vừa nhạt dần vừa ngả về màu đó, và màu với độ
   trong cùng chạy theo một midpoint. Màu của stop đó là **trắng** (`CLEAR_INK = '#ffffff'`): ngày 2/12

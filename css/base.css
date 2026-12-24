@@ -357,6 +357,8 @@ svg.ic {
 }
 .menu-glide.no-anim { transition: none; }
 .menu-simple-lang:has(.menu-lang-opt:focus-visible) .menu-glide { box-shadow: inset 0 0 0 1.5px var(--text); }
+/* a language chosen: the names go where they stand (the menu's own leaving shrinks and lifts them) */
+.menu-simple-lang.is-leaving { animation: leaveFade 0.12s ease forwards; }
 @keyframes langMenuIn { from { opacity: 0; transform: scale(0.94) translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes langRowIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {

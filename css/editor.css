@@ -1029,6 +1029,8 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .shape-look { position: absolute; inset: 0; will-change: opacity; }
 .shape-look img { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; transition: opacity 0.3s ease; }
 .is-blank img { opacity: 0; transition: none; }
+/* the row of a box's sizes: a size whose photo is still to come shows nothing (the box itself may stand on its own) */
+.shape-step.is-bare .shape-photo.is-blank:not(:has(.shape-stand)) .shape-pics { background: none; }
 /* a photo beside the middle one stands at 0.52 of its size, and so does its blur: 2.5px and 7.5px on screen */
 .shape-look.is-grey img { filter: grayscale(1) brightness(0.92); }
 .shape-look.is-soft img { filter: grayscale(1) brightness(0.92) blur(5px); }
@@ -1093,7 +1095,8 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .font-row.is-active { background: #e4e4e7; }
 .font-row:focus-visible { outline: 2px solid var(--fg-text); outline-offset: -2px; }
 .font-row-name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.font-row-sample { font-size: 18px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.font-row-sample { font-size: 18px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity 0.2s ease; }
+.font-row-sample.is-waiting { opacity: 0; transition: none; } /* its own face is still loading */
 .font-none { display: none; margin: 0; padding: 16px 12px; font-size: 13px; color: var(--fg-text-2); }
 .font-list.is-empty .font-none { display: block; }
 @media (max-width: 760px) { .font-search, .pp-type, .input { font-size: 16px; } /* 16px stops iOS zooming in on focus */ .font-row { height: 44px; min-height: 44px; } .font-list { height: 222px; } }
@@ -1783,7 +1786,8 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* Press: a small squeeze, as .btn and .icon-btn have. The `scale` property, not `transform`, so it adds
    to whatever transform a control already has; each control's transition lists `scale`. Small round
    controls give more, wide cards and rows less. */
-:is(.segmented button, .lang-btn, .studio-back-link, .studio-step-pill, .canvas-part-chip, .fg-seg-btn):active:not(:disabled) { scale: 0.96; }
+/* not the language button: its small letters are seen to shift as it shrinks; it darkens instead */
+:is(.segmented button, .studio-back-link, .studio-step-pill, .canvas-part-chip, .fg-seg-btn):active:not(:disabled) { scale: 0.96; }
 :is(.theme-btn, .sc-toggle, .dot):active:not(:disabled) { scale: 0.92; }
 :is(.surface-card, .colour-slot, .studio-upload-dropzone):active:not(:disabled) { scale: 0.98; }
 /* The Studio's own theme switch stands in its top bar as one of the small round buttons
@@ -1896,9 +1900,9 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   position: absolute; left: 50%; top: 50%; width: 100px; height: 100px; margin: -50px 0 0 -50px; pointer-events: none;
   background: radial-gradient(closest-side, rgba(0, 0, 0, 0.34), rgba(0, 0, 0, 0.16) 52%, rgba(0, 0, 0, 0) 100%);
 }
-/* a box on its own, step 01: it has left the stage for its photo in the row of sizes (editor.js syncSizes) */
-.is-away .box-stage { opacity: 0; }
-.is-swapping .box-stage { transition: none; }
+/* a box on its own, step 01: it has left the stage for its photo in the row of sizes (editor.js syncSizes). The wall
+   behind it stays, so the stage does not change under the box as it comes back */
+.is-away .box-stage > * { visibility: hidden; }
 [data-theme="dark"] .box-stage::before { background: radial-gradient(circle at 50% 40%, #2c2c2f 0%, #161618 100%); }
 @media (prefers-reduced-motion: reduce) { .box-stage, .box-stage::before, .box-sheet { transition: none; } }
 /* its panel */

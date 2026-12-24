@@ -265,9 +265,10 @@ body.nav-ov-open .nav-ov-foot { opacity: 1; }
   color: var(--text);
   font-size: 11px;
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, scale 0.25s var(--ease-ps5);
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
   -webkit-user-select: none; user-select: none;
 }
+.lang-btn:active { background: var(--border); } /* pressed: a shade darker, its letters where they are */
 .lang-btn:hover,
 .lang-btn.menu-open,
 .lang-btn[aria-expanded="true"] {
@@ -361,6 +362,10 @@ a.is-rolled > .roll .roll-ch > span + span, a:focus-visible > .roll .roll-ch > s
 #app { transition: opacity 0.28s cubic-bezier(0.33, 0, 0.67, 1), transform 0.5s cubic-bezier(0.33, 0, 0.67, 1); }
 #app.is-leaving { opacity: 0; }
 #app.is-entering { opacity: 0; transform: translateY(14px); transition: none; }
+/* a language change redraws the page where it stands (app.js): what rises in on a visit is already in
+   place, so the words change without moving. Its time is taken away, not the animation itself: the mark
+   comes off later without starting anything again. */
+#app.is-redrawn :is(.lp-title, .lp-hero-note, .gallery-page > .page-head ~ div) { animation-duration: 0s; animation-delay: 0s; }
 /* the Studio's scripts still on their way (a first visit): a quiet ring in the middle, shown only when
    the wait is long enough to need it */
 /* in the page's flow, a screen tall: #app rises in (a transform), and a fixed ring would be placed in

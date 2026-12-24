@@ -1,6 +1,6 @@
 /* ==========================================================
    COSLAB Studio — the box on the stage
-   CL.studio.boxStage(host, { onZoom, label }) → { el, set, view, reset, back, zoomBy, nudge, zoomLabel, shot, fresh, destroy }
+   CL.studio.boxStage(host, { onZoom, label }) → { el, set, view, reset, back, zoomBy, nudge, zoomLabel, shot, standing, fresh, destroy }
    CL.studio.boxBooth(W, H) → { shoot, dispose }: photos of the box as it stands here, for the row of sizes
 
    The box is the printed sheet itself: every panel and flap is a piece of paper hinged where the sheet is
@@ -378,6 +378,15 @@
     const ro = new ResizeObserver(size);
     ro.observe(el);
 
+    /** Where the box stands, and how tall: { x, y, h } from the stage's corner, px. Null unless it stands at rest as a
+     *  box, seen from where it is always first seen, and whole. */
+    function stands() {
+      if (!gl || !gl.ready || !L || !W || mode !== '3d' || fold !== 1 || foldRun) return null;
+      const h = home(), k = fits()[0] * now.z, x = W / 2 + now.x, y = H / 2 + now.y;
+      if (Math.abs(now.rx - h.rx) > 0.6 || Math.abs((((now.ry - h.ry) % 360) + 540) % 360 - 180) > 0.6) return null;
+      if (x - L.w * k < 0 || x + L.w * k > W || y - (L.h / 2 + L.w / 2) * k < 0 || y + (L.h / 2 + L.w / 2) * k > H) return null;
+      return { x, y, h: L.h * k };
+    }
     return {
       el,
       /** Shows this box. fade: the old print melts into the new one. */
@@ -425,18 +434,18 @@
       zoomLabel: tellZoom,
       /** The print on show is the one last set (not one still being drawn). */
       get fresh() { return !!(gl && gl.ready && art && drawn.slice(drawn.indexOf('|') + 1) === art.key); },
+      /** It stands there as a box, folded, seen from where it is always first seen, and whole. */
+      get standing() { return !!stands(); },
       /** The box as it stands there, to carry it elsewhere: { node, x, y, h }: a copy of the picture with its shadow,
-       *  to lay exactly over the stage; the box's middle from the stage's corner and its height, px. Null unless it
-       *  stands at rest as a box, seen from where it is always first seen, and whole. */
+       *  to lay exactly over the stage; the box's middle from the stage's corner and its height, px. Null unless
+       *  it is `standing`. */
       shot() {
-        if (!gl || !gl.ready || !L || !W || mode !== '3d' || fold !== 1 || foldRun) return null;
-        const h = home(), k = fits()[0] * now.z, x = W / 2 + now.x, y = H / 2 + now.y;
-        if (Math.abs(now.rx - h.rx) > 0.6 || Math.abs((((now.ry - h.ry) % 360) + 540) % 360 - 180) > 0.6) return null;
-        if (x - L.w * k < 0 || x + L.w * k > W || y - (L.h / 2 + L.w / 2) * k < 0 || y + (L.h / 2 + L.w / 2) * k > H) return null;
+        const at = stands();
+        if (!at) return null;
         paint(); // drawn and copied in the same moment
         const copy = CL.h('canvas', { width: canvas.width, height: canvas.height, style: { position: 'absolute', inset: '0', width: '100%', height: '100%' } });
         copy.getContext('2d').drawImage(canvas, 0, 0);
-        return { node: CL.h('div', null, shadow.cloneNode(false), copy), x, y, h: L.h * k };
+        return Object.assign({ node: CL.h('div', null, shadow.cloneNode(false), copy) }, at);
       },
       destroy() { gone = true; cancelAnimationFrame(raf); clearTimeout(restTimer); ro.disconnect(); if (gl) gl.close(); el.remove(); },
     };

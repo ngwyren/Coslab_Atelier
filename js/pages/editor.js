@@ -378,7 +378,15 @@
             CL.h('p.font-none', { text: t('ui.noFont') })
           );
           // Load a font file only when its row comes into view
-          const showFont = (row) => { shownFonts.add(row.dataset.font); row.querySelector('.font-row-sample').style.fontFamily = `'${row.dataset.font}', sans-serif`; };
+          // … and its sample waits unseen for it: drawn in a stand-in face first, it would jump when its own arrives
+          const showFont = (row) => {
+            const font = row.dataset.font, el = row.querySelector('.font-row-sample'), face = `18px '${font}'`;
+            shownFonts.add(font);
+            el.style.fontFamily = `'${font}', sans-serif`;
+            if (!document.fonts || document.fonts.check(face, sample)) return;
+            el.classList.add('is-waiting');
+            Promise.race([document.fonts.load(face, sample), new Promise((r) => setTimeout(r, 3000))]).catch(() => {}).then(() => el.classList.remove('is-waiting'));
+          };
           const rows = [...fontList.querySelectorAll('.font-row')];
           if ('IntersectionObserver' in window) {
             const io = new IntersectionObserver((entries) => {
@@ -2313,11 +2321,12 @@
           onPick: (id) => pickShape(id, true), onNext: () => goToStep(1), label: t('ui.size'),
           caption: (m) => [CL.models.sizeLabel(CL.box.layout(m.id)), m.name], tall: (m) => CL.box.layout(m.id).h,
         });
+        sizes.el.classList.add('is-bare'); // a size whose photo is still to come shows nothing, not an empty card
         workspace.append(sizes.el);
         const tallestBox = Math.max(...CL.models.MODELS.map((m) => CL.box.layout(m.id).h));
         const boxPhotos = CL.studio.shapePhotos({
           show: sizes.photo, order: () => sizes.order(design.model), still: sizes.still, busy: stageBusy,
-          stock: () => null, kind: () => 'box',
+          stock: () => null, kind: () => 'box', keep: true, eager: true, format: 'image/jpeg', // no size is without its photo for long
           camera: async (w, h) => {
             const booth = await CL.studio.boxBooth(w, h);
             return { shoot: (id) => booth.shoot(CL.box.of(Object.assign({}, design, { model: id })), id, { k: (CL.shapeCarousel.TALL * h) / tallestBox }), dispose: booth.dispose };
@@ -2329,22 +2338,34 @@
           const logos = design.layers.filter((l) => l.type === 'image' && l.visible !== false).map((l) => [l.part, l.image.src.length, l.image.src.slice(-32)]);
           return boxPhotos.want(JSON.stringify([design.box, logos]));
         }
-        let sized = false; // the row is on show
+        let sized = false, rowUp = false, turn = 0; // the step is the row's; the row is up; counts its comings and goings
         const sizeOn = () => boxShown() && boxFirst() && stepId() === 'box-size';
+        const until = (ok, ms) => new Promise((done) => { const t0 = performance.now(); (function look() { if (ok() || performance.now() - t0 > ms) done(); else setTimeout(look, 30); })(); });
         /** A row of photos covers the workspace: what is under it rests. */
         function underRow() { canvasContainer.inert = studioPanel.inert = stepId() === 'shape' || sizeOn(); }
         async function syncSizes(carry) {
           const on = sizeOn();
           underRow();
           if (on) syncBoxPhotos();
-          if (on === sized) { if (on) sizes.open(design.model); return; }
+          if (on === sized) { if (on && rowUp) sizes.open(design.model); return; }
           sized = on;
-          if (!on && carry && boxStage && !boxStage.fresh) { // the box in a size just picked: it goes over as soon as it stands there
-            await new Promise((done) => { const t0 = performance.now(); (function look() { if (boxStage.fresh || performance.now() - t0 > 500) done(); else setTimeout(look, 30); })(); });
-            if (sized || !root.isConnected) return;
+          const mine = ++turn, mineStill = () => mine === turn && root.isConnected;
+          if (on && carry && boxStage && !boxStage.standing) {
+            // the flat sheet folds up first, a box turned away comes round: then it goes over to its photo
+            if (boxView !== '3d') switchView('3d'); else boxStage.reset();
+            await until(() => boxStage.standing, 1600);
+            if (!mineStill()) return;
+          }
+          if (!on) {
+            if (!rowUp) return; // left before the row was up
+            if (carry && boxStage && !boxStage.fresh) { // the box in a size just picked: it goes over as soon as it stands there
+              await until(() => boxStage.fresh, 500);
+              if (!mineStill()) return;
+            }
           }
           const stage = carry && boxShown() && boxStage ? boxOnStage() : null;
           if (stage) awayFromStage(true);
+          rowUp = on;
           if (on) sizes.open(design.model, stage); else sizes.close(stage, () => { if (!sized) awayFromStage(false); });
         }
         /** The box as the stage shows it (shape-carousel.js, `stage`). Null unless it stands there at rest, as first seen. */
@@ -4069,6 +4090,7 @@
           faces.then(() => { if (late && faceHolder.isConnected) whenFree(() => { fadeNext = true; render2DCanvas(); }); });
         }
         refreshAll();
+        if (boxFirst()) syncBoxPhotos(); // a box on its own: the photos of its sizes at once, so step 01 never waits for them
         updateUndoRedoUI();
         // Using the panel selects the text / logo again
         stepBody.addEventListener('pointerdown', reselect);

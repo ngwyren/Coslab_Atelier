@@ -11,6 +11,7 @@
   const app = document.getElementById('app');
   let cleanup = null;
   let current = null;
+  let redrawn = 0;
   // Scroll position per history entry, so Back/Forward return to where the visitor was. The browser's
   // own restoration runs before the faded-out page is rebuilt (and clamps to the old page's height).
   const scrollPos = new Map();
@@ -34,10 +35,10 @@
     'js/studio/leave-dialog.js?v=3',
     'js/studio/tour.js?v=4',
     'js/studio/fit.js?v=3',
-    'js/studio/shape-photos.js?v=6',
-    'js/studio/box-stage.js?v=8',
+    'js/studio/shape-photos.js?v=7',
+    'js/studio/box-stage.js?v=9',
     'js/studio/box-panel.js?v=5',
-    'js/pages/editor.js?v=192',
+    'js/pages/editor.js?v=193',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
@@ -116,9 +117,10 @@
 
   /** Change the page in one go and let the browser blend the old look into the new one
    *  (light/dark, another language). Where the browser can't, the change is simply made. */
-  CL.smoothly = (change) => {
+  CL.smoothly = (change, until) => {
     if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden) { change(); return; }
-    const vt = document.startViewTransition(change);
+    // until: the new picture is shown only once this is over (the old one stands meanwhile)
+    const vt = document.startViewTransition(until ? () => { change(); return until(); } : change);
     // a quick second change cuts the first blend short: that is fine, not an error
     [vt.ready, vt.finished, vt.updateCallbackDone].forEach((p) => p.catch(() => {}));
   };
@@ -258,7 +260,16 @@
     // jump to the top while #app is empty and faded out: otherwise the footer becomes the scroll
     // anchor, the new page is built above it, and the smooth page scroll glides through it
     if (!opts.rerender && !route.anchor) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    // a language change keeps the place scrolled to: the emptied page would be a short one, and the scroll
+    // would slip to its top (a phone's long Archive went back to the start), so its height is held meanwhile
+    const stay = opts.rerender ? window.scrollY : 0;
+    if (stay) app.style.minHeight = app.offsetHeight + 'px';
     app.innerHTML = '';
+    // a language change redraws the page where it stands: nothing rises in again, the words change in
+    // place (layout.css); the mark goes once every such entrance would be long over
+    clearTimeout(redrawn);
+    app.classList.toggle('is-redrawn', !!opts.rerender);
+    if (opts.rerender) redrawn = setTimeout(() => app.classList.remove('is-redrawn'), 2500);
     document.body.classList.toggle('app-mode', !!page.appMode);
     markNav(route);
     // the Studio remembers which page it was opened from: its way back leads there
@@ -283,6 +294,10 @@
         CL.h('p', null, CL.h('a.btn.btn-outline', { href: '#/', text: t('nav.home') }))));
     }
     I18N.apply(document);
+    if (stay) {
+      app.style.minHeight = '';
+      if (Math.abs(window.scrollY - stay) > 1) window.scrollTo({ top: stay, left: 0, behavior: 'instant' });
+    }
     CL.rollLetters();
     // place the black pill again once the new page is laid out
     requestAnimationFrame(() => { if (CL.nav) CL.nav.sync(); if (CL.paceFooter) CL.paceFooter(); });
@@ -344,12 +359,31 @@
 
   // Korean, Chinese and Japanese UI text needs the Noto faces (index.html loads only Latin ones)
   const INTL_LANGS = ['ko', 'zh', 'ja'];
-  const intlFonts = (code) => { if (INTL_LANGS.includes(code) && CL.fonts && CL.fonts.loadIntl) CL.fonts.loadIntl(); };
+  const intlFonts = (code) => (INTL_LANGS.includes(code) && CL.fonts && CL.fonts.loadIntl ? CL.fonts.loadIntl() : null);
+
+  // The words of a new language are shown once their letters are here (a moment's wait at most): Vietnamese
+  // marks and the Korean, Chinese and Japanese faces come as files of their own, and a word drawn in a
+  // stand-in face first is seen to shift when its own arrives.
+  const lettersIn = (sheet) => new Promise((done) => {
+    const loading = () => !!document.fonts && [...document.fonts].some((f) => f.status === 'loading');
+    let over = false, looks = 0;
+    const end = () => { over = true; done(); };
+    const look = () => {
+      if (over) return;
+      void document.body.offsetWidth; // the new words laid out: the files of their letters are asked for
+      if (looks++ && !loading()) end(); else setTimeout(look, 40);
+    };
+    setTimeout(end, 700);
+    Promise.resolve(sheet).then(() => setTimeout(look, 0));
+  });
+  // Vietnamese marks are a small file of the page's own face: here before the language menu shows its
+  // "Tiếng Việt" or the page turns Vietnamese, so neither is drawn twice
+  const viLetters = () => { if (document.fonts && document.fonts.load) ['400', '500', '600', '700'].forEach((w) => document.fonts.load(w + ' 12px "Plus Jakarta Sans"', 'ếệ').catch(() => {})); };
 
   CL.setLang = (code) => {
-    intlFonts(code);
+    const sheet = intlFonts(code);
     CL.store.saveSettings({ lang: code });
-    CL.smoothly(() => I18N.setLang(code));
+    CL.smoothly(() => I18N.setLang(code), () => lettersIn(sheet));
   };
 
   function init() {
@@ -384,6 +418,7 @@
     const sayInfo = () => info.forEach(({ el, key, v }) => { if (key) el.textContent = t(key, { v }); });
     sayInfo();
     I18N.onChange(sayInfo);
+    (window.requestIdleCallback || ((fn) => setTimeout(fn, 1200)))(viLetters);
     const header = document.getElementById('siteHeader');
     window.addEventListener('scroll', () => header.classList.toggle('scrolled', window.scrollY > 4), { passive: true });
 
