@@ -1505,9 +1505,6 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* ---- 2D / 3D switch: larger and bolder than the other segmented controls, found at a glance ---- */
 .view-toggle button { height: 36px; min-width: 56px; padding-inline: 16px; justify-content: center; font-size: 13px; font-weight: 600; letter-spacing: 0.02em; }
 .view-toggle button.is-active, [data-theme="dark"] .view-toggle button.is-active { background: var(--second); color: var(--on-second); box-shadow: none; }
-/* on to the next step: blue like the step and the view that are on */
-.studio-step-footer .btn-primary { background: var(--second); color: var(--on-second); }
-@media (hover: hover) { .studio-step-footer .btn-primary:hover { background: var(--second-deep); } }
 @media (max-width: 760px) { .view-toggle button { min-width: 46px; padding-inline: 12px; } }
 
 /* ---- First-visit tour (editor.js startTour): everything dims except the control a hint is about,
@@ -1727,7 +1724,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 [dir="rtl"] .fg-num-input { direction: ltr; text-align: end; }
 
 /* RTL: back and undo/redo arrows point the reading way; after the hover reset above so hover keeps the flip */
-[dir="rtl"] .studio-back-link svg, [dir="rtl"] .studio-step-footer .btn-second svg,
+[dir="rtl"] .studio-back-link svg, [dir="rtl"] .studio-step-footer .btn-second:not(.studio-next-btn) svg,
 [dir="rtl"] #btnUndo svg, [dir="rtl"] #btnRedo svg { transform: scaleX(-1); }
 
 /* touch screens: small stage and field controls grow to at least 34-36px; the desktop look is unchanged */

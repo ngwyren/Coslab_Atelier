@@ -52,7 +52,6 @@
 [data-theme="dark"] .font-row.is-active { background: #2c2c2c; }
 [data-theme="dark"] .fg-range { background: #333; }
 [data-theme="dark"] .fg-range::-webkit-slider-thumb { background: #131313; border-color: #fff; }
-[data-theme="dark"] .editor-topbar .btn-primary { background: #fff; color: #000; }
 [data-theme="dark"] .icon-btn { color: var(--fg-text, var(--text)); }
 
 /* Studio canvas a step lighter than the page, so black caps still read; swatches get a fine ring */

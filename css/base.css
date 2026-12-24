@@ -139,7 +139,7 @@ html:not(.has-mq) .footer-marquee { animation: faceWait 4s step-end; }
 /* a destructive answer (delete): the danger colour, so it never looks like the safe choice */
 .btn-danger { background: #d42a37; color: #fff; } /* 5:1, light and dark */
 @media (hover: hover) { .btn-danger:hover { background: #d42a37; filter: brightness(1.08); box-shadow: 0 8px 24px -6px var(--danger-soft); } }
-/* the second button (Save beside Export, Don't save, Run in background): a filled shape, no outline */
+/* blue: the Studio's buttons (Save, Export, Next, Back) and second buttons elsewhere; a filled shape, no outline */
 .btn-second {
   background: var(--second);
   color: var(--on-second);
@@ -467,13 +467,13 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
   position: relative;
   height: min(560px, calc(100vh - 40px));
   height: min(560px, calc(100dvh - 40px));
-  padding: 16px;
-  overflow: auto;
+  padding: 28px;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: safe center;
-  gap: 12px;
+  justify-content: center;
+  gap: 16px;
   background: #ecebe8;
 }
 .ex-preview canvas, .ex-preview img { max-width: 100%; max-height: 100%; transition: opacity 0.2s ease; }
@@ -482,7 +482,15 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
 /* transparent background shown as a checkerboard */
 .ex-preview[data-format='png'] canvas, .ex-preview[data-format='svg'] canvas { background: repeating-conic-gradient(#fff 0 25%, #f0efed 0 50%) 0 0 / 20px 20px; }
 .ex-preview[data-format='jpg'] canvas { background: #faf9f6; }
-.ex-preview[data-format='pdf'] canvas { width: 100%; height: auto; max-height: none; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12); }
+/* the two pages, whole, one above the other */
+.ex-preview[data-format='pdf'] canvas { max-height: calc(50% - 8px); border-radius: 4px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12); }
+.ex-preview[data-format='pdf'] canvas:only-child { max-height: 100%; }
+/* and equally wide: A4 (1.414) over 16:9, so together 1.27 of their width high */
+@supports (width: 1cqh) {
+  .ex-preview { container-type: size; }
+  .ex-preview[data-format='pdf'] canvas:not(:only-child) { width: min(100cqw, calc((100cqh - 16px) * 0.787)); max-height: none; }
+}
+.ex-modal .ex-view button.is-active { background: var(--second); color: var(--on-second); }
 .ex-preview.is-loading canvas, .ex-preview.is-loading img { opacity: 0.25; }
 .ex-preview.is-loading::after {
   content: '';
@@ -515,11 +523,11 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
 .ex-quality { display: grid; gap: 8px; font-size: 13px; font-weight: 600; }
 .ex-quality[hidden] { display: none; }
 .ex-side .modal-actions { margin-top: auto; }
-.ex-side .modal-actions .btn-primary { flex: 1; justify-content: center; padding-inline: var(--px); }
+.ex-side .modal-actions .btn-second { flex: 1; justify-content: center; padding-inline: var(--px); }
 @media (max-width: 760px) {
   .modal-backdrop:has(.ex-modal) { padding: 8px; }
   .ex-modal { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
-  .ex-preview { height: 34vh; height: 34dvh; padding: 10px; }
+  .ex-preview { height: 34vh; height: 34dvh; padding: 16px; gap: 10px; }
   .ex-side { padding: 16px; gap: 12px; }
   .ex-formats { grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; } /* both rows as tall as the one whose text wraps */
   .ex-formats > :last-child:nth-child(odd) { grid-column: 1 / -1; } /* a fifth format (Render) takes the whole last row */

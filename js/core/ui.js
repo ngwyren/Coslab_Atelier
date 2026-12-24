@@ -382,7 +382,7 @@
       preview();
     }
 
-    const saveBtn = CL.h('button.btn.btn-primary', {
+    const saveBtn = CL.h('button.btn.btn-second', {
       type: 'button',
       html: CL.icon('download') + `<span>${t('common.download')}</span>`,
       onclick: async () => {

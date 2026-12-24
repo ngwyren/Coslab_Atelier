@@ -542,7 +542,7 @@
           }),
         });
 
-        const exportBtn = CL.h('button.btn.btn-sm.btn-primary', {
+        const exportBtn = CL.h('button.btn.btn-sm.btn-second', {
           html: CL.icon('download') + `<span>${t('editor.export')}</span>`,
           'aria-label': t('editor.export'),
           onclick: () => openExport(),
@@ -2294,12 +2294,12 @@
 
           let nextBtn;
           if (activeStepIdx < steps().length - 1) {
-            nextBtn = CL.h('button.btn.btn-primary.studio-next-btn', {
+            nextBtn = CL.h('button.btn.btn-second.studio-next-btn', {
               html: `<span>${t('common.next')}</span>`,
               onclick: () => goToStep(activeStepIdx + 1),
             });
           } else {
-            nextBtn = CL.h('button.btn.btn-primary.studio-next-btn', {
+            nextBtn = CL.h('button.btn.btn-second.studio-next-btn', {
               html: CL.icon('download') + `<span>${t('ui.exportDesign')}</span>`,
               onclick: () => { saveNow(); openExport(); },
             });
