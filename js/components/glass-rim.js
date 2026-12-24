@@ -108,15 +108,23 @@ void main() {
     gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));
     gl.bindAttribLocation(prog, 0, 'aPos');
     gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return fail();
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    // The graphics card makes the program in its own time, and the frames ask each time whether it is
+    // done (KHR_parallel_shader_compile). Asked for at once, the answer held the whole page for
+    // 0.1-0.3 s on a first visit, before anything of it showed. Meanwhile the CSS glass is on show.
+    const par = gl.getExtension('KHR_parallel_shader_compile');
     const U = {};
-    ['uSize', 'uPx', 'uR', 'uT', 'uGain', 'uTone', 'uTex', 'uTexOn', 'uMargin', 'uScale', 'uTexSize']
-      .forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+    let made = false;
+    const make = () => {
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      ['uSize', 'uPx', 'uR', 'uT', 'uGain', 'uTone', 'uTex', 'uTexOn', 'uMargin', 'uScale', 'uTexSize']
+        .forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+      return (made = true);
+    };
+    if (!par && !make()) return fail();
 
     // The backdrop: the part of the video under the pane, copied into a small canvas each frame, then to the GPU
     const MARGIN = 16; // px round the pane: the rim pulls the picture in from this far beyond the edge
@@ -166,11 +174,15 @@ void main() {
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const t0 = performance.now();
-    let raf = 0, onScreen = true, stopped = false, r = 1, rFor = 0;
+    let raf = 0, onScreen = true, stopped = false, r = 1, rFor = 0, drawn = false, litAt = 0;
 
     const frame = (now) => {
       raf = 0;
       if (stopped || !host.isConnected) { stop(); return; }
+      if (!made) {
+        if (!gl.getProgramParameter(prog, par.COMPLETION_STATUS_KHR)) { raf = requestAnimationFrame(frame); return; }
+        if (!make()) { stop(); host.classList.add('no-glass-rim'); canvas.remove(); return; }
+      }
       const w = host.clientWidth, h = host.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
       if (w && h) {
         const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
@@ -186,13 +198,16 @@ void main() {
         const scale = Math.min(dpr, 1.5);
         if (backdrop && !rvfc) vframe++;
         const lit = backdrop ? grab(w, h, scale) : false;
-        host.classList.toggle('has-lens', lit);
+        // the drawn glass melts in over the CSS glass, which goes only once it is covered (home.css)
+        if (lit && !litAt) litAt = now;
+        host.classList.toggle('has-lens', lit && now - litAt > 450);
         gl.uniform1f(U.uTexOn, lit ? 1 : 0);
         gl.uniform1f(U.uMargin, MARGIN); gl.uniform1f(U.uScale, scale);
         gl.uniform2f(U.uTexSize, cap ? cap.width || 1 : 1, cap ? cap.height || 1 : 1);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(U.uTex, 0);
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        if (!drawn) { drawn = true; canvas.classList.add('is-on'); }
       }
       if ((!still || backdrop) && onScreen && !document.hidden) raf = requestAnimationFrame(frame);
     };

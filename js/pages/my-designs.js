@@ -10,7 +10,16 @@
 
     render(container) {
 
-      CL.fonts.load();
+      // Only the faces the saved designs are lettered in. (Every lettering face there is, 2 700 rules of them,
+      // came in here, and held the page for a moment as it rose in.) The page comes on show with them.
+      const faces = new Map(), saved = CL.store.listDesigns() || [];
+      saved.forEach((dsn) => (dsn.layers || []).forEach((l) => {
+        if (l.type === 'text' && l.visible !== false && l.text) faces.set(`${l.text.font}|${l.text.weight || 400}|${l.text.italic ? 1 : 0}`, l.text);
+      }));
+      if (faces.size) CL.ahead(Promise.all([...faces.values()].map((tx) => CL.fonts.ready(tx))).catch(() => {}));
+      // a box is drawn by the Studio's scripts: read before the page shows too, not in the middle of its entrance
+      if (saved.some((dsn) => dsn.focus === 'box' && dsn.box)) CL.ahead(CL.loadStudio().catch(() => {}));
+      const shown = CL.shown; // this page on show
       const root = CL.h('div.page.container', { style: { paddingBottom: '80px' } });
 
       const head = CL.h('div.page-head', null,
@@ -34,14 +43,38 @@
       const shotKey = (dsn) => `${dsn.id}:${dsn.updatedAt || 0}`;
       const shotImg = (url) => CL.h('img.gallery-shot', { src: url, alt: '', draggable: 'false' });
       let pass = 0, queue = [];
-      /** A design made for its box: the box, drawn standing; again once its lettering's own fonts are here. */
+      // A moment of rest: a frame has been drawn, nobody has touched the page for 300 ms and nothing on it moves
+      // by itself (what turns for ever is not waited for). The 3D pictures are made in such moments only, a piece at a time.
+      let touched = performance.now();
+      const touch = () => { touched = performance.now(); };
+      const hands = ['pointerdown', 'pointermove', 'wheel', 'scroll', 'keydown', 'touchstart', 'touchmove'];
+      hands.forEach((e) => window.addEventListener(e, touch, { capture: true, passive: true }));
+      const moving = () => document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime !== Infinity);
+      const rest = async (id) => {
+        await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+        while (id === pass && (document.hidden || performance.now() - touched < 300 || moving())) await new Promise((r) => setTimeout(r, 100));
+      };
+      /** A card's flat drawing. Its lettering stays unseen until its own faces are here and is then laid out
+       *  in them: drawn in a stand-in face first, it was seen to change shape when its own arrived. (Faces
+       *  that take over three seconds are not waited for any longer: a stand-in, rather than no letters.) */
+      function lettered(el, draw, faces) {
+        draw();
+        if (!faces.length) return;
+        el.classList.add('is-lettering');
+        setTimeout(() => el.classList.remove('is-lettering'), 3000);
+        Promise.all(faces.map(CL.fonts.ready)).catch(() => {}).then(() => {
+          if (!el.isConnected || el.classList.contains('is-3d')) return;
+          draw();
+          // a frame later, so the new letters begin unseen and fade in (css/pages.css)
+          requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('is-lettering')));
+        });
+      }
+      /** A design made for its box: the box, drawn standing. */
       function boxOf(dsn) {
         const el = CL.h('div.gallery-tube.is-box');
-        CL.loadStudio().then(async () => {
-          const box = CL.box.of(dsn), draw = () => { if (el.isConnected) el.innerHTML = CL.box.standSVG(box, dsn.model); };
-          draw();
-          await Promise.all(CL.box.faces(box).map(CL.fonts.ready));
-          draw();
+        CL.loadStudio().then(() => {
+          const box = CL.box.of(dsn);
+          lettered(el, () => { el.innerHTML = CL.box.standSVG(box, dsn.model); }, CL.box.faces(box));
         }).catch((e) => console.warn(e));
         return el;
       }
@@ -49,36 +82,53 @@
         if (dsn.focus === 'box' && dsn.box) return boxOf(dsn);
         const url = shots.get(shotKey(dsn));
         if (url) return CL.h('div.gallery-tube.is-3d', null, shotImg(url));
-        const el = CL.h('div.gallery-tube', { html: CL.render.renderTight(dsn, { width: 120 }) });
+        const el = CL.h('div.gallery-tube');
+        lettered(el, () => { el.innerHTML = CL.render.renderTight(dsn, { width: 120 }); },
+          (dsn.layers || []).filter((l) => l.type === 'text' && l.visible !== false && l.text).map((l) => l.text));
         queue.push([dsn, el]);
         return el;
       }
+      // (encoded off the page's own thread: toDataURL held it for ~75 ms a card)
+      const picture = (c) => new Promise((done) => c.toBlob((b) => done(b ? URL.createObjectURL(b) : ''), 'image/webp', 0.9));
+      /* Nothing of this while the page comes in, and then each heavy piece by itself, at a moment of rest:
+         the 3D library, the view (a browser just opened takes half a second to give one), each design, and
+         each kind of surface a picture draws for the first time (exporter.js shotFrom). Started with the
+         page and run in one go, they held a first visit still for 0.9 s, 1 s and 0.9 s in its first four seconds. */
       async function fillShots(jobs, id) {
         // one off-screen view for the whole queue (a new one per card cost ~200 ms of blocked page each)
-        let shot = null, broken = false;
+        let shot = null;
+        const mine = () => id === pass;
         try {
+          await shown;
           for (const [dsn, el] of jobs) {
-            if (id !== pass || !el.isConnected) return;
+            await rest(id);
+            if (!mine() || !el.isConnected) return;
             if (!shot) {
-              try { shot = await CL.exporter.openShotView({ pixelRatio: 0.6 }); } catch (e) { broken = true; }
-              if (broken) return; // no 3D on this device: the flat drawings stay
-              if (id !== pass || !el.isConnected) return;
+              try {
+                await CL.loadThree();
+                await rest(id);
+                if (!mine()) return;
+                shot = await CL.exporter.openShotView({ pixelRatio: 0.6 });
+              } catch (e) {
+                return; // no 3D on this device: the flat drawings stay
+              }
+              await rest(id);
+              if (!mine() || !el.isConnected) return;
             }
             try {
-              const c = await CL.exporter.shotFrom(shot.view, dsn);
-              const url = c.toDataURL('image/webp', 0.9);
+              const url = await picture(await CL.exporter.shotFrom(shot.view, dsn, null, () => rest(id), mine));
+              if (!url) continue;
               shots.set(shotKey(dsn), url);
-              if (id !== pass || !el.isConnected) return;
               // only a picture just made fades in; cached ones (tubeOf) appear at once on every rebuild
               const img = shotImg(url);
               img.classList.add('is-new');
+              await img.decode().catch(() => {}); // ready to be drawn: the flat drawing is not taken away for an empty card
+              if (!mine() || !el.isConnected) return;
               el.replaceChildren(img);
               el.classList.add('is-3d');
             } catch (e) {
               // this one has no 3D picture: its flat drawing stays
             }
-            // let clicks and scrolling run between cards
-            await new Promise((r) => setTimeout(r, 0));
           }
         } finally {
           if (shot) shot.close();
@@ -182,7 +232,10 @@
 
       renderList();
 
-      return () => { pass++; };
+      return () => {
+        pass++;
+        hands.forEach((e) => window.removeEventListener(e, touch, { capture: true }));
+      };
     },
   };
 })(window.CL);

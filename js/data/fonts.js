@@ -33,28 +33,70 @@
   // Korean, Chinese, Japanese and Arabic faces: the UI needs them only in those languages, lettering always
   const INTL = ['Noto+Sans+KR:wght@400;500;700', 'Noto+Sans+SC:wght@400;700', 'Noto+Sans+JP:wght@400;700', 'Noto+Naskh+Arabic:wght@400;700'];
 
+  // A browser takes a sheet of faces into use at some 17 µs a rule, and the page stands still meanwhile.
+  // The two sets above are 2 700 rules (Google slices each Korean, Japanese and Chinese face by the
+  // hundred): as two sheets they held the page for 60 ms, a frame seen to stop as Saved or the Studio
+  // came in. So a set comes in pieces of about 400 rules, and a sheet is taken into use on a frame of
+  // its own (fetched and read under media "print", which costs nothing on screen).
+  // Rules a family brings; every other one 21 at most, 8 on average. Counted 24/12/2026.
+  const HEAVY = {
+    'Noto+Sans+KR': 372, 'Noto+Sans+JP': 248, 'Noto+Sans+SC': 202, 'Gowun+Batang': 190, 'Nanum+Gothic': 184, 'Nanum+Myeongjo': 184, Gaegu: 178,
+    'Gowun+Dodum': 95, 'Do+Hyeon': 93, 'Hi+Melody': 93, 'Nanum+Pen+Script': 93, 'Bagel+Fat+One': 92, 'Song+Myung': 89, 'Black+Han+Sans': 88, Jua: 87,
+  };
+  const pieces = (families, most = 400) => {
+    const out = [[]];
+    let n = 0;
+    families.forEach((f) => {
+      const rules = HEAVY[f.split(':')[0]] || 8;
+      if (n && n + rules > most) { out.push([]); n = 0; }
+      out[out.length - 1].push(f);
+      n += rules;
+    });
+    return out;
+  };
+  // the next frame (a hidden tab has none: then a moment)
+  const nextFrame = () => new Promise((done) => { const t = setTimeout(done, 80); requestAnimationFrame(() => { clearTimeout(t); done(); }); });
+
   const sheets = {};
-  /** Add a font stylesheet once (the font files themselves load only when a glyph is drawn). */
+  let turn = Promise.resolve();
+  /** Add a font stylesheet once (the font files themselves load only when a glyph is drawn).
+   *  Resolves once its faces are in use: true, or false when it could not be fetched. */
   function addSheet(id, families) {
     if (!sheets[id]) {
       sheets[id] = new Promise((resolve) => {
         const el = document.createElement('link');
         el.rel = 'stylesheet';
+        el.media = 'print';
         el.href = 'https://fonts.googleapis.com/css2?family=' + families.join('&family=') + '&display=swap';
-        el.onload = resolve;
-        el.onerror = () => { delete sheets[id]; el.remove(); resolve(); };
+        el.onload = () => { turn = turn.then(nextFrame).then(() => { el.media = 'all'; resolve(true); }); };
+        el.onerror = () => { delete sheets[id]; el.remove(); resolve(false); };
         document.head.append(el);
       });
     }
     return sheets[id];
   }
-  const loadIntl = () => addSheet('intl', INTL);
-  const load = () => Promise.all([addSheet('extra', EXTRA), loadIntl()]);
+  const inPiece = new Map(); // a family of a set that was asked for -> its piece is in use
+  /** A whole set, in pieces. A piece that could not be fetched is asked for again with the next call. */
+  function addSet(id, families) {
+    if (!sheets[id]) {
+      // a face that has a sheet of its own by now is left out: a second rule for it would draw its letters again
+      const fresh = families.filter((f) => !sheets['face:' + f.split(':')[0].replace(/\+/g, ' ')]);
+      const all = pieces(fresh).map((part, i) => {
+        const done = addSheet(id + ':' + i, part);
+        part.forEach((f) => inPiece.set(f, done));
+        return done;
+      });
+      sheets[id] = Promise.all(all).then((got) => { if (got.includes(false)) delete sheets[id]; });
+    }
+    return sheets[id];
+  }
+  const loadIntl = () => addSet('intl', INTL);
+  const load = () => Promise.all([addSet('extra', EXTRA), loadIntl()]);
 
   // The sheets one piece of lettering needs, and no more (a save from the Archive pulled in both big
   // sheets): Plus Jakarta Sans comes with the page (index.html), the Noto faces with the international
-  // sheet, any other face with its own entry of the lettering sheet, or that whole sheet once it is
-  // asked for anyway (the Studio, Saved). Korean, Chinese, Japanese or Arabic letters in any face are
+  // sheet, any other face with its own entry of the lettering sheet, or its piece of that whole set once
+  // the set is asked for (the Studio's list of fonts). Korean, Chinese, Japanese or Arabic letters in any face are
   // drawn from the international faces (lipstick-svg.js FONT_FALLBACK).
   const INTL_FACE = /^Noto (Sans (KR|SC|JP)|Naskh Arabic)$/;
   const INTL_TEXT = /[؀-ۿݐ-ݿᄀ-ᇿ⺀-鿿가-힯豈-﫿＀-￯]/;
@@ -64,7 +106,7 @@
     const intlFace = INTL_FACE.test(tx.font);
     if (intlFace || INTL_TEXT.test(tx.content || '')) want.push(loadIntl());
     const spec = intlFace ? null : specOf(tx.font);
-    if (spec) want.push(sheets.extra || addSheet('face:' + tx.font, [spec]));
+    if (spec) want.push(inPiece.get(spec) || addSheet('face:' + tx.font, [spec]));
     return Promise.all(want);
   }
 

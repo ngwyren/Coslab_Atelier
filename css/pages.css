@@ -148,13 +148,24 @@
   transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .sc-card.is-open { transform: translateY(-4px); }
+/* an unseen copy of a card, opened and closed once ahead of the visitor, so that the first card they
+   open does not stand still while the browser makes what it draws (js/pages/gallery.js, rehearseOpen) */
+.sc-card.sc-ghost { position: fixed; z-index: 3; margin: 0; opacity: 0.004; pointer-events: none; }
+.sc-ghost :is(.sc-row, .sc-actions) { transition-delay: 0s !important; } /* all of it from its first frame */
 /* scrolling down: each card rises into place as it comes on screen (js/pages/gallery.js) */
-.sc-card.sc-rise { opacity: 0; translate: 0 36px; }
+/* waiting, a card is drawn all the same (almost nothing, not nothing: base.css, faceWait), so its
+   picture and glass are made before it rises, not in the first frames of the rise */
+.sc-card.sc-rise { opacity: 0.004; translate: 0 36px; }
 .sc-card.sc-rise.is-in {
   opacity: 1; translate: none;
   transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.6s ease var(--rd, 0ms), translate 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--rd, 0ms);
 }
+/* a first visit: the cards rise as the page comes on show, not unseen before it */
+:is(html:not(.has-face), #app.is-entering) .sc-card.sc-rise.is-in { opacity: 0.004; translate: 0 36px; transition: none; }
+/* and a waiting card is a layer of its own already, as it will be while it rises: made at the start
+   of the rise, the layers held its first frames */
+.sc-card.sc-rise:not(.is-in), :is(html:not(.has-face), #app.is-entering) .sc-card.sc-rise { will-change: opacity, translate; }
 .sc-media {
   position: relative;
   aspect-ratio: 4 / 5;
@@ -180,6 +191,10 @@
    size meanwhile, so nothing moves): coming into the Archive, only the first cards are drawn */
 .sc-media { content-visibility: auto; }
 .sc-tube img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* a picture that comes after its card (a first visit, a slow line) melts in over the card's own
+   colour; one that is here already is simply there (js/pages/gallery.js, "is-coming") */
+.sc-tube > img { transition: opacity 0.45s ease; }
+.sc-tube > img.is-coming { opacity: 0; transition: none; }
 @media (hover: hover) { .sc-card:hover .sc-tube { transform: scale(1.04); } }
 .sc-card.is-open .sc-tube { transform: scale(1.08); }
 /* open: the glass frosts the picture behind it, and only there; the picture above it stays sharp
@@ -362,6 +377,9 @@
 .gallery-tube.is-3d { inset: 0 0 9%; grid-template-rows: minmax(0, 1fr); }
 .gallery-tube.is-box { inset: 9% 0; grid-template-rows: minmax(0, 1fr); }
 .gallery-tube.is-box svg { max-width: 72%; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.2)); }
+/* a card's lettering waits, unseen, for its own face (js/pages/my-designs.js) */
+.gallery-tube text { transition: opacity 0.25s var(--ease-framer); }
+.gallery-tube.is-lettering text { opacity: 0; }
 .gallery-shot { height: 100%; width: auto; max-width: 100%; object-fit: contain; transition: transform 0.7s var(--ease-framer); }
 /* only a picture just made fades in; cached ones are there at once when the list is rebuilt */
 .gallery-shot.is-new { animation: framerFadeIn 0.35s var(--ease-framer) both; }
@@ -389,7 +407,7 @@
 .gallery-tab.is-active { color: var(--text); opacity: 1; cursor: default; }
 .gallery-tab:focus-visible { outline: 2px solid var(--text); outline-offset: 4px; border-radius: 6px; }
 .gallery-page > .page-head ~ div:not([hidden]) { animation: gallery-in 0.32s ease both; }
-@keyframes gallery-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes gallery-in { from { opacity: 0.004; transform: translateY(6px); } } /* 0.004: drawn before it is seen (base.css, faceWait) */
 @media (prefers-reduced-motion: reduce) { .gallery-page > .page-head ~ div { animation: none !important; } }
 .gallery-empty { margin: 8px 0 40px; font-size: 14px; color: var(--muted); }
 .gallery-empty[hidden] { display: none; }
@@ -405,7 +423,7 @@
 .gallery-grid:has(> .sc-concept) { row-gap: 32px; } /* each switch plainly belongs to the card above it */
 .sc-concept .sc-shots { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; transition: opacity 0.6s ease 0.2s; } /* even thirds: Set stands under the middle of the card */
 .sc-concept .sc-shots button { justify-content: center; }
-.sc-rise:not(.is-in) + .sc-shots { opacity: 0; } /* it comes with its card */
+.sc-rise:not(.is-in) + .sc-shots, :is(html:not(.has-face), #app.is-entering) .sc-rise + .sc-shots { opacity: 0; } /* it comes with its card */
 @media (max-width: 640px) { .sc-shots { padding: 2px; gap: 0; } .sc-shots button { padding-inline: 8px; font-size: 11px; } }
 /* they glide from wherever they are, so another press halfway just turns them round (js/pages/gallery.js, layShots) */
 .sc-shot { position: absolute; inset: 0 -30%; overflow: hidden; opacity: 0; transition: transform 0.72s cubic-bezier(0.45, 0.05, 0.15, 1), opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1); }

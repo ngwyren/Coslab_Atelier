@@ -13,15 +13,44 @@
   // At most a second: then they show anyway (the stylesheet lets them in by itself a little later).
   const html = document.documentElement, faces = document.fonts && document.fonts.load ? document.fonts : null;
   const uiFace = (text) => (faces ? Promise.all(['400', '500', '600', '700'].map((w) => faces.load(w + ' 13px "Plus Jakarta Sans"', text))) : Promise.resolve());
-  let wordsIn = false;
+  let wordsIn = false, nowShown;
+  // CL.shown: the page now being built is on show (a first page: below; one after another: comeIn).
+  // What is meant to be seen from its start, or to wait until the entrance is over, waits for it.
+  CL.shown = new Promise((done) => { nowShown = done; });
+  // CL.ahead(promise): something a page draws ahead, unseen, before it comes on show (a rehearsal of
+  // what the visitor will open: js/pages/gallery.js). The page waits for it, within its limit.
+  const ahead = new Set();
+  CL.ahead = (work) => { const over = () => ahead.delete(work); ahead.add(work); work.then(over, over); return work; };
   const showWords = () => {
     if (wordsIn) return;
     wordsIn = true;
     // still held back by the stylesheet: they come in with a short fade (later, they are there already)
-    if (performance.now() < 1150) { html.classList.add('face-in'); setTimeout(() => html.classList.remove('face-in'), 500); }
+    if (performance.now() < 2800) { html.classList.add('face-in'); setTimeout(() => html.classList.remove('face-in'), 500); }
     html.classList.add('has-face');
+    nowShown();
   };
-  setTimeout(showWords, Math.max(0, 1000 - performance.now()));
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  // the letters are waited for until a second after the visit began, no longer
+  const lettersBy = wait(Math.max(0, 1000 - performance.now()));
+  setTimeout(showWords, 2500); // whatever happens
+  // Until then the page draws itself unseen (css/base.css, faceWait), and it is shown once its frames
+  // come evenly: none late for CALM ms and nothing still drawn ahead, waited for at most SETTLE ms
+  // after the page is built. Shown the moment the letters were in, a new visitor's page stood still
+  // two to four times in its first half second (the browser making what it draws for the first
+  // time), in the middle of its entrance. A page that comes after another does the same (comeIn).
+  // Late: over twice the shortest frame seen (a slow device's own pace is not lateness), 34 ms at least.
+  const CALM = 50, SETTLE = 700, ENTER = 500;
+  const calm = (most) => Promise.race([wait(most), new Promise((done) => {
+    let last = 0, since = 0, pace = 17; // counted from the first frame after the page is built
+    const look = (now) => {
+      const took = last ? now - last : 0;
+      if (took > 4 && took < pace) pace = took;
+      if (!last || ahead.size || took > Math.max(34, pace * 2.2)) since = now;
+      last = now;
+      if (now - since >= CALM) done(); else requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  })]);
   // the footer's big name has a face of its own (Inter, which comes late on purpose): it waits for it too
   const inter = document.querySelector('link[data-async-css][href*="Inter"]');
   const nameIn = () => html.classList.add('has-mq');
@@ -60,17 +89,17 @@
   // compressed that every visit used to download and parse before the home page could start
   const STUDIO = [
     'js/render/box.js?v=16',
-    'js/render/hq-render.js?v=177',
+    'js/render/hq-render.js?v=178',
     'js/render/logo-vector.js?v=4',
-    'js/components/pantone-picker.js?v=20',
+    'js/components/pantone-picker.js?v=21',
     'js/studio/fields.js?v=1',
     'js/studio/leave-dialog.js?v=3',
     'js/studio/tour.js?v=4',
     'js/studio/fit.js?v=3',
-    'js/studio/shape-photos.js?v=7',
+    'js/studio/shape-photos.js?v=8',
     'js/studio/box-stage.js?v=10',
     'js/studio/box-panel.js?v=6',
-    'js/pages/editor.js?v=194',
+    'js/pages/editor.js?v=196',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
@@ -236,13 +265,28 @@
       app.removeEventListener('transitionend', onEnd);
       if (id !== leaving) return;
       app.classList.remove('is-leaving');
-      app.classList.add('is-entering');
       if (body.classList.contains('route-leaving')) body.classList.replace('route-leaving', 'route-entering');
-      render();
-      requestAnimationFrame(() => requestAnimationFrame(() => { app.classList.remove('is-entering'); body.classList.remove('route-entering'); }));
+      comeIn(render, () => body.classList.remove('route-entering'));
     };
     app.addEventListener('transitionend', onEnd);
     timer = setTimeout(swap, 320);
+  }
+
+  // A page that comes after another: built and drawn unseen first (#app.is-entering: almost nothing,
+  // css/layout.css), it rises once its frames come evenly (calm), ENTER ms at most. A browser makes what
+  // it draws the first time it meets it: rising at once, a page new to it stood still two to four times
+  // on its way in.
+  let entering = 0;
+  function comeIn(draw, then) {
+    const mine = ++entering;
+    let on;
+    CL.shown = new Promise((done) => { on = done; });
+    app.classList.add('is-entering');
+    draw();
+    calm(ENTER).then(() => {
+      if (mine === entering) { app.classList.remove('is-entering'); if (then) then(); }
+      on();
+    });
   }
 
   function render(opts = {}) {
@@ -268,9 +312,7 @@
       CL.loadStudio().then(
         () => {
           if (location.hash !== want) return;
-          app.classList.add('is-entering');
-          render(opts);
-          requestAnimationFrame(() => requestAnimationFrame(() => app.classList.remove('is-entering')));
+          comeIn(() => render(opts));
         },
         (err) => {
           console.error('[router] the Studio could not load', err);
@@ -424,7 +466,8 @@
     I18N.setLang(CL.store.settings.lang || 'vi');
     // the first words wait for the letters of their language (Vietnamese marks are a file of their own)
     const sheet = intlFonts(I18N.lang);
-    Promise.all([uiFace(I18N.lang === 'vi' ? 'Aế' : 'A'), sheet && lettersIn(sheet)]).then(showWords, showWords);
+    const letters = Promise.all([uiFace(I18N.lang === 'vi' ? 'Aế' : 'A'), sheet && lettersIn(sheet)]).catch(() => {});
+    Promise.all([Promise.race([letters, lettersBy]), calm(SETTLE)]).then(showWords, showWords);
     // scroll is restored per history entry by render(), after the page is rebuilt
     try { history.scrollRestoration = 'manual'; } catch (e) { /* older browsers keep their own */ }
     window.addEventListener('scroll', () => { if (curId) scrollPos.set(curId, window.scrollY); }, { passive: true });

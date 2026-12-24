@@ -163,6 +163,7 @@
       if (!view.ok) throw new Error('3D unavailable');
       view.renderer.setPixelRatio(pixelRatio);
       view._resize();
+      cancelAnimationFrame(view._raf); // an idle shot view draws nothing
     } catch (e) {
       if (view && view.ok) view.dispose();
       host.remove();
@@ -171,12 +172,20 @@
     return { view, close() { view.dispose(); host.remove(); } };
   }
 
-  /** One still from a shot view (front view, slightly turned). */
-  async function shotFrom(view, design, background = null) {
+  /** One still from a shot view (front view, slightly turned). With `pause` (it resolves at the next good
+   *  moment) each kind of surface the view has not drawn before is drawn alone first, a pause after each
+   *  (preview3d.js learn): drawn all at once, a view's first picture held the page for a second. */
+  async function shotFrom(view, design, background = null, pause = null, go = () => true) {
     if (!(await view.setDesign(design))) throw new Error('3D model missing');
     view._goHome(); // the same framing as a fresh view, whatever the view showed before
     view.rotY = view.targetRotY = -0.3;
     view.rotX = view.targetRotX = 0.08;
+    if (pause) {
+      await pause();
+      view._aim();
+      await view.learn(pause, go);
+      if (!go()) throw new Error('called off');
+    }
     cancelAnimationFrame(view._raf); // draw this frame now, even in a background tab
     view._loop(performance.now());
     cancelAnimationFrame(view._raf); // _loop queued its next frame: an idle shot view draws nothing
@@ -193,11 +202,15 @@
     return c;
   }
 
-  /** Still picture of the 3D container (front view, slightly turned). */
+  // a frame's breath (in a tab nobody sees, where frames stand still: a moment)
+  const breath = () => new Promise((done) => { const t = setTimeout(done, 120); requestAnimationFrame(() => { clearTimeout(t); setTimeout(done, 0); }); });
+
+  /** Still picture of the 3D container (front view, slightly turned). The page goes on answering while
+   *  the view draws its kinds of surface for the first time (the export dialog's first 3D picture). */
   async function renderCanvas3D(design, { background = null, pixelRatio = 2 } = {}) {
     const shot = await openShotView({ pixelRatio });
     try {
-      return await shotFrom(shot.view, design, background);
+      return await shotFrom(shot.view, design, background, breath);
     } finally {
       shot.close();
     }

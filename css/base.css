@@ -48,7 +48,7 @@ button { cursor: pointer; background: none; border: 0; }
 /* ---------- Framer Motion Engine & Easing System ---------- */
 @keyframes framerPageIn {
   0% {
-    opacity: 0;
+    opacity: 0.004; /* almost nothing, not nothing: see faceWait below */
     transform: translateY(20px);
   }
   100% {
@@ -67,13 +67,21 @@ button { cursor: pointer; background: none; border: 0; }
   animation: framerPageIn 0.45s var(--ease-framer) both;
   will-change: opacity, transform;
 }
-/* A first visit: the words wait for their face (at most 1.2 s; js/app.js lets them in sooner, with
-   "has-face"), so none is drawn in a stand-in face first and then seen to change shape. An animation
-   and not a plain opacity: it ends by itself, so the page shows even if the script never runs. */
-@keyframes faceWait { from { opacity: 0; } }
+/* A first visit: the words wait for their face (js/app.js lets them in, with "has-face": the letters
+   at most a second after the visit began), so none is drawn in a stand-in face first and then seen to
+   change shape. An animation and not a plain opacity: it ends by itself, so the page shows even if
+   the script never runs.
+   Almost nothing (0.004), not nothing: at 0 a browser does not draw the page at all, and then did all
+   of it in the first frames on show. A new visitor's browser makes each kind of thing it draws the
+   first time it meets it (every glass, blur and fade: 0.1-0.5 s each), so the page's entrance stood
+   still several times. Now that happens unseen, and js/app.js shows the page once its frames come
+   evenly (never later than before). */
+@keyframes faceWait { from { opacity: 0.004; } }
 @keyframes faceIn { from { opacity: 0; } }
-html:not(.has-face) :is(.site-header, #app, .site-footer) { animation: faceWait 1.2s step-end; }
+html:not(.has-face) :is(.site-header, #app, .site-footer) { animation: faceWait 3s step-end; } /* js/app.js: far sooner */
 html.face-in :is(.site-header, #app, .site-footer) { animation: faceIn 0.24s ease; }
+/* what plays as a page comes in is held at its first frame meanwhile, and is seen from its start */
+html:not(.has-face) #app *, #app.is-entering * { animation-play-state: paused !important; }
 /* the footer's big name, the same for its own face (Inter) */
 html:not(.has-mq) .footer-marquee { animation: faceWait 4s step-end; }
 /* first load only: route changes use #app's rise, language changes the view-transition blend */

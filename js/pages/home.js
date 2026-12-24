@@ -106,7 +106,15 @@
       cta.addEventListener('pointermove', glint);
       cta.addEventListener('pointerdown', glint);
       // and light travels round its rim, the film behind bent through it as through a lens (js/components/glass-rim.js)
-      const rim = CL.glassRim ? CL.glassRim(cta, { backdrop: film }) : null;
+      // Making it (a graphics context and its program) holds every frame up for 0.1-0.3 s in a browser that
+      // has not made one before. On a first page that happens while the page is not on show yet (js/app.js
+      // shows it once its frames come evenly); coming from another page, once this one has come in and is
+      // at rest. Until the drawn glass melts in, the CSS glass is on show.
+      let rim = null, left = false;
+      const makeRim = () => { if (!left) rim = CL.glassRim(cta, { backdrop: film }); };
+      if (!CL.glassRim) { /* the CSS glass alone */ }
+      else if (!document.documentElement.classList.contains('has-face')) makeRim();
+      else setTimeout(() => (window.requestIdleCallback || ((fn) => setTimeout(fn, 200)))(makeRim, { timeout: 1500 }), 1300);
 
       root.append(hero, works);
       container.appendChild(root);
@@ -131,6 +139,7 @@
       return () => {
         observers.forEach((io) => io && io.disconnect());
         window.removeEventListener('resize', onResize);
+        left = true;
         if (rim) rim.stop();
         // a film still downloading goes on taking the line from the next page unless it is let go
         film.pause();

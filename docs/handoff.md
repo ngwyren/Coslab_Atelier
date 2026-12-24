@@ -12,6 +12,37 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 ## Đã xong (đã push lên main)
 
+- **Tải lần đầu: không khựng** (24/12). Lần đầu trình duyệt vẽ một thứ gì (lớp, ảnh, nhất là shader 3D) nó
+  phải "làm" thứ đó, và đứng hình đúng lúc hiệu ứng đang chạy. Không bỏ được, chỉ dời đi hoặc cắt nhỏ:
+  - **Vẽ khuất rồi mới hiện.** Trang được dựng và vẽ ở `opacity 0.004`, đến khi khung hình đều mới hiện
+    (`calm` trong `js/app.js`; trang đầu chờ tối đa 700 ms, trang sau 500 ms). `CL.shown` = trang đã hiện;
+    `CL.ahead(promise)` = việc trang muốn xong trước khi hiện (font của chữ trên thẻ, diễn tập mở thẻ Archive,
+    script Studio khi Saved có thiết kế hộp).
+  - **Shader 3D học từng cái.** `Preview3D.learn(pause, go)` (`js/render/preview3d.js`) vẽ riêng từng loại bề
+    mặt vào đúng 1 điểm ảnh, nghỉ sau mỗi lần có shader mới (một shader 0,1–0,5 s, trước đây 8–14 cái dồn
+    vào một khung: 0,5–1,6 s). Dùng ở: khung 3D Studio (`warm3D` và `switchView('3d')` trong `editor.js`),
+    buồng chụp ảnh dáng (`quickBooth` trong `hq-render.js`), ảnh 3D thẻ Saved (`shotFrom` trong `exporter.js`).
+    Thêm chất liệu mới cho cây son thì không phải làm gì: `learn` tự thấy.
+  - **Việc nặng chỉ chạy lúc nghỉ**, mỗi lần một phần: không ai chạm 300 ms và không có hiệu ứng nào đang
+    chạy (`rest()` trong `editor.js` và `my-designs.js`, `quiet()` trong `shape-photos.js`).
+  - **Render studio.** Thư viện path tracer biên dịch shader 4 lần, lần cuối chặn cả trang 25–77 giây
+    (màn hình đứng). Giờ biên dịch một lần, chạy nền (`compileMaterial` trong `renderHQ`; `brewing` để lần
+    render sau chờ lần biên dịch đang chạy), vòng render chờ `isCompiling`. Ảnh ra giống hệt.
+    **Đừng gọi thứ gì hỏi GPU (đọc trạng thái shader, `readPixels`) khi shader còn đang biên dịch.**
+  - **CSS.** Một luật dạng `:has(…) … ::placeholder` làm trình duyệt tính lại style cả trang mỗi lần thêm
+    hay bớt một phần tử (Studio 6,9 ms, Archive 9,7 ms mỗi lần; giờ 0,4–0,6 ms). **Đừng viết `:has()` và
+    phần tử giả trong cùng một luật**: đặt biến trên phần tử cha (`--pp-hint` ở `.pp-type-row`).
+  - **Saved.** Ảnh 3D của thẻ làm sau khi trang hiện, từng phần lúc nghỉ (trước đây đứng 0,9 + 1 + 0,9 giây
+    trong 4 giây đầu); nén bằng `toBlob`. Chữ trên bản vẽ phẳng của thẻ ẩn đến khi font của nó về
+    (`.is-lettering`), không còn hiện font thay thế rồi đổi dạng.
+  - **Xuất file.** Ảnh 3D đầu tiên của hộp thoại xuất (`renderCanvas3D`) cũng học từng shader, trang vẫn
+    vẽ khung hình ở giữa (trước: đứng một mạch).
+  - **Ô gợi ý Pantone** (5 ô dưới "Drag your own colour"): tên dài (Rubine Red C, Process Blue C, Orange
+    021 C…) bị cắt "…"; giờ chữ tự nhỏ lại cho vừa ô, thấp nhất 8px (`--w` = bề rộng tên ở 10px, do
+    `pantone-picker.js` đo; CSS `.pp-near span` dùng đơn vị `cqi`). `Rhodamine Red C` viết gọn `Rhod. Red C`.
+  - Còn lại, không cắt nhỏ hơn được với three.js r149: mỗi shader liên kết một lần 0,1–0,5 s (lúc nghỉ, một
+    lần mỗi phiên trình duyệt), và tạo khung WebGL đầu tiên khi trình duyệt vừa mở (tới 0,5 s).
+
 - **Nhấn/chọn: chữ đứng yên** (24/12). Nút có chữ không còn co lại khi nhấn (`scale` làm chữ nhích
   0,3–2,5px rồi bật về): thay bằng mờ nhẹ `opacity: 0.72`, gom ở một chỗ, `css/editor.css` mục
   "Press" (danh sách: `.btn`, nút bước, 2D/3D, Thân/Nắp, hàng lựa chọn, thẻ…). Chỉ nút tròn không chữ

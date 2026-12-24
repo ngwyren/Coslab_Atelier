@@ -1134,9 +1134,11 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .pp-type-dot { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--fg-field); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); transition: background-color 0.25s, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .pp-type-dot[style*="background"] { transform: scale(1.08); }
 .pp-type { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--fg-text); text-overflow: ellipsis; } /* a long placeholder beside the paste button ends in … */
-.pp-type::placeholder { font-weight: 500; color: var(--fg-text-2); }
-/* the paste button takes ~70px: a slightly smaller hint keeps its example code whole (JA, ES) */
-.pp-type-row:has(.pp-paste:not([hidden])) .pp-type::placeholder { font-size: 12.5px; }
+.pp-type::placeholder { font-size: var(--pp-hint, inherit); font-weight: 500; color: var(--fg-text-2); }
+/* the paste button takes ~70px: a slightly smaller hint keeps its example code whole (JA, ES).
+   (Said on the row and handed down: ":has(…) … ::placeholder" in one rule made the browser style the
+   whole page again each time anything was added to it or taken away, on every page.) */
+.pp-type-row:has(.pp-paste:not([hidden])) { --pp-hint: 12.5px; }
 .pp-type.is-wrong { animation: pp-shake 0.36s ease; color: #e0352b; }
 /* colour tip over the colour dots: a dark pill like the toasts, with the code, the name and a copy button */
 .colour-tip { position: fixed; z-index: 210; display: flex; min-height: 34px; box-sizing: border-box; align-items: center; gap: 8px; padding-block: 4px; padding-inline: 10px 4px; border-radius: 999px; background: var(--text); color: var(--on-accent); font-size: 12px; line-height: 1; white-space: nowrap; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); opacity: 0; transform: translateY(4px) scale(0.96); pointer-events: none; transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -1185,13 +1187,15 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .pp-text small { font-size: 12px; color: var(--fg-text-2); }
 .pp-text strong { font-size: 15px; }
 .pp-near { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.pp-near button { display: grid; align-content: start; gap: 4px; padding: 3px; border: 1.5px solid transparent; border-radius: 9px; transition: border-color 0.18s ease, background-color 0.18s ease, opacity 0.12s ease; }
+.pp-near button { display: grid; align-content: start; gap: 4px; padding: 3px; border: 1.5px solid transparent; border-radius: 9px; container-type: inline-size; transition: border-color 0.18s ease, background-color 0.18s ease, opacity 0.12s ease; }
 /* hover takes the whole chip (swatch and code); the chosen one is framed in its own colour */
 @media (hover: hover) { .pp-near button:hover { background: var(--fg-field); border-color: var(--c, var(--fg-text)); } }
 .pp-near button.is-active { border-color: var(--c, var(--fg-text)); }
 .pp-near i { height: 30px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); transition: background-color 0.18s ease; }
-/* one line per label so the swatches stay level; long codes (Cool Gray 1 C) are cut, the title/aria-label keep them whole */
-.pp-near span { font-size: 10px; font-weight: 600; line-height: 1.15; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* One line per label so the swatches stay level. A name wider than its chip (Rubine Red C) is set smaller, down to
+   8px, so that it shows whole: --w is its width at 10px (js/components/pantone-picker.js). Only one that is
+   still too wide then is cut; the title/aria-label keep it whole. The line keeps its height whatever the size. */
+.pp-near span { font-size: 10px; font-size: clamp(8px, calc(100cqi / var(--w, 1) * 9.7), 10px); font-weight: 600; line-height: 11.5px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 
 
 /* ---------- One colour / two colours ---------- */

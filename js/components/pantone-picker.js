@@ -171,6 +171,12 @@
     const copyBtn = CL.copyColourBtn(() => shown), saveBtn = CL.saveColourBtn(() => shown);
     // one rule for the typed field, the paste button and the drag panel
     const allowed = (p) => CL.PantonePicker.usable(p, ink, materials);
+    // a name's width at the chips' 10px: the few wider than their chip are set smaller (editor.css .pp-near span)
+    const widths = new Map(), pen = document.createElement('canvas').getContext('2d');
+    const wide = (s) => {
+      if (!widths.has(s)) { pen.font = '600 10px "Plus Jakarta Sans"'; widths.set(s, Math.ceil(pen.measureText(s).width)); }
+      return widths.get(s);
+    };
     // a few extra candidates so filtering out a material still leaves five
     const nearest = (hex, n) => CL.pantone.closest(hex, n + 2, { ink }).filter(allowed).slice(0, n);
 
@@ -207,8 +213,10 @@
         b.setAttribute('aria-label', CL.pantone.label(x));
         b.style.setProperty('--c', x.screen);
         b.firstElementChild.style.background = x.screen;
-        // the grey families are shortened (CG 1 C) so the number still shows in a one-line label
-        b.lastElementChild.textContent = x.special ? 'White' : x.code.replace(/^Cool Gray /, 'CG ').replace(/^Warm Gray /, 'WG ');
+        // the grey families are shortened (CG 1 C) so the number still shows in a one-line label; so is the longest name
+        const label = x.special ? 'White' : x.code.replace(/^Cool Gray /, 'CG ').replace(/^Warm Gray /, 'WG ').replace(/^Rhodamine /, 'Rhod. ');
+        const s = b.lastElementChild;
+        if (s.textContent !== label) { s.textContent = label; s.style.setProperty('--w', wide(label)); }
       });
     }
 

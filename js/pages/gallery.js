@@ -3,6 +3,7 @@
    ========================================================== */
 (function (CL) {
   const mixSeeds = new Map(); // history entry -> the Archive order shown there
+  const seen = { open: false, glide: false }; // what this visit has already drawn once, unseen (rehearseOpen, rehearse)
   CL.pages = CL.pages || {};
 
   CL.pages.gallery = {
@@ -81,7 +82,8 @@
           e.target.style.setProperty('--rd', `${Math.min(n++, 6) * 70}ms`);
           e.target.classList.add('is-in');
           // a concept's other two pictures, once it has risen: the first press then does not wait for them
-          if (e.target._near) setTimeout(() => whenIdle(e.target._near), 1200);
+          // (one card after another: all those of a screen in one go made a frame of 0.15 s)
+          if (e.target._near) setTimeout(() => whenIdle(e.target._near), 1200 + n * 110);
         });
       }, { rootMargin: '0px 0px -6% 0px' }) : null;
       const reveal = (box) => {
@@ -90,6 +92,81 @@
       };
 
       const photo = (id) => `assets/archive/${id}.webp?v=43`, photo4k = (id) => `assets/archive/4k/${id}.webp?v=6`;
+      // A picture that is not here yet (a first visit) melts in when it comes, over its card's own colour;
+      // one the browser has already is simply there (css/pages.css, "is-coming").
+      const coming = (pic) => {
+        if (pic.complete) return pic;
+        pic.classList.add('is-coming');
+        const here = () => pic.classList.remove('is-coming');
+        pic.addEventListener('load', () => (pic.decode ? pic.decode().then(here, here) : here()), { once: true });
+        pic.addEventListener('error', here, { once: true });
+        return pic;
+      };
+      // A visit's first card opened stood still for 0.2-0.3 s as it began: a browser makes the means to draw a
+      // thing the first time it draws one (the frosted copy of the picture, the details, a swatch running from
+      // one colour to another: that one alone was 0.2 s). It meets them here instead, unseen: a copy of the
+      // first card, drawn at almost nothing over it, is opened and closed once while the page is at rest.
+      // (Its promise: the copy's open state has been drawn, so what had to be made, is.)
+      const rehearseOpen = (card) => new Promise((done) => {
+        if (seen.open || !card || !card.isConnected || !card.querySelector('.sc-glass')) { done(); return; }
+        const r = card.getBoundingClientRect();
+        if (!r.width || r.bottom < 0 || r.top > window.innerHeight) { done(); return; } // out of sight nothing is drawn
+        seen.open = true;
+        const ghost = card.cloneNode(true);
+        ghost.className = 'sc-card sc-ghost';
+        ghost.inert = true;
+        ghost.setAttribute('aria-hidden', 'true');
+        Object.assign(ghost.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+        // every kind of swatch there is: this card's own, and two to five colours running into each other
+        const sw = ghost.querySelector('.sc-swatch');
+        if (sw) [2, 3, 4, 5].forEach((n) => sw.parentNode.appendChild(CL.h('i.sc-swatch', { style: { background: `linear-gradient(135deg, ${['#111', '#eee', '#c33', '#39c', '#fc3'].slice(0, n).join(', ')})` } })));
+        const pic = card.querySelector('.sc-tube img');
+        if (pic && !ghost.querySelector('.sc-blur')) ghost.querySelector('.sc-glass').prepend(CL.h('img.sc-blur', { src: pic.currentSrc || pic.src, alt: '' }));
+        const frames = (n, fn) => requestAnimationFrame(() => (n > 1 ? frames(n - 1, fn) : fn()));
+        const go = () => {
+          document.body.appendChild(ghost);
+          frames(2, () => {
+            ghost.classList.add('is-open');
+            frames(3, done);
+            setTimeout(() => { ghost.classList.remove('is-open'); setTimeout(() => ghost.remove(), 800); }, 900);
+          });
+        };
+        // with its picture, if that is here within a moment: the frosted copy is made of it
+        const here = pic && pic.decode ? pic.decode().catch(() => {}) : Promise.resolve();
+        Promise.race([here, new Promise((late) => setTimeout(late, 250))]).then(go);
+      });
+      // A visit's first glide from one picture of a concept to another stopped for 0.1-0.2 s as it began: the
+      // first time a browser draws a picture melting while it moves, it has to make the means for it. It
+      // meets that here instead, unseen: the two waiting pictures of the first concept in sight are drawn at
+      // almost nothing and moved a hair, once. A press meanwhile ends it (endRehearsal).
+      let endRehearsal = null;
+      const rehearse = (concept, els) => {
+        if (seen.glide || !concept || !concept.isConnected) return;
+        const r = concept.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > window.innerHeight) return; // out of sight nothing is drawn: a later card does it
+        seen.glide = true;
+        const hid = els.filter((el) => !el.classList.contains('is-on'));
+        let moved = [], timer = 0;
+        endRehearsal = () => {
+          clearTimeout(timer);
+          moved.forEach(([el, at, to]) => { el.style.opacity = ''; if (el.style.transform === to) el.style.transform = at; });
+          endRehearsal = null;
+        };
+        concept.classList.add('is-near');
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (!endRehearsal) return;
+          moved = hid.map((el) => {
+            const at = el.style.transform;
+            el.style.opacity = '0.006';
+            el.style.transform = at + ' translateX(0.6px) scale(1.004)';
+            return [el, at, el.style.transform];
+          });
+          timer = setTimeout(() => {
+            if (endRehearsal) endRehearsal();
+            setTimeout(() => { if (!concept.matches(':hover')) concept.classList.remove('is-near'); }, 700);
+          }, 520);
+        }));
+      };
 
       function renderCards(kind) {
         const box = grids[kind], boxed = kind > 0;
@@ -119,6 +196,14 @@
         const FIRST = back || ctx.rerender ? all.length : 16, STEP = 18;
         build(0, FIRST);
         let at = FIRST;
+        // a screen and a half of them at once, whatever the screen: the rest come only after the entrance
+        while (at < all.length && box.isConnected && box.lastElementChild.getBoundingClientRect().bottom < window.innerHeight * 1.5) { build(at, at + STEP); at += STEP; }
+        // While the page is not on show yet, which then waits for it (CL.ahead); else once it is at rest.
+        if (!seen.open) {
+          const unseen = !document.documentElement.classList.contains('has-face') || !!box.closest('#app.is-entering');
+          if (unseen) CL.ahead(rehearseOpen(box.querySelector('.sc-card')));
+          else setTimeout(() => whenIdle(() => { if (box.isConnected && !box.hidden) rehearseOpen(box.querySelector('.sc-card')); }), 1500);
+        }
         const more = () => {
           if (!box.isConnected) return;
           build(at, at + STEP);
@@ -126,7 +211,13 @@
           if (at < all.length) requestAnimationFrame(more);
           else whenIdle(() => box.querySelectorAll('.sc-tube img[loading="lazy"]').forEach((im) => { im.loading = 'eager'; }));
         };
-        if (at < all.length) requestAnimationFrame(() => requestAnimationFrame(more)); // after the entrance's first frames
+        if (at >= all.length) return;
+        // The rest wait until the first cards have risen, or the visitor scrolls: built in the frames of
+        // the page's entrance, they made those frames late (a first visit most of all).
+        let begun = false;
+        const begin = () => { if (begun) return; begun = true; window.removeEventListener('scroll', begin); requestAnimationFrame(more); };
+        window.addEventListener('scroll', begin, { passive: true });
+        CL.shown.then(() => setTimeout(begin, 750));
       }
 
       // this browser's own designs (still in review, or kept here only without a server) come first,
@@ -237,7 +328,12 @@
           // Each picture goes on past both its sides, mirrored (WIDE: of its width): sliding, it used to uncover
           // the edge of the card, where the shadow of the picture under it showed as a dark line.
           const WIDE = 1.6;
-          const LIES = [[4.01 + 0.5207 * m.w, 0, 1], [0, 0, 1], [-(2.45 + 0.43 * m.w), 0.3, 1.0153]];
+          // DRAWN: the places were measured when a picture filled 68% of its frame; since 23/12 it fills
+          // 58.5% (hq-render.js and tools/render, `fill`), so every place is that much nearer the middle.
+          // Left at the old places, the liptint and the box stood beside themselves while one picture
+          // melted into the other. A new `fill` in the renders needs its number here.
+          const DRAWN = 0.585 / 0.68;
+          const LIES = [[(4.01 + 0.5207 * m.w) * DRAWN, 0, 1], [0, 0, 1], [-(2.45 + 0.43 * m.w) * DRAWN, 0.3 * DRAWN, 1.0153]];
           const layShots = (i) => shotEls.forEach((el, k) => {
             const larger = LIES[i][2] / LIES[k][2], by = (axis) => LIES[i][axis] - LIES[k][axis] * larger;
             el.style.transform = `translate3d(${(by(0) / WIDE).toFixed(3)}%, ${by(1).toFixed(3)}%, 0) scale(${larger.toFixed(5)})`;
@@ -250,9 +346,10 @@
             shotEls = pics.map(([, src], k) => CL.h('div.sc-shot', { style: { zIndex: k === SET ? 0 : 1 } }, pic(src), pic(src), pic(src)));
             layShots(SET);
             card.querySelector('.sc-tube').append(...shotEls);
-            shotEls.forEach((el) => el.lastChild.decode().catch(() => {}));
+            Promise.all(shotEls.map((el) => el.lastChild.decode())).then(() => rehearse(card.parentNode, shotEls), () => {});
           };
           const pickShot = async (i) => {
+            if (endRehearsal) endRehearsal();
             loadShots();
             shot = pics[i];
             shotBar.querySelectorAll('button').forEach((b, k) => { b.classList.toggle('is-active', k === i); b.setAttribute('aria-pressed', String(k === i)); });
@@ -281,8 +378,8 @@
               style: { '--tint': CL.render.tintOf(design, 0.8) },
               onclick: () => setOpen(!card.classList.contains('is-open')),
             },
-              CL.h('div.sc-tube', null,
-                CL.h('img', { src: img, alt: title, loading: first ? 'eager' : 'lazy', fetchpriority: first ? 'high' : null, decoding: 'async' })),
+              CL.h('div.sc-tube', null, coming(
+                CL.h('img', { src: img, alt: title, loading: first ? 'eager' : 'lazy', fetchpriority: first ? 'high' : null, decoding: 'async' }))),
               // still in review: only this browser shows it, with this tag
               pending ? CL.h('span.sc-pending', { text: t('gallery.pending') }) : null,
               glass = CL.h('div.sc-glass', null,

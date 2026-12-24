@@ -362,6 +362,9 @@
            at: { query, scroll }, kept by the caller while its panel is drawn again · pick(font): use it.
            place() once it is on the page: brings the current font into view the first time. ---- */
         const fontsAt = { text: { query: '', scroll: null }, box: { query: '', scroll: null } };
+        /** Every lettering face's sheet, for the list: asked for when the list is first shown, or before that
+         *  in a moment of rest (section 9). Not as the Studio opens: taking them into use held the page then. */
+        const allFaces = () => CL.fonts.load().then(() => { allFaces.done = true; });
         const shownFonts = new Set(); // rows already drawn in their own font
         const fontPicker = (at, current, sample, pick) => {
           const fontList = CL.h('div.font-list', { role: 'group', 'aria-label': t('ui.fonts') },
@@ -383,9 +386,10 @@
             const font = row.dataset.font, el = row.querySelector('.font-row-sample'), face = `18px '${font}'`;
             shownFonts.add(font);
             el.style.fontFamily = `'${font}', sans-serif`;
-            if (!document.fonts || document.fonts.check(face, sample)) return;
+            // (a face whose sheet is not in yet counts as "nothing to load": asked only once every sheet is)
+            if (!document.fonts || (allFaces.done && document.fonts.check(face, sample))) return;
             el.classList.add('is-waiting');
-            Promise.race([document.fonts.load(face, sample), new Promise((r) => setTimeout(r, 3000))]).catch(() => {}).then(() => el.classList.remove('is-waiting'));
+            Promise.race([allFaces().then(() => document.fonts.load(face, sample)), new Promise((r) => setTimeout(r, 3000))]).catch(() => {}).then(() => el.classList.remove('is-waiting'));
           };
           const rows = [...fontList.querySelectorAll('.font-row')];
           if ('IntersectionObserver' in window) {
@@ -1038,7 +1042,11 @@
           ],
           onOpen: (close) => { endTour = close; },
         });
-        if ((ctx.query && ctx.query.tour) || !(CL.store.settings || {}).seenTour) setTimeout(() => { if (stepId() !== 'shape') startTour(); }, 1200);
+        // It comes once the 3D view is made ahead (below: that holds the page for moments), or a little later at most
+        if ((ctx.query && ctx.query.tour) || !(CL.store.settings || {}).seenTour) {
+          const later = (ms) => new Promise((r) => setTimeout(r, ms));
+          later(1200).then(() => Promise.race([warmed3D, later(1200)])).then(() => { if (stepId() !== 'shape') startTour(); });
+        }
 
         /* ==========================================================
            9. 3D view
@@ -1067,48 +1075,69 @@
         // The first switch to 3D stalled: at the tap three.js (600 kB) was fetched and run, the WebGL
         // view and its light made, the tube built and every shader compiled (about 0.3 s on a fast
         // desktop, a second or more on a slow laptop or phone, longer still with no shader cache).
-        // That is now done ahead, unseen: once the Studio has settled, one piece per idle moment.
+        // That is now done ahead, unseen: once the Studio is on show, one piece per moment of rest.
         // The switch then only shows the view. Not on a data saver or a very slow link.
+        // A piece holds the page for up to a third of a second (the graphics card is taught its programs, and
+        // every picture on the page waits for it meanwhile). So a piece waits until nothing has been touched for
+        // a moment and nothing on the page moves by itself: only then does nobody see it.
         const warmHost = document.getElementById('preview3dHost');
+        let made3D = null;
+        /** The 3D view is made and has drawn its first frame, or will not be made ahead. */
+        const warmed3D = new Promise((done) => { made3D = done; });
         function warm3D() {
-          const net = navigator.connection;
-          if (net && (net.saveData || /^(slow-2g|2g)$/.test(net.effectiveType || ''))) return;
+          const net = navigator.connection, slow = net && (net.saveData || /^(slow-2g|2g)$/.test(net.effectiveType || ''));
           const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 4000 }) : setTimeout(r, 300)));
           const here = () => warmHost && warmHost.isConnected;
+          let touched = performance.now(), onRender = false;
+          const touch = (e) => { touched = performance.now(); onRender = !!(e.target.closest && e.target.closest('.hud-render')); };
+          const hands = ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'];
+          hands.forEach((e) => window.addEventListener(e, touch, { capture: true, passive: true }));
+          // what moves by itself and comes to an end (a hover, a panel coming in); a sign that turns for ever is not waited for
+          const moving = () => document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime !== Infinity);
+          // (nor while the tour is on show: its ring would stand still, and its buttons answer late)
+          const rest = async (ms = 300) => {
+            do await new Promise((r) => setTimeout(r, 100)); while (here() && (document.hidden || endTour || performance.now() - touched < ms || moving()));
+            await idle();
+          };
           (async () => {
-            await idle();
+            await rest();
             if (!here()) return;
+            allFaces(); // the list of fonts will not wait for them
+            if (slow) return;
             try { await CL.loadThree(); } catch (e) { return; } // the switch tries (and tells) again
-            await idle();
-            if (!here() || preview3DInstance || !window.THREE) return; // left, or the switch got there first
+            await rest();
+            // left, or the switch got there first (3D is asked for: it makes the view itself, at its own pace)
+            if (!here() || preview3DInstance || !window.THREE || activeView === '3d') return;
             make3D(warmHost);
             preview3DInstance.paused = boxShown() || activeView !== '3d';
-            await idle();
+            await rest(500); // the long pieces wait for a longer rest
             const view = preview3DInstance;
             if (!here() || !view) return;
             await show3D(false);
-            await idle();
-            // the first frame compiles the shaders: drawn now, while nobody looks
-            if (here() && view === preview3DInstance && activeView !== '3d' && view.ok && !view._disposed) view.warm();
-            await idle();
+            await rest(500);
+            // the first frame compiles the shaders: drawn now, while nobody looks, a kind of surface at a time
+            const unseen = () => here() && view === preview3DInstance && activeView !== '3d' && view.ok && !view._disposed;
+            if (unseen()) { view._aim(); await view.learn(() => rest(), unseen); }
+            if (unseen()) view.warm();
+            made3D();
+            await rest(500);
             if (here()) makeBoxStage();
-            await idle();
+            await rest();
             if (!here()) return;
             // step 01: the photos of what the Studio opened on, ahead
             if (!boxSide) { await syncPhotos(); await shapes.warm(); } else if (boxFirst()) { await syncBoxPhotos(); await sizes.warm(); }
             // then the studio render's own shader (the long "first time" wait), with a tiny picture. It holds
             // the page up for moments of up to a third of a second, so it waits until nothing has been touched
             // for a while, or until the pointer comes to the Render button
-            let touched = performance.now();
-            const touch = (e) => { touched = e.target.closest && e.target.closest('.hud-render') ? -1e6 : performance.now(); }, hands = ['pointerdown', 'pointermove', 'wheel', 'keydown'];
-            hands.forEach((e) => window.addEventListener(e, touch, { capture: true, passive: true }));
-            while (here() && performance.now() - touched < 9000) await new Promise((r) => setTimeout(r, 200));
-            hands.forEach((e) => window.removeEventListener(e, touch, { capture: true }));
+            while (here() && !onRender && performance.now() - touched < 9000) await new Promise((r) => setTimeout(r, 200));
             await idle();
             if (here() && CL.warmRender) CL.warmRender();
-          })();
+          })().catch((e) => console.warn('[3D ahead]', e)).then(() => {
+            made3D();
+            hands.forEach((e) => window.removeEventListener(e, touch, { capture: true }));
+          });
         }
-        setTimeout(warm3D, 1500);
+        (CL.shown || Promise.resolve()).then(warm3D);
 
         let viewSeq = 0;
         /** The 2D / 3D switch says what is on show: the lipstick's view, or the box's. */
@@ -1154,11 +1183,33 @@
               p3d.classList.remove('is-loading');
             }
             if (!here()) return; // switched back or left meanwhile
-            if (!preview3DInstance) make3D(p3d);
+            // Asked for before the Studio had it ready (warm3D above): the view is made and the graphics card taught
+            // its parts here, a kind of surface at a time with a frame between two, and only once the switch's own
+            // slide is over. All in one go, in the first frame of the turn, it held the page for half a second: the
+            // slide stuttered and the turn out of the drawing began with a jump.
+            const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+            const slid = async () => {
+              const t0 = performance.now();
+              const busy = () => document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime !== Infinity);
+              do await frame(); while (busy() && performance.now() - t0 < 400);
+            };
+            let held = null; // made here: it draws nothing by itself until its parts are known
+            if (!preview3DInstance) {
+              await slid();
+              if (!here()) return;
+              if (!preview3DInstance) { make3D(p3d); held = preview3DInstance; held.paused = true; }
+            }
             // built again only if the design changed while in 2D; the drawing stays until the tube is there
             show3D(false);
             while (preview3DInstance._building) await preview3DInstance._built;
             if (!here()) return;
+            const fresh = preview3DInstance;
+            if (fresh.ok && !fresh.learnt) {
+              await slid();
+              if (here() && fresh === preview3DInstance) { fresh._aim(); await fresh.learn(frame, () => here() && fresh === preview3DInstance); }
+              if (!here()) return;
+            }
+            if (held) held.paused = false;
           }
           const view3d = preview3DInstance, standing = view3d && view3d.ok && view3d._tube;
           vp.style.display = 'block';
@@ -1361,7 +1412,6 @@
         // Simple controls first (no design knowledge needed); exact numbers stay folded away
         let advancedOpen = false;
         let shownStep = null;
-        CL.fonts.load();
 
         // Faces (font, weight, italic) are each waited for once. Lettering drawn before its face came was
         // sized and drawn in a fallback face, and stayed so (a design opened from the Archive or Saved):
@@ -4079,17 +4129,22 @@
         }
 
         // A design opened with lettering (Customize in the Archive, Saved): its letters wait, unseen,
-        // for their own face, then fade in. Drawn at once in a stand-in face they were sized for it
-        // and jumped a moment later (wider letters, a new size, then settling).
+        // for their own face. Drawn at once in a stand-in face they were sized for it and jumped a moment
+        // later (wider letters, a new size, then settling).
+        // The Studio itself comes on show only with them (CL.ahead: it waits a moment at most), drawn while
+        // it is still unseen. Letters that came after it had to fade in: the tube was then drawn twice in
+        // sight, and the second drawing held every picture on the page for a quarter of a second.
         const openFaces = design.layers.filter((l) => l.type === 'text' && l.visible !== false);
         const faceHolder = root.querySelector('#canvasSvgHolder');
         if (openFaces.length && faceHolder) {
           faceHolder.classList.add('faces-pending');
           let late = false;
           const faces = Promise.all(openFaces.map((l) => waitFace(l.text)));
-          Promise.race([faces, new Promise((r) => setTimeout(() => { late = true; r(); }, 1500))]).then(() => {
+          const unseen = () => !document.documentElement.classList.contains('has-face') || !!root.closest('#app.is-entering');
+          CL.ahead(Promise.race([faces, new Promise((r) => setTimeout(() => { late = true; r(); }, 1500))])).then(() => {
             if (!faceHolder.isConnected) return;
             render2DCanvas();
+            if (unseen()) { faceHolder.classList.remove('faces-pending'); return; } // nobody saw them missing
             requestAnimationFrame(() => {
               faceHolder.classList.add('faces-in');
               faceHolder.classList.remove('faces-pending');

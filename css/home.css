@@ -119,7 +119,11 @@
   width: 100%; height: 100%;
   border-radius: inherit;
   pointer-events: none;
+  /* it melts in once its first frame is drawn (a first visit: the graphics card takes a moment to make it) */
+  opacity: 0;
+  transition: opacity 0.4s ease;
 }
+.lp-hero-cta .glass-rim.is-on { opacity: 1; }
 @media (hover: hover) { .lp-hero.has-film .lp-hero-cta:hover {
   color: #fff;
   border-color: transparent;
@@ -138,7 +142,7 @@
 }
 
 /* Extra room after L so its foot never touches the following A (LA is the only colliding pair) */.lp-kern-l{ letter-spacing: 0.01em; }
-@keyframes lpRise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes lpRise { from { opacity: 0.004; transform: translateY(18px); } to { opacity: 1; transform: none; } } /* 0.004: drawn before it is seen (base.css, faceWait) */
 
 /* Phones: stack the two words and put a smaller action in the middle */
 @media (max-width: 640px) {

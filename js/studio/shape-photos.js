@@ -58,10 +58,10 @@
     camera = camera || (async (w, h) => {
       const b = await CL.photoBooth(w, h);
       return {
-        shoot(id) {
+        shoot(id, rest) {
           const { design, front } = wear(id), size = CL.models.getModel(id).h / tallest;
           // lift: a shorter one would stand on the tallest one's line, so it is raised to the middle
-          return b.shoot(design, { backdrop: PAPER, fill: 0.66, size, lift: MIDDLE * (1 - size), yaw: front ? 0 : undefined });
+          return b.shoot(design, { backdrop: PAPER, fill: 0.66, size, lift: MIDDLE * (1 - size), yaw: front ? 0 : undefined, rest });
         },
         dispose: b.dispose,
       };
@@ -111,12 +111,20 @@
             taken = {}; // the look changed meanwhile
             continue;
           }
-          await quiet(() => left()[0] === order()[0]);
+          const first = () => left()[0] === order()[0];
+          await quiet(first);
           const id = left()[0];
           if (gone || !id) continue;
-          booth = booth || await camera(W, H);
+          // The first photo is three long pieces of work: the 3D library arrives, the camera is set up, and the
+          // graphics card learns what a lipstick is made of (a kind of surface at a time). Each gets a moment of
+          // rest of its own: in one go they held the page for a second and more on a first visit.
+          if (!booth) {
+            if (!window.THREE && CL.loadThree) { await CL.loadThree().catch(() => {}); continue; }
+            booth = await camera(W, H);
+            continue;
+          }
           const look = key, what = kind(id);
-          const canvas = await booth.shoot(id);
+          const canvas = await booth.shoot(id, () => quiet(first));
           taken[id] = look;
           seen.add(what);
           // one photo that fails does not end the others

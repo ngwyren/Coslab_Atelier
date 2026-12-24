@@ -1257,6 +1257,58 @@
       this.renderer.render(this.scene, this.camera);
     }
 
+    /** Teaches the graphics card what the view is made of, one kind of surface at a time, with a turn of the
+     *  page between two (`pause`, awaited). Drawn all at once, a first picture held the page for as long as all
+     *  of them together took: over half a second on a first visit, where the browser has kept nothing from
+     *  before. Each is drawn alone into one dot of the picture, so nothing of it shows. The camera must be
+     *  placed already (what it does not see is not learnt). `go()` false: no longer wanted. */
+    async learn(pause, go = () => true) {
+      const r = this.renderer, known = new Set();
+      const within = (a, o) => { for (let p = o.parent; p; p = p.parent) if (p === a) return true; return false; };
+      // a clear surface seen from both sides is drawn twice, its back and then its front: two things to learn
+      const twice = (m) => m.transparent && m.side === THREE.DoubleSide && !m.forceSinglePass;
+      /** What a part still has to show: { i: which of its materials, key, back: its back alone }, or null. */
+      const next = (o) => {
+        const made = o.geometry ? Object.keys(o.geometry.attributes).sort().join() : '', all = [].concat(o.material);
+        for (let i = 0; i < all.length; i++) {
+          const key = all[i].uuid + '|' + made;
+          if (twice(all[i]) && !known.has(key + '<')) return { i, key: key + '<', back: true };
+          if (!known.has(key)) return { i, key };
+        }
+        return null;
+      };
+      const view = r.getViewport(new THREE.Vector4()), cut = r.getScissor(new THREE.Vector4()), cutting = r.getScissorTest();
+      while (this.ok && !this._disposed && go()) {
+        // looked up afresh each time: the tube may have been built anew during a pause
+        const parts = [];
+        this.scene.traverseVisible((o) => { if (o.material && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) parts.push(o); });
+        const one = parts.find(next);
+        if (!one) break;
+        const what = next(one), all = one.material, mat = [].concat(all)[what.i];
+        known.add(what.key);
+        const rest = parts.filter((o) => o !== one && !within(o, one));
+        const before = r.info.programs.length;
+        rest.forEach((o) => { o.visible = false; });
+        one.material = mat; // of a part made of several materials, one at a time
+        if (what.back) { mat.side = THREE.BackSide; mat.needsUpdate = true; } // its back alone, as the renderer itself does it
+        try {
+          r.setViewport(0, 0, 1, 1);
+          r.setScissor(0, 0, 1, 1);
+          r.setScissorTest(true);
+          r.render(this.scene, this.camera);
+        } finally {
+          if (what.back) { mat.side = THREE.DoubleSide; mat.needsUpdate = true; }
+          one.material = all;
+          rest.forEach((o) => { o.visible = true; });
+          r.setViewport(view);
+          r.setScissor(cut);
+          r.setScissorTest(cutting);
+        }
+        if (r.info.programs.length > before) await pause(); // something new to the card: that took a moment
+      }
+      if (this._tube && !this._disposed && go()) this.learnt = true; // (another kind of surface later is learnt as it comes)
+    }
+
     dispose() {
       if (!this.ok) return;
       this._disposed = true;

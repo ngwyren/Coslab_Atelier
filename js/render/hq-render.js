@@ -789,6 +789,8 @@
   }
   /** A failure of the tracer itself on this device (not of the network or of one picture). */
   const tracerError = (msg) => Object.assign(new Error(msg), { tracer: true });
+  /** The tracer's shader while a render is having it compiled (the next render waits for that one, then finds it made). */
+  let brewing = null;
 
   async function renderHQ(design, opts = {}) {
     // the live view's helpers (veilOf for clear fades) use the global three.js too: a Render
@@ -815,7 +817,8 @@
     // Everything below holds GPU memory. The clean-up at the end runs however this ends: finished,
     // cancelled, or failed while still setting up (a render cancelled during "Preparing…" used to
     // leave its WebGL context behind; enough of them and the browser shut the Studio's 3D view)
-    let env = null, scene = null, textures = [], pt = null, dn = null;
+    let env = null, scene = null, textures = [], pt = null, dn = null, linear = null;
+    let compiled = null, gone = false; // the tracer's shader being compiled; everything here taken away
     try {
     // product-shot framing (aimShot): the angle from the live view, the container centred in the frame
     const camera = new T.PerspectiveCamera(26, W / H, 0.1, 200);
@@ -863,6 +866,41 @@
     // (a fresh scene generator: the failed one still holds the build that did not come back)
     if (!built) { pt._generator = new PT.PathTracingSceneGenerator(); pt.setScene(scene, camera); }
     if (opts.signal && opts.signal.aborted) throw new DOMException('cancelled', 'AbortError');
+
+    // The tracer's shader is the long wait of a first studio render on a device: half a minute and more
+    // where the browser compiles it for Direct3D. The library had it compiled four times over. Its first
+    // sample turns three switches of the shader, and each turn started a compile of its own: three at
+    // once, two of them of a shader that is never used. All three were made for the screen's colours, so
+    // none fitted the picture a sample is really drawn into, and the first sample compiled a fourth in
+    // place: the whole browser window stood still until that one was done (40 s on a fast desktop).
+    // Now the switches are turned first, with nobody listening, and the shader is compiled once, in the
+    // background, for the picture it is drawn into. The page stays free meanwhile.
+    {
+      const tracer = pt._pathTracer, mat = tracer.material;
+      linear = new T.WebGLRenderTarget(1, 1); // stands for the tracer's own picture: linear colours, no tone mapping
+      tracer.compileMaterial = () => {
+        const was = renderer.getRenderTarget();
+        let asked = [];
+        renderer.setRenderTarget(linear);
+        try { asked = [...renderer.compile(tracer._fsQuad._mesh)]; } finally { renderer.setRenderTarget(was); }
+        // (asked by hand: the renderer's own wait trips over a shader taken away meanwhile, a render called off)
+        const ready = () => gone || asked.every((m) => { const p = renderer.properties.get(m).currentProgram; return !p || p.isReady(); });
+        const mine = new Promise((done) => { (function ask() { if (ready()) done(); else setTimeout(ask, 30); })(); });
+        compiled = brewing = mine;
+        mine.then(() => { if (brewing === mine) brewing = null; });
+        return mine;
+      };
+      // a render before this one, called off meanwhile, may still be compiling the same shader: two at once
+      // only take longer, so this one waits for it and then finds the shader ready-made
+      if (brewing) {
+        await Promise.race([brewing, new Promise((r) => { setTimeout(r, START_MAX); if (opts.signal) opts.signal.addEventListener('abort', r, { once: true }); })]);
+        if (opts.signal && opts.signal.aborted) throw new DOMException('cancelled', 'AbortError');
+      }
+      mat.removeEventListener('recompilation', tracer._compileFunction);
+      mat.onBeforeRender(); // the three switches
+      mat.addEventListener('recompilation', tracer._compileFunction);
+      mat.needsUpdate = true; // the one compile
+    }
 
     const stop = () => opts.signal && opts.signal.aborted;
     // edge-aware denoise, drawn over every frame shown (not only the finished one); keeps outlines and print sharp
@@ -923,6 +961,12 @@
         // a dialog or card is animating: leave the GPU to it
         while (opts.pause && opts.pause() && !stop()) await sleep(40);
         if (lost) throw new Error('WebGL context lost');
+        // its shader is still being compiled: nothing to draw yet, and nothing to ask the graphics card
+        if (pt.isCompiling) {
+          if (now() - began > START_MAX) throw tracerError('the path tracer did not start');
+          await sleep(50);
+          continue;
+        }
         // light: the render runs in the corner while people keep working, so it rests longer
         // between batches and refreshes the shown frame less often
         const light = !!(opts.light && opts.light());
@@ -974,18 +1018,23 @@
       return out;
     }
     } finally {
-      // The path tracer compiles its shader in the background (three.js polls the program
-      // every 10 ms). Disposing in the middle of that leaves the poll with no program
-      // ("reading 'isReady'"), so let a pending compile settle first (bounded wait).
-      for (let i = 0; i < 300 && pt && pt.isCompiling; i++) await new Promise((r) => setTimeout(r, 20));
       const safe = (fn) => { try { fn(); } catch (e) { /* the library's own clean-up can trip on parts it never built */ } };
-      if (dn) safe(() => dn.material.dispose());
-      if (pt) safe(() => pt.dispose());
-      if (env) safe(() => env.dispose());
-      (textures || []).forEach((t) => safe(() => t.dispose()));
-      if (scene) scene.traverse((o) => { if (o.geometry) safe(() => o.geometry.dispose()); if (o.material) safe(() => o.material.dispose()); });
-      safe(() => renderer.dispose());
-      safe(() => renderer.forceContextLoss());
+      const tidy = () => {
+        gone = true;
+        if (dn) safe(() => dn.material.dispose());
+        if (pt) safe(() => pt.dispose());
+        if (env) safe(() => env.dispose());
+        if (linear) safe(() => linear.dispose());
+        (textures || []).forEach((t) => safe(() => t.dispose()));
+        if (scene) scene.traverse((o) => { if (o.geometry) safe(() => o.geometry.dispose()); if (o.material) safe(() => o.material.dispose()); });
+        safe(() => renderer.dispose());
+        safe(() => renderer.forceContextLoss());
+      };
+      // The tracer's shader may still be compiling in the background (a render called off or failed
+      // meanwhile). A shader taken away in the middle of that is waited for in place by the browser,
+      // which holds every page it draws: so the tidying up waits for the compile instead, behind the scenes.
+      if (pt && pt.isCompiling && compiled) Promise.race([compiled, new Promise((r) => setTimeout(r, START_MAX))]).then(tidy);
+      else tidy();
     }
   }
 
@@ -1015,6 +1064,7 @@
       view = new CL.Preview3D(host, { autoRotate: false, interactive: false, lit: true }); // throws where there is no WebGL
       if (!view.ok) throw new Error('3D view unavailable');
     } catch (e) { dispose(); throw e; }
+    cancelAnimationFrame(view._raf); // each picture is drawn by hand below (it drew by itself until the first one)
     const r = view.renderer, gl = r.getContext();
     // drawn at twice the size where the device has the room, then scaled down: cleaner edges and print
     const room = weakDevice() || noGpu() ? 4e6 : 9e6;
@@ -1032,6 +1082,10 @@
         const env = view.scene.environment;
         view.scene.environment = CL.Preview3D.internals.makeEnv(r, true);
         if (env) env.dispose();
+        // what the container is made of is learnt a kind at a time, the page given a turn between two (opts.rest
+        // waits for more: a moment of rest). Together they held it for over half a second on a first visit.
+        await view.learn(opts.rest || (() => new Promise((turn) => setTimeout(turn, 0))));
+        if (opts.signal && opts.signal.aborted) throw new DOMException('cancelled', 'AbortError');
       }
       r.render(view.scene, view.camera);
       const out = document.createElement('canvas');
