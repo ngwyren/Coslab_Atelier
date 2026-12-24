@@ -165,8 +165,6 @@
     pdf: {
       title: 'LIPTINT SPECIFICATION SHEET', model: 'Silhouette', template: 'Style',
       author: 'Designer', brand: 'Brand', parts: 'Colors & Finishes', layers: 'Layers Table',
-      artwork: 'UNWRAPPED PRINT ARTWORK (1:1 SCALE)',
-      flatNote: 'Perimeter crop marks. Silk screen, hot stamping & UV direct printing compatible.',
     },
     // editor, colour picker and render dialog
     ui: {

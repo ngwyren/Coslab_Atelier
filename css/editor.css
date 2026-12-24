@@ -66,18 +66,14 @@
   height: 36px;
   padding: 0 14px;
   border-radius: 10px;
-  border: 1px solid var(--fg-border);
-  background: var(--fg-bg);
+  border: 1px solid transparent;
+  background: var(--blue);
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--fg-text);
-  transition: color 0.2s var(--ease-framer), background-color 0.2s var(--ease-framer), border-color 0.2s var(--ease-framer), opacity 0.12s ease;
+  color: #fff;
+  transition: background-color 0.2s var(--ease-framer), opacity 0.12s ease;
 }
-@media (hover: hover) { .studio-back-link:hover {
-  border-color: #c8c8ce;
-  background: var(--fg-field);
-  transform: translateX(-1px);
-} }
+@media (hover: hover) { .studio-back-link:hover { background: var(--blue-deep); } }
 .studio-back-link svg {
   width: 15px;
   height: 15px;
@@ -1507,7 +1503,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* ---------- Hover: controls change colour only, they do not move or grow ----------
    (pictures and cards keep their own hover) */
 @media (hover: hover) { .btn:hover, .btn:hover svg, [dir="rtl"] .btn:hover svg,
-.icon-btn:hover, .studio-back-link:hover, .dot:hover{ transform: none; } }
+.icon-btn:hover, .dot:hover{ transform: none; } }
 /* a mouse press is also a hover: the icon button's squeeze is restated after the reset so it still shows
    (a button with words does not squeeze: "Press" below) */
 .icon-btn:active:not(:disabled){ transform: scale(0.94); }

@@ -39,6 +39,7 @@ Load order in `index.html` follows this table from top to bottom: a file only us
 | `js/render/preview3d.js` | Live 3D view |
 | `js/render/hq-render.js`, `bvh-worker.js` | Studio render (path traced), the quick and flat fallbacks |
 | `js/render/exporter.js` | PNG, JPG, SVG, PDF files |
+| `js/render/print-guide.js` | The print guideline: the page of the PDF the printer works from, 480 × 270 mm, 1:1 |
 | `js/render/logo-vector.js` | Turns an uploaded logo into vectors |
 | `js/pages/home.js`, `design.js`, `gallery.js`, `my-designs.js`, `admin.js` | Home, shape picker, Archive, Saved, Archive review (owner only) |
 | `js/pages/editor.js` | The Studio (see below) |

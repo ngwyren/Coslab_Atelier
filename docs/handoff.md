@@ -12,6 +12,13 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 ## Đã xong (đã push lên main)
 
+- **PDF xuất từ web theo mẫu in** (24/12). Trang 2 của PDF giờ là Print Guideline 480 × 270 mm, tỉ lệ 1:1, dựng theo
+  bố cục "Coslab - Mau in cho Claude.pdf" (`js/render/print-guide.js`): khung thông tin, rồi năm nhóm Front & back,
+  Gradation, Color layout, Print layout, Proposed print area. Đường nét và chữ là vector; màu, artwork là ảnh theo DPI
+  đã chọn. Mọi nhóm chung một đường đáy và một đường ráp nắp, kích thước chung một hàng. Mực trắng vẽ màu cyan.
+  - "Proposed print area" là vùng an toàn của Studio, chưa phải vùng in nhà máy xác nhận.
+  - Số đo lấy từ `containers.js`. **CL-SC02 còn lệch:** web là nắp 31 / thân 44 mm, mẫu in ghi 30 / 45 mm.
+  - Nút quay lại ở góc trái Studio cũng nền xanh. Tên file có chữ "đ" không còn bị rớt chữ (`CL.slug`).
 - **Shape về 2D một nhịp, không bóng ma, nút xanh** (24/12).
   - **Shape → 2D:** vừa bay về vừa gập phẳng (`foldK` trong `preview3d.js`, `folds / lie()` của `onStage` trong
     `editor.js`), tới nơi là hình 2D luôn. Ảnh trong thẻ ẩn ngay khi cây son 3D thay chỗ (`bare` trong

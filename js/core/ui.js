@@ -346,7 +346,7 @@
       const X = CL.exporter;
       if (f === 'render') return loadPhoto().then((im) => [im]);
       if (v === 'box') return CL.loadStudio().then(() => CL.box.flatCanvas(CL.box.of(design), design.model, { px: 7, cut: true })).then((c) => [c]);
-      if (f === 'pdf') return X.buildSpecPages(design, v, 150);
+      if (f === 'pdf') return X.specPreview(design, v);
       if (f === 'svg') return X.renderCanvas(design, { scale: 1.5, dieline: (CL.store.settings || {}).outlineVector !== false }).then((c) => [c]);
       if (v === '3d') return X.renderCanvas3D(design, { pixelRatio: 1 }).then((c) => [c]);
       return X.renderCanvas(design, { scale: 1.5 }).then((c) => [c]);

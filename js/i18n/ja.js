@@ -115,8 +115,6 @@
       title: 'リップスティック製造基準仕様書', model: '容器型番', template: 'スタイル基準',
       author: 'デザイナー/クライアント', brand: 'ブランド名', parts: '各パーツのカラーと表面仕上げ',
       layers: '配置レイヤー一覧',
-      artwork: '展開印刷用アートワーク (1:1等倍)',
-      flatNote: '外周にトンボ（Crop Marks）が記載されています。スクリーン印刷、箔押し、UVダイレクト印刷に対応。',
     },
     // editor, colour picker and render dialog
     ui: {

@@ -115,8 +115,6 @@
       title: 'FICHE TECHNIQUE DE FABRICATION PACKAGING', model: 'Modèle de tube', template: 'Base stylistique',
       author: 'Client / Créateur', brand: 'Marque cosmétique', parts: 'Spécifications de teintes et finitions',
       layers: 'Nomenclature des calques et typographies',
-      artwork: 'PLAN DÉROULÉ D’IMPRESSION (ÉCHELLE 1:1)',
-      flatNote: 'Repères de coupe en croix aux angles. Compatible sérigraphie, dorure à chaud et impression numérique directe UV.',
     },
     // editor, colour picker and render dialog
     ui: {

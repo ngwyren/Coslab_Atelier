@@ -115,8 +115,6 @@
       title: '립스틱 패키지 제조 표준 사양서', model: '외형 몰드 사양', template: '기반 디자인 스타일',
       author: '의뢰 고객/디자이너', brand: '코스메틱 브랜드', parts: '파츠별 컬러 및 표면 마감 사양',
       layers: '벡터 그래픽 및 레이어 내역',
-      artwork: '평면 전개 인쇄 도면 (1:1 실척 배율)',
-      flatNote: '외곽선에 정밀 재단 십자선(Crop Marks)이 표시되어 있습니다. 실크 인쇄, 박 인쇄 및 공업용 UV 인쇄에 완벽히 호환됩니다.',
     },
     // editor, colour picker and render dialog
     ui: {

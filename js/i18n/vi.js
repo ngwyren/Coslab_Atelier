@@ -115,8 +115,6 @@
     pdf: {
       title: 'LIPTINT SPECIFICATION SHEET', model: 'Dáng vỏ', template: 'Phong cách',
       author: 'Người thiết kế', brand: 'Thương hiệu', parts: 'Màu & Chất liệu', layers: 'Danh mục Layer',
-      artwork: 'UNWRAPPED PRINT ARTWORK (1:1 SCALE)',
-      flatNote: 'Dấu xén ở các góc. Tương thích in lụa, ép kim và in UV.',
     },
     // editor, colour picker and render dialog
     ui: {

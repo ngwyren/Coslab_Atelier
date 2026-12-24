@@ -115,8 +115,6 @@
       title: 'FICHA TÉCNICA DE ESPECIFICACIONES DE FABRICACIÓN', model: 'Modelo de envase', template: 'Estilo de referencia',
       author: 'Diseñador / Cliente', brand: 'Marca cosmética', parts: 'Especificaciones de acabados y piezas',
       layers: 'Relación de capas y textos tipográficos',
-      artwork: 'PLANO EXTENDIDO DE IMPRESIÓN (ESCALA 1:1)',
-      flatNote: 'Marcas de corte en cruz en los extremos. Totalmente compatible con serigrafía, hot stamping y curado UV industrial.',
     },
     // editor, colour picker and render dialog
     ui: {

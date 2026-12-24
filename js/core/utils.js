@@ -75,7 +75,7 @@
     document.body.appendChild(a); a.click(); a.remove();
   };
 
-  CL.slug = (s) => (String(s || 'coslab').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'coslab');
+  CL.slug = (s) => (String(s || 'coslab').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'coslab');
 
   /* ---------- Colour helpers ---------- */
   CL.color = {

@@ -287,13 +287,11 @@
     ctx.closePath();
   }
 
-  async function buildSpecPages(design, view, previewDpi) {
-    const fonts = await fontCSS(design);
+  /** The first page of the production PDF: the design at a glance, its data, colours and layers. (The second is the
+   *  print guideline: print-guide.js) */
+  async function buildSpecPage(design, view, fonts, dpi) {
     const W = 3508, H = 2480; // A4 landscape layout units (@300dpi)
-    const settings = CL.store.settings || {};
-    const dpi = previewDpi ? previewDpi : [150, 300, 600].includes(settings.exportDPI) ? settings.exportDPI : 300;
     const K = dpi / 300; // canvas pixel scale vs. 300dpi layout units
-    const showCropMarks = settings.cropMarks !== false;
     const UI = "'Plus Jakarta Sans', 'Noto Sans KR', 'Noto Serif KR', sans-serif";
     const rtl = I18N.meta.dir === 'rtl';
     const author = CL.store.settings.author || {};
@@ -434,73 +432,13 @@
     ctx.font = `400 30px ${UI}`;
     ctx.fillText('COSLAB KOREA · 20, 423 Cheongcheon-dong, Bupyeong District, Incheon · Tel: 032-715-4277', 160, H - 90);
 
-    // Page 2: Unwrapped Print Flats for Cap & Base (1:1 Ratio)
-    const c2 = document.createElement('canvas');
-    c2.width = Math.round(W * K); c2.height = Math.round(H * K);
-    const g = c2.getContext('2d');
-    g.scale(K, K);
-    g.fillStyle = '#fcfbf9';
-    g.fillRect(0, 0, W, H);
+    return c1;
+  }
 
-    g.fillStyle = '#171615';
-    g.font = `800 60px ${UI}`;
-    g.fillText('COSLAB KOREA', 160, 210);
-    g.font = `500 40px ${UI}`;
-    g.fillStyle = '#736e65';
-    g.textAlign = 'right';
-    g.fillText(t('pdf.artwork'), W - 160, 210, W - 320 - 600);
-    g.textAlign = 'left';
-
-    g.fillStyle = '#e5dfd5';
-    g.fillRect(160, 255, W - 320, 2);
-
-    const flats = [
-      await renderFlatCanvas(design, 'cap', { scale: 6 * K, fonts }),
-      await renderFlatCanvas(design, 'base', { scale: 6 * K, fonts })
-    ];
-    const labels = [t('editor.upPart'), t('editor.btnPart')];
-    const maxH = 1700, colW = (W - 320) / 2;
-
-    flats.forEach((f, i) => {
-      const s = Math.min(maxH / f.canvas.height, (colW - 300) / f.canvas.width);
-      const w = f.canvas.width * s, h = f.canvas.height * s;
-      const cx = 160 + colW * i + colW / 2;
-      const top = 380;
-
-      g.drawImage(f.canvas, cx - w / 2, top, w, h);
-
-      // Crop marks (Settings → Crop & Bleed Marks)
-      if (showCropMarks) {
-        g.strokeStyle = '#171615';
-        g.lineWidth = 3;
-        [[cx - w / 2, top], [cx + w / 2, top], [cx - w / 2, top + h], [cx + w / 2, top + h]].forEach(([px, py]) => {
-          const dx = px < cx ? -1 : 1, dy = py < top + 1 ? -1 : 1;
-          g.beginPath();
-          g.moveTo(px + dx * 20, py); g.lineTo(px + dx * 80, py);
-          g.moveTo(px, py + dy * 20); g.lineTo(px, py + dy * 80);
-          g.stroke();
-        });
-      }
-
-      g.fillStyle = '#171615';
-      g.font = `600 44px ${UI}`;
-      g.textAlign = 'center';
-      g.fillText(labels[i], cx, top + h + 130);
-
-      g.fillStyle = '#736e65';
-      g.font = `400 34px ${UI}`;
-      g.fillText(`${f.rect.mm.w} × ${f.rect.mm.h} mm · ${f.canvas.width} × ${f.canvas.height} px`, cx, top + h + 190);
-      g.textAlign = 'left';
-    });
-
-    g.fillStyle = '#9e978c';
-    g.font = `400 30px ${UI}`;
-    g.fillText(t('pdf.flatNote'), 160, H - 90);
-    g.fillStyle = '#6b4e1f';
-    g.font = `500 28px ${UI}`;
-    g.fillText('⚠ ' + t('flow.disclaimer'), 160, H - 140, W - 320);
-
-    return [c1, c2];
+  /** Both pages of the production PDF as pictures, for the export dialog. */
+  async function specPreview(design, view) {
+    const fonts = await fontCSS(design);
+    return [await buildSpecPage(design, view, fonts, 150), await CL.printGuide.canvas(design, fonts, 110)];
   }
 
   /** view: '2d' | '3d' — how the tube is pictured (SVG artwork is always 2D) */
@@ -524,14 +462,13 @@
         CL.download(c.toDataURL(fmt === 'jpg' ? 'image/jpeg' : 'image/png', 0.95), `${base}.${fmt}`);
       } else if (fmt === 'pdf') {
         await CL.loadPdf();
-        const pages = await buildSpecPages(design, view);
+        const set = (CL.store.settings || {}).exportDPI, dpi = [150, 300, 600].includes(set) ? set : 300, fonts = await fontCSS(design);
+        const page = await buildSpecPage(design, view, fonts, dpi);
         const JsPDF = window.jspdf && window.jspdf.jsPDF;
         if (!JsPDF) throw new Error('jsPDF missing');
         const pdf = new JsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
-        pages.forEach((c, i) => {
-          if (i) pdf.addPage('a4', 'landscape');
-          pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 297, 210);
-        });
+        pdf.addImage(page.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 297, 210);
+        await CL.printGuide.addTo(pdf, design, fonts, dpi);
         pdf.setProperties({ title: design.name || 'COSLAB Liptint Spec', creator: 'COSLAB KOREA Liptint Studio' });
         pdf.save(base + '.pdf');
       }
@@ -552,7 +489,8 @@
     openShotView,
     shotFrom,
     renderArtCanvas,
-    buildSpecPages,
+    renderFlatCanvas,
+    specPreview,
     exportDesign,
   };
 })(window.CL);

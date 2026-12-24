@@ -115,8 +115,6 @@
       title: '口红包装制造工程标准说明书', model: '外壳管型规格', template: '设计风格基准',
       author: '客户/设计师', brand: '所属品牌', parts: '各部件表面工艺与色彩标准',
       layers: '矢量图层及排版工艺清单',
-      artwork: '展开平面印刷工程图 (1:1 比例)',
-      flatNote: '外围边角配有精密裁切十字定位标。完全符合丝网印刷、烫金烫银及工业级 UV 彩印工艺要求。',
     },
     // editor, colour picker and render dialog
     ui: {

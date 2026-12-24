@@ -29,7 +29,6 @@
     lang: detectLang(),
     theme: 'light',
     highQuality3D: true,
-    cropMarks: true,
     exportDPI: 300,
     author: { name: '', brand: '', email: '', phone: '' },
   });
