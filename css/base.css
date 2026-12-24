@@ -137,9 +137,8 @@ html:not(.has-mq) .footer-marquee { animation: faceWait 4s step-end; }
   box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.24);
 } }
 /* a destructive answer (delete): the danger colour, so it never looks like the safe choice */
-.btn-danger { background: var(--danger); color: #fff; }
-@media (hover: hover) { .btn-danger:hover { background: var(--danger); filter: brightness(1.08); box-shadow: 0 8px 24px -6px var(--danger-soft); } }
-[data-theme="dark"] .btn-danger { color: #1a0507; }
+.btn-danger { background: #d42a37; color: #fff; } /* 5:1, light and dark */
+@media (hover: hover) { .btn-danger:hover { background: #d42a37; filter: brightness(1.08); box-shadow: 0 8px 24px -6px var(--danger-soft); } }
 /* the second button (Save beside Export, Don't save, Run in background): a filled shape, no outline */
 .btn-second {
   background: var(--second);

@@ -93,13 +93,13 @@
     'js/render/logo-vector.js?v=4',
     'js/components/pantone-picker.js?v=21',
     'js/studio/fields.js?v=1',
-    'js/studio/leave-dialog.js?v=6',
+    'js/studio/leave-dialog.js?v=7',
     'js/studio/tour.js?v=4',
     'js/studio/fit.js?v=3',
     'js/studio/shape-photos.js?v=9',
     'js/studio/box-stage.js?v=10',
     'js/studio/box-panel.js?v=9',
-    'js/pages/editor.js?v=201',
+    'js/pages/editor.js?v=202',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {

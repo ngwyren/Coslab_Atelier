@@ -166,8 +166,8 @@
   color: var(--on-second);
 }
 .studio-step-pill.is-active {
-  background: #18181b;
-  color: #ffffff;
+  background: var(--second);
+  color: var(--on-second);
   font-weight: 600;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
 }
@@ -215,13 +215,13 @@
   gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
-  background: rgba(255, 255, 255, 0.96);
+  background: #e6e6e9;
   /* no backdrop blur on the bars over the stage: at 96% white it could not be seen, and it was
      drawn again every frame the stage moved (3D turning, pan, zoom) */
   padding: 5px;
   border-radius: 14px;
-  border: 1px solid var(--fg-border);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.07);
+  border: 1px solid transparent;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.05);
 }
 .canvas-part-chip {
   display: inline-flex;
@@ -234,35 +234,18 @@
   border-radius: 10px;
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--fg-text-2);
+  color: var(--fg-text);
   border: none;
   background: transparent;
   cursor: pointer;
-  transition: color 0.2s var(--ease-framer), background-color 0.2s var(--ease-framer), box-shadow 0.2s var(--ease-framer), opacity 0.12s ease;
+  opacity: 0.55; /* the white pill (js/core/slide-pill.js) goes to the chosen one, which shows in full; the others stand back */
+  transition: opacity 0.3s var(--ease-framer);
 }
-@media (hover: hover) { .canvas-part-chip:hover {
-  color: var(--fg-text);
-  background: var(--fg-field);
-} }
+@media (hover: hover) { .canvas-part-chip:hover { opacity: 0.85; } }
 .canvas-part-chip.is-active {
-  background: #18181b;
-  color: #ffffff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
-}
-/* With the sliding pill (js/core/slide-pill.js) the grey hover sits under it: the black pill
-   slides over a grey one, never under it. The hover is drawn by ::before in the group's own
-   stacking (the chip itself makes none), below the pill. */
-.canvas-part-Quickbar.has-slide > .canvas-part-chip { z-index: auto; }
-.canvas-part-Quickbar.has-slide > .canvas-part-chip::before {
-  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: var(--fg-field); opacity: 0; transition: opacity 0.2s var(--ease-framer);
-}
-@media (hover: hover) {
-  .canvas-part-Quickbar.has-slide > .canvas-part-chip:hover { background: transparent; }
-  .canvas-part-Quickbar.has-slide > .canvas-part-chip:not(.is-active):hover::before { opacity: 1; }
-}
-.canvas-part-chip.is-active .part-tab-dot {
-  border-color: rgba(255, 255, 255, 0.55);
+  background: #fff;
+  opacity: 1;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 3px 10px rgba(0, 0, 0, 0.1);
 }
 .part-tab-dot {
   width: 11px;
@@ -1025,6 +1008,9 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .shape-look { position: absolute; inset: 0; will-change: opacity; }
 .shape-look img { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; transition: opacity 0.3s ease; }
 .is-blank img { opacity: 0; transition: none; }
+/* the lipstick is on it, or on its way: its photo comes and goes by the row's own hand (shape-carousel.js), on its paper */
+.is-held .shape-pics { background: #f5f4f2; transition: none; }
+.is-held .shape-look img { transition: none; }
 /* a row that shows a photo or nothing (a box's sizes; the lipstick's own, which never shows the empty containers):
    a card whose photo is still to come is not there, unless the thing itself is on it or on its way to it */
 .shape-step.is-bare .shape-photo.is-blank:not(.is-held) .shape-pics { background: none; }
@@ -1326,12 +1312,12 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
    takes from the label (pill geometry, further down); on hover only its picture icon moves (a tilt and a pop) */
 .hud-render {
   flex: 1 1 auto; /* the view pill is as wide as the switch above it (editor.js fitTopRow): Render takes the rest */
-  gap: 11px; padding-inline: 10.5px 19.9px; font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: #fff;
-  background: linear-gradient(180deg, #2a2a2a, #0d0d0d); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 6px rgba(0, 0, 0, 0.18);
+  gap: 11px; padding-inline: 10.5px 19.9px; font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--on-second);
+  background: var(--second); transition: background-color 0.2s var(--ease-framer), opacity 0.12s ease;
 }
+@media (hover: hover) { .hud-render:hover { background: var(--second-deep); } }
 .hud-render svg { width: 15px; height: 15px; transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); will-change: transform; }
 @media (hover: hover) { .hud-render:hover svg { transform: rotate(-10deg) scale(1.18); } }
-[data-theme="dark"] .hud-render { background: linear-gradient(180deg, #fff, #e9e9e9); color: #000; }
 /* phones: Render is its icon alone, and both buttons are as high as the switch's (36px under a finger) */
 @media (max-width: 760px) {
   .canvas-hud { padding: 3px; gap: 2px; }
@@ -1487,10 +1473,10 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* a phone: the two answers stack (the longest, FR, needs 153px each), Save on top (DOM order and focus unchanged) */
 @media (max-width: 440px) {
   .leave-actions { grid-template-columns: 1fr; }
-  .leave-actions .btn-primary { order: -1; }
+  .leave-actions .leave-save { order: -1; }
   .leave-actions .leave-stay { order: 1; width: 100%; }
   /* the Save button's dialog has two short answers: side by side, Cancel first as on the desktop */
-  .leave-actions.is-two .btn-primary, .leave-actions.is-two .leave-stay { order: 0; }
+  .leave-actions.is-two .leave-save, .leave-actions.is-two .leave-stay { order: 0; }
 }
 /* a low screen (a phone on its side): tighter gaps keep every answer in view */
 @media (max-height: 520px) { .leave-modal h3 { margin-top: 14px; } .leave-actions { margin-top: 14px; } }
@@ -1518,8 +1504,10 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 
 /* ---- 2D / 3D switch: larger and bolder than the other segmented controls, found at a glance ---- */
 .view-toggle button { height: 36px; min-width: 56px; padding-inline: 16px; justify-content: center; font-size: 13px; font-weight: 600; letter-spacing: 0.02em; }
-.view-toggle button.is-active { background: #111; color: #fff; box-shadow: none; }
-[data-theme="dark"] .view-toggle button.is-active { background: #fff; color: #000; }
+.view-toggle button.is-active, [data-theme="dark"] .view-toggle button.is-active { background: var(--second); color: var(--on-second); box-shadow: none; }
+/* on to the next step: blue like the step and the view that are on */
+.studio-step-footer .btn-primary { background: var(--second); color: var(--on-second); }
+@media (hover: hover) { .studio-step-footer .btn-primary:hover { background: var(--second-deep); } }
 @media (max-width: 760px) { .view-toggle button { min-width: 46px; padding-inline: 12px; } }
 
 /* ---- First-visit tour (editor.js startTour): everything dims except the control a hint is about,

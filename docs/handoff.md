@@ -14,11 +14,18 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 - **CL-SC02 theo mẫu in: nắp 30 / thân 45 mm** (24/12, chủ dự án chọn). File Blender R14 là 31 / 44; trên web đường ráp, cổ và ren
   dời lên 1 mm, phần thành thẳng bù lại (`containers.js`, `assets/models/cl-sc02.bin`). **Xuất lại từ R14 sẽ mất chỗ sửa này**
-  trừ khi file Blender cũng được đổi. Ảnh vỏ trống đã dựng lại; ảnh Archive của dáng này vẫn là dáng cũ.
+  trừ khi file Blender cũng được đổi. Ảnh vỏ trống đã dựng lại; 13 ảnh Archive của dáng này và ảnh bộ Froggy
+  cũng đã dựng lại theo 30 / 45 (ảnh tải 4K đang dựng, tới lúc đó vẫn là dáng cũ).
+- **Nút xanh, Don't save đỏ, thanh Body / Cap xám** (24/12). Bước đang mở, 2D / 3D, Render, Next và Save trong hộp thoại dùng
+  `--second` như các nút phụ; Don't save và nút xóa dùng đỏ `#d42a37` ở cả hai nền. Thanh phần: nền xám, viên trắng trượt tới
+  phần đang chọn, các phần khác mờ.
+- **2D / 3D ↔ Shape: một chuyển động, một bóng đổ** (24/12). Từ 3D thì quay và bay gối lên nhau. Bóng loãng và rộng ra khi cây son
+  ở trên không (`lift`), rồi nhường hẳn cho bóng của ảnh (`shade`), không bao giờ có hai bóng. Các thẻ bên chỉ hiện khi thẻ giữa đã đục.
+  3D chưa sẵn sàng thì hình 2D tự bay (`drawn()` trong `editor.js`), không dựng 3D trên sân trước nữa.
 - **2D → Shape một nhịp, menu ngôn ngữ** (24/12).
   - **2D → Shape:** không dựng 3D trên sân trước nữa. Khung 3D nằm phẳng đúng dưới hình 2D (`lift` trong `editor.js`,
     `shotLies` trong `preview3d.js`), rồi vừa bay về thẻ vừa xoay ra. Bản đang phóng to hoặc kéo lệch cũng vậy
-    (`cut` trong `onStage`: chỉ thấy trong khung sân, mở dần khi bay). 3D chưa sẵn sàng (mới mở Studio) thì đi đường cũ.
+    (`cut` trong `onStage`: chỉ thấy trong khung sân, mở dần khi bay). 3D chưa sẵn sàng: xem mục trên.
   - **Zoom trong 3D:** cây son vẫn tự xoay; chỉ bấm chuột hoặc phím mới dừng.
   - **Màu:** nút thứ hai, nút ngôn ngữ và dấu tích bước xong nền xanh dương. Thử cam nhạt một hôm rồi quay lại xanh. Đổi màu chỉ ở `--second`, `--on-second`, `--second-deep` (`tokens.css`), nút dùng `.btn-second`.
   - **Menu:** cuộn mở từ nút xuống và cuộn lên khi đóng (`menuDown` / `menuUp`), chữ đứng yên dưới mép cuộn.
@@ -422,7 +429,7 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 - **Cây son nằm giữa ảnh** (23/12): ảnh bước Shape và trang Design đặt cây son giữa khung ở mọi dáng (`lift` trong
   `shape-photos.js`, dời ảnh trong `tools/render/render.js`); trước đó ảnh vỏ trống bị nâng 7,65% như ảnh Archive.
 - **CL-SC02 theo bản R14** (23/12): thân và nắp mới từ `Coslab Containers.glb` R14 (đáy thu dần từ 12,8 mm, mặt tì phẳng); que,
-  đầu cọ, nút gạt giữ nguyên. Đường viền 2D lấy lại từ lưới mới. 13 ảnh Archive của dáng này còn là dáng cũ cho tới khi dựng lại.
+  đầu cọ, nút gạt giữ nguyên. Đường viền 2D lấy lại từ lưới mới. 13 ảnh Archive của dáng này đã dựng lại ngày 24/12.
 - **Khung phải đi vào từng lớp** (23/12): vào một bước, các hàng trượt lên lần lượt, chấm màu nảy vào theo sóng
   (`panelIn` trong `editor.js`; chỉ đổi transform và opacity, tắt khi máy bật giảm chuyển động).
 - **2D bỏ hết bóng và mảng sáng tối** (23/12): không còn `svg.canvas-svg-shadow`; phần trắng có viền mảnh để thấy trên nền trắng.

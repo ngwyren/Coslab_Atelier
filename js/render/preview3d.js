@@ -462,6 +462,8 @@
       this.targetRotX = 0.08;
       this.stood = 1; // 0: exactly over the 2D drawing, 1: the free 3D view (turnTo)
       this.shotK = 0; // 0: the free view … 1: as its product photo shows it (shotAt)
+      this.lift = 0; // 0 … 1: carried through the air (editor.js onStage): its shadow is wide and faint
+      this.shade = 1; // how much of its shadow shows: in its photo the photo's own takes over
       this.foldK = 0; // from that pose, 1: straight in front and flat, as the 2D drawing (set with shotK 1)
 
       // K-Beauty Studio Lights & Softbox Highlights
@@ -499,6 +501,7 @@
       shadowPlane.rotation.x = -Math.PI / 2;
       shadowPlane.position.y = 0.005;
       this._shadow = shadowMat;
+      this._floor = shadowPlane;
       this.scene.add(shadowPlane);
 
       this.group = new THREE.Group();
@@ -694,7 +697,8 @@
       const p = CL.ease(this.stood), turn = CL.ease(this.stood, 0.2), cam = this.camera, half = (deg) => Math.tan((deg * Math.PI) / 360);
       let { rotY, rotX, dist } = this, fov = FOV;
       const pan = this.pan.clone();
-      this._shadow.opacity = 0.45 * turn; // seen edge-on it was a dark line across the stage
+      this._shadow.opacity = 0.45 * turn * this.shade * (1 - 0.6 * this.lift); // seen edge-on it was a dark line across the stage
+      this._floor.scale.setScalar(1 + 0.45 * this.lift);
       if (this.stood < 1 && this._flat) {
         const { x, y, h } = this._flat, H = this.container.clientHeight || 1;
         const s2 = h / TUBE_H, s3 = H / (2 * dist * half(FOV)), s = Math.pow(s2, 1 - p) * Math.pow(s3, p); // pixels to the unit
@@ -799,17 +803,15 @@
     /** The 2D / 3D switch: the tube turns out of the 2D drawing (to 1) or back into it (to 0). `flat`: the
      *  drawing's place: { x, y } its centre from the middle of the view, h its height, in px. `step` is
      *  told at every frame how far it stands (0-1), and whether it is there; `place` says where the tube is.
-     *  `yaw`: out of the drawing it turns to this angle and stays, instead of going on to turn by itself.
      *  `ms`: how long the whole turn takes (TURN_MS if left out). */
-    turnTo(to, flat, step, yaw, ms) {
+    turnTo(to, flat, step, ms) {
       const still = this._reduceMQ && this._reduceMQ.matches;
       if (this.container.clientWidth !== this._w || this.container.clientHeight !== this._h) this._resize();
       this._flat = flat;
       if (to && !this.stood) {
         // from the front straight into turning by itself (spinNow): no stop in between
         this._front = 0;
-        this.rotY = this.targetRotY = yaw != null ? yaw : still ? -0.35 : 0;
-        if (yaw != null) this._touchAt = performance.now();
+        this.rotY = this.targetRotY = still ? -0.35 : 0;
       } else if (this.stood === 1) this._front = Math.round(this.targetRotY / (Math.PI * 2)) * Math.PI * 2;
       // pace: -1 to 1 of full speed. Pressed again on the way, it slows down and comes back
       const way = to ? 1 : -1;

@@ -1180,8 +1180,7 @@
         /** 2D ⇄ 3D without a cut: the 3D tube takes the drawing's place exactly, then turns out of it (or back into
          *  it): Preview3D.turnTo. The drawing stays glued to the tube while the one melts into the other, and the
          *  wall behind both comes up; all of it follows the turn, frame by frame.
-         *  row: on the way to the row of step 01 or back from it (syncShapes): a quicker turn; into 3D it turns as its
-         *  photo there shows it, and stays so. */
+         *  row: on the way back from the row of step 01 (syncShapes): a quicker turn. */
         async function switchView(view, row) {
           if (boxShown()) { boxView = view; boxStage.view(view); syncViewToggle(); return; }
           if (view === activeView) return;
@@ -1277,11 +1276,11 @@
           if (!standing) { step(view === '3d' ? 1 : 0, true); return; }
           canvasContainer.classList.add('is-turning');
           view3d.paused = false;
-          if (view === '3d' && !row) view3d.spinNow();
+          if (view === '3d') view3d.spinNow();
           drawingMoved = false;
           // in the very frame it is moved: the two are never seen apart
           followDrawing = () => { if (seq !== viewSeq || !view3d._turn) return; step(view3d.stood, false); view3d.renderer.render(view3d.scene, view3d.camera); };
-          view3d.turnTo(view === '3d' ? 1 : 0, flat, step, view === '3d' && row ? shotPose().yaw : undefined, row ? 720 : undefined);
+          view3d.turnTo(view === '3d' ? 1 : 0, flat, step, row ? 720 : undefined);
         }
 
         /** Puts the design into the 3D view, unless that very design is already there: building the
@@ -2348,18 +2347,13 @@
           rowComing = on && go; // no photo holds the way there up, nor comes between the turn and the way
           if (on && go && activeView === '2d') await lift(mineStill); // straight from the drawing to its photo
           if (!mineStill()) return;
-          if (on && go && !stands()) {
-            // The 3D view is not ready for that (just after opening the Studio): the drawing stands up first, turned as
-            // its photo shows it; one on its way up is waited for. Where no 3D view comes within a moment (a first visit
-            // on a slow machine), the row comes up by itself
-            if (activeView === '2d') { wasFlat = true; switchView('3d', true); }
+          if (on && go && activeView === '3d' && !stands()) { // still on its way up out of the drawing: to the end
             const up = () => stands() || activeView !== '3d';
             await until(up, 2400);
-            if (!up() && canvasContainer.classList.contains('is-turning')) await until(up, 1500); // on its way up: to the end
+            if (!up() && canvasContainer.classList.contains('is-turning')) await until(up, 1500);
             if (!mineStill()) return;
-            if (!up() && wasFlat) { wasFlat = false; switchView('2d'); } // still no 3D view: the drawing stays as it is, under the row
           }
-          // turned away in 3D: it comes round to its photo's pose where it stands, and goes over then
+          // turned away in 3D: it comes round to its photo's pose where it stands, and goes over from there
           if (on && go && stands() && !preview3DInstance.foldK && !(await facePhoto(mineStill))) return;
           if (!on) {
             if (!shapesUp) { // left before the row was up: the lipstick is still on the stage, and lies down again
@@ -2372,8 +2366,10 @@
               await Promise.race([view._built, new Promise((r) => setTimeout(r, 700))]);
               if (!mineStill()) return;
             }
+            if (go && activeView === '2d') await lift(mineStill); // it went as a drawing (drawn)
+            if (!mineStill()) return;
           }
-          const stage = go ? onStage(on) : null;
+          const stage = !go ? null : activeView === '2d' && !boxShown() ? drawn() : onStage(on);
           if (stage) awayFromStage(true);
           else if (preview3DInstance) preview3DInstance.paused = true;
           shapesUp = on;
@@ -2390,7 +2386,7 @@
             if (wasFlat && activeView === '3d' && !boxShown()) switchView('2d', true);
             wasFlat = false;
           };
-          if (stage && !stage.folds) stage.near = () => { if (mineStill()) { stage.freed(); free(); } };
+          if (stage && stage.fly && !stage.folds) stage.near = () => { if (mineStill()) { stage.freed(); free(); } };
           shapes.close(stage, free);
         }
         /** The 2D drawing becomes the lipstick itself without a change to be seen: the 3D view lies flat exactly under it
@@ -2425,12 +2421,13 @@
         /** How the photo of step 01 sees the lipstick in its shape: that photo's camera (CL.shotPose). */
         const shotPose = () => { const shot = photos.shot(design.model); return CL.shotPose(shot.design, shot.opts); };
         let facing = 0, stages = 0; // counts the turns of facePhoto, and the stages made (onStage): only the last one tidies up
-        /** Turns the lipstick on the stage as its photo shows it, in the start framing. Resolves true when it stands so
-         *  (or all but: the way over takes the rest along, so there is no stop); left meanwhile, it turns back: false. */
+        /** Turns the lipstick on the stage as its photo shows it, in the start framing. Resolves true when it is about
+         *  half way round (sooner if it has not far to turn): it sets off then and turns to the end as it goes, so the
+         *  one runs into the other. Left meanwhile, it turns back: false. */
         async function facePhoto(wanted) {
           const view = preview3DInstance, me = ++facing;
           view.shotAt(shotPose());
-          const ms = 300 + 420 * Math.min(1, Math.abs(view._shot.yaw - view.rotY) / Math.PI);
+          const far = Math.abs(view._shot.yaw - view.rotY), ms = 300 + 420 * Math.min(1, far / Math.PI), go = 0.5 * Math.min(1, far);
           for (let last = 0; ;) {
             const ts = await new Promise((r) => requestAnimationFrame(r));
             if (me !== facing || view !== preview3DInstance || !root.isConnected) return false;
@@ -2438,7 +2435,7 @@
             view.shotK = CL.clamp(view.shotK + (way * (last ? Math.min(34, ts - last) : 0)) / ms, 0, 1);
             view._dirty = true;
             last = ts;
-            if (way > 0 && view.shotK > 0.9) return true;
+            if (way > 0 && view.shotK >= go) return true;
             if (way < 0 && !view.shotK) { view._shot = null; return false; }
           }
         }
@@ -2451,6 +2448,18 @@
           if (!on) host.style.transform = host.style.opacity = host.style.clipPath = '';
           void canvasContainer.offsetWidth;
           canvasContainer.classList.remove('is-swapping');
+        }
+        /** The 2D drawing as it stands on the stage, to go to its photo or to come back from it as a picture: while the
+         *  3D view is not ready (just after the Studio has opened), or where there is none. */
+        function drawn() {
+          const svg = document.querySelector('#canvasSvgHolder svg.canvas-svg-root:not(.canvas-ghost)');
+          if (!svg) return null;
+          const { SCENE } = CL.models, tube = CL.models.getModel(design.model), h = tube.h * tube.scale, m = svg.getScreenCTM();
+          const o = shapes.el.getBoundingClientRect(), b = svg.getBoundingClientRect(), c = canvasContainer.getBoundingClientRect(), node = svg.cloneNode(true);
+          node.querySelectorAll('[data-gizmo-layer]').forEach((n) => n.remove());
+          node.style.cssText = `position:absolute;left:${b.left - o.left}px;top:${b.top - o.top}px;width:${b.width}px;height:${b.height}px;transform:none;overflow:visible`;
+          const y = m.d * (SCENE.ground - h / 2) + m.f, tall = m.d * h, out = y - tall / 2 < c.top || y + tall / 2 > c.bottom;
+          return { node, x: m.a * SCENE.cx + m.e - o.left, y: y - o.top, h: tall, over: stageControls, cut: out ? [c.left - o.left, c.top - o.top, c.right - o.left, c.bottom - o.top] : null };
         }
         /** The lipstick itself, to go to its photo or to come back from it (shape-carousel.js, a stage with `fly`):
          *  the 3D view's own picture is moved and scaled over the row with the way, and meanwhile the view turns the
@@ -2507,17 +2516,22 @@
           return {
             folds: !!flat && !out,
             x: left + at.x, y: top + at.y, h: at.h, over: stageControls,
-            fly({ x, y, h, o: shown, dt, z }) {
+            fly({ x, y, h, o: shown, shade, dt, z }) {
               if (off) return true;
+              let fresh = false; // it is to be drawn again
               if (flat || (folded && view.foldK)) {
                 if (!from) from = z || 1;
                 view.foldK = flat ? soft(z, 0.2, 0.9) : z < 0.02 ? 0 : folded * soft(z, 0, from);
-                draw(k);
+                fresh = true;
               }
+              // up in the air half way: its shadow is wide and faint there, and gathers under it as it comes down
+              const up = CL.round(Math.sin(Math.PI * CL.clamp(z, 0, 1)), 3), dark = CL.round(shade, 3);
+              if (view.lift !== up || view.shade !== dark) { view.lift = up; view.shade = dark; fresh = true; }
               if (k < 1 && dt && !own) {
                 k = Math.min(1, k + (dt * 1000) / ms);
-                if (!lite || k === 1 || frames++ % 2 === 0) draw(k);
+                fresh = true;
               }
+              if (fresh && !own && (!lite || k !== view.shotK && k === 1 || frames++ % 2 === 0)) draw(k);
               const now = own ? back : seen(), s = h / now.h; // (the view moves by itself again: from where it stood)
               flying(true);
               host.style.transform = `translate(${CL.round(x - left - now.x * s, 2)}px, ${CL.round(y - top - now.y * s, 2)}px) scale(${CL.round(s, 4)})`;
@@ -2541,7 +2555,7 @@
               copy.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${r.width}px;height:${r.height}px`;
               return { node: copy, x: left + now.x, y: top + now.y, h: now.h };
             },
-            rest() { off = true; flying(false); if (flat && me === stages) { lay(false); syncViewToggle(); } },
+            rest() { off = true; view.lift = 0; view.shade = 1; view._dirty = true; flying(false); if (flat && me === stages) { lay(false); syncViewToggle(); } },
             /** Back on the stage, it is the 2D drawing from here on. */
             lie() {
               viewSeq++;

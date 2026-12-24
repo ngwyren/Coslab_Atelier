@@ -58,7 +58,7 @@
             shareBox),
           nameField),
         CL.h('span.leave-share-cap', { 'aria-hidden': 'true' }));
-      const saveB = CL.h('button.btn.btn-primary', { type: 'button', text: t('editor.save'), onclick: () => {
+      const saveB = CL.h('button.btn.btn-second.leave-save', { type: 'button', text: t('editor.save'), onclick: () => {
         if (shareBox.checked && !author.value.trim()) { CL.fieldError(author, t('ui.authorNeeded'), true).focus(); return; }
         close(shareBox.checked ? { share: author.value.trim() } : 'save');
       } });
@@ -70,7 +70,7 @@
           share ? shareRow : null,
           CL.h('div.leave-actions' + (saving ? '.is-two' : ''), null,
             CL.h('button.btn.btn-ghost.leave-stay', { type: 'button', text: t(saving ? 'common.cancel' : 'ui.leaveStay'), onclick: () => close('stay') }),
-            saving ? null : CL.h('button.btn.btn-second', { type: 'button', text: t('ui.leaveDiscard'), onclick: () => close('discard') }),
+            saving ? null : CL.h('button.btn.btn-danger', { type: 'button', text: t('ui.leaveDiscard'), onclick: () => close('discard') }),
             saveB)),
         CL.h('span.leave-cap', { 'aria-hidden': 'true' }));
       const modal = CL.h('div.modal.leave-modal' + (share ? '' : '.is-plain'), { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'leaveTitle', 'aria-describedby': 'leaveMsg' },

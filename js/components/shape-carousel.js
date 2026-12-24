@@ -23,9 +23,9 @@
                where the stage shows it (position: absolute; px from el's corner), its middle and its height; cut: the
                stage's window [left, top, right, bottom], if the lipstick reaches out of it (zoomed in); over(v): how much
                the stage's own controls show, 1 … 0, as they stand above the lipstick. Without a stage: a plain fade
-               Or the lipstick goes itself, no picture of it: { fly, land, rest, x, y, h, over }. fly({ x, y, h, o, dt, z })
+               Or the lipstick goes itself, no picture of it: { fly, land, rest, x, y, h, over }. fly({ x, y, h, o, shade, dt, z })
                is told at every frame where its middle is to be and how tall it is (px from el's corner), how much of
-               it shows, how long the frame is (s) and how far it is from its photo (z, 1 on the stage); it answers whether it stands as in its photo yet: only then
+               it shows (o) and of its shadow (shade: the photo brings its own), how long the frame is (s) and how far it is from its photo (z, 1 on the stage); it answers whether it stands as in its photo yet: only then
                does the photo take over. land(): its picture as it stands on its card, { node, x, y, h } as above, to
                wait there for a photo still to come. rest(): it is no longer on its way. near(): on its way back, it
                is nearly on the stage (what it does next there may begin). folds: on its way back it does not
@@ -49,7 +49,7 @@
   const LOOKS = ['is-colour', 'is-grey', 'is-soft', 'is-softer']; // a photo's look at 0, 1, 2 and 3 places
   const PACE = 7.5; // per second: how fast the row comes to rest
   const OPEN = 7; // … and opens
-  const CARRY = 6.5; // … and the lipstick goes between the stage and its photo; firmer the longer it is on its way, so it does not creep in
+  const CARRY = 3.8, FIRM = 14; // … and the lipstick goes between the stage and its photo: it sets off softly, and is firmer the longer it is on its way, so it does not creep in
   const NEAR = 0.93; // how far back on the stage it is "nearly there": the row has all but gone
   const SIGNS = [[/[0-9]/, '0123456789'], [/[A-Z]/, 'ACEFHKLNSTVXZ']]; // the units (ml, mm) stay
   // the lipstick stands in the middle of its photo (js/studio/shape-photos.js, tools/render/render.js); how tall the
@@ -112,6 +112,7 @@
     function put() {
       const z = carry ? carry.z : 0, way = carry ? along(carry) : { x: 0, y: 0, s: 1 };
       const u = CL.clamp((fan - 0.35) / 0.65, 0, 1), out = late ? u * u * (2 - u) : fan; // how far the others have come out
+      const clear = 1 - soft(z, 0.25, 0.5); // the others show once the card in the middle is solid: nothing is seen through it
       show(back, 1 - soft(z, 0.3, 1));
       show(label, 1 - soft(z, 0.05, 0.55));
       if (carry && carry.over) carry.over(soft(z, 0.3, 1));
@@ -120,28 +121,29 @@
         const x = Math.sign(d) * (near * pitch() + (n - near) * far()) * out + way.x, w = 1 - (1 - SMALL) * near;
         const k = Math.min(Math.floor(n), FADE.length - 2);
         const off = Math.abs(x) - (width * w) / 2 > room + far(); // the next one to come in is drawn already
-        show(c.el, off ? 0 : (FADE[k] + (FADE[k + 1] - FADE[k]) * (n - k)) * (n < 0.5 ? 1 : late ? Math.min(1, out * 4) : fan));
+        show(c.el, off ? 0 : (FADE[k] + (FADE[k + 1] - FADE[k]) * (n - k)) * (n < 0.5 ? 1 : late ? Math.min(1, out * 4) * clear : fan));
         const own = carry && carry.i === i; // the lipstick is on this one
-        // … and stands there otherwise than its photo has it (it is still turning, or folds flat on its way back): the
-        // photo is not seen round its edges, only the paper is
-        const bare = own && !!carry.fly && carry.seen === 1 && (carry.to ? !!carry.folds : !carry.posed);
+        // … and hands over to the photo, or takes over from it, in two halves: the photo comes up under it, and its own
+        // shadow goes as the photo's comes, so there is never more than one; then it goes, over the very same picture.
+        // Until then the photo is not seen round its edges, only the paper is
+        const under = own ? Math.max(CL.clamp(2 - 2 * carry.seen, 0, 1), near) : 1;
         // from one look to the next: the next comes up under the one before, then that one goes, so nothing
         // shows through on the way
         c.looks.forEach((look, j) => {
           const t = n - j, end = j === LOOKS.length - 1;
           const v = j === 0 ? 1 - n : t < 0 ? (j === 1 ? 1 : 2 * (t + 1)) : end ? 1 : 2 - 2 * t;
-          show(look, off || bare ? 0 : CL.clamp(v, 0, 1));
+          show(look, off ? 0 : CL.clamp(v, 0, 1) * (j && under < 1 ? near : under)); // (its grey look is not to show through the coloured one)
         });
-        show(c.pics, own ? 1 - soft(z, 0.62, 1) : 1);
+        show(c.pics, own ? 1 - soft(z, 0.45, 1) : 1);
         if (own) {
-          const o = carry.seen * (1 - near);
+          const o = Math.min(1, 2 * carry.seen) * (1 - near);
           if (carry.stand) show(carry.stand, o);
           if (carry.stand && carry.cut) carry.stand.style.clipPath = windowAt(z, carry.cut);
           if (carry.fly) { // itself: where its photo's lipstick is, on this card
             const p = inPhoto(i), s = w * way.s;
-            carry.posed = carry.fly({ x: room + x, y: middle + way.y + s * (p.y - p.H / 2), h: p.h * s, o, dt: tick, z });
+            carry.posed = carry.fly({ x: room + x, y: middle + way.y + s * (p.y - p.H / 2), h: p.h * s, o, shade: 1 - under, dt: tick, z });
           }
-          c.el.classList.toggle('is-blank', bare || (!c.fresh && (n < 0.2 || !c.looks[1].firstChild))); // bare paper under it until its photo is there
+          c.el.classList.toggle('is-blank', !c.fresh && (n < 0.2 || !c.looks[1].firstChild)); // bare paper under it until its photo is there
         }
         c.el.style.transform = `translate(${CL.round(x, 2)}px, ${CL.round(way.y, 2)}px) scale(${CL.round(own ? w * way.s : w, 4)})`;
         const top = String(20 - Math.round(n * 2));
@@ -253,12 +255,12 @@
       let there = true;
       if (carry) {
         const c = carry, fresh = cards[c.i].fresh;
-        [c.z, c.vel] = spring(c.z, c.vel, c.to, CARRY * (1 + (c.age += dt)), dt);
+        [c.z, c.vel] = spring(c.z, c.vel, c.to, CARRY + FIRM * (c.age += dt), dt);
         there = Math.abs(c.z - c.to) < 0.0012;
         if (there) { c.z = c.to; c.vel = 0; }
         // the stage's lipstick gives way to the photo, once there is one and it stands as the photo shows it; if
         // that comes late, over a third of a second
-        const want = c.folds ? soft(c.z, 0.01, 0.14) : c.to || (fresh && c.posed) ? soft(c.z, 0.3, 0.6) : 1; // quickly, and at full speed: no lettering is seen twice
+        const want = c.folds ? soft(c.z, 0.01, 0.19) : c.to || (fresh && c.posed) ? soft(c.z, 0.3, 0.6) : 1; // quickly, and at full speed: no lettering is seen twice
         c.seen = c.to ? Math.max(c.seen, want) : Math.max(want, c.seen - dt / 0.3);
         if (there && c.to) { landed(c); return; }
         if (c.to && c.near && c.z > NEAR) { const near = c.near; c.near = null; near(); }
