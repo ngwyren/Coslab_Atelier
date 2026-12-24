@@ -93,12 +93,13 @@
   opacity: 0.6;
   letter-spacing: 0.01em;
   text-align: center;
-  transition: color 0.35s var(--ease-framer), opacity 0.35s var(--ease-framer);
+  -webkit-text-stroke: 0 currentColor;
+  transition: color 0.35s var(--ease-framer), opacity 0.35s var(--ease-framer), -webkit-text-stroke-width 0.35s var(--ease-framer);
   white-space: nowrap;
 }
 @media (hover: hover) { .main-nav a:hover { opacity: 0.85; } }
 .main-nav a.is-active, .main-nav a.is-lit { opacity: 1; } /* same weight as the others, so the label keeps its width */
-.main-nav a.is-lit { color: #000; } /* over the white pill, in the dark theme too */
+.main-nav a.is-lit { color: #000; -webkit-text-stroke-width: var(--lit); } /* under the white pill (dark theme too): bold */
 
 /* Sliding pill indicator (Floating Pill Nav). It is made of three pieces, a stretching middle and
    two round ends, that move by transform alone. The browser animates transforms off the main

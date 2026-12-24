@@ -1,15 +1,17 @@
 /* Archive render runner: renders Archive cards with the recipe in docs/archive-renders.md and posts each
    picture to /__save/<id>.webp (serve.ps1 writes it to archive-new/ in the repo, git-ignored).
    shape-<model> is the empty clear container instead, for the Design page (3:4, framed like shape-photos.js).
-   Loaded by render.html, which serve.ps1 builds from index.html: render.html?ids=a,b,c[&samples=320][&hd=4k]#/design
+   Loaded by render.html, which serve.ps1 builds from index.html: render.html?ids=a,b,c[&samples=320][&hd=4k][&gentle=1]#/design
    Started by render.ps1 in its own headless browser profile. */
 (() => {
   const q = new URLSearchParams(location.search);
   // Nobody is using this browser: the tracer's rests between batches (a 3 ms poll, and dt * 0.3, hardly ever
   // a whole number) become plain turns of the event loop, so the GPU is never left idle. Others stay timers.
+  // gentle=1 makes the rests longer instead (about half load): for a PC that crashes under full load.
   const timer = window.setTimeout.bind(window), turns = [], ch = new MessageChannel();
   ch.port1.onmessage = () => { const f = turns.shift(); if (f) f(); };
-  window.setTimeout = (fn, ms, ...a) => (typeof fn === 'function' && (ms === 3 || (ms > 0 && ms < 400 && !Number.isInteger(ms))) ? (turns.push(() => fn(...a)), ch.port2.postMessage(0), 0) : timer(fn, ms, ...a));
+  if (q.get('gentle')) window.setTimeout = (fn, ms, ...a) => timer(fn, ms < 400 && !Number.isInteger(ms) ? ms * 3.3 : ms, ...a);
+  else window.setTimeout = (fn, ms, ...a) => (typeof fn === 'function' && (ms === 3 || (ms > 0 && ms < 400 && !Number.isInteger(ms))) ? (turns.push(() => fn(...a)), ch.port2.postMessage(0), 0) : timer(fn, ms, ...a));
   const ids = (q.get('ids') || '').split(',').filter(Boolean);
   const samples = +q.get('samples') || 320;
   // hd=4k: 3072 x 3840 (4K tall); hd=2: 1920 x 2400
@@ -78,7 +80,9 @@
       await CL.loadStudio();
       const gl = document.createElement('canvas').getContext('webgl2');
       const dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
-      await say('gpu: ' + (dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unknown') + ' | samples ' + samples + ' | ' + ids.length + ' to do');
+      const card = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unknown';
+      await say('gpu: ' + card + ' | samples ' + samples + ' | ' + ids.length + ' to do');
+      if (/Basic Render|SwiftShader/.test(card)) throw new Error('no graphics card'); // the driver went down: render.ps1 stops
       // Every print must carry its own fonts (a fetch that fails quietly would print in a fallback face):
       // fetched again until each text face is really embedded, else this picture stops with an error.
       const orig = CL.exporter.fontCSS, memo = new Map();

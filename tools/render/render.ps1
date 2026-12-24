@@ -3,12 +3,13 @@
 #   .\tools\render\render.ps1                 all cards, normal size (960 x 1200)
 #   .\tools\render\render.ps1 -hd 4k          all cards, 4K (3072 x 3840)
 #   .\tools\render\render.ps1 -ids a,b,c      only these cards
+#   .\tools\render\render.ps1 -gentle         the card rests between batches (about half load): for a PC that crashes at full load
 #   .\tools\render\render.ps1 -ids shape-cl-sc01,...   the empty containers of the Design page: copy them by
 #                                             hand to assets/models/photos/<model>.webp and bump ?v= in js/data/models.js
 #   .\tools\render\render.ps1 -install        copy finished pictures into assets/archive and bump their ?v=
 # Pictures already in archive-new are skipped, so a rerun picks up where it stopped. The browser is
 # restarted when it stalls, errors or closes.
-param([string]$ids = "", [string]$hd = "", [int]$samples = 320, [int]$stallMin = 12, [int]$port = 8090, [switch]$install)
+param([string]$ids = "", [string]$hd = "", [int]$samples = 320, [int]$stallMin = 12, [int]$port = 8090, [switch]$gentle, [switch]$install)
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $out = Join-Path $repo 'archive-new'
 if (-not (Test-Path $out)) { New-Item -ItemType Directory $out | Out-Null }
@@ -35,7 +36,7 @@ if ($install) {
 }
 
 $suffix = if ($hd -eq "4k") { "-4k" } elseif ($hd) { "-${hd}x" } else { "" }
-$hdq = if ($hd) { "&hd=$hd" } else { "" }
+$hdq = $(if ($hd) { "&hd=$hd" }) + $(if ($gentle) { "&gentle=1" })
 $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $edge) { "Microsoft Edge not found"; exit 1 }
 $prof = Join-Path $env:TEMP "coslab-render-prof-$port"
@@ -75,6 +76,7 @@ for ($round = 1; $round -le 30; $round++) {
       if ($w -gt $last) { $last = $w }
       $txt = Get-Content $log -Raw
       if ($txt -match 'ALL DONE') { break }
+      if ($txt -match 'no graphics card') { "the browser lost the graphics card: restart the PC, then run this again"; Stop-Render; exit 1 }
       if ($txt -match 'ERROR') { "error in round ${round}:"; ($txt -split "`n" | Select-Object -Last 4); break }
     }
     if (((Get-Date) - $last).TotalMinutes -gt $stallMin) { "stalled in round ${round}"; break }

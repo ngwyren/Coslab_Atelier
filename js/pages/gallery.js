@@ -91,7 +91,7 @@
         box.querySelectorAll('.sc-card:not(.sc-rise)').forEach((c) => { c.classList.add('sc-rise'); revealer.observe(c); });
       };
 
-      const photo = (id) => `assets/archive/${id}.webp?v=44`, photo4k = (id) => `assets/archive/4k/${id}.webp?v=6`;
+      const photo = (id) => `assets/archive/${id}.webp?v=44`, photo4k = (id) => `assets/archive/4k/${id}.webp?v=7`;
       // A picture that is not here yet (a first visit) melts in when it comes, over its card's own colour;
       // one the browser has already is simply there (css/pages.css, "is-coming").
       const coming = (pic) => {
