@@ -67,13 +67,13 @@
   padding: 0 14px;
   border-radius: 10px;
   border: 1px solid transparent;
-  background: var(--blue);
+  background: var(--peach);
   font-size: 13.5px;
   font-weight: 600;
-  color: #fff;
+  color: var(--on-peach);
   transition: background-color 0.2s var(--ease-framer), opacity 0.12s ease;
 }
-@media (hover: hover) { .studio-back-link:hover { background: var(--blue-deep); } }
+@media (hover: hover) { .studio-back-link:hover { background: var(--peach-deep); } }
 .studio-back-link svg {
   width: 15px;
   height: 15px;
@@ -158,12 +158,12 @@
 .studio-step-pill.is-done {
   color: var(--fg-text);
 }
-/* finished step: blue circle with a drawn, centred tick (::before below) */
+/* finished step: light orange circle with a drawn, centred tick (::before below) */
 .studio-step-pill.is-done .step-num {
   position: relative;
   font-size: 0;
-  background: #0a7cff;
-  color: #ffffff;
+  background: var(--peach);
+  color: var(--on-peach);
 }
 .studio-step-pill.is-active {
   background: #18181b;
@@ -1243,7 +1243,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   content: '';
   position: absolute;
   inset: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 12.4l3.4 3.4L17 8.8'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b1714' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 12.4l3.4 3.4L17 8.8'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 
 /* Fewer words: code shown quietly */
@@ -1444,7 +1444,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 :is(.is-turning, .is-swapping) :is(.canvas-viewport, .preview-3d-host, .studio-wall) { transition: none; }
 /* step 01: the lipstick has left the stage for its photo (editor.js syncShapes) */
 .is-away :is(.canvas-viewport, .preview-3d-host) { opacity: 0; }
-.is-away :is(.canvas-top, .canvas-help, .canvas-floating-controls) { z-index: 61; transition: none; } /* above .shape-step, fading with the way */
+.is-away :is(.canvas-top, .canvas-help, .canvas-floating-controls) { z-index: 62; transition: none; } /* above .shape-step, fading with the way */
 /* … and is on its way there or back: the 3D view's own picture is moved over the row (editor.js onStage) */
 .editor-canvas-container.is-flying { overflow: visible; }
 .is-flying > .preview-3d-host { z-index: 61; pointer-events: none; transition: none; transform-origin: 0 0; will-change: transform, opacity; }
@@ -1739,7 +1739,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 [dir="rtl"] .fg-num-input { direction: ltr; text-align: end; }
 
 /* RTL: back and undo/redo arrows point the reading way; after the hover reset above so hover keeps the flip */
-[dir="rtl"] .studio-back-link svg, [dir="rtl"] .studio-step-footer .btn-blue svg,
+[dir="rtl"] .studio-back-link svg, [dir="rtl"] .studio-step-footer .btn-peach svg,
 [dir="rtl"] #btnUndo svg, [dir="rtl"] #btnRedo svg { transform: scaleX(-1); }
 
 /* touch screens: small stage and field controls grow to at least 34-36px; the desktop look is unchanged */

@@ -516,12 +516,12 @@
       const el = this.renderer.domElement;
       this.ro = new ResizeObserver(() => this._resize());
       this.ro.observe(this.container);
-      // `idleSpin` (ms): the lipstick turns by itself from the start; any click, key or scroll on the
-      // page stops it at once, and it turns again once nothing has been touched for that long
+      // `idleSpin` (ms): the lipstick turns by itself from the start; any click or key on the
+      // page stops it at once, and it turns again once nothing has been touched for that long (it goes on while zoomed)
       if (this.opts.idleSpin) {
         this._touchAt = -Infinity;
         this._onTouch = () => { this._touchAt = performance.now(); };
-        ['pointerdown', 'keydown', 'wheel'].forEach((t) => window.addEventListener(t, this._onTouch, { capture: true, passive: true }));
+        ['pointerdown', 'keydown'].forEach((t) => window.addEventListener(t, this._onTouch, { capture: true, passive: true }));
       }
       // a restored context starts blank: draw again even when nothing moves
       el.addEventListener('webglcontextrestored', () => { this._dirty = true; });
@@ -774,6 +774,20 @@
       this._dirty = true;
     }
 
+    /** From the 2D drawing, at rest there, on to its photo without standing up first: in the photo's pose, folded flat (foldK 1). */
+    shotLies(pose) {
+      if (this.container.clientWidth !== this._w || this.container.clientHeight !== this._h) this._resize();
+      const home = this._home();
+      this._turn = null;
+      this.stood = this.shotK = this.foldK = 1;
+      this.rotY = this.targetRotY = pose.yaw;
+      this.rotX = this.targetRotX = 0.08;
+      this.dist = this.targetDist = this._homeDist = home.dist;
+      this.pan.set(0, home.panY, 0);
+      this.targetPan.copy(this.pan);
+      this._touchAt = performance.now();
+      this.shotAt(pose);
+    }
     /** It has come from its photo straight into the drawing (foldK 1): from here on it is the 2D view's, at rest. */
     shotFlat(flat) {
       this.shotFree();
@@ -1388,7 +1402,7 @@
       if (!this.ok) return;
       this._disposed = true;
       cancelAnimationFrame(this._raf);
-      if (this._onTouch) ['pointerdown', 'keydown', 'wheel'].forEach((t) => window.removeEventListener(t, this._onTouch, { capture: true }));
+      if (this._onTouch) ['pointerdown', 'keydown'].forEach((t) => window.removeEventListener(t, this._onTouch, { capture: true }));
       this.ro && this.ro.disconnect();
       this._clear();
       if (this._artCache) { this._artCache.forEach((x) => x.dispose()); this._artCache.clear(); }

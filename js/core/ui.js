@@ -185,10 +185,9 @@
     left = CL.clamp(left, 8, window.innerWidth - mw - 8);
     let top = r.bottom + 6;
     if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 6);
-    m.style.left = left + 'px';
-    m.style.top = top + 'px';
-    // grow from the trigger, whichever side the menu landed on
-    m.style.transformOrigin = CL.clamp(r.left + r.width / 2 - left, 0, mw) + 'px ' + (top < r.top ? 'bottom' : 'top');
+    m.style.left = Math.round(left) + 'px'; // on whole pixels: its letters are sharp and do not shift
+    m.style.top = Math.round(top) + 'px';
+    m.style.setProperty('--shut', top < r.top ? '100% 0 0 0' : '0 0 100% 0'); // it rolls out of the trigger, whichever side it landed on
     openMenu = m;
     if (isLang) {
       // the names drop in one after another, and one soft pill glides to the name under the
@@ -252,7 +251,7 @@
     }
     if (openMenu) {
       document.removeEventListener('pointerdown', openMenu._outside);
-      CL.fadeOut(openMenu, 120);
+      CL.fadeOut(openMenu, 180);
       openMenu = null;
     }
   };

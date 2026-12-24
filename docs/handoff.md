@@ -12,6 +12,13 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 ## Đã xong (đã push lên main)
 
+- **2D → Shape một nhịp, nút cam nhạt, menu ngôn ngữ** (24/12).
+  - **2D → Shape:** không dựng 3D trên sân trước nữa. Khung 3D nằm phẳng đúng dưới hình 2D (`lift` trong `editor.js`,
+    `shotLies` trong `preview3d.js`), rồi vừa bay về thẻ vừa xoay ra. Bản đang phóng to hoặc kéo lệch cũng vậy
+    (`cut` trong `onStage`: chỉ thấy trong khung sân, mở dần khi bay). 3D chưa sẵn sàng (mới mở Studio) thì đi đường cũ.
+  - **Zoom trong 3D:** cây son vẫn tự xoay; chỉ bấm chuột hoặc phím mới dừng.
+  - **Màu:** `--blue` thành `--peach` (cam nhạt, chữ `--on-peach`), `.btn-blue` thành `.btn-peach`; dấu tích bước xong cũng cam.
+  - **Menu:** cuộn mở từ nút xuống và cuộn lên khi đóng (`menuDown` / `menuUp`), chữ đứng yên dưới mép cuộn.
 - **PDF xuất từ web theo mẫu in** (24/12). Trang 2 của PDF giờ là Print Guideline 480 × 270 mm, tỉ lệ 1:1, dựng theo
   bố cục "Coslab - Mau in cho Claude.pdf" (`js/render/print-guide.js`): khung thông tin, rồi năm nhóm Front & back,
   Gradation, Color layout, Print layout, Proposed print area. Đường nét và chữ là vector; màu, artwork là ảnh theo DPI

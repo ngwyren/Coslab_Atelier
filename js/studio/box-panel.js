@@ -25,7 +25,7 @@
   const row = (label, options, current, onPick) => CL.h('div.easy-row', null, CL.h('span.easy-label', { text: label }), seg(label, options, current, onPick));
   const sizes = () => [['s', t('ui.small')], ['m', t('ui.medium')], ['l', t('ui.large')]];
   const places = () => [['top', t('ui.posTop')], ['mid', t('ui.posMiddle')], ['bottom', t('ui.posBottom')]];
-  const button = (icon, text, onclick) => CL.h('button.btn.btn-blue.btn-sm', { type: 'button', html: CL.icon(icon) + `<span>${CL.esc(text)}</span>`, onclick });
+  const button = (icon, text, onclick) => CL.h('button.btn.btn-peach.btn-sm', { type: 'button', html: CL.icon(icon) + `<span>${CL.esc(text)}</span>`, onclick });
   const dropzone = (title, hint, onclick) => CL.h('button.studio-upload-dropzone', { type: 'button', onclick },
     CL.h('div.upload-icon-circle', { html: CL.icon('upload') }), CL.h('strong', { text: title }), CL.h('span', { text: hint }));
   const filePick = (onFile) => {

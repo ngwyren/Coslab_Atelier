@@ -140,12 +140,12 @@ html:not(.has-mq) .footer-marquee { animation: faceWait 4s step-end; }
 .btn-danger { background: var(--danger); color: #fff; }
 @media (hover: hover) { .btn-danger:hover { background: var(--danger); filter: brightness(1.08); box-shadow: 0 8px 24px -6px var(--danger-soft); } }
 [data-theme="dark"] .btn-danger { color: #1a0507; }
-/* the second button (Save beside Export, Don't save, Run in background): a blue shape, no outline */
-.btn-blue {
-  background: var(--blue);
-  color: #fff;
+/* the second button (Save beside Export, Don't save, Run in background): a light orange shape, no outline */
+.btn-peach {
+  background: var(--peach);
+  color: var(--on-peach);
 }
-@media (hover: hover) { .btn-blue:hover { background: var(--blue-deep); } }
+@media (hover: hover) { .btn-peach:hover { background: var(--peach-deep); } }
 
 .btn-ghost {
   background: transparent;
@@ -272,7 +272,7 @@ svg.ic {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  animation: scaleUp 0.16s var(--ease);
+  animation: menuDown 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .menu button {
   display: flex;
@@ -358,8 +358,7 @@ svg.ic {
 
 /* Opening: the menu unfolds from the button, the names drop in one after another, and one soft
    pill glides under the pointer (js/core/ui.js); it stands in for each name's own background */
-.menu-simple-lang { animation: langMenuIn 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
-.menu-simple-lang > .menu-lang-opt { position: relative; z-index: 1; animation: langRowIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 22ms + 30ms); }
+.menu-simple-lang > .menu-lang-opt { position: relative; z-index: 1; will-change: transform, opacity; animation: langRowIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 32ms + 40ms); }
 .menu-simple-lang > .menu-lang-opt, .menu-simple-lang > .menu-lang-opt.is-active { background: transparent; }
 .menu-simple-lang > .menu-lang-opt:focus-visible { outline: none; }
 .menu-glide {
@@ -369,10 +368,7 @@ svg.ic {
 }
 .menu-glide.no-anim { transition: none; }
 .menu-simple-lang:has(.menu-lang-opt:focus-visible) .menu-glide { box-shadow: inset 0 0 0 1.5px var(--text); }
-/* a language chosen: the names go where they stand (the menu's own leaving shrinks and lifts them) */
-.menu-simple-lang.is-leaving { animation: leaveFade 0.12s ease forwards; }
-@keyframes langMenuIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes langRowIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
+@keyframes langRowIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .menu-simple-lang > .menu-lang-opt { animation: none; }
   .menu-glide { transition: opacity 0.12s ease; }
@@ -535,11 +531,13 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
 /* ---------- Leaving: dialogs and menus go as softly as they come ---------- */
 .modal-backdrop.is-leaving { animation: leaveFade 0.18s ease forwards; pointer-events: none; }
 .modal-backdrop.is-leaving .modal { animation: leaveModal 0.18s ease forwards; }
-.menu.is-leaving { animation: leaveMenu 0.12s ease forwards; }
+.menu.is-leaving { animation: menuUp 0.18s cubic-bezier(0.4, 0, 1, 1) forwards; }
 @keyframes leaveFade { to { opacity: 0; } }
 /* What holds words comes and goes by fading only: grown or moved into place, its letters were seen to shift */
 @keyframes leaveModal { to { opacity: 0; } }
-@keyframes leaveMenu { to { opacity: 0; } }
+/* A menu rolls down out of its button and back up into it (--shut: which edge; js/core/ui.js): its words stand still under the moving edge */
+@keyframes menuDown { from { clip-path: inset(var(--shut) round 14px); opacity: 0.4; } to { clip-path: inset(-40px round 14px); opacity: 1; } }
+@keyframes menuUp { from { clip-path: inset(0 round 14px); } to { clip-path: inset(var(--shut) round 14px); opacity: 0; } }
 /* Entrances used by .menu, .toast, .modal and .modal-backdrop (they were never defined, so these popped in) */
 @keyframes scaleUp { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }

@@ -530,7 +530,7 @@
           location.hash = origin.hash;
         }
 
-        const saveBtn = CL.h('button.btn.btn-sm.btn-blue', {
+        const saveBtn = CL.h('button.btn.btn-sm.btn-peach', {
           html: CL.icon('save') + `<span>${t('editor.save')}</span>`,
           'aria-label': t('editor.save'),
           // the leave dialog's card: Save, and on its switch the Archive too (pictured for them)
@@ -2287,7 +2287,7 @@
           // Back always exists: on the first step it leaves the Studio like the link at the top, on the box's first one
           // it goes to the lipstick (or to where the box was opened from)
           const before = () => (!boxSide || boxFirst() ? topbar.querySelector('.studio-back-link').click() : goToStep(BOX_AT - 1, false));
-          const backBtn = CL.h('button.btn.btn-blue', {
+          const backBtn = CL.h('button.btn.btn-peach', {
             html: CL.icon('arrowLeft'),
             'aria-label': t('common.back'),
             onclick: () => (activeStepIdx > 0 ? goToStep(activeStepIdx - 1) : before()),
@@ -2346,9 +2346,12 @@
           const mine = ++shapeTurn, mineStill = () => mine === shapeTurn && root.isConnected;
           const go = !!carry && !boxShown() && !matchMedia('(prefers-reduced-motion: reduce)').matches;
           rowComing = on && go; // no photo holds the way there up, nor comes between the turn and the way
+          if (on && go && activeView === '2d') await lift(mineStill); // straight from the drawing to its photo
+          if (!mineStill()) return;
           if (on && go && !stands()) {
-            // the drawing stands up first, turned as its photo shows it; one on its way up is waited for. Where no
-            // 3D view comes within a moment (a first visit on a slow machine), the row comes up by itself
+            // The 3D view is not ready for that (just after opening the Studio): the drawing stands up first, turned as
+            // its photo shows it; one on its way up is waited for. Where no 3D view comes within a moment (a first visit
+            // on a slow machine), the row comes up by itself
             if (activeView === '2d') { wasFlat = true; switchView('3d', true); }
             const up = () => stands() || activeView !== '3d';
             await until(up, 2400);
@@ -2357,7 +2360,7 @@
             if (!up() && wasFlat) { wasFlat = false; switchView('2d'); } // still no 3D view: the drawing stays as it is, under the row
           }
           // turned away in 3D: it comes round to its photo's pose where it stands, and goes over then
-          if (on && go && stands() && !(await facePhoto(mineStill))) return;
+          if (on && go && stands() && !preview3DInstance.foldK && !(await facePhoto(mineStill))) return;
           if (!on) {
             if (!shapesUp) { // left before the row was up: the lipstick is still on the stage, and lies down again
               if (wasFlat && activeView === '3d' && !boxShown()) switchView('2d', true);
@@ -2390,6 +2393,24 @@
           if (stage && !stage.folds) stage.near = () => { if (mineStill()) { stage.freed(); free(); } };
           shapes.close(stage, free);
         }
+        /** The 2D drawing becomes the lipstick itself without a change to be seen: the 3D view lies flat exactly under it
+         *  (Preview3D.shotLies), and rises only on its way to the row (onStage). Not if the 3D view is not ready. */
+        async function lift(wanted) {
+          const view = preview3DInstance, host = document.getElementById('preview3dHost');
+          const can = () => wanted() && view === preview3DInstance && activeView === '2d' && !boxShown() && view.ok && view.learnt && !view._turn;
+          if (!view || !can()) return;
+          show3D(false); // built again only if the design has changed since
+          while (view._building) await view._built;
+          if (!can() || !view._tube) return;
+          viewSeq++;
+          activeView = '3d';
+          wasFlat = true;
+          canvasContainer.classList.add('is-swapping');
+          canvasContainer.classList.add('is-3d');
+          host.classList.remove('is-flat');
+          host.style.display = 'block';
+          view.shotLies(shotPose());
+        }
         /** Hides the stage's own lipstick, or shows it, in one step (their fades are for the box). */
         function awayFromStage(on) {
           if (!on) stageControls('');
@@ -2403,7 +2424,7 @@
         const stageControls = (v) => [canvasTop, helpBtn, document.getElementById('canvasFloatingControls')].forEach((n) => { n.style.opacity = v; });
         /** How the photo of step 01 sees the lipstick in its shape: that photo's camera (CL.shotPose). */
         const shotPose = () => { const shot = photos.shot(design.model); return CL.shotPose(shot.design, shot.opts); };
-        let facing = 0;
+        let facing = 0, stages = 0; // counts the turns of facePhoto, and the stages made (onStage): only the last one tidies up
         /** Turns the lipstick on the stage as its photo shows it, in the start framing. Resolves true when it stands so
          *  (or all but: the way over takes the rest along, so there is no stop); left meanwhile, it turns back: false. */
         async function facePhoto(wanted) {
@@ -2427,7 +2448,7 @@
           const host = document.getElementById('preview3dHost');
           canvasContainer.classList.add('is-swapping');
           canvasContainer.classList.toggle('is-flying', on);
-          if (!on) host.style.transform = host.style.opacity = '';
+          if (!on) host.style.transform = host.style.opacity = host.style.clipPath = '';
           void canvasContainer.offsetWidth;
           canvasContainer.classList.remove('is-swapping');
         }
@@ -2447,8 +2468,9 @@
             const [a, b] = [0, CL.Preview3D.internals.TUBE_H].map((y) => new THREE.Vector3(0, y, 0).project(view.camera));
             return { x: ((a.x + b.x + 2) / 4) * r.width, y: ((2 - a.y - b.y) / 4) * r.height, h: ((b.y - a.y) / 2) * r.height };
           };
-          // back from the row to the 2D drawing: it folds flat on the way, and is the drawing when it arrives. (Not for a
-          // drawing zoomed or dragged out of the stage: that one is come back to in 3D and folded there, switchView)
+          // between the row and the 2D drawing it folds flat on the way, or rises: it leaves as the drawing (lift), or is the
+          // drawing when it arrives. One zoomed or dragged out of the stage is seen through the stage's window there (cut),
+          // which opens as it goes, but for its top: the top bar is there. (Enlarged beyond four stages it is come back to in 3D and folded there, switchView)
           const vp = document.getElementById('canvasViewport'), wall = document.getElementById('studioWall'), fc = document.getElementById('canvasFloatingControls');
           const soft = (v, a, b) => { const t = CL.clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
           let flat = null, ox = 0, oy = 0;
@@ -2460,12 +2482,15 @@
             fc.style.display = there ? 'flex' : 'none';
             fc.classList.toggle('is-dim', !there);
           };
-          if (!out && wasFlat) {
+          const me = ++stages;
+          let cut = false;
+          if (wasFlat && (!out || view.foldK)) {
             lay(true);
             flat = flatPlace(host);
             ox = vp.offsetLeft + vp.offsetWidth / 2 - r.width / 2;
             oy = vp.offsetTop + vp.offsetHeight / 2 - r.height / 2;
-            if (flat.h > r.height || Math.abs(flat.y) + flat.h / 2 > r.height * 0.56 || Math.abs(flat.x) > r.width * 0.45) { lay(false); flat = null; }
+            cut = Math.abs(flat.y) + flat.h / 2 > r.height / 2 || Math.abs(flat.x) + flat.h / 4 > r.width / 2;
+            if (!out && flat.h > r.height * 4) { lay(false); flat = null; }
             else syncViewToggle('2d');
           }
           const folded = view.foldK; // turned round on its way back: it stands up again as it goes
@@ -2478,15 +2503,15 @@
           draw(1);
           const back = seen(); // where it stands when it is back on the stage
           draw(k);
-          const at = out ? seen() : flat ? { x: r.width / 2 + flat.x, y: r.height / 2 + flat.y, h: flat.h } : back;
+          const at = flat ? { x: r.width / 2 + flat.x, y: r.height / 2 + flat.y, h: flat.h } : out ? seen() : back;
           return {
-            folds: !!flat,
+            folds: !!flat && !out,
             x: left + at.x, y: top + at.y, h: at.h, over: stageControls,
             fly({ x, y, h, o: shown, dt, z }) {
               if (off) return true;
               if (flat || (folded && view.foldK)) {
                 if (!from) from = z || 1;
-                view.foldK = flat ? soft(z, 0.14, 0.92) : z < 0.02 ? 0 : folded * soft(z, 0, from);
+                view.foldK = flat ? soft(z, 0.2, 0.9) : z < 0.02 ? 0 : folded * soft(z, 0, from);
                 draw(k);
               }
               if (k < 1 && dt && !own) {
@@ -2497,6 +2522,10 @@
               flying(true);
               host.style.transform = `translate(${CL.round(x - left - now.x * s, 2)}px, ${CL.round(y - top - now.y * s, 2)}px) scale(${CL.round(s, 4)})`;
               host.style.opacity = flat ? shown * (1 - soft(z, 0.95, 0.99)) : shown;
+              if (cut) {
+                const e = (1 - soft(z, 0.75, 1)) * o.width, tx = x - left - now.x * s, ty = y - top - now.y * s;
+                host.style.clipPath = `inset(${[-ty / s, r.width - (r.width + e - tx) / s, r.height - (r.height + e - ty) / s, (-e - tx) / s].map((v) => `${CL.round(v, 1)}px`).join(' ')})`;
+              }
               if (flat) { // the drawing comes up under it, at every frame where the lipstick is and as large; then that goes
                 const s2 = h / flat.h;
                 vp.style.opacity = CL.round(soft(z, 0.88, 0.95), 3);
@@ -2512,7 +2541,7 @@
               copy.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${r.width}px;height:${r.height}px`;
               return { node: copy, x: left + now.x, y: top + now.y, h: now.h };
             },
-            rest() { off = true; flying(false); if (flat) { lay(false); syncViewToggle(); } },
+            rest() { off = true; flying(false); if (flat && me === stages) { lay(false); syncViewToggle(); } },
             /** Back on the stage, it is the 2D drawing from here on. */
             lie() {
               viewSeq++;
@@ -3257,7 +3286,7 @@
           const lipHint = productMode && !seeThrough
             ? CL.h('div.lip-hint', { 'data-flip': 'hint' },
                 CL.h('p', { text: t('ui.lipHidden') }),
-                CL.h('button.btn.btn-blue.btn-sm', { type: 'button', text: t('ui.makeBodyClear'), onclick: () => { makeBodyClear(); commit(); } }))
+                CL.h('button.btn.btn-peach.btn-sm', { type: 'button', text: t('ui.makeBodyClear'), onclick: () => { makeBodyClear(); commit(); } }))
             : null;
           // On the body's own panel: what is inside, one tap from the Lip colour chip
           const lipRow = !productMode && activePart === 'base' && seeThrough
@@ -4137,7 +4166,7 @@
             };
             let vecBtn = null;
             if (isImg && !isVec) {
-              vecBtn = CL.h('button.btn.btn-blue.btn-rect.logo-vec-btn', {
+              vecBtn = CL.h('button.btn.btn-peach.btn-rect.logo-vec-btn', {
                 type: 'button',
                 style: { flex: 1, height: '40px', fontSize: '13.5px', borderRadius: '10px' },
                 html: CL.icon('edit') + `<span>${CL.esc(t('ui.vectorize'))}</span>`,
@@ -4214,7 +4243,7 @@
                     }
                   },
                 }) : null,
-                CL.h('button.btn.btn-blue.btn-rect', {
+                CL.h('button.btn.btn-peach.btn-rect', {
                   style: { color: 'var(--danger)', height: '40px', fontSize: '13.5px', borderRadius: '10px', flex: isImg && !isVec ? '0 0 auto' : '1' },
                   html: CL.icon('trash') + `<span>${t('ui.remove')}</span>`,
                   onclick: () => {

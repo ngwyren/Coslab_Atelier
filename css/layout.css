@@ -260,8 +260,8 @@ body.nav-ov-open .nav-ov-foot { opacity: 1; }
   padding-inline: 14.4px 11px; /* the label's round end takes 3.4px (pill geometry, base.css) */
   border-radius: var(--r-pill);
   border: 1px solid transparent;
-  background: var(--blue);
-  color: #fff;
+  background: var(--peach);
+  color: var(--on-peach);
   font-size: 11px;
   cursor: pointer;
   transition: background-color 0.15s ease, opacity 0.12s ease;
@@ -270,7 +270,7 @@ body.nav-ov-open .nav-ov-foot { opacity: 1; }
 .lang-btn:active { opacity: 0.8; } /* pressed: it dims, its letters where they are */
 .lang-btn:hover,
 .lang-btn.menu-open,
-.lang-btn[aria-expanded="true"] { background: var(--blue-deep); }
+.lang-btn[aria-expanded="true"] { background: var(--peach-deep); }
 .lang-code-pill {
   font-family: var(--font-mono);
   font-size: 10px;
