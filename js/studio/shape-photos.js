@@ -7,7 +7,7 @@
    kind of surface the camera has not seen yet a little later (its first photo takes up to half a second); the
    other shapes after a second. A pointer that comes to the step's own button does not wait at all: the photos
    still to come are taken there and then. In the step, photos are taken only while the row is at rest (never
-   while it moves). Each stands in the middle of its photo, at its true size. Until the first ones are there, the
+   while it moves; one that may take long not before the caption has settled either). Each stands in the middle of its photo, at its true size. Until the first ones are there, the
    row shows the empty containers (assets/models/photos), or nothing (stock: the Studio's own row, whose others
    come out only with their photos: shape-carousel.js, wait).
 
@@ -78,7 +78,7 @@
     async function quiet(first) {
       const free = () => {
         if (gone) return true;
-        const rest = still(true), now = performance.now();
+        const rest = still(quick()), now = performance.now();
         if (rest !== null) return rest;
         if (document.hidden) return false;
         if (eager) return !busy();

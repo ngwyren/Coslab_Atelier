@@ -462,8 +462,7 @@
       this.targetRotX = 0.08;
       this.stood = 1; // 0: exactly over the 2D drawing, 1: the free 3D view (turnTo)
       this.shotK = 0; // 0: the free view … 1: as its product photo shows it (shotAt)
-      this.lift = 0; // 0 … 1: carried through the air (editor.js onStage): its shadow is wide and faint
-      this.shade = 1; // how much of its shadow shows: in its photo the photo's own takes over
+      this.shade = 1; // how much of its shadow shows: none in its photo, nor on most of the way there (editor.js onStage)
       this.foldK = 0; // from that pose, 1: straight in front and flat, as the 2D drawing (set with shotK 1)
 
       // K-Beauty Studio Lights & Softbox Highlights
@@ -697,8 +696,8 @@
       const p = CL.ease(this.stood), turn = CL.ease(this.stood, 0.2), cam = this.camera, half = (deg) => Math.tan((deg * Math.PI) / 360);
       let { rotY, rotX, dist } = this, fov = FOV;
       const pan = this.pan.clone();
-      this._shadow.opacity = 0.45 * turn * this.shade * (1 - 0.6 * this.lift); // seen edge-on it was a dark line across the stage
-      this._floor.scale.setScalar(1 + 0.45 * this.lift);
+      this._shadow.opacity = 0.45 * turn * this.shade; // seen edge-on it was a dark line across the stage
+      this._floor.scale.setScalar(1.45 - 0.45 * this.shade); // wider as it goes
       if (this.stood < 1 && this._flat) {
         const { x, y, h } = this._flat, H = this.container.clientHeight || 1;
         const s2 = h / TUBE_H, s3 = H / (2 * dist * half(FOV)), s = Math.pow(s2, 1 - p) * Math.pow(s3, p); // pixels to the unit

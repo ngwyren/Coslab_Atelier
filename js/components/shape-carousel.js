@@ -23,9 +23,9 @@
                where the stage shows it (position: absolute; px from el's corner), its middle and its height; cut: the
                stage's window [left, top, right, bottom], if the lipstick reaches out of it (zoomed in); over(v): how much
                the stage's own controls show, 1 … 0, as they stand above the lipstick. Without a stage: a plain fade
-               Or the lipstick goes itself, no picture of it: { fly, land, rest, x, y, h, over }. fly({ x, y, h, o, shade, dt, z })
+               Or the lipstick goes itself, no picture of it: { fly, land, rest, x, y, h, over }. fly({ x, y, h, o, dt, z })
                is told at every frame where its middle is to be and how tall it is (px from el's corner), how much of
-               it shows (o) and of its shadow (shade: the photo brings its own), how long the frame is (s) and how far it is from its photo (z, 1 on the stage); it answers whether it stands as in its photo yet: only then
+               it shows (o), how long the frame is (s) and how far it is from its photo (z, 1 on the stage); it answers whether it stands as in its photo yet: only then
                does the photo take over. land(): its picture as it stands on its card, { node, x, y, h } as above, to
                wait there for a photo still to come. rest(): it is no longer on its way. near(): on its way back, it
                is nearly on the stage (what it does next there may begin). folds: on its way back it does not
@@ -83,7 +83,7 @@
     let carry = null; // the lipstick on its way: { ...stage, i its card, z 1 on the stage … 0 in the photo, vel, to, stand, seen, posed, age, done }
     let tick = 0; // s: the frame being drawn
     let raf = 0, last = 0, drag = null, roll = null, named = -1, given = -1;
-    let nearly = false; // as good as at rest: the photos may be taken (shape-photos.js), the last pixels need no smooth frames
+    let nearly = false; // nothing moves, though it still waits for photos: they may be taken (shape-photos.js)
     let coding = 0, coded = 0, signs = 0; // the caption's flicker: its frame, since when it may settle, its last change
 
     function measure() {
@@ -123,8 +123,8 @@
         const off = Math.abs(x) - (width * w) / 2 > room + far(); // the next one to come in is drawn already
         show(c.el, off ? 0 : (FADE[k] + (FADE[k + 1] - FADE[k]) * (n - k)) * (n < 0.5 ? 1 : late ? Math.min(1, out * 4) * clear : fan));
         const own = carry && carry.i === i; // the lipstick is on this one
-        // … and hands over to the photo, or takes over from it, in two halves: the photo comes up under it, and its own
-        // shadow goes as the photo's comes, so there is never more than one; then it goes, over the very same picture.
+        // … and hands over to the photo, or takes over from it, in two halves: the photo comes up under it,
+        // then it goes, over the very same picture.
         // Until then the photo is not seen round its edges, only the paper is
         const under = own ? Math.max(CL.clamp(2 - 2 * carry.seen, 0, 1), near) : 1;
         // from one look to the next: the next comes up under the one before, then that one goes, so nothing
@@ -141,7 +141,7 @@
           if (carry.stand && carry.cut) carry.stand.style.clipPath = windowAt(z, carry.cut);
           if (carry.fly) { // itself: where its photo's lipstick is, on this card
             const p = inPhoto(i), s = w * way.s;
-            carry.posed = carry.fly({ x: room + x, y: middle + way.y + s * (p.y - p.H / 2), h: p.h * s, o, shade: 1 - under, dt: tick, z });
+            carry.posed = carry.fly({ x: room + x, y: middle + way.y + s * (p.y - p.H / 2), h: p.h * s, o, dt: tick, z });
           }
           c.el.classList.toggle('is-blank', !c.fresh && (n < 0.2 || !c.looks[1].firstChild)); // bare paper under it until its photo is there
         }
@@ -251,7 +251,6 @@
       const home = !drag && Math.abs(pos - goal) < 0.0006 && Math.abs(vel) < 0.004, open = Math.abs(wide - fan) < 0.001;
       if (home) { pos = goal; vel = 0; }
       if (open) { fan = wide; fanVel = 0; }
-      nearly = !drag && Math.abs(pos - goal) < 0.01 && Math.abs(wide - fan) < 0.02 && (!carry || Math.abs(carry.z - carry.to) < 0.02);
       let there = true;
       if (carry) {
         const c = carry, fresh = cards[c.i].fresh;
@@ -268,6 +267,7 @@
         else if (there && c.fly && c.posed && !fresh) wait(c);
         else if (fresh || !c.posed) there = false; // else it waits on its card for the photo
       }
+      nearly = home && open && (!carry || carry.z === carry.to);
       put();
       tick = 0;
       if (!home || !open || !there || shut) { run(); return; }

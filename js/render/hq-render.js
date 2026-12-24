@@ -808,7 +808,7 @@
     await CL.loadThree();
     const { T, PT, Pass, BVH } = await load();
     // a turn of the event loop between the heavy set-up steps, so the page can draw in between
-    const breathe = () => new Promise((r) => setTimeout(r, 0));
+    const breathe = opts.rest || (() => new Promise((r) => setTimeout(r, 0)));
     const W = opts.width || 1080, H = opts.height || 1350, total = opts.samples || 256;
     // only tile counts whose grid fills the frame: an uneven grid leaves the last tile a negative
     // scissor in the path tracer, and the image turned dark and speckled
@@ -1059,8 +1059,9 @@
     try { return await booth.shoot(design, opts); } finally { booth.dispose(); }
   }
   /** The same for several pictures of one size, without setting everything up again for each:
-   *  { shoot(design, opts) → a 2D canvas, dispose() }. */
-  async function quickBooth(W, H) {
+   *  { shoot(design, opts) → a 2D canvas, dispose() }. live: as the 3D view shows it, its colours flat, and nothing
+   *  on the floor; else lit like the studio render. */
+  async function quickBooth(W, H, live) {
     await CL.loadThree();
     const host = CL.h('div', { 'aria-hidden': 'true', style: { position: 'fixed', left: '-10000px', top: '0', width: `${W}px`, height: `${H}px`, pointerEvents: 'none' } });
     document.body.append(host);
@@ -1070,9 +1071,10 @@
       host.remove();
     };
     try {
-      view = new CL.Preview3D(host, { autoRotate: false, interactive: false, lit: true }); // throws where there is no WebGL
+      view = new CL.Preview3D(host, { autoRotate: false, interactive: false, lit: !live }); // throws where there is no WebGL
       if (!view.ok) throw new Error('3D view unavailable');
     } catch (e) { dispose(); throw e; }
+    if (live) view._floor.visible = false;
     cancelAnimationFrame(view._raf); // each picture is drawn by hand below (it drew by itself until the first one)
     const r = view.renderer, gl = r.getContext();
     // drawn at twice the size where the device has the room, then scaled down: cleaner edges and print
@@ -1087,10 +1089,11 @@
       r.setSize(W, H, false);
       aimShot(view.camera, design, opts, W, H);
       if (first) {
-        // a still, not the live view: the studio room gives the product its shading
-        const env = view.scene.environment;
-        view.scene.environment = CL.Preview3D.internals.makeEnv(r, true);
-        if (env) env.dispose();
+        if (!live) { // the studio room gives the product its shading
+          const env = view.scene.environment;
+          view.scene.environment = CL.Preview3D.internals.makeEnv(r, true);
+          if (env) env.dispose();
+        }
         // what the container is made of is learnt a kind at a time, the page given a turn between two (opts.rest
         // waits for more: a moment of rest). Together they held it for over half a second on a first visit.
         await view.learn(opts.rest || (() => new Promise((turn) => setTimeout(turn, 0))));
@@ -1145,12 +1148,12 @@
     return out;
   }
 
-  /** Quick pictures one after the other, for the Studio's step 01 (js/studio/shape-photos.js), on every device:
+  /** Quick pictures one after the other, for the Studio's step 01 (js/studio/shape-photos.js), on every device and just as the 3D view shows the lipstick:
    *  { shoot(design, opts) → a 2D canvas, dispose() }, opts as renderQuick. */
   CL.photoBooth = async (W, H) => {
     const flat = (design, opts) => renderFlat(design, Object.assign({}, opts, { width: W, height: H }));
     try {
-      const booth = await quickBooth(W, H);
+      const booth = await quickBooth(W, H, true);
       return { shoot: (design, opts) => booth.shoot(design, opts).catch((e) => { console.warn('3D picture not possible here, drawing the 2D one:', e); return flat(design, opts); }), dispose: booth.dispose };
     } catch (e) { return { shoot: flat, dispose() {} }; }
   };
@@ -1183,15 +1186,16 @@
      (half a minute or more without a shader cache). The browser keeps the compiled shader, so one
      tiny picture (64 x 80, one pass) made unseen once the Studio has settled leaves the real render
      only the light work. It counts as a trace (a page that dies in it gets the quick picture after),
-     and a Render clicked meanwhile waits for it rather than racing it for the GPU. */
+     and a Render clicked meanwhile waits for it rather than racing it for the GPU. rest(): resolves when nothing
+     on the page is on its way; its longer pieces wait for that. */
   let warming = null;
-  function warmRender() {
+  function warmRender(rest) {
     if (warming || !canTrace() || job || document.hidden) return;
     warming = (async () => {
       tracing++;
       noteTries();
       try {
-        await renderHQ(CL.templates.createDesign('blank-liptint', 'cl-sc01'), { width: 64, height: 80, samples: 1, look: 'studioB' });
+        await renderHQ(CL.templates.createDesign('blank-liptint', 'cl-sc01'), { width: 64, height: 80, samples: 1, look: 'studioB', rest });
       } catch (e) {
         if (e && e.tracer) traceBroken = true;
       } finally {

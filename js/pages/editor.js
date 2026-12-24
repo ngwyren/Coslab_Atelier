@@ -1099,8 +1099,11 @@
           const moving = () => document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime !== Infinity);
           // (nor while the tour is on show: its ring would stand still, and its buttons answer late)
           const rest = async (ms = 300) => {
-            do await new Promise((r) => setTimeout(r, 100)); while (here() && (document.hidden || endTour || performance.now() - touched < ms || moving()));
-            await idle();
+            const early = () => here() && (document.hidden || endTour || performance.now() - touched < ms || stageBusy() || moving());
+            do {
+              do await new Promise((r) => setTimeout(r, 100)); while (early());
+              await idle();
+            } while (early()); // a press while it waited for the browser
           };
           (async () => {
             await rest();
@@ -1153,7 +1156,7 @@
             // for a while, or until the pointer comes to the Render button
             while (here() && !onRender && performance.now() - touched < 9000) await new Promise((r) => setTimeout(r, 200));
             await idle();
-            if (here() && CL.warmRender) CL.warmRender();
+            if (here() && CL.warmRender) CL.warmRender(async () => { do await new Promise((r) => setTimeout(r, 16)); while (here() && stageBusy()); });
           })().catch((e) => console.warn('[3D ahead]', e)).then(() => {
             made3D();
             hands.forEach((e) => window.removeEventListener(e, touch, { capture: true }));
@@ -2516,7 +2519,7 @@
           return {
             folds: !!flat && !out,
             x: left + at.x, y: top + at.y, h: at.h, over: stageControls,
-            fly({ x, y, h, o: shown, shade, dt, z }) {
+            fly({ x, y, h, o: shown, dt, z }) {
               if (off) return true;
               let fresh = false; // it is to be drawn again
               if (flat || (folded && view.foldK)) {
@@ -2524,9 +2527,9 @@
                 view.foldK = flat ? soft(z, 0.2, 0.9) : z < 0.02 ? 0 : folded * soft(z, 0, from);
                 fresh = true;
               }
-              // up in the air half way: its shadow is wide and faint there, and gathers under it as it comes down
-              const up = CL.round(Math.sin(Math.PI * CL.clamp(z, 0, 1)), 3), dark = CL.round(shade, 3);
-              if (view.lift !== up || view.shade !== dark) { view.lift = up; view.shade = dark; fresh = true; }
+              // its shadow stays behind: gone soon after it leaves the floor, there again as it comes down. The drawing has none
+              const dark = flat ? 0 : CL.round(soft(z, 0.45, 1), 3);
+              if (view.shade !== dark) { view.shade = dark; fresh = true; }
               if (k < 1 && dt && !own) {
                 k = Math.min(1, k + (dt * 1000) / ms);
                 fresh = true;
@@ -2555,7 +2558,7 @@
               copy.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${r.width}px;height:${r.height}px`;
               return { node: copy, x: left + now.x, y: top + now.y, h: now.h };
             },
-            rest() { off = true; view.lift = 0; view.shade = 1; view._dirty = true; flying(false); if (flat && me === stages) { lay(false); syncViewToggle(); } },
+            rest() { off = true; view.shade = 1; view._dirty = true; flying(false); if (flat && me === stages) { lay(false); syncViewToggle(); } },
             /** Back on the stage, it is the 2D drawing from here on. */
             lie() {
               viewSeq++;

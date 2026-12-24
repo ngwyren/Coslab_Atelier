@@ -21,8 +21,9 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
   **Mọi thanh chọn một kiểu** (menu trên cùng, các bước, Body / Cap, 2D / 3D, Solid / Gradient, chất lượng...): nền xám `--track`,
   viên trắng trượt tới phần đang chọn, phần khác mờ 0.6; chữ đang chọn đậm lên bằng nét viền `--lit` nên không xê dịch. Luật chung ở `base.css` ("One look for every switch"); thanh mới không cần tô màu riêng.
 - **Hộp Export: xem trước PDF nằm trọn** (24/12). Hai trang rộng bằng nhau, luôn thấy hết, không phải cuộn (`.ex-preview` trong `base.css`).
-- **2D / 3D ↔ Shape: một chuyển động, một bóng đổ** (24/12). Từ 3D thì quay và bay gối lên nhau. Bóng loãng và rộng ra khi cây son
-  ở trên không (`lift`), rồi nhường hẳn cho bóng của ảnh (`shade`), không bao giờ có hai bóng. Các thẻ bên chỉ hiện khi thẻ giữa đã đục.
+- **2D / 3D ↔ Shape: một cây son duy nhất, không bóng** (24/12). Ảnh trong hàng Shape chụp đúng như 3D bên Color: màu phẳng, không
+  bóng dưới chân (`quickBooth(…, live)`), nên lúc ảnh thay chỗ cây son thì không đổi màu. Bóng ở 3D nhạt dần khi son rời sàn
+  (`shade`). Việc chạy nền (dựng 3D, chuẩn bị Render) đợi hiệu ứng xong (`stageBusy`). Các thẻ bên chỉ hiện khi thẻ giữa đã đục.
   3D chưa sẵn sàng thì hình 2D tự bay (`drawn()` trong `editor.js`), không dựng 3D trên sân trước nữa.
 - **2D → Shape một nhịp, menu ngôn ngữ** (24/12).
   - **2D → Shape:** không dựng 3D trên sân trước nữa. Khung 3D nằm phẳng đúng dưới hình 2D (`lift` trong `editor.js`,
