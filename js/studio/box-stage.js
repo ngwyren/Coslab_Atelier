@@ -1,6 +1,6 @@
 /* ==========================================================
    COSLAB Studio — the box on the stage
-   CL.studio.boxStage(host, { onZoom, label }) → { el, set, view, reset, back, zoomBy, nudge, zoomLabel, shot, standing, fresh, destroy }
+   CL.studio.boxStage(host, { onZoom, label, onMoveText }) → { el, set, view, reset, back, zoomBy, nudge, zoomLabel, shot, standing, fresh, destroy }
    CL.studio.boxBooth(W, H) → { shoot, dispose }: photos of the box as it stands here, for the row of sizes
 
    The box is the printed sheet itself: every panel and flap is a piece of paper hinged where the sheet is
@@ -185,7 +185,7 @@
     };
   }
 
-  CL.studio.boxStage = function (host, { onZoom, label } = {}) {
+  CL.studio.boxStage = function (host, { onZoom, label, onMoveText } = {}) {
     const canvas = CL.h('canvas.box-canvas'), flat = CL.h('div.box-sheet'), creases = CL.h('div.box-creases');
     const print = CL.h('div.box-art');
     flat.append(print, creases);
@@ -296,6 +296,16 @@
     const pts = new Map();
     let pinch = 0, track = [];
     const at = (x, y) => { const r = el.getBoundingClientRect(); return [x - r.left - r.width / 2, y - r.top - r.height / 2]; };
+    /* The lettering is moved by hand on the flat sheet: a drag that starts on it carries it (it stays whole
+       in its room, CL.box.moveRoom), any other drag moves the sheet. While it is carried only its own
+       group is moved, by a transform; the sheet is drawn again once, when it is let go. */
+    let carry = null;
+    const marks = () => (mode === '2d' && fold === 0 && onMoveText && art && print.firstElementChild ? [...print.firstElementChild.querySelectorAll('[data-box-text]')] : []);
+    const onText = (e) => marks().some((g) => { const r = g.getBoundingClientRect(); return e.clientX >= r.left - 6 && e.clientX <= r.right + 6 && e.clientY >= r.top - 6 && e.clientY <= r.bottom + 6; });
+    const carried = (e) => {
+      const r = carry.room;
+      return { x: +CL.clamp(r.x + (e.clientX - carry.x0) / carry.k, r.lox, r.hix).toFixed(2), y: +CL.clamp(r.y + (e.clientY - carry.y0) / carry.k, r.loy, r.hiy).toFixed(2) };
+    };
     el.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       if (e.button > 1) return;
@@ -303,14 +313,28 @@
       const ae = document.activeElement;
       if (ae && ae.matches && ae.matches('input, textarea')) ae.blur();
       try { el.setPointerCapture(e.pointerId); } catch (err) { /* a pointer already gone */ }
+      if (!pts.size && !carry && e.button === 0 && onText(e)) {
+        const room = CL.box.moveRoom(art.box, model), m = print.firstElementChild.getScreenCTM();
+        if (room && m) {
+          carry = { id: e.pointerId, x0: e.clientX, y0: e.clientY, k: Math.hypot(m.a, m.b) || 1, room, marks: marks(), at: null };
+          el.classList.add('is-carrying');
+          return;
+        }
+      }
       pts.set(e.pointerId, [e.clientX, e.clientY]);
       track = [[e.timeStamp, e.clientX, e.clientY]];
       if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; }
       el.classList.add('is-held');
     });
     el.addEventListener('pointermove', (e) => {
+      if (carry) {
+        if (e.pointerId !== carry.id) return;
+        const at = carry.at = carried(e), dx = +(at.x - carry.room.x).toFixed(2), dy = +(at.y - carry.room.y).toFixed(2);
+        carry.marks.forEach((g) => { g.style.translate = `${dx}px ${dy}px`; });
+        return;
+      }
       const p = pts.get(e.pointerId);
-      if (!p) return;
+      if (!p) { if (e.pointerType === 'mouse') el.classList.toggle('is-on-text', onText(e)); return; }
       const dx = e.clientX - p[0], dy = e.clientY - p[1];
       pts.set(e.pointerId, [e.clientX, e.clientY]);
       if (pts.size === 2) {
@@ -332,6 +356,14 @@
       go();
     }
     const up = (e) => {
+      if (carry && e.pointerId === carry.id) {
+        const at = carry.at, was = carry.room;
+        carry = null;
+        el.classList.remove('is-carrying');
+        if (at && e.type === 'pointerup' && (at.x !== was.x || at.y !== was.y)) onMoveText(at);
+        else print.querySelectorAll('[data-box-text]').forEach((g) => { g.style.translate = ''; });
+        return;
+      }
       if (!pts.delete(e.pointerId)) return;
       pinch = 0;
       if (pts.size) return;

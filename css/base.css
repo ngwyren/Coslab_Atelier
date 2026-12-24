@@ -67,6 +67,15 @@ button { cursor: pointer; background: none; border: 0; }
   animation: framerPageIn 0.45s var(--ease-framer) both;
   will-change: opacity, transform;
 }
+/* A first visit: the words wait for their face (at most 1.2 s; js/app.js lets them in sooner, with
+   "has-face"), so none is drawn in a stand-in face first and then seen to change shape. An animation
+   and not a plain opacity: it ends by itself, so the page shows even if the script never runs. */
+@keyframes faceWait { from { opacity: 0; } }
+@keyframes faceIn { from { opacity: 0; } }
+html:not(.has-face) :is(.site-header, #app, .site-footer) { animation: faceWait 1.2s step-end; }
+html.face-in :is(.site-header, #app, .site-footer) { animation: faceIn 0.24s ease; }
+/* the footer's big name, the same for its own face (Inter) */
+html:not(.has-mq) .footer-marquee { animation: faceWait 4s step-end; }
 /* first load only: route changes use #app's rise, language changes the view-transition blend */
 .is-routed .page { animation: none; will-change: auto; }
 
@@ -98,7 +107,7 @@ button { cursor: pointer; background: none; border: 0; }
   white-space: nowrap;
   flex-shrink: 0;
   border: 1px solid transparent;
-  transition: transform 0.28s var(--ease-ps5), background 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.28s var(--ease-ps5), border-color 0.2s;
+  transition: transform 0.28s var(--ease-ps5), background 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.28s var(--ease-ps5), border-color 0.2s, opacity 0.12s ease;
   position: relative;
   overflow: hidden;
   -webkit-user-select: none; user-select: none;
@@ -109,9 +118,7 @@ button { cursor: pointer; background: none; border: 0; }
 } }
 @media (hover: hover) { .btn:hover svg { transform: translateX(3px); } }
 @media (hover: hover) { [dir="rtl"] .btn:hover svg { transform: translateX(-3px); } }
-.btn:active {
-  transform: scale(0.96) translateY(0);
-}
+/* pressed: a button dims, it does not shrink (its words would shift): "Press" in editor.css */
 
 .btn-primary {
   background: var(--accent);
@@ -200,7 +207,7 @@ button { cursor: pointer; background: none; border: 0; }
   font-size: 12px;
   font-weight: 500;
   color: var(--muted);
-  transition: color 0.16s var(--ease), background-color 0.16s var(--ease), box-shadow 0.16s var(--ease), scale 0.25s var(--ease-ps5);
+  transition: color 0.16s var(--ease), background-color 0.16s var(--ease), box-shadow 0.16s var(--ease), opacity 0.12s ease;
   display: inline-flex;
   align-items: center;
   gap: 6px;

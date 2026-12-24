@@ -127,19 +127,14 @@
 } }
 .lp-hero.has-film .lp-hero-cta:hover::before,
 .lp-hero.has-film .lp-hero-cta:active::before { opacity: 1; }
-.lp-hero.has-film .lp-hero-cta:active:not(:disabled) {
-  transform: scale(1.07);
-  transition-duration: 0.22s;
-}
+/* pressed: the light under the pointer comes up (::before above); the button does not grow, so its
+   words stay where they are */
 /* While the GPU draws the film through the glass, the CSS blur and fill under it would be wasted work */
 .lp-hero.has-film .lp-hero-cta.has-lens,
 .lp-hero.has-film .lp-hero-cta.has-lens:hover { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* No backdrop blur (old browsers): a darker tint keeps the white label readable */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .lp-hero.has-film .lp-hero-cta { background: rgba(30,28,26,0.45); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lp-hero.has-film .lp-hero-cta:active:not(:disabled) { transform: none; }
 }
 
 /* Extra room after L so its foot never touches the following A (LA is the only colliding pair) */.lp-kern-l{ letter-spacing: 0.01em; }

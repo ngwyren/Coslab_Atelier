@@ -38,19 +38,22 @@ async function keep(req, res) {
   trim(cache);
 }
 
+/** The network, asked once more after a moment: one lost answer on a busy first visit left a picture blank. */
+const net = (req) => fetch(req.clone()).catch(() => new Promise((r) => setTimeout(r, 400)).then(() => fetch(req)));
+
 async function fromDevice(req, event) {
   const hit = await caches.match(req);
   if (hit) return hit;
-  const res = await fetch(req);
+  const res = await net(req);
   event.waitUntil(keep(req, res.clone()));
   return res;
 }
 
 async function refreshed(req, event) {
   const hit = await caches.match(req);
-  const net = fetch(req).then((res) => { event.waitUntil(keep(req, res.clone())); return res; });
-  if (hit) { event.waitUntil(net.catch(() => {})); return hit; }
-  return net;
+  const fresh = (hit ? fetch(req) : net(req)).then((res) => { event.waitUntil(keep(req, res.clone())); return res; });
+  if (hit) { event.waitUntil(fresh.catch(() => {})); return hit; }
+  return fresh;
 }
 
 async function networkFirst(req, event) {

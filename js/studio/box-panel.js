@@ -39,6 +39,12 @@
   const dots = (codes, current, pick, { colourTip }) => CL.h('div.dots', null, codes.map((c) => CL.pantone.byCode.get(c)).filter(Boolean).map((p) => colourTip(CL.h('button.dot' + (current.code === p.code ? '.is-active' : ''), {
     type: 'button', 'aria-label': CL.pantone.label(p), 'aria-pressed': String(current.code === p.code), style: { '--c': p.screen }, onclick: () => pick(p),
   }), p)));
+  /** The lettering's ink: its Pantone when it is drawn in that Pantone's colour, else the colour itself
+      (an Archive box's lettering has the drawing's own colour, saved with the nearest code). */
+  const inkOf = (tx) => {
+    const p = tx.pantone && CL.pantone.byCode.get(tx.pantone);
+    return p && p.screen.toLowerCase() === String(tx.color).toLowerCase() ? p : CL.pantone.own(tx.color, { ink: true });
+  };
   /** Ink colours for lettering: the line with the chosen one, the dots, the saved ones. */
   const inkPicker = (ink, pick, bits) => [bits.colourLine(ink), dots(bits.inks, ink, pick, bits), bits.savedBox(ink, (p) => CL.PantonePicker.usable(p, true, false), pick)];
   const area = (value, label, placeholder, edit, put) => {
@@ -92,10 +98,11 @@
     if (drawn) {
       // an Archive box: the colours of its drawing, side by side, from the top of the box down
       const at = colourAt = Math.min(colourAt, drawn.length - 1);
-      paper = CL.pantone.of({ color: drawn[at] }, { ink: true });
+      // as it is: a colour of the drawing is no Pantone until one is picked for it (pantone.js, own)
+      paper = CL.pantone.own(drawn[at], { ink: true });
       paint = (p) => (b) => { b.art.colors[at] = p.screen; };
       pick = CL.h('div.box-inks', { role: 'group', 'aria-label': t('landing.step2') }, drawn.map((c, i) => CL.h('button.box-ink' + (i === at ? '.is-active' : ''), {
-        type: 'button', 'aria-label': `${i + 1} · ${CL.pantone.label(CL.pantone.of({ color: c }, { ink: true }))}`, 'aria-pressed': String(i === at), style: { '--c': c }, onclick: () => { if (i !== at) { colourAt = i; edit(null); } },
+        type: 'button', 'aria-label': `${i + 1} · ${CL.pantone.label(CL.pantone.own(c, { ink: true }))}`, 'aria-pressed': String(i === at), style: { '--c': c }, onclick: () => { if (i !== at) { colourAt = i; edit(null); } },
       })));
     } else {
       const lid = colourOf === 'lid', part = lid ? box.lid || box : box;
@@ -119,14 +126,15 @@
   function text(body, { box, edit, bits }) {
     const tx = box.text, placed = !!(box.art && box.art.at); // as the Archive box has it: no size or place of these is the chosen one
     const fonts = bits.fontPicker(tx.font, tx.content.split('\n')[0].trim().slice(0, 14) || 'Coslab', (font) => edit((b) => { b.text.font = font; b.text.weight = CL.fonts.snapWeight(font, b.text.weight || 400); }));
-    const ink = CL.pantone.of({ color: tx.color, pantone: tx.pantone }, { ink: true });
-    const set = (key) => (v) => edit((b) => { free(b); b.text[key] = v; });
+    const ink = inkOf(tx);
+    // a place chosen here puts the lettering there: a move made by hand is let go
+    const set = (key) => (v) => edit((b) => { free(b); if (key === 'spot') b.text.move = null; b.text[key] = v; });
     body.append(section(
       area(tx.content, t('ui.text'), t('ui.textPlaceholder'), edit, (b, v) => { b.text.content = v; }),
       fonts.search, fonts.list,
       row(t('ui.direction'), [['v', t('ui.vertical')], ['h', t('ui.horizontal')]], tx.dir, (v) => edit((b) => { free(b); b.text.dir = v; })),
       row(t('ui.size'), sizes(), placed ? null : tx.size, set('size')),
-      row(t('ui.place'), places(), placed ? null : tx.spot, set('spot')),
+      row(t('ui.place'), places(), placed || tx.move ? null : tx.spot, set('spot')),
       tx.dir === 'h' ? null : row(t('box.edge'), [['off', t('box.edgeOff')], ['on', t('box.edgeOn')]], tx.wrap ? 'on' : 'off', (v) => edit((b) => { free(b); b.text.wrap = v === 'on'; }))),
     section(...inkPicker(ink, (p) => edit((b) => { b.text.color = p.screen; b.text.pantone = p.code; }), bits)));
     fonts.place();

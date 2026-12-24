@@ -67,7 +67,7 @@
       onclick: (e) => {
         e.stopPropagation();
         const p = get();
-        if (!p) return;
+        if (!p || p.drawn) return;
         const was = kept(p);
         if (!(was ? CL.store.removeColour(p.code) : CL.store.saveColour(p.code))) { CL.toast(t('editor.quotaWarning'), 'info'); return; }
         CL.toast(t(was ? 'ui.colourUnsaved' : 'ui.colourSaved', { code: p.code }));
@@ -80,6 +80,7 @@
     });
     btn._sync = () => {
       const p = get(), on = kept(p), say = t(on ? 'ui.unsaveColour' : 'ui.saveColour');
+      btn.style.display = p && p.drawn ? 'none' : ''; // a drawing's own colour is no Pantone to keep
       btn.classList.toggle('is-saved', on); // the bookmark is filled
       btn.setAttribute('aria-pressed', String(on));
       btn.title = say;
@@ -181,7 +182,9 @@
       dot.style.top = `calc(${RING}px + (100% - ${RING * 2}px) * ${CL.round(1 - hsv.v, 4)})`;
       dot.style.background = hex;
       const list = nearest(hex, 5);
-      const p = CL.pantone.byCode.get(code) && list.find((x) => x.code === code) || list[0];
+      // a drawing's own colour shows as itself, with no Pantone marked, until one is picked
+      const mine = value && value.drawn && code === value.code ? value : null;
+      const p = mine || CL.pantone.byCode.get(code) && list.find((x) => x.code === code) || list[0];
       swFree.style.background = hex;
       swPt.style.background = p.screen;
       name.textContent = CL.pantone.label(p);

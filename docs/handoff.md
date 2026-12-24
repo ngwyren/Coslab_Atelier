@@ -12,6 +12,28 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 ## Đã xong (đã push lên main)
 
+- **Nhấn/chọn: chữ đứng yên** (24/12). Nút có chữ không còn co lại khi nhấn (`scale` làm chữ nhích
+  0,3–2,5px rồi bật về): thay bằng mờ nhẹ `opacity: 0.72`, gom ở một chỗ, `css/editor.css` mục
+  "Press" (danh sách: `.btn`, nút bước, 2D/3D, Thân/Nắp, hàng lựa chọn, thẻ…). Chỉ nút tròn không chữ
+  (`.icon-btn`, `.dot`, `.theme-btn`, `.sc-toggle`) còn co nhẹ. **Đừng thêm `scale`/`transform` vào
+  `:active` của nút có chữ.** Nút kính ở Home không phình khi nhấn; tên thương hiệu không co khi rê chuột.
+- **Tải lần đầu: chữ chờ font** (24/12). Trước đây thanh menu hiện bằng font thay thế rồi đổi sang
+  Plus Jakarta Sans (rộng lệch 2–4px, cao 2px), dấu tiếng Việt về sau nữa. Giờ `css/base.css`
+  (`faceWait`) giấu header, `#app`, footer tối đa 1,2 giây; `js/app.js` (`showWords`) cho hiện ngay khi
+  font về (kèm font của ngôn ngữ đang dùng). `index.html` preload 2 file font (Latin, Việt): nếu
+  Google đổi tên file thì lấy tên mới trong stylesheet của họ. Chữ lớn ở footer (Inter) cũng chờ font
+  của nó (`has-mq`). Ảnh không tải được thì tự hỏi lại tối đa 3 lần (`js/app.js`, nghe `error`), và
+  `sw.js` hỏi mạng lại một lần (`net`).
+- **Hộp: tên màu đúng với màu** (24/12). Màu trong bản vẽ hộp Archive không thuộc bảng Pantone;
+  trước đây gọi bằng mã Pantone gần nhất nên hai ô cùng mã mà khác màu. Giờ `CL.pantone.own(hex)`:
+  đúng màu của một mã thì trả mã đó, không thì hiện chính nó (`#C9D95B`, `drawn: true`), không đánh
+  dấu mã nào, ẩn nút lưu màu. Chọn một mã Pantone thì ô đó mới mang tên Pantone. Mực chữ của hộp cũng vậy
+  (`inkOf` trong `js/studio/box-panel.js`).
+- **Hộp: kéo chữ trên bản 2D** (24/12). Kéo ngay trên chữ ở bản trải phẳng (`js/studio/box-stage.js`,
+  `carry`); lúc kéo chỉ nhóm chữ được dời bằng `translate`, thả ra mới vẽ lại một lần. Lưu ở
+  `box.text.move = { x, y }` (mm, tính từ chỗ đặt sẵn); `js/render/box.js` (`hold`, `moveRoom`) giữ chữ
+  nguyên vẹn trong mặt trước (hộp Archive: mặt trước và mép trái). Chọn Trên/Giữa/Dưới thì bỏ `move`.
+
 - **Đổi ngôn ngữ: chữ đứng yên** (24/12). Ba nguyên nhân làm chữ xê dịch: (1) chữ tiếng Việt, Hàn,
   Trung, Nhật là file font riêng, vẽ bằng font thay thế trước rồi mới đổi; (2) Home và Archive chạy lại
   hiệu ứng trượt lên; (3) Archive dài (nhất là điện thoại) bị cuộn về đầu. Sửa trong `js/app.js`:

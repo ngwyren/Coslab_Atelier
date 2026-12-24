@@ -46,8 +46,7 @@
   transition: opacity 0.3s var(--ease-in-out-framer), transform 0.3s var(--ease-framer);
 }
 @media (hover: hover) { .brand:hover {
-  opacity: 0.75;
-  transform: scale(0.985);
+  opacity: 0.75; /* the name fades a little; it does not shrink (its letters would shift) */
 } }
 .brand-mark {
   width: 14px;

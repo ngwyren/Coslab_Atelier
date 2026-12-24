@@ -1237,7 +1237,17 @@
 
         /** The box's stage, made once (ahead, while nothing moves: warm3D). */
         function makeBoxStage() {
-          boxStage = boxStage || CL.studio.boxStage(canvasContainer, { label: t('box.step'), onZoom: (z) => { if (boxShown()) document.getElementById('zoomLevelText').textContent = z; } });
+          boxStage = boxStage || CL.studio.boxStage(canvasContainer, {
+            label: t('box.step'), onZoom: (z) => { if (boxShown()) document.getElementById('zoomLevelText').textContent = z; },
+            // the lettering dragged on the flat sheet: kept as a move from its place (box.js, text.move)
+            onMoveText: (move) => {
+              if (!design.box || !design.box.text) return;
+              design.box.text.move = move.x || move.y ? move : null;
+              pushHistory();
+              drawBox(false);
+              if (stepId() === 'box-text') renderStepPanel(); // its row of places shows none chosen
+            },
+          });
         }
         /** The lipstick makes room for the box, or comes back. */
         function syncBoxStage() {

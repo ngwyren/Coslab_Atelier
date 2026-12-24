@@ -5,7 +5,7 @@
    A box is one of two things:
      - design.box, made in the Studio (js/studio/box-panel.js):
        { color, pantone, lid: { color, pantone }, text: { content, font, weight, italic, color, pantone,
-         dir: 'v' | 'h', size: 's' | 'm' | 'l', spot: 'top' | 'mid' | 'bottom', wrap }, logo: { src, ratio, size, spot },
+         dir: 'v' | 'h', size: 's' | 'm' | 'l', spot: 'top' | 'mid' | 'bottom', wrap, move: { x, y } (mm, by hand) }, logo: { src, ratio, size, spot },
          note: { content, color, own }, art }
        note: what the customer writes on the back (own: they typed it).
        a logo without a picture is the lipstick's own. art is one of two things, for one container (model):
@@ -330,6 +330,21 @@ ${inside}
   }
 
   const EDGE = SAFE + 2; // lettering and logo keep this far from the folds
+  /* The lettering can be moved by hand (text.move: { x, y } in mm from where its place puts it; dragged on the
+     flat sheet in the Studio). It stays whole inside its room: where it stands without a move is always allowed. */
+  let moved = null; // the last lettering laid out: its move as used, and how far it may go (moveRoom reads it)
+  const hold = (area, R, mv) => {
+    const lox = Math.min(0, R.x - area.x), hix = Math.max(0, R.x + R.w - area.x - area.w);
+    const loy = Math.min(0, R.y - area.y), hiy = Math.max(0, R.y + R.h - area.y - area.h);
+    return { x: n2(CL.clamp(+(mv && mv.x) || 0, lox, hix)), y: n2(CL.clamp(+(mv && mv.y) || 0, loy, hiy)), lox, hix, loy, hiy };
+  };
+  /** How far the lettering may be moved, and where it is now: { x, y, lox, hix, loy, hiy } (mm), or null with none. */
+  function moveRoom(box, modelId) {
+    const L = layout(modelId);
+    moved = null;
+    if (!placed(box, L)) front(box, L, (s) => s);
+    return moved;
+  }
   /** Where the logo stands on the front, or null. */
   function logoAt(box, L) {
     const lg = box.logo && box.logo.src ? box.logo : null;
@@ -356,15 +371,19 @@ ${inside}
     const s = size * k, l = long * k, deep = (rows.length - 1) * lead * k;
     const start = anchor === 'middle' ? -l / 2 : anchor === 'start' ? 0 : -l;
     const area = up ? { x: x - s * 0.8, y: y - start - l, w: s + deep, h: l } : { x: x + start, y: y - s * 0.8, w: l, h: s + deep };
+    // moved by hand: on the front or round its left edge, as far as it stays whole there
+    const m = hold(area, { x: L.left.x + 1, y: F.y + 1, w: 2 * L.w - 2, h: L.h - 2 }, tx.move);
+    area.x += m.x; area.y += m.y;
     const lg = logoAt(box, L);
     if (lg && area.x < F.x + lg.x + lg.w && area.x + area.w > F.x + lg.x && area.y < F.y + lg.y + lg.h && area.y + area.h > F.y + lg.y) return null;
+    moved = m;
     const words = rows.map((r, i) => {
       const go = i * lead * k;
       return `<text ${up ? `transform="translate(${n2(x + go)} ${n2(y)}) rotate(-90)"` : `x="${n2(x)}" y="${n2(y + go)}"`}>${CL.esc(r)}</text>`;
     }).join('');
     // on the front and round its left edge; never on the right side, the lid or the base
     const x0 = L.left.x, y0 = F.y;
-    return `<svg x="${n2(x0)}" y="${n2(y0)}" width="${n2(2 * L.w)}" height="${L.h}" viewBox="${n2(x0)} ${n2(y0)} ${n2(2 * L.w)} ${L.h}"><g text-anchor="${anchor}" font-family="'${CL.esc(tx.font)}', 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', sans-serif" font-weight="${+tx.weight || 400}"${tx.italic ? ' font-style="italic"' : ''} font-size="${n2(s)}"${track ? ` letter-spacing="${n2(track * k)}"` : ''} fill="${hex(tx.color, '#111111')}">${words}</g></svg>`;
+    return `<svg x="${n2(x0)}" y="${n2(y0)}" width="${n2(2 * L.w)}" height="${L.h}" viewBox="${n2(x0)} ${n2(y0)} ${n2(2 * L.w)} ${L.h}"><g data-box-text=""${m.x || m.y ? ` transform="translate(${m.x} ${m.y})"` : ''} text-anchor="${anchor}" font-family="'${CL.esc(tx.font)}', 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', sans-serif" font-weight="${+tx.weight || 400}"${tx.italic ? ' font-style="italic"' : ''} font-size="${n2(s)}"${track ? ` letter-spacing="${n2(track * k)}"` : ''} fill="${hex(tx.color, '#111111')}">${words}</g></svg>`;
   }
 
   /** What is printed on the front: the logo, and the lettering in the room the logo leaves.
@@ -384,11 +403,13 @@ ${inside}
     const wrap = v && !!tx.wrap;
     const mark = v ? lettering(tx, room * step, w * (wrap ? 1.2 : 0.7) * (0.4 + 0.6 * step)) : lettering(tx, (w - 2 * EDGE) * (0.3 + 0.7 * step), room * 0.6);
     if (mark) {
-      const tall = v ? mark.long : mark.thick;
+      const tall = v ? mark.long : mark.thick, wide = v ? mark.thick : mark.long;
       const y = tx.spot === 'top' ? top + tall / 2 : tx.spot === 'bottom' ? foot - tall / 2 : (top + foot) / 2;
       // round the edge: the tops of the letters lie on the left side, about a third of them
       const x = wrap ? mark.thick * 0.16 : w / 2;
-      if (!dx || wrap) out.push(`<g transform="translate(${n2(x + dx)} ${n2(y)})${v ? ' rotate(-90)' : ''}">${mark.svg}</g>`);
+      // moved by hand: anywhere in the room the folds and the logo leave
+      const m = moved = hold({ x: x - wide / 2, y: y - tall / 2, w: wide, h: tall }, { x: EDGE, y: top, w: w - 2 * EDGE, h: foot - top }, tx.move);
+      if (!dx || wrap) out.push(`<g data-box-text="" transform="translate(${n2(x + m.x + dx)} ${n2(y + m.y)})${v ? ' rotate(-90)' : ''}">${mark.svg}</g>`);
     }
     return out.join('');
   }
@@ -634,5 +655,5 @@ ${inside}
     return Math.min(1, (0.8 * wide) / (((L.model.w + GAP + L.w * 1.24) / L.model.h) * fill));
   }
 
-  CL.box = { layout, pieces, cutPath, dieline, fromDesign, readable, sheetSVG, creaseSVG, flatSVG, flatCanvas, save, mesh, place, fitShot, of, faces, readArt, sampleBox, standSVG };
+  CL.box = { layout, pieces, cutPath, dieline, fromDesign, readable, sheetSVG, creaseSVG, flatSVG, flatCanvas, save, mesh, place, fitShot, of, faces, readArt, sampleBox, standSVG, moveRoom };
 })(window.CL);

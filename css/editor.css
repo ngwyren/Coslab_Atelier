@@ -71,7 +71,7 @@
   font-size: 13.5px;
   font-weight: 600;
   color: var(--fg-text);
-  transition: color 0.2s var(--ease-framer), background-color 0.2s var(--ease-framer), border-color 0.2s var(--ease-framer), scale 0.25s var(--ease-ps5);
+  transition: color 0.2s var(--ease-framer), background-color 0.2s var(--ease-framer), border-color 0.2s var(--ease-framer), opacity 0.12s ease;
 }
 @media (hover: hover) { .studio-back-link:hover {
   border-color: #c8c8ce;
@@ -139,7 +139,7 @@
   border: none;
   background: transparent;
   cursor: pointer;
-  transition: color 0.2s var(--ease-framer), background-color 0.2s var(--ease-framer), box-shadow 0.2s var(--ease-framer), scale 0.25s var(--ease-ps5);
+  transition: color 0.2s var(--ease-framer), background-color 0.2s var(--ease-framer), box-shadow 0.2s var(--ease-framer), opacity 0.12s ease;
   white-space: nowrap;
 }
 @media (hover: hover) { .studio-step-pill:hover {
@@ -242,7 +242,7 @@
   border: none;
   background: transparent;
   cursor: pointer;
-  transition: color 0.2s var(--ease-framer), background-color 0.2s var(--ease-framer), box-shadow 0.2s var(--ease-framer), scale 0.25s var(--ease-ps5);
+  transition: color 0.2s var(--ease-framer), background-color 0.2s var(--ease-framer), box-shadow 0.2s var(--ease-framer), opacity 0.12s ease;
 }
 @media (hover: hover) { .canvas-part-chip:hover {
   color: var(--fg-text);
@@ -635,7 +635,7 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  transition: color 0.18s var(--ease-framer), background-color 0.18s var(--ease-framer), box-shadow 0.18s var(--ease-framer), scale 0.25s var(--ease-ps5);
+  transition: color 0.18s var(--ease-framer), background-color 0.18s var(--ease-framer), box-shadow 0.18s var(--ease-framer), opacity 0.12s ease;
   white-space: nowrap;
 }
 @media (hover: hover) { .fg-seg-btn:hover {
@@ -734,7 +734,7 @@
   background: var(--fg-field);
   cursor: pointer;
   text-align: center;
-  transition: background-color 0.2s var(--ease-framer), border-color 0.2s var(--ease-framer), scale 0.25s var(--ease-ps5);
+  transition: background-color 0.2s var(--ease-framer), border-color 0.2s var(--ease-framer), opacity 0.12s ease;
 }
 @media (hover: hover) { .studio-upload-dropzone:hover {
   border-color: var(--fg-accent);
@@ -973,7 +973,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   border-radius: 12px;
   border: 1.5px solid var(--fg-border);
   background: var(--fg-bg);
-  transition: border-color 0.2s ease, background 0.2s ease, scale 0.25s var(--ease-ps5);
+  transition: border-color 0.2s ease, background 0.2s ease, opacity 0.12s ease;
 }
 @media (hover: hover) { .surface-card:hover { background: var(--fg-field); } }
 /* chosen: a white rim (the panel's colour) round a fill a shade deeper than the hover one, no black frame */
@@ -991,7 +991,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   border-radius: 10px;
   border: 1.5px solid var(--fg-border);
   text-align: start;
-  transition: border-color 0.18s ease, background-color 0.18s ease, scale 0.25s var(--ease-ps5);
+  transition: border-color 0.18s ease, background-color 0.18s ease, opacity 0.12s ease;
 }
 @media (hover: hover) { .colour-slot:hover { background: var(--fg-field); } }
 .colour-slot.is-active { border-color: var(--fg-text); }
@@ -1185,11 +1185,10 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .pp-text small { font-size: 12px; color: var(--fg-text-2); }
 .pp-text strong { font-size: 15px; }
 .pp-near { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.pp-near button { display: grid; align-content: start; gap: 4px; padding: 3px; border: 1.5px solid transparent; border-radius: 9px; transition: border-color 0.18s ease, background-color 0.18s ease, scale 0.25s var(--ease-ps5); }
+.pp-near button { display: grid; align-content: start; gap: 4px; padding: 3px; border: 1.5px solid transparent; border-radius: 9px; transition: border-color 0.18s ease, background-color 0.18s ease, opacity 0.12s ease; }
 /* hover takes the whole chip (swatch and code); the chosen one is framed in its own colour */
 @media (hover: hover) { .pp-near button:hover { background: var(--fg-field); border-color: var(--c, var(--fg-text)); } }
 .pp-near button.is-active { border-color: var(--c, var(--fg-text)); }
-.pp-near button:active { scale: 0.96; }
 .pp-near i { height: 30px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); transition: background-color 0.18s ease; }
 /* one line per label so the swatches stay level; long codes (Cool Gray 1 C) are cut, the title/aria-label keep them whole */
 .pp-near span { font-size: 10px; font-weight: 600; line-height: 1.15; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -1295,9 +1294,8 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .hud-reset {
   position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center;
   height: 36px; border-radius: 999px; white-space: nowrap;
-  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, scale 0.25s var(--ease-ps5);
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, opacity 0.12s ease;
 }
-.hud-reset:active { scale: 0.94; }
 /* the round one: only its icon, which turns back on hover; on hover or keyboard focus its name pops
    up under it (the stage ends just above the row), starting at the pill's own edge: the pill stands
    in the stage's corner, where a label centred on the button would be cut */
@@ -1495,11 +1493,11 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 @media (prefers-reduced-motion: reduce) { .modal-backdrop.is-leaving:has(.hq-modal) { animation-duration: 1ms; } }
 
 /* ---------- Hover: controls change colour only, they do not move or grow ----------
-   (pressing still gives a small squeeze; pictures and cards keep their own hover) */
+   (pictures and cards keep their own hover) */
 @media (hover: hover) { .btn:hover, .btn:hover svg, [dir="rtl"] .btn:hover svg,
 .icon-btn:hover, .studio-back-link:hover, .dot:hover{ transform: none; } }
-/* a mouse press is also a hover: the squeeze is restated after the reset so it still shows */
-.btn:active:not(:disabled){ transform: scale(0.96); }
+/* a mouse press is also a hover: the icon button's squeeze is restated after the reset so it still shows
+   (a button with words does not squeeze: "Press" below) */
 .icon-btn:active:not(:disabled){ transform: scale(0.94); }
 
 /* small icon buttons sit among pill-shaped controls: round them to match */
@@ -1783,13 +1781,13 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* colour dots have no colour of their own to change: a ring shows the one under the pointer */
 @media (hover: hover) { .dot:not(.is-active):hover { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 0 0 2px var(--surface, #fff), 0 0 0 3.5px rgba(0, 0, 0, 0.28); } }
 @media (hover: hover) { [data-theme="dark"] .dot:not(.is-active):hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 0 0 2px #1c1c1e, 0 0 0 3.5px rgba(255, 255, 255, 0.45); } }
-/* Press: a small squeeze, as .btn and .icon-btn have. The `scale` property, not `transform`, so it adds
-   to whatever transform a control already has; each control's transition lists `scale`. Small round
-   controls give more, wide cards and rows less. */
-/* not the language button: its small letters are seen to shift as it shrinks; it darkens instead */
-:is(.segmented button, .studio-back-link, .studio-step-pill, .canvas-part-chip, .fg-seg-btn):active:not(:disabled) { scale: 0.96; }
+/* Press. A control that carries words never shrinks: its letters were seen to shift as it squeezed and
+   came back (the step pills, 2D / 3D, Body / Cap, the rows of choices, every button). It dims a shade
+   instead and its words stay where they are. Never give one a scale or a transform on :active again.
+   Only wordless round controls still give a small squeeze, with the `scale` property so it adds to
+   whatever transform they already have. */
+:is(.btn, .segmented button, .studio-back-link, .studio-step-pill, .canvas-part-chip, .fg-seg-btn, .pp-near button, .hud-reset, .surface-card, .colour-slot, .studio-upload-dropzone):active:not(:disabled) { opacity: 0.72; }
 :is(.theme-btn, .sc-toggle, .dot):active:not(:disabled) { scale: 0.92; }
-:is(.surface-card, .colour-slot, .studio-upload-dropzone):active:not(:disabled) { scale: 0.98; }
 /* The Studio's own theme switch stands in its top bar as one of the small round buttons
    (.icon-btn.sm.theme-btn): it gives with the theme button's squeeze, not the icon button's on top of it. */
 .icon-btn.theme-btn:active:not(:disabled) { transform: none; }
@@ -1883,6 +1881,9 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   opacity: 0; visibility: hidden; transition: opacity 0.2s ease, visibility 0s 0.2s;
 }
 .box-stage.is-held { cursor: grabbing; }
+/* the lettering on the flat sheet can be carried */
+.box-stage.is-on-text { cursor: move; }
+.box-stage.is-carrying { cursor: grabbing; }
 .box-stage::before {
   content: ''; position: absolute; inset: 0; transition: opacity 0.6s ease;
   background: radial-gradient(circle at 50% 40%, #ffffff 0%, #ebebea 100%);

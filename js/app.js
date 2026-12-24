@@ -8,6 +8,38 @@
   document.querySelectorAll('link[data-async-css]').forEach((l) => {
     if (l.sheet) l.media = 'all'; else l.addEventListener('load', () => { l.media = 'all'; }, { once: true });
   });
+  // A first visit: the words wait for their face (css/base.css, "faceWait"), so none is drawn in a
+  // stand-in face and then seen to change shape, as the top bar's names did on every first load.
+  // At most a second: then they show anyway (the stylesheet lets them in by itself a little later).
+  const html = document.documentElement, faces = document.fonts && document.fonts.load ? document.fonts : null;
+  const uiFace = (text) => (faces ? Promise.all(['400', '500', '600', '700'].map((w) => faces.load(w + ' 13px "Plus Jakarta Sans"', text))) : Promise.resolve());
+  let wordsIn = false;
+  const showWords = () => {
+    if (wordsIn) return;
+    wordsIn = true;
+    // still held back by the stylesheet: they come in with a short fade (later, they are there already)
+    if (performance.now() < 1150) { html.classList.add('face-in'); setTimeout(() => html.classList.remove('face-in'), 500); }
+    html.classList.add('has-face');
+  };
+  setTimeout(showWords, Math.max(0, 1000 - performance.now()));
+  // the footer's big name has a face of its own (Inter, which comes late on purpose): it waits for it too
+  const inter = document.querySelector('link[data-async-css][href*="Inter"]');
+  const nameIn = () => html.classList.add('has-mq');
+  if (inter && faces) {
+    const ask = (again) => faces.load('400 80px Inter', 'COSLAB ATELIER/').then((got) => { if (got.length || again) nameIn(); else setTimeout(() => ask(true), 300); }, nameIn);
+    if (inter.sheet) setTimeout(ask, 0); else inter.addEventListener('load', () => setTimeout(ask, 0), { once: true });
+    inter.addEventListener('error', nameIn, { once: true });
+  } else nameIn();
+  // A picture of the site that did not come (a lost answer on a busy first visit) is asked for again,
+  // a few times: it used to stay an empty card until the page was loaded again
+  document.addEventListener('error', (e) => {
+    const im = e.target;
+    if (!im || im.tagName !== 'IMG') return;
+    const src = im.getAttribute('src') || '', n = +im.dataset.again || 0;
+    if (n >= 3 || /^(blob|data):/.test(src) || !src) return;
+    im.dataset.again = n + 1;
+    setTimeout(() => { if (im.isConnected && im.getAttribute('src') === src) { im.removeAttribute('src'); im.src = src; } }, 500 * (n + 1) * (n + 1));
+  }, true);
   const app = document.getElementById('app');
   let cleanup = null;
   let current = null;
@@ -27,18 +59,18 @@
   // when it changes, as for the scripts in index.html). Other pages do not pay for them: about 100 KB
   // compressed that every visit used to download and parse before the home page could start
   const STUDIO = [
-    'js/render/box.js?v=15',
+    'js/render/box.js?v=16',
     'js/render/hq-render.js?v=177',
     'js/render/logo-vector.js?v=4',
-    'js/components/pantone-picker.js?v=19',
+    'js/components/pantone-picker.js?v=20',
     'js/studio/fields.js?v=1',
     'js/studio/leave-dialog.js?v=3',
     'js/studio/tour.js?v=4',
     'js/studio/fit.js?v=3',
     'js/studio/shape-photos.js?v=7',
-    'js/studio/box-stage.js?v=9',
-    'js/studio/box-panel.js?v=5',
-    'js/pages/editor.js?v=193',
+    'js/studio/box-stage.js?v=10',
+    'js/studio/box-panel.js?v=6',
+    'js/pages/editor.js?v=194',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
@@ -390,7 +422,9 @@
     document.getElementById('year').textContent = new Date().getFullYear();
     // Set the language before any change listener exists: the first page is then built once, below
     I18N.setLang(CL.store.settings.lang || 'vi');
-    intlFonts(I18N.lang);
+    // the first words wait for the letters of their language (Vietnamese marks are a file of their own)
+    const sheet = intlFonts(I18N.lang);
+    Promise.all([uiFace(I18N.lang === 'vi' ? 'Aế' : 'A'), sheet && lettersIn(sheet)]).then(showWords, showWords);
     // scroll is restored per history entry by render(), after the page is rebuilt
     try { history.scrollRestoration = 'manual'; } catch (e) { /* older browsers keep their own */ }
     window.addEventListener('scroll', () => { if (curId) scrollPos.set(curId, window.scrollY); }, { passive: true });

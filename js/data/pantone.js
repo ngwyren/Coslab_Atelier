@@ -162,6 +162,18 @@
     return nearest(colorOrFill, opts);
   }
 
+  /**
+   * A colour as it is: its Pantone entry when it is exactly that entry's screen colour, else the colour
+   * itself under its own code ("#C9D95B", `drawn: true`). For the colours of an Archive box's drawing,
+   * which are not from the list: called by their nearest Pantone they read as that Pantone while looking
+   * unlike it, and two slots with one name showed two colours.
+   */
+  function own(hex, opts = {}) {
+    hex = String(hex || '#000000').toLowerCase();
+    const p = LIST.find((x) => x.screen.toLowerCase() === hex && !(x.special && (x.material ? opts.ink : !opts.ink)));
+    return p || { code: hex.toUpperCase(), name: '', screen: hex, drawn: true };
+  }
+
   /** A colour's name in the page language (the dictionary's `colours`, keyed by code), English when it has none. */
   const name = (p) => {
     if (!p) return '';
@@ -230,5 +242,5 @@
   const oneColour = (f) => !!(f && f.stops && f.stops.every((s) => s.c === f.stops[0].c));
   const surfaceKey = (part) => part && part.surface === 'clear-gradient' && oneColour(part.fill) ? 'surface.clearSolid' : SURFACE_KEYS[(part && part.surface) || "solid"] || "surface.solid";
 
-  CL.pantone = { LIST, byCode, nearest, closest, of, name, label, describeFill, fillFor, normalizeDesign, surfaceKey };
+  CL.pantone = { LIST, byCode, nearest, closest, of, own, name, label, describeFill, fillFor, normalizeDesign, surfaceKey };
 })(window.CL);
