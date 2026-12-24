@@ -771,6 +771,15 @@
     camera.updateProjectionMatrix();
     return Math.atan2(x, z);
   }
+  /** Where the camera of the quick picture stands (opts as renderQuick), for a view that is to show the product
+   *  just as that picture does (the Studio's step 01, Preview3D.shotAt): { yaw, y: its height, far: how far it
+   *  is from the product's axis }. It looks at the axis, level. */
+  CL.shotPose = (design, opts) => {
+    const at = {};
+    const camera = { fov: CL.Preview3D.internals.FOV, position: { set(x, y, z) { Object.assign(at, { yaw: Math.atan2(x, z), y, far: Math.hypot(x, z) }); } }, lookAt() {}, setViewOffset() {}, updateProjectionMatrix() {} };
+    aimShot(camera, design, opts, 1, 1);
+    return at;
+  };
 
   /** How long the tracer's shader may take to start drawing (ms) before the render gives up on it.
    *  Long on purpose: a slow card that does work can need minutes for its first compile (a fast

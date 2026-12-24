@@ -8,11 +8,13 @@
    In the Studio the lipstick itself carries over: it leaves the stage and shrinks into the photo in the middle
    while that photo comes up around it, and it goes back the same way.
 
-   CL.shapeCarousel({ onPick, onNext, label, caption, tall }) → { el, open, close, step, land, photo, order, still, warm, dispose }
+   CL.shapeCarousel({ onPick, onNext, label, caption, tall, wait }) → { el, open, close, step, land, photo, order, still, warm, dispose }
      el        the element, for the page
      label     what the row is, for a screen reader (the shapes, if left out)
      caption(m)  the two lines under the photo in the middle: [name, size] (the shape's own, if left out)
      tall(m)   how tall the thing in photo m is, in mm (the container, if left out): the tallest fills TALL of its photo
+     wait      ms: a row that opens before the photos beside the middle one are there keeps the others behind it
+               until they are, this long at most once the lipstick has come (a row that shows nothing but photos)
      onPick(id)  another shape stands in the middle and the row has come to rest
      onNext()    the photo in the middle was pressed
      open(id, stage)  shows the row with this shape in the middle; already open, it moves there (undo)
@@ -21,6 +23,12 @@
                where the stage shows it (position: absolute; px from el's corner), its middle and its height; cut: the
                stage's window [left, top, right, bottom], if the lipstick reaches out of it (zoomed in); over(v): how much
                the stage's own controls show, 1 … 0, as they stand above the lipstick. Without a stage: a plain fade
+               Or the lipstick goes itself, no picture of it: { fly, land, rest, x, y, h, over }. fly({ x, y, h, o, dt })
+               is told at every frame where its middle is to be and how tall it is (px from el's corner), how much of
+               it shows, and how long the frame is (s); it answers whether it stands as in its photo yet: only then
+               does the photo take over. land(): its picture as it stands on its card, { node, x, y, h } as above, to
+               wait there for a photo still to come. rest(): it is no longer on its way. near(): on its way back, it
+               is nearly on the stage (what it does next there may begin)
      step(n)   n shapes on
      land()    does not wait for the row to come to rest: onPick now, if there is anything to pick
      photo(id, url, old)  the photo of a shape (3:4). old: it does not show the lipstick as it is now, so it stays
@@ -29,6 +37,8 @@
      order(id) the shapes, the one in the middle first (this one while closed); still(loose): null while closed, else
                whether the row is at rest (loose: the caption may still flicker)
      warm()    draws every photo once, unseen: the first time takes the browser a moment
+   A card says where it is: .is-mid in the middle, .is-held while the lipstick is on it or on its way to it,
+   .is-blank while it has no photo (the row's own classes .is-bare and .is-own: what such a card shows).
    Moving only changes transform and opacity: a photo's grey and blurred looks are pictures of their own, drawn once.
    Look: css/editor.css, .shape-*.
    ========================================================== */
@@ -39,12 +49,13 @@
   const PACE = 7.5; // per second: how fast the row comes to rest
   const OPEN = 7; // … and opens
   const CARRY = 6.5; // … and the lipstick goes between the stage and its photo; firmer the longer it is on its way, so it does not creep in
+  const NEAR = 0.93; // how far back on the stage it is "nearly there": the row has all but gone
   const SIGNS = [[/[0-9]/, '0123456789'], [/[A-Z]/, 'ACEFHKLNSTVXZ']]; // the units (ml, mm) stay
   // the lipstick stands in the middle of its photo (js/studio/shape-photos.js, tools/render/render.js); how tall the
   // tallest one is there, as a share of the photo's height
   const TALL = 0.6627;
 
-  CL.shapeCarousel = ({ onPick, onNext, label: what, caption, tall }) => {
+  CL.shapeCarousel = ({ onPick, onNext, label: what, caption, tall, wait }) => {
     const { MODELS } = CL.models, N = MODELS.length, heights = MODELS.map(tall || ((m) => m.h)), tallest = Math.max(...heights);
     const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     const wrap = (d) => ((d % N) + N * 1.5) % N - N / 2; // the short way round, -6 … 6
@@ -67,7 +78,9 @@
     let pos = 0, vel = 0, goal = 0; // which shape is in the middle; it runs on past 11, and below 0
     let fan = 0, fanVel = 0; // 0 the photos all behind the middle one, 1 the row open
     let late = false; // they wait behind it until the lipstick has its paper round it
-    let carry = null; // the lipstick on its way: { ...stage, i its card, z 1 on the stage … 0 in the photo, vel, to, stand, seen, age, done }
+    let shut = null; // … and until their photos are there (wait): { since } when the lipstick had come, ms
+    let carry = null; // the lipstick on its way: { ...stage, i its card, z 1 on the stage … 0 in the photo, vel, to, stand, seen, posed, age, done }
+    let tick = 0; // s: the frame being drawn
     let raf = 0, last = 0, drag = null, roll = null, named = -1, given = -1;
     let nearly = false; // as good as at rest: the photos may be taken (shape-photos.js), the last pixels need no smooth frames
     let coding = 0, coded = 0, signs = 0; // the caption's flicker: its frame, since when it may settle, its last change
@@ -82,6 +95,11 @@
     }
     const pitch = () => (width * (1 + SMALL)) / 2 + gap; // from the middle to the first place beside it
     const far = () => width * SMALL + gap; // from there on, from one place to the next
+    /** The photos next to the one in the middle are there: one place each side, two where the row has room for them. */
+    function beside() {
+      const mid = nth(goal), k = pitch() + far() - (width * SMALL) / 2 < room ? 2 : 1;
+      return cards.every((c, i) => { const n = Math.abs(wrap(i - mid)); return n < 1 || n > k || !!c.looks[1].firstChild; });
+    }
 
     const show = (node, v) => {
       const o = v < 0.004 ? 0 : v > 0.996 ? 1 : CL.round(v, 3);
@@ -112,13 +130,19 @@
         const own = carry && carry.i === i; // the lipstick is on this one
         show(c.pics, own ? 1 - soft(z, 0.62, 1) : 1);
         if (own) {
-          show(carry.stand, carry.seen * (1 - near));
-          if (carry.cut) carry.stand.style.clipPath = windowAt(z, carry.cut);
+          const o = carry.seen * (1 - near);
+          if (carry.stand) show(carry.stand, o);
+          if (carry.stand && carry.cut) carry.stand.style.clipPath = windowAt(z, carry.cut);
+          if (carry.fly) { // itself: where its photo's lipstick is, on this card
+            const p = inPhoto(i), s = w * way.s;
+            carry.posed = carry.fly({ x: room + x, y: middle + way.y + s * (p.y - p.H / 2), h: p.h * s, o, dt: tick });
+          }
           if (!c.fresh) c.el.classList.toggle('is-blank', n < 0.2 || !c.looks[1].firstChild); // bare paper under it until its photo is there
         }
         c.el.style.transform = `translate(${CL.round(x, 2)}px, ${CL.round(way.y, 2)}px) scale(${CL.round(own ? w * way.s : w, 4)})`;
         const top = String(20 - Math.round(n * 2));
         if (c.top !== top) c.el.style.zIndex = c.top = top;
+        if (c.mid !== n < 0.5) c.el.classList.toggle('is-mid', (c.mid = n < 0.5));
       });
       const mid = nth(pos);
       if (mid !== named) {
@@ -157,6 +181,8 @@
       if (!carry) return;
       const c = cards[carry.i];
       if (carry.stand) carry.stand.remove();
+      if (carry.rest) carry.rest();
+      c.el.classList.remove('is-held');
       c.el.classList.toggle('is-blank', !c.looks[1].firstChild);
       carry = null;
     }
@@ -165,7 +191,8 @@
       const c = carry && carry.i === i ? carry : null, z = c ? c.z : 1 - to, seen = c ? c.seen : 1 - to;
       const was = c ? c.vel : 0;
       leave();
-      carry = { ...stage, i, z, vel: was, to, stand: board(stage, i), seen, age: 0, done };
+      carry = { ...stage, i, z, vel: was, to, stand: stage.node ? board(stage, i) : null, seen, posed: !stage.fly, age: 0, done };
+      cards[i].el.classList.add('is-held');
       el.classList.add('is-carried');
     }
 
@@ -207,7 +234,12 @@
       if (!on && !carry) return;
       const dt = last ? Math.min((ts - last) / 1000, 0.034) : 0.008; // a late frame makes it a little slower, never a jump
       last = ts;
-      const wide = on ? 1 : 0;
+      tick = dt;
+      if (shut) {
+        if (!shut.since && (!carry || Math.abs(carry.z - carry.to) < 0.02)) shut.since = ts;
+        if (!on || beside() || (shut.since && ts - shut.since > wait)) shut = null;
+      }
+      const wide = on && !shut ? 1 : 0;
       if (!drag) [pos, vel] = spring(pos, vel, goal, PACE, dt);
       [fan, fanVel] = spring(fan, fanVel, wide, OPEN, dt);
       const home = !drag && Math.abs(pos - goal) < 0.0006 && Math.abs(vel) < 0.004, open = Math.abs(wide - fan) < 0.001;
@@ -216,22 +248,35 @@
       nearly = !drag && Math.abs(pos - goal) < 0.01 && Math.abs(wide - fan) < 0.02 && (!carry || Math.abs(carry.z - carry.to) < 0.02);
       let there = true;
       if (carry) {
-        const c = carry;
+        const c = carry, fresh = cards[c.i].fresh;
         [c.z, c.vel] = spring(c.z, c.vel, c.to, CARRY * (1 + (c.age += dt)), dt);
         there = Math.abs(c.z - c.to) < 0.0012;
         if (there) { c.z = c.to; c.vel = 0; }
-        // the stage's picture gives way to the photo, once there is one; if it comes late, over a third of a second
-        const want = c.to || cards[c.i].fresh ? soft(c.z, 0.3, 0.6) : 1; // quickly, and at full speed: no lettering is seen twice
+        // the stage's lipstick gives way to the photo, once there is one and it stands as the photo shows it; if
+        // that comes late, over a third of a second
+        const want = c.to || (fresh && c.posed) ? soft(c.z, 0.3, 0.6) : 1; // quickly, and at full speed: no lettering is seen twice
         c.seen = c.to ? Math.max(c.seen, want) : Math.max(want, c.seen - dt / 0.3);
         if (there && c.to) { landed(c); return; }
+        if (c.to && c.near && c.z > NEAR) { const near = c.near; c.near = null; near(); }
         if (there && !c.seen) leave();
-        else if (cards[c.i].fresh) there = false; // else it waits on its card for the photo
+        else if (there && c.fly && c.posed && !fresh) wait(c);
+        else if (fresh || !c.posed) there = false; // else it waits on its card for the photo
       }
       put();
-      if (!home || !open || !there) { run(); return; }
+      tick = 0;
+      if (!home || !open || !there || shut) { run(); return; }
       last = 0; // at rest: nothing runs
       if (!carry) el.classList.remove('is-carried');
       land();
+    }
+    /** The lipstick itself has come to its card before its photo: a picture of it waits there in its place. */
+    function wait(c) {
+      const still = c.land();
+      c.rest();
+      c.fly = c.land = c.rest = null;
+      if (!still) { leave(); return; }
+      c.stand = board(still, c.i);
+      c.posed = true;
     }
     /** Back on the stage: the stage's own lipstick is under it to the pixel, and the row goes in one step. */
     function landed(c) {
@@ -267,6 +312,7 @@
       }
       measure();
       late = !!stage && !calm();
+      shut = wait && !calm() && !beside() ? { since: 0 } : null;
       if (late) send(stage, i, 0); else { leave(); el.classList.remove('is-carried'); }
       put();
       scramble();
@@ -275,7 +321,7 @@
     function close(stage, done) {
       if (!on) return;
       on = false;
-      drag = null;
+      drag = shut = null;
       el.classList.remove('is-dragging');
       el.inert = true;
       if (stage && !calm()) { late = true; send(stage, nth(goal), 1, done); run(); return; }
@@ -300,13 +346,16 @@
       }
       if (turn !== c.turn) return true;
       const held = carry && carry.i === i; // the lipstick stands over it: the photo is there at once, and it gives way
+      // a card that was not there at all (.is-bare) comes in whole, its paper with its photo
+      const whole = !held && on && !calm() && !c.mid && c.el.classList.contains('is-blank') && el.classList.contains('is-bare');
       c.fresh = !old;
       if (!held || !old) c.el.classList.remove('is-blank');
+      if (whole) c.pics.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease' });
       imgs.forEach((img, j) => {
         if (!img) return;
         const under = [...c.looks[j].children], bare = () => under.forEach((n) => n.remove());
         c.looks[j].append(img);
-        if (held || calm() || !on) bare();
+        if (held || whole || calm() || !on) bare();
         else img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease' }).onfinish = bare;
       });
       if (held && on) run();
@@ -324,7 +373,7 @@
       for (let i = 0; i < N && idle(); i += 1) { pos = i; put(); await frames(); } // every place: each photo in each of its looks
       el.classList.remove('is-warming');
     }
-    function step(n) { if (on && !drag) { goal += n; settle(); } }
+    function step(n) { if (on && !drag) { shut = null; goal += n; settle(); } }
 
     /* ---- by hand ---- */
     function down(e) {
@@ -332,6 +381,7 @@
       const hit = e.target.closest('.shape-photo');
       drag = { id: e.pointerId, x: e.clientX, last: null, hit: hit ? +hit.dataset.shape : -1, track: [{ t: e.timeStamp, x: e.clientX }] };
       vel = 0;
+      shut = null; // the hand has the row now
       try { el.setPointerCapture(e.pointerId); } catch (err) { /* a pointer already up */ }
     }
     function move(e) {

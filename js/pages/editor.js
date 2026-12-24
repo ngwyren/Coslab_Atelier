@@ -1106,26 +1106,37 @@
             if (slow) return;
             try { await CL.loadThree(); } catch (e) { return; } // the switch tries (and tells) again
             await rest();
-            // left, or the switch got there first (3D is asked for: it makes the view itself, at its own pace)
-            if (!here() || preview3DInstance || !window.THREE || activeView === '3d') return;
-            make3D(warmHost);
-            preview3DInstance.paused = boxShown() || activeView !== '3d';
-            await rest(500); // the long pieces wait for a longer rest
-            const view = preview3DInstance;
-            if (!here() || !view) return;
-            await show3D(false);
+            if (!here() || !window.THREE) return;
+            if (preview3DInstance || activeView === '3d') {
+              // the switch got there first: 3D is asked for, and it makes the view itself, at its own pace. What is
+              // made ahead after the view (the photos of step 01 first) waits until that one stands
+              const stood = () => { const v = preview3DInstance; return !!v && v.ok && !!v._tube && !v._building && !canvasContainer.classList.contains('is-turning'); };
+              made3D(); // nothing waits for a view made here
+              for (let i = 0; i < 40 && here() && !stood(); i++) await rest(500);
+              if (!here() || !stood()) return;
+            } else {
+              make3D(warmHost);
+              preview3DInstance.paused = boxShown() || activeView !== '3d';
+              await rest(500); // the long pieces wait for a longer rest
+              const view = preview3DInstance;
+              if (!here() || !view) return;
+              await show3D(false);
+              await rest(500);
+              // the first frame compiles the shaders: drawn now, while nobody looks, a kind of surface at a time
+              const unseen = () => here() && view === preview3DInstance && activeView !== '3d' && view.ok && !view._disposed;
+              if (unseen()) { view._aim(); await view.learn(() => rest(), unseen); }
+              if (unseen()) view.warm();
+              made3D();
+            }
             await rest(500);
-            // the first frame compiles the shaders: drawn now, while nobody looks, a kind of surface at a time
-            const unseen = () => here() && view === preview3DInstance && activeView !== '3d' && view.ok && !view._disposed;
-            if (unseen()) { view._aim(); await view.learn(() => rest(), unseen); }
-            if (unseen()) view.warm();
-            made3D();
-            await rest(500);
+            if (!here()) return;
+            // step 01: the photos of what the Studio opened on, ahead. The lipstick's come before the box's stage is
+            // made: its row shows nothing but them
+            if (!boxSide) { await syncPhotos(); await shapes.warm(); await rest(500); }
             if (here()) makeBoxStage();
             await rest();
             if (!here()) return;
-            // step 01: the photos of what the Studio opened on, ahead
-            if (!boxSide) { await syncPhotos(); await shapes.warm(); } else if (boxFirst()) { await syncBoxPhotos(); await sizes.warm(); }
+            if (boxSide && boxFirst()) { await syncBoxPhotos(); await sizes.warm(); }
             // then the studio render's own shader (the long "first time" wait), with a tiny picture. It holds
             // the page up for moments of up to a third of a second, so it waits until nothing has been touched
             // for a while, or until the pointer comes to the Render button
@@ -1158,8 +1169,10 @@
         }
         /** 2D ⇄ 3D without a cut: the 3D tube takes the drawing's place exactly, then turns out of it (or back into
          *  it): Preview3D.turnTo. The drawing stays glued to the tube while the one melts into the other, and the
-         *  wall behind both comes up; all of it follows the turn, frame by frame. */
-        async function switchView(view) {
+         *  wall behind both comes up; all of it follows the turn, frame by frame.
+         *  row: on the way to the row of step 01 or back from it (syncShapes): a quicker turn; into 3D it turns as its
+         *  photo there shows it, and stays so. */
+        async function switchView(view, row) {
           if (boxShown()) { boxView = view; boxStage.view(view); syncViewToggle(); return; }
           if (view === activeView) return;
           const seq = ++viewSeq;
@@ -1246,8 +1259,8 @@
           if (!standing) { step(view === '3d' ? 1 : 0, true); return; }
           canvasContainer.classList.add('is-turning');
           view3d.paused = false;
-          if (view === '3d') view3d.spinNow();
-          view3d.turnTo(view === '3d' ? 1 : 0, flat, step);
+          if (view === '3d' && !row) view3d.spinNow();
+          view3d.turnTo(view === '3d' ? 1 : 0, flat, step, view === '3d' && row ? shotPose().yaw : undefined, row ? 720 : undefined);
         }
 
         /** Puts the design into the 3D view, unless that very design is already there: building the
@@ -2280,36 +2293,78 @@
            12b. Step 01 · Shape: this lipstick in all twelve shapes, a row of photos over the stage and the panel
            (js/components/shape-carousel.js, js/studio/shape-photos.js). Colours, text, logo and box stay.
            ========================================================== */
-        const shapes = CL.shapeCarousel({ onPick: (id) => pickShape(id), onNext: () => goToStep(COLOUR_AT) });
+        // the row shows the customer's own lipstick in every shape and never the empty containers: a shape whose
+        // photo is still to come is not there yet (the one in the middle keeps its paper), and the ones beside the
+        // middle come out with their photos (wait: on a visit's first seconds those are still being taken)
+        const shapes = CL.shapeCarousel({ onPick: (id) => pickShape(id), onNext: () => goToStep(COLOUR_AT), wait: 1600 });
+        shapes.el.classList.add('is-bare', 'is-own');
         workspace.append(shapes.el);
         /** Something on the stage is moving by itself, or is on its way to or from a row of photos: no photo is taken meanwhile. */
-        const stageBusy = () => canvasContainer.classList.contains('is-turning') || !!workspace.querySelector('.is-zooming, .box-stage.is-moving, .shape-step.is-carried');
+        let rowComing = false; // step 01 was pressed and its row is not up yet: the lipstick stands up, or is about to go
+        const stageBusy = () => rowComing || canvasContainer.classList.contains('is-turning') || !!workspace.querySelector('.is-zooming, .box-stage.is-moving, .shape-step.is-carried');
         const photos = CL.studio.shapePhotos({
           // lettering on a clear body with lip colour in it is seen straight on: from the side it slips off the colour
           wear: (id) => ({ design: Object.assign(CL.clone(design), { model: id, layers: fitArt(id) }), front: lipShows() && design.layers.some((l) => l.part === 'base') }),
-          show: shapes.photo, order: () => shapes.order(design.model), still: shapes.still, busy: stageBusy,
+          show: shapes.photo, order: () => shapes.order(design.model), still: shapes.still, busy: stageBusy, stock: () => null,
         });
         /** Tells the photos how the lipstick looks now. */
         function syncPhotos() { readArt(); return photos.want(JSON.stringify([design.parts, ownArt])); }
         /** Shows the row in its step, with the design's shape in the middle, and hides it in the others. The lipstick
-         *  goes over from the stage and comes back to it (`carry`), like 2D into 3D: the stage's own is hidden while it
-         *  is on its way, and the 3D view rests while it is covered. */
-        let covered = false;
+         *  goes over from the stage and comes back to it (`carry`), without a cut: it is the 3D view's own lipstick
+         *  that goes (onStage), so the 2D drawing stands up first (switchView) and lies down again once it is back.
+         *  The stage's own is hidden while it is in the row, and the 3D view rests while it is covered. */
+        let covered = false, shapesUp = false, shapeTurn = 0, wasFlat = false; // the step is the row's; the row is up; counts its comings and goings; it came from the drawing
+        /** The lipstick stands in the 3D view, at rest: not turning out of the drawing or into it, nor being built. */
+        const stands = () => { const v = preview3DInstance; return activeView === '3d' && !boxShown() && !!v && v.ok && !!v._tube && !v._building && v.stood === 1 && !v._turn && !canvasContainer.classList.contains('is-turning'); };
         async function syncShapes(carry) {
           const on = stepId() === 'shape';
           underRow();
           if (on) syncPhotos();
-          if (on === covered) { if (on) shapes.open(design.model); return; }
+          if (on === covered) { if (on && shapesUp) shapes.open(design.model); return; }
           covered = on;
-          const view = preview3DInstance;
-          if (!on && activeView === '3d' && view && view._building) { // the tube of a shape just picked: the lipstick goes to it, as soon as it stands there
-            await Promise.race([view._built, new Promise((r) => setTimeout(r, 700))]);
-            if (covered || !root.isConnected) return;
+          const mine = ++shapeTurn, mineStill = () => mine === shapeTurn && root.isConnected;
+          const go = !!carry && !boxShown() && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+          rowComing = on && go; // no photo holds the way there up, nor comes between the turn and the way
+          if (on && go && !stands()) {
+            // the drawing stands up first, turned as its photo shows it; one on its way up is waited for. Where no
+            // 3D view comes within a moment (a first visit on a slow machine), the row comes up by itself
+            if (activeView === '2d') { wasFlat = true; switchView('3d', true); }
+            const up = () => stands() || activeView !== '3d';
+            await until(up, 2400);
+            if (!up() && canvasContainer.classList.contains('is-turning')) await until(up, 1500); // on its way up: to the end
+            if (!mineStill()) return;
+            if (!up() && wasFlat) { wasFlat = false; switchView('2d'); } // still no 3D view: the drawing stays as it is, under the row
           }
-          const stage = carry && !boxShown() ? onStage() : null;
+          if (!on) {
+            if (!shapesUp) { // left before the row was up: the lipstick is still on the stage, and lies down again
+              if (wasFlat && activeView === '3d' && !boxShown()) switchView('2d', true);
+              wasFlat = false;
+              return;
+            }
+            const view = preview3DInstance;
+            if (activeView === '3d' && view && view._building) { // the tube of a shape just picked: the lipstick goes to it, as soon as it stands there
+              await Promise.race([view._built, new Promise((r) => setTimeout(r, 700))]);
+              if (!mineStill()) return;
+            }
+          }
+          const stage = go ? onStage(on) : null;
           if (stage) awayFromStage(true);
-          else if (view) view.paused = true;
-          if (on) shapes.open(design.model, stage); else shapes.close(stage, () => { if (!covered) awayFromStage(false); });
+          else if (preview3DInstance) preview3DInstance.paused = true;
+          shapesUp = on;
+          if (on) { shapes.open(design.model, stage); rowComing = false; return; }
+          // back on the stage it is free again, and lies down into the drawing it came from: that begins as it
+          // arrives (a stage that says when it is near), so the one runs into the other without a stop
+          let freed = false;
+          const free = () => {
+            if (freed || covered) return;
+            freed = true;
+            awayFromStage(false);
+            if (preview3DInstance) preview3DInstance.shotFree();
+            if (wasFlat && activeView === '3d' && !boxShown()) switchView('2d', true);
+            wasFlat = false;
+          };
+          if (stage) stage.near = () => { if (mineStill()) { stage.freed(); free(); } };
+          shapes.close(stage, free);
         }
         /** Hides the stage's own lipstick, or shows it, in one step (their fades are for the box). */
         function awayFromStage(on) {
@@ -2322,31 +2377,68 @@
         }
         /** The buttons over the stage fade with the way, above the lipstick (CSS: .is-away). */
         const stageControls = (v) => [canvasTop, helpBtn, document.getElementById('canvasFloatingControls')].forEach((n) => { n.style.opacity = v; });
-        /** The lipstick as the stage shows it: a copy of the 2D drawing, or of the 3D picture (shape-carousel.js, `stage`).
-         *  Null while it is turning from one into the other, or is being built. */
-        function onStage() {
-          if (canvasContainer.classList.contains('is-turning')) return null;
-          const o = shapes.el.getBoundingClientRect(), lay = (node, r) => {
-            node.style.cssText = `position:absolute;left:${r.left - o.left}px;top:${r.top - o.top}px;width:${r.width}px;height:${r.height}px`;
-            return node;
+        /** How the photo of step 01 sees the lipstick in its shape: that photo's camera (CL.shotPose). */
+        const shotPose = () => { const shot = photos.shot(design.model); return CL.shotPose(shot.design, shot.opts); };
+        /** The 3D view's picture is on its way over the row (CSS: .is-flying), or lies in its own place again; in one step. */
+        function flying(on) {
+          if (on === canvasContainer.classList.contains('is-flying')) return;
+          const host = document.getElementById('preview3dHost');
+          canvasContainer.classList.add('is-swapping');
+          canvasContainer.classList.toggle('is-flying', on);
+          if (!on) host.style.transform = host.style.opacity = '';
+          void canvasContainer.offsetWidth;
+          canvasContainer.classList.remove('is-swapping');
+        }
+        /** The lipstick itself, to go to its photo or to come back from it (shape-carousel.js, a stage with `fly`):
+         *  the 3D view's own picture is moved and scaled over the row with the way, and meanwhile the view turns the
+         *  lipstick as its photo shows it, through the photo's own camera (Preview3D.shotAt). So the one lies on the
+         *  other to the pixel when the photo takes over, and nothing is seen twice. `out`: it leaves the stage (else
+         *  it comes back to it). Null unless it stands in the 3D view at rest. */
+        function onStage(out) {
+          if (!stands()) return null;
+          const view = preview3DInstance, host = document.getElementById('preview3dHost'), src = view.renderer.domElement;
+          const lite = document.documentElement.classList.contains('is-lite'); // drawn by the CPU: every other frame
+          flying(false); // measured where it lies by itself
+          const o = shapes.el.getBoundingClientRect(), r = host.getBoundingClientRect(), left = r.left - o.left, top = r.top - o.top;
+          /** Where the view shows it now: its middle and its height, px from the view's corner. */
+          const seen = () => {
+            const [a, b] = [0, CL.Preview3D.internals.TUBE_H].map((y) => new THREE.Vector3(0, y, 0).project(view.camera));
+            return { x: ((a.x + b.x + 2) / 4) * r.width, y: ((2 - a.y - b.y) / 4) * r.height, h: ((b.y - a.y) / 2) * r.height };
           };
-          if (activeView === '2d') {
-            const svg = document.querySelector('#canvasSvgHolder svg.canvas-svg-root:not(.canvas-ghost)');
-            if (!svg) return null;
-            const at = flatPlace(shapes.el), x = at.x + o.width / 2, y = at.y + o.height / 2, tube = CL.models.getModel(design.model);
-            const w = (at.h * tube.w) / tube.h, s = canvasContainer.getBoundingClientRect();
-            const cut = [s.left - o.left, s.top - o.top, s.right - o.left, s.bottom - o.top];
-            const inside = x - w / 2 >= cut[0] && y - at.h / 2 >= cut[1] && x + w / 2 <= cut[2] && y + at.h / 2 <= cut[3];
-            return { node: lay(svg.cloneNode(true), svg.getBoundingClientRect()), x, y, h: at.h, cut: inside ? null : cut, over: stageControls };
-          }
-          const view = preview3DInstance;
-          if (!view || !view.ok || !view._tube || view._building) return null;
-          const src = view.renderer.domElement, r = src.getBoundingClientRect(), copy = CL.h('canvas', { width: src.width, height: src.height });
-          view.renderer.render(view.scene, view.camera); // drawn and copied in the same moment
-          copy.getContext('2d').drawImage(src, 0, 0);
-          const at = (y) => { const p = new THREE.Vector3(0, y, 0).project(view.camera); return { x: r.left - o.left + ((p.x + 1) / 2) * r.width, y: r.top - o.top + ((1 - p.y) / 2) * r.height }; };
-          const foot = at(0), top = at(CL.Preview3D.internals.TUBE_H);
-          return { node: lay(copy, r), x: (foot.x + top.x) / 2, y: (foot.y + top.y) / 2, h: foot.y - top.y, over: stageControls };
+          const draw = (k) => { view.shotK = k; view._aim(); view.renderer.render(view.scene, view.camera); };
+          let k = view.shotK, frames = 0, off = false, own = false; // k 1: it stands as in its photo already (it was in the row)
+          view.shotAt(shotPose());
+          // the further it has to turn, the longer it takes; on the way back it is there well before the stage is
+          const ms = out ? 340 + 360 * Math.min(1, Math.abs(view._shot.yaw - view.rotY) / Math.PI) : 260;
+          draw(1);
+          const back = seen(); // where it stands when it is back on the stage
+          draw(k);
+          const at = out ? seen() : back;
+          return {
+            x: left + at.x, y: top + at.y, h: at.h, over: stageControls,
+            fly({ x, y, h, o: shown, dt }) {
+              if (off) return true;
+              if (k < 1 && dt && !own) {
+                k = Math.min(1, k + (dt * 1000) / ms);
+                if (!lite || k === 1 || frames++ % 2 === 0) draw(k);
+              }
+              const now = own ? back : seen(), s = h / now.h; // (the view moves by itself again: from where it stood)
+              flying(true);
+              host.style.transform = `translate(${CL.round(x - left - now.x * s, 2)}px, ${CL.round(y - top - now.y * s, 2)}px) scale(${CL.round(s, 4)})`;
+              host.style.opacity = shown;
+              return k === 1 && view.shotK === 1;
+            },
+            /** Its picture as it stands on its card, for the row to keep (the view itself goes back to its place). */
+            land() {
+              const copy = CL.h('canvas', { width: src.width, height: src.height }), now = seen();
+              copy.getContext('2d').drawImage(src, 0, 0);
+              copy.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${r.width}px;height:${r.height}px`;
+              return { node: copy, x: left + now.x, y: top + now.y, h: now.h };
+            },
+            rest() { off = true; flying(false); },
+            /** The view is its own again before the way is quite over (syncShapes): what is left of the way is laid over it. */
+            freed() { own = true; },
+          };
         }
         // the lettering and logos as the customer left them, and on which shape: every shape tried after that is
         // fitted from these, so going through the row and back changes nothing

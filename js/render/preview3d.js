@@ -461,6 +461,7 @@
       this.targetRotY = -0.35;
       this.targetRotX = 0.08;
       this.stood = 1; // 0: exactly over the 2D drawing, 1: the free 3D view (turnTo)
+      this.shotK = 0; // 0: the free view … 1: as its product photo shows it (shotAt)
 
       // K-Beauty Studio Lights & Softbox Highlights
       const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 0.03);
@@ -627,6 +628,7 @@
     _resize() {
       const w = this.container.clientWidth || 300, h = this.container.clientHeight || 300;
       this._w = w; this._h = h;
+      if (this._shot) this._shot.home = this._home();
       this.renderer.setSize(w, h, false);
       this._dirty = true; // a resize clears the canvas
       this.renderer.domElement.style.width = '100%';
@@ -668,14 +670,18 @@
       this.dist += (this.targetDist - this.dist) * f(0.1);
 
       this.pan.lerp(this.targetPan, f(0.25));
-      const turning = this._turn;
+      const turning = this._turn, freeing = this._free;
+      if (freeing) { // out of its photo's pose (shotFree), in a third of a second
+        this.shotK = Math.max(0, this.shotK - dt / 22);
+        if (!this.shotK) this._shot = this._free = null;
+      }
       if (turning) this._turnStep(ts); else this._aim();
       // An identical picture is not drawn again: the Studio view sits still most of the time, and the
       // canvas keeps its last frame (preserveDrawingBuffer). Snapshots (not interactive) and the
       // spinning Design page view still draw on every call.
       const moving = Math.abs(this.targetRotY - this.rotY) > 1e-4 || Math.abs(this.targetRotX - this.rotX) > 1e-4 ||
         Math.abs(this.targetDist - this.dist) > 1e-4 || this.pan.distanceToSquared(this.targetPan) > 1e-8;
-      if (this.opts.interactive && !this.opts.autoRotate && !idle && !moving && !turning && !this._dirty) return;
+      if (this.opts.interactive && !this.opts.autoRotate && !idle && !moving && !turning && !freeing && !this._dirty) return;
       this._dirty = false;
       this.renderer.render(this.scene, this.camera);
     }
@@ -706,25 +712,75 @@
         cam.updateProjectionMatrix();
       }
       const at = this.target.clone().add(pan);
-      cam.position.set(at.x + Math.sin(rotY) * Math.cos(rotX) * dist, at.y + Math.sin(rotX) * dist, at.z + Math.cos(rotY) * Math.cos(rotX) * dist);
-      cam.lookAt(at);
+      // level 1: it looks straight ahead, not down at the tube
+      const stand = (y, x, d, to, level) => {
+        cam.position.set(to.x + Math.sin(y) * Math.cos(x) * d, to.y + Math.sin(x) * d, to.z + Math.cos(y) * Math.cos(x) * d);
+        cam.lookAt(to.x, to.y + (cam.position.y - to.y) * level, to.z);
+      };
+      const shot = this.stood === 1 && this.shotK > 0 ? this._shot : null;
+      if (!shot) {
+        if (cam.zoom !== 1 || (cam.view && cam.view.enabled)) { cam.zoom = 1; cam.clearViewOffset(); }
+        stand(rotY, rotX, dist, at, 0);
+        return;
+      }
+      // As its product photo shows it (shotAt): the photo's camera stands level, at the photo's distance. The lens
+      // (zoom and shift) keeps the foot and the top of the tube where they are to be, on the way from where the
+      // free view has them to where the start framing has them: only the angle is seen to change.
+      const k = CL.ease(this.shotK), mix = (a, b) => a + (b - a) * k;
+      const ends = () => { cam.updateMatrixWorld(); return [0, TUBE_H].map((y) => new THREE.Vector3(0, y, 0).project(cam)); };
+      cam.zoom = 1;
+      cam.clearViewOffset();
+      stand(rotY, rotX, dist, at, 0);
+      const free = ends();
+      stand(0, 0.08, shot.home.dist, new THREE.Vector3(0, shot.home.panY, 0).add(this.target), 0);
+      const home = ends();
+      stand(mix(rotY, shot.yaw), mix(rotX, shot.rotX), mix(dist, shot.dist), at.lerp(this.target, k), k);
+      const now = ends(), foot = { x: mix(free[0].x, home[0].x), y: mix(free[0].y, home[0].y) }, top = mix(free[1].y, home[1].y);
+      cam.zoom = (top - foot.y) / (now[1].y - now[0].y);
+      cam.setViewOffset(this._w, this._h, ((now[0].x * cam.zoom - foot.x) * this._w) / 2, ((foot.y - now[0].y * cam.zoom) * this._h) / 2, this._w, this._h);
+    }
+
+    /** To stand as its product photo shows it: `pose` { yaw, y, far }, the photo's camera (hq-render.js,
+     *  CL.shotPose). `shotK` then says how far the view has gone over to it, 0 … 1, set by whoever moves it
+     *  (the Studio's step 01, where the lipstick goes to its photo and comes from it); the angle goes the short
+     *  way round. At 1 the picture is the photo's own, as large and where the start framing has the tube. */
+    shotAt(pose) {
+      const turn = Math.PI * 2, up = pose.y - this.target.y;
+      this._shot = { yaw: pose.yaw + Math.round((this.rotY - pose.yaw) / turn) * turn, rotX: Math.atan2(up, pose.far), dist: Math.hypot(pose.far, up), home: this._home() };
+      this._free = null;
+      this._dirty = true;
+    }
+    /** Free again, eased: from where it stands there, in the start framing. */
+    shotFree() {
+      const shot = this._shot;
+      if (!shot || !this.shotK) { this._shot = this._free = null; this.shotK = 0; return; }
+      this.rotY = this.targetRotY = shot.yaw;
+      this.rotX = this.targetRotX = 0.08;
+      this.dist = this.targetDist = this._homeDist = shot.home.dist;
+      this.pan.set(0, shot.home.panY, 0);
+      this.targetPan.copy(this.pan);
+      this._free = true;
+      this._dirty = true;
     }
 
     /** The 2D / 3D switch: the tube turns out of the 2D drawing (to 1) or back into it (to 0). `flat`: the
      *  drawing's place: { x, y } its centre from the middle of the view, h its height, in px. `step` is
-     *  told at every frame how far it stands (0-1), and whether it is there; `place` says where the tube is. */
-    turnTo(to, flat, step) {
+     *  told at every frame how far it stands (0-1), and whether it is there; `place` says where the tube is.
+     *  `yaw`: out of the drawing it turns to this angle and stays, instead of going on to turn by itself.
+     *  `ms`: how long the whole turn takes (TURN_MS if left out). */
+    turnTo(to, flat, step, yaw, ms) {
       const still = this._reduceMQ && this._reduceMQ.matches;
       if (this.container.clientWidth !== this._w || this.container.clientHeight !== this._h) this._resize();
       this._flat = flat;
       if (to && !this.stood) {
         // from the front straight into turning by itself (spinNow): no stop in between
         this._front = 0;
-        this.rotY = this.targetRotY = still ? -0.35 : 0;
+        this.rotY = this.targetRotY = yaw != null ? yaw : still ? -0.35 : 0;
+        if (yaw != null) this._touchAt = performance.now();
       } else if (this.stood === 1) this._front = Math.round(this.targetRotY / (Math.PI * 2)) * Math.PI * 2;
       // pace: -1 to 1 of full speed. Pressed again on the way, it slows down and comes back
       const way = to ? 1 : -1;
-      this._turn = { to, way, pace: this._turn ? this._turn.pace : way, at: null, wait: this.stood ? 0 : 2, step };
+      this._turn = { to, way, pace: this._turn ? this._turn.pace : way, at: null, wait: this.stood ? 0 : 2, step, ms: ms || TURN_MS };
       this._dirty = true;
       if (still || this.stood === to) { this.stood = to; this._turnStep(0); }
       else { this._aim(); step(this.stood, false); }
@@ -737,7 +793,7 @@
       const dt = run.at == null || run.wait-- > 0 ? 0 : CL.clamp(ts - run.at, 0, 34);
       run.at = ts;
       run.pace = CL.clamp(run.pace + (run.way * dt) / 90, -1, 1);
-      this.stood = CL.clamp(this.stood + (run.pace * dt) / TURN_MS, 0, 1);
+      this.stood = CL.clamp(this.stood + (run.pace * dt) / run.ms, 0, 1);
       this._dirty = true;
       const done = this.stood === run.to;
       if (done) this._turn = null;
@@ -1326,6 +1382,6 @@
 
   Preview3D.preload = (id) => loadModel(id).catch(() => {});
   // shared with the high quality renderer (js/render/hq-render.js)
-  Preview3D.internals = { makeEnv, loadModel, colorsOf, rangeOf, isClear, skinOf, seamGroove, veilOf, veilAt, TUBE_H };
+  Preview3D.internals = { makeEnv, loadModel, colorsOf, rangeOf, isClear, skinOf, seamGroove, veilOf, veilAt, TUBE_H, FOV };
   CL.Preview3D = Preview3D;
 })(window.CL);

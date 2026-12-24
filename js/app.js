@@ -89,17 +89,17 @@
   // compressed that every visit used to download and parse before the home page could start
   const STUDIO = [
     'js/render/box.js?v=16',
-    'js/render/hq-render.js?v=178',
+    'js/render/hq-render.js?v=179',
     'js/render/logo-vector.js?v=4',
     'js/components/pantone-picker.js?v=21',
     'js/studio/fields.js?v=1',
     'js/studio/leave-dialog.js?v=3',
     'js/studio/tour.js?v=4',
     'js/studio/fit.js?v=3',
-    'js/studio/shape-photos.js?v=8',
+    'js/studio/shape-photos.js?v=9',
     'js/studio/box-stage.js?v=10',
     'js/studio/box-panel.js?v=6',
-    'js/pages/editor.js?v=196',
+    'js/pages/editor.js?v=197',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {

@@ -12,6 +12,25 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 ## Đã xong (đã push lên main)
 
+- **Bước Shape: chính cây son 3D bay vào hàng ảnh** (24/12). Trước đây hàng nhận một bản chụp của thứ đang
+  hiện trên sân (hình vẽ 2D phẳng, hoặc khung 3D ở góc bất kỳ) rồi mờ sang ảnh chụp ở tư thế khác: thấy hình
+  phẳng nằm trong thẻ, chữ bị nhân đôi, tư thế giật.
+  - **Đường bay thật.** Hàng chỉ nhận cây son từ khung 3D: chính canvas của nó (`#preview3dHost`) được dời bằng
+    transform theo đường của carousel (`onStage` trong `js/pages/editor.js`, lớp `.is-flying`; sân khấu của
+    carousel giờ có dạng `{ fly, land, rest, near }`), trong lúc khung 3D đưa cây son về đúng tư thế của ảnh
+    (`Preview3D.shotAt / shotFree`, `shotK`; `CL.shotPose` trong `js/render/hq-render.js` lấy đúng máy ảnh của
+    buồng chụp). Ảnh thay vào khớp từng điểm ảnh, chỉ đổi ánh sáng.
+  - **Từ 2D:** hình vẽ dựng lên 3D trước (`switchView('3d', true)`: 720 ms, dừng ở góc của ảnh, không tự xoay),
+    rồi mới bay. Lúc về, gần tới nơi (`NEAR` 0.93) là gập lại 2D luôn, không có nhịp dừng.
+  - **Hàng không hiện vỏ gốc nữa** (`stock: () => null`, lớp `is-bare is-own`): dáng nào chưa có ảnh son đã phối
+    thì chưa hiện, và các dáng cạnh bên chỉ xoè ra khi ảnh của chúng đã có (`wait: 1600` của `CL.shapeCarousel`).
+    Ảnh được chụp sẵn sớm hơn: cả khi người dùng bật 3D trước (trước đây phần chụp sẵn bị bỏ qua), khi con trỏ
+    tới nút Shape (`hurry` chụp hết chứ không riêng dáng giữa), và không bao giờ chen vào lúc son đang dựng hay
+    đang bay (`rowComing` trong `stageBusy`). Đo trên máy này: ảnh đủ 12 dáng sau khoảng 5,5 s kể từ lúc mở
+    Studio; bấm Shape sớm hơn thế thì dáng giữa đứng một mình khoảng 1 s rồi các dáng kia mới xoè ra.
+  - **Bấm Shape khi khung 3D chưa kịp có:** chờ tối đa 2,4 s (thêm 1,5 s nếu son đang dựng dở, trước đây hết giờ
+    giữa chừng là kẹt `is-turning`); vẫn chưa có thì hàng tự hiện trên hình 2D.
+  - Nút **Don't save**: viền đậm hơn (một vòng 0,5 px bên trong viền, nút giữ nguyên cỡ).
 - **Tải lần đầu: không khựng** (24/12). Lần đầu trình duyệt vẽ một thứ gì (lớp, ảnh, nhất là shader 3D) nó
   phải "làm" thứ đó, và đứng hình đúng lúc hiệu ứng đang chạy. Không bỏ được, chỉ dời đi hoặc cắt nhỏ:
   - **Vẽ khuất rồi mới hiện.** Trang được dựng và vẽ ở `opacity 0.004`, đến khi khung hình đều mới hiện

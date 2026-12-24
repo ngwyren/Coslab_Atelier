@@ -5,14 +5,15 @@
    photo holds the page up for that moment, so each waits until nothing is pressed and the pointer rests, and no
    view is turning. The photo of the shape the lipstick has comes first, a third of a second after the change; a
    kind of surface the camera has not seen yet a little later (its first photo takes up to half a second); the
-   other shapes after a second. A pointer that comes to the step's own button does not wait at all: the lipstick
-   lands in its own photo. In the step, photos are taken only while the row is at rest (never while it moves).
-   Each stands in the middle of its photo, at its true size. Until the first ones are there, the row shows the
-   empty containers (assets/models/photos).
+   other shapes after a second. A pointer that comes to the step's own button does not wait at all: the photos
+   still to come are taken there and then. In the step, photos are taken only while the row is at rest (never
+   while it moves). Each stands in the middle of its photo, at its true size. Until the first ones are there, the
+   row shows the empty containers (assets/models/photos), or nothing (stock: the Studio's own row, whose others
+   come out only with their photos: shape-carousel.js, wait).
 
    The same serves the row of sizes of a box on its own, with a camera of its own (js/studio/box-stage.js).
 
-   CL.studio.shapePhotos({ wear, show, order, still, busy, camera, kind, stock }) → { want, later, hurry, dispose }
+   CL.studio.shapePhotos({ wear, show, order, still, busy, camera, kind, stock }) → { want, later, hurry, shot, dispose }
      wear(id)      the design on a shape: { design, front }; front: seen straight on
      camera(w, h)  another camera than the lipstick's: resolves { shoot(id) → a canvas, dispose() }
      kind(id)      what its first photo is slow for, as a text (the lipstick's: its kind of surface)
@@ -31,7 +32,8 @@
                    are there
      later(fn)     calls fn once nothing has been pressed for a moment. Not on phones: there the photos of a new
                    look wait for the step
-     hurry()       the pointer is on the step's button: the photo of the shape the lipstick has is taken now
+     hurry()       the pointer is on the step's button: the photos still to come are taken now
+     shot(id)      what the lipstick's own camera takes of a shape: { design, opts } (CL.photoBooth, CL.shotPose)
    ========================================================== */
 (function (CL) {
   CL.studio = CL.studio || {};
@@ -54,17 +56,15 @@
     let booth = null; // kept for the next look; not on a phone, whose graphics memory is small
     // what a look is made of, its colours left out: the first photo of each is slow (the graphics card is taught it)
     const seen = new Set(), made = (d) => JSON.stringify([d.parts, (d.layers || []).map((l) => [l.part, l.type])]).replace(/#[0-9a-f]{3,8}\b/gi, '#').replace(/"pantone":"[^"]*"/g, '');
-    // the lipstick's own camera
+    // the lipstick's own camera, and what it takes of a shape
+    const shot = (id) => {
+      const { design, front } = wear(id), size = CL.models.getModel(id).h / tallest;
+      // lift: a shorter one would stand on the tallest one's line, so it is raised to the middle
+      return { design, opts: { backdrop: PAPER, fill: 0.66, size, lift: MIDDLE * (1 - size), yaw: front ? 0 : undefined } };
+    };
     camera = camera || (async (w, h) => {
       const b = await CL.photoBooth(w, h);
-      return {
-        shoot(id, rest) {
-          const { design, front } = wear(id), size = CL.models.getModel(id).h / tallest;
-          // lift: a shorter one would stand on the tallest one's line, so it is raised to the middle
-          return b.shoot(design, { backdrop: PAPER, fill: 0.66, size, lift: MIDDLE * (1 - size), yaw: front ? 0 : undefined, rest });
-        },
-        dispose: b.dispose,
-      };
+      return { shoot(id, rest) { const { design, opts } = shot(id); return b.shoot(design, Object.assign(opts, { rest })); }, dispose: b.dispose };
     });
     kind = kind || ((id) => made(wear(id).design));
     const quick = () => { const id = order()[0]; return !!booth && !!id && seen.has(kind(id)); };
@@ -82,10 +82,11 @@
         if (rest !== null) return rest;
         if (document.hidden) return false;
         if (eager) return !busy();
-        if (first() && now - hurried < HURRY) return true;
+        if (now - hurried < HURRY) return !busy();
         return now - held > (first() ? (quick() ? SOON : SLOW) : REST) && now - touched > PAUSE && !busy();
       };
-      do await wait(still() === null && !eager ? 60 : 16); while (!free()); // looked at a moment later: a step that is opening is open by then
+      // after a press it is looked at a moment later: a step that is opening is open by then
+      do await wait(still() === null && !eager && performance.now() - held < 500 ? 60 : 16); while (!free());
     }
     /** The picture is encoded and decoded off the page's own thread, while the next one is taken. */
     async function develop(canvas, id, look) {
@@ -166,6 +167,7 @@
         pending = null;
         fn();
       },
+      shot,
       dispose() {
         gone = true;
         clearTimeout(timer);

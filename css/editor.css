@@ -1029,8 +1029,11 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .shape-look { position: absolute; inset: 0; will-change: opacity; }
 .shape-look img { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; transition: opacity 0.3s ease; }
 .is-blank img { opacity: 0; transition: none; }
-/* the row of a box's sizes: a size whose photo is still to come shows nothing (the box itself may stand on its own) */
-.shape-step.is-bare .shape-photo.is-blank:not(:has(.shape-stand)) .shape-pics { background: none; }
+/* a row that shows a photo or nothing (a box's sizes; the lipstick's own, which never shows the empty containers):
+   a card whose photo is still to come is not there, unless the thing itself is on it or on its way to it */
+.shape-step.is-bare .shape-photo.is-blank:not(.is-held) .shape-pics { background: none; }
+/* … the lipstick's own row keeps the paper of the one in the middle: the row is never empty */
+.shape-step.is-own .shape-photo.is-blank.is-mid .shape-pics { background: #f5f4f2; }
 /* a photo beside the middle one stands at 0.52 of its size, and so does its blur: 2.5px and 7.5px on screen */
 .shape-look.is-grey img { filter: grayscale(1) brightness(0.92); }
 .shape-look.is-soft img { filter: grayscale(1) brightness(0.92) blur(5px); }
@@ -1446,6 +1449,9 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* step 01: the lipstick has left the stage for its photo (editor.js syncShapes) */
 .is-away :is(.canvas-viewport, .preview-3d-host) { opacity: 0; }
 .is-away :is(.canvas-top, .canvas-help, .canvas-floating-controls) { z-index: 61; transition: none; } /* above .shape-step, fading with the way */
+/* … and is on its way there or back: the 3D view's own picture is moved over the row (editor.js onStage) */
+.editor-canvas-container.is-flying { overflow: visible; }
+.is-flying > .preview-3d-host { z-index: 61; pointer-events: none; transition: none; transform-origin: 0 0; will-change: transform, opacity; }
 .canvas-floating-controls { transition: opacity 0.3s ease, transform 0.42s var(--ease-framer); }
 .canvas-floating-controls.is-dim { opacity: 0; transform: translateY(8px); pointer-events: none; }
 /* the state class is listed too: the bare class alone loses to it on specificity */
@@ -1479,6 +1485,9 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .leave-actions.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .leave-actions .btn { width: 100%; min-width: 0; height: auto; min-height: var(--h, 40px); padding: 6px 10px; white-space: normal; line-height: 1.2; text-wrap: balance; }
 .leave-actions .leave-stay { background: var(--surface-2); }
+/* "Don't save": its outline a little firmer than a hairline. A ring inside the border, so the button keeps its size */
+.leave-actions .btn-outline { box-shadow: inset 0 0 0 0.5px var(--border-strong); }
+@media (hover: hover) { .leave-actions .btn-outline:hover { box-shadow: inset 0 0 0 0.5px var(--border-strong), 0 6px 18px -4px rgba(0, 0, 0, 0.06); } }
 @media (hover: hover) { .leave-actions .leave-stay:hover { background: var(--surface-2); background: color-mix(in srgb, var(--text) 8%, var(--surface-2)); } }
 /* a phone: the two answers stack (the longest, FR, needs 153px each), Save on top (DOM order and focus unchanged) */
 @media (max-width: 440px) {
