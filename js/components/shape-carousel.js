@@ -113,9 +113,10 @@
       const z = carry ? carry.z : 0, way = carry ? along(carry) : { x: 0, y: 0, s: 1 };
       const u = CL.clamp((fan - 0.35) / 0.65, 0, 1), out = late ? u * u * (2 - u) : fan; // how far the others have come out
       const clear = 1 - soft(z, 0.25, 0.5); // the others show once the card in the middle is solid: nothing is seen through it
-      show(back, 1 - soft(z, 0.3, 1));
-      show(label, 1 - soft(z, 0.05, 0.55));
-      if (carry && carry.over) carry.over(soft(z, 0.3, 1));
+      const veil = soft(z, 0.5, 1); // the step it leaves is gone before the others come: never two things through one another
+      show(back, 1 - veil);
+      show(label, 1 - soft(z, 0.02, 0.2)); // once the card no longer lies over it
+      if (carry && carry.over) carry.over(veil);
       cards.forEach((c, i) => {
         const d = wrap(i - pos), n = Math.abs(d), near = Math.min(1, n);
         const x = Math.sign(d) * (near * pitch() + (n - near) * far()) * out + way.x, w = 1 - (1 - SMALL) * near;

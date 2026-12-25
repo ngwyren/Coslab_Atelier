@@ -28,6 +28,11 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 - **Bấm nhanh 2D ⇄ 3D: hết bóng ma** (24/12). Quay lại giữa chừng thì đo chỗ hình 2D sau khi bỏ phần đang phóng (`switchView`); ảnh mờ
   của màu cũ (`p3d-ghost`) tắt ngay khi cây son bắt đầu quay hoặc bay (`_endFades`).
   Đã qua 3D rồi về 2D thì vào Shape cây son từng tàng hình suốt đường bay (khung 3D còn `opacity: 0`); `lift` trả lại.
+- **2D → Shape: hết khựng lúc bấm** (25/12, đo bằng chuột thật ngay sau khi đổi màu).
+  - Khung 3D đang ẩn giữ nguyên cỡ (`_misfit` trong `preview3d.js`). Trước đây mỗi lần về 2D nó bị thu còn 300×300, lần bấm sau phải cấp lại bộ nhớ hình.
+  - Chuột nằm trên nút Shape thì không chụp ảnh nào (`busy` của `photos` trong `editor.js`); trước đây lại chụp dồn đúng lúc bấm. Ảnh còn thiếu được chụp
+    khi son đã đáp, từ giữa ra, cách nhau `BREATH` (`shape-photos.js`).
+  - Bảng bên phải lui hết rồi các thẻ mới ra, tên dáng hiện khi thẻ không còn đè lên (`put` trong `shape-carousel.js`).
 - **2D → Shape một nhịp, menu ngôn ngữ** (24/12).
   - **2D → Shape:** không dựng 3D trên sân trước nữa. Khung 3D nằm phẳng đúng dưới hình 2D (`lift` trong `editor.js`,
     `shotLies` trong `preview3d.js`), rồi vừa bay về thẻ vừa xoay ra. Bản đang phóng to hoặc kéo lệch cũng vậy

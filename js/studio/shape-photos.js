@@ -5,9 +5,8 @@
    photo holds the page up for that moment, so each waits until nothing is pressed and the pointer rests, and no
    view is turning. The photo of the shape the lipstick has comes first, a third of a second after the change; a
    kind of surface the camera has not seen yet a little later (its first photo takes up to half a second); the
-   other shapes after a second. A pointer that comes to the step's own button does not wait at all: the photos
-   still to come are taken there and then. In the step, photos are taken only while the row is at rest (never
-   while it moves; one that may take long not before the caption has settled either). Each stands in the middle of its photo, at its true size. Until the first ones are there, the
+   other shapes after a second. In the step, photos are taken only while the row is at rest (never while it moves;
+   one that may take long not before the caption has settled either), with a pause between two for the hand. Each stands in the middle of its photo, at its true size. Until the first ones are there, the
    row shows the empty containers (assets/models/photos), or nothing (stock: the Studio's own row, whose others
    come out only with their photos: shape-carousel.js, wait).
 
@@ -32,7 +31,7 @@
                    are there
      later(fn)     calls fn once nothing has been pressed for a moment. Not on phones: there the photos of a new
                    look wait for the step
-     hurry()       the pointer is on the step's button: the photos still to come are taken now
+     hurry()       the pointer is on the step's button: what later() still has to call is called now (eager)
      shot(id)      what the lipstick's own camera takes of a shape: { design, opts } (CL.photoBooth, CL.shotPose)
    ========================================================== */
 (function (CL) {
@@ -41,7 +40,7 @@
   // ms without a press, a key or the wheel before a photo is taken beforehand: of the shape the lipstick has, of
   // that shape in a kind of surface new to the camera, of the other shapes; and how long the pointer has rested
   const SOON = 350, SLOW = 600, REST = 1000, PAUSE = 150;
-  const HURRY = 1500; // ms a pointer on the step's button counts for
+  const BREATH = 90; // ms between two photos in the step
   const HANDS = ['pointerdown', 'pointermove', 'wheel', 'keydown'];
   const PAPER = ['#ffffff', '#ebebea']; // the wall of the 3D stage, the middle and the corners (css: .studio-wall, .shape-step.is-own)
   const MIDDLE = 0.6627 / 2; // half the tallest one's height in the photo, as a share of the photo's (shape-carousel.js)
@@ -52,7 +51,7 @@
     const tallest = Math.max(...CL.models.MODELS.map((m) => m.h));
     const have = {}, urls = {}, failed = {}; // by shape: the look on its photo, the photo, how often it could not be shown
     let key = null, running = null, gone = false, timer = 0, touched = performance.now(), held = touched;
-    let pending = null, hurried = -1e9; // what later() still has to call; when the pointer came to the step's button
+    let pending = null; // what later() still has to call
     let booth = null; // kept for the next look; not on a phone, whose graphics memory is small
     // what a look is made of, its colours left out: the first photo of each is slow (the graphics card is taught it)
     const seen = new Set(), made = (d) => JSON.stringify([d.parts, (d.layers || []).map((l) => [l.part, l.type])]).replace(/#[0-9a-f]{3,8}\b/gi, '#').replace(/"pantone":"[^"]*"/g, '');
@@ -82,7 +81,6 @@
         if (rest !== null) return rest;
         if (document.hidden) return false;
         if (eager) return !busy();
-        if (now - hurried < HURRY) return !busy();
         return now - held > (first() ? (quick() ? SOON : SLOW) : REST) && now - touched > PAUSE && !busy();
       };
       // after a press it is looked at a moment later: a step that is opening is open by then
@@ -130,7 +128,7 @@
           seen.add(what);
           // one photo that fails does not end the others
           last = Promise.all([last, develop(canvas, id, look).catch((e) => console.warn('Shape photo:', id, e))]);
-          await wait(0);
+          await wait(still() === null ? 0 : BREATH);
         }
       } catch (e) { console.warn('Shape photos:', e); }
       if (booth && (small || gone)) { booth.dispose(); booth = null; }
@@ -159,9 +157,7 @@
         timer = setTimeout(look, SOON);
       },
       hurry() {
-        if (!booth || small) return; // a camera still to be set up would hold the press itself up
-        hurried = performance.now();
-        if (!pending) return;
+        if (!booth || small || !pending) return; // a camera still to be set up would hold the press itself up
         clearTimeout(timer);
         const fn = pending;
         pending = null;

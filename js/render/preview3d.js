@@ -516,7 +516,8 @@
 
     _bind() {
       const el = this.renderer.domElement;
-      this.ro = new ResizeObserver(() => this._resize());
+      // hidden (the 2D drawing is on show) it keeps its size: made anew at every press, that held the first picture up
+      this.ro = new ResizeObserver(() => { if (this.container.clientWidth && this._misfit()) this._resize(); });
       this.ro.observe(this.container);
       // `idleSpin` (ms): the lipstick turns by itself from the start; any click or key on the
       // page stops it at once, and it turns again once nothing has been touched for that long (it goes on while zoomed)
@@ -628,8 +629,11 @@
       this._dirty = true;
     }
 
+    _misfit() { return this.container.clientWidth !== this._w || this.container.clientHeight !== this._h; }
     _resize() {
-      const w = this.container.clientWidth || 300, h = this.container.clientHeight || 300;
+      // made while it is hidden, it has the size of the stage it will fill
+      const box = this.container.clientWidth ? this.container : this.container.parentElement || this.container;
+      const w = box.clientWidth || 300, h = box.clientHeight || 300;
       this._w = w; this._h = h;
       if (this._shot) this._shot.home = this._home();
       this.renderer.setSize(w, h, false);
@@ -780,7 +784,7 @@
 
     /** From the 2D drawing, at rest there, on to its photo without standing up first: in the photo's pose, folded flat (foldK 1). */
     shotLies(pose) {
-      if (this.container.clientWidth !== this._w || this.container.clientHeight !== this._h) this._resize();
+      if (this._misfit()) this._resize();
       const home = this._home();
       this._turn = null;
       this.stood = this.shotK = this.foldK = 1;
@@ -806,7 +810,7 @@
      *  `ms`: how long the whole turn takes (TURN_MS if left out). */
     turnTo(to, flat, step, ms) {
       const still = this._reduceMQ && this._reduceMQ.matches;
-      if (this.container.clientWidth !== this._w || this.container.clientHeight !== this._h) this._resize();
+      if (this._misfit()) this._resize();
       this._flat = flat;
       this._endFades();
       if (to && !this.stood) {
