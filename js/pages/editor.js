@@ -1143,9 +1143,11 @@
             if (!here()) return;
             allFaces(); // the list of fonts will not wait for them
             if (slow || !window.THREE) return;
+            // the row of step 01 first: its photos are on their way already (raise3D)
+            if (!boxSide && activeView === '2d' && CL.photoBooth.away) { await syncPhotos(); await rest(); if (here()) await shapes.warm(); }
             // never in step 01, whose row is about to be turned again: there the rest goes on without it
             let painted = false;
-            paint = CL.studio.firstPaint(async () => { do await rest(); while (here() && shapes.still() !== null); }, here, [faint3D])
+            paint = CL.studio.firstPaint(async () => { do await rest(); while (here() && shapes.still() !== null); }, here, [faint3D, faintNumber, faintFonts])
               .catch((e) => console.warn('[first paint]', e)).then(() => { painted = true; });
             while (!painted && here() && shapes.still() === null) await new Promise((r) => setTimeout(r, 100));
             if (!here()) return;
@@ -1186,6 +1188,23 @@
           style.opacity = wall.opacity = CL.studio.firstPaint.FAINT;
           warmHost.style.display = 'block';
           return () => { if (unfaint) unfaint(); };
+        }
+        /** The number of a step changing its colour, by less than is seen. No copy of it does: it must be the one on the page. */
+        function faintNumber() {
+          const num = [...workspace.parentNode.querySelectorAll('.studio-step-pill:not(.is-active, .is-done) .step-num')].find((n) => n.offsetWidth);
+          if (!num || !num.animate) return null;
+          const own = getComputedStyle(num).backgroundColor, near = own.replace(/[\d.]+\)$/, (a) => `${CL.round(parseFloat(a) + 0.004, 3)})`);
+          if (!/^rgba/.test(own)) return null;
+          const a = num.animate([{ backgroundColor: own }, { backgroundColor: near }], { duration: 400 });
+          return () => a.cancel();
+        }
+        /** The list of fonts coming in (panelIn): the real one, so its first samples are here too when step 03 opens. */
+        function faintFonts() {
+          const { list } = fontPicker({ query: '', scroll: null }, '', 'Aa', () => {});
+          const sheet = CL.h('div.fg-section', { inert: true, 'aria-hidden': 'true', style: { position: 'absolute', inset: '0 24px auto', zIndex: 9, opacity: CL.studio.firstPaint.FAINT, pointerEvents: 'none' } }, list);
+          stepBody.parentNode.append(sheet);
+          if (list.animate) list.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+          return () => sheet.remove();
         }
         (CL.shown || Promise.resolve()).then(warm3D);
 

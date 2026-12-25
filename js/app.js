@@ -97,11 +97,11 @@
     'js/studio/leave-dialog.js?v=7',
     'js/studio/tour.js?v=4',
     'js/studio/fit.js?v=3',
-    'js/studio/first-paint.js?v=1',
+    'js/studio/first-paint.js?v=2',
     'js/studio/shape-photos.js?v=13',
     'js/studio/box-stage.js?v=10',
     'js/studio/box-panel.js?v=9',
-    'js/pages/editor.js?v=210',
+    'js/pages/editor.js?v=211',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {

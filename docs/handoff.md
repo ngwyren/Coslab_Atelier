@@ -12,6 +12,10 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 ## Đã xong (đã push lên main)
 
+- **Bấm Type lần đầu hết khựng** (25/12). Ba nhịp: ký hiệu ∠ và ↔ không có trong font của web (đi tìm font khác, 11 ms), nền số bước
+  đổi màu, danh sách font bo góc hiện lên. Hai cái sau vẽ trước bằng bản sao không được, phải dùng chính phần tử thật: `faintNumber`
+  và `faintFonts` trong `editor.js`. Muốn biết trình duyệt phải làm mới kiểu vẽ nào: ghi trace nhóm `gpu.dawn`, xem `label` của
+  `CreatePipelineAsyncEvent::InitializeImpl`.
 - **Lần bấm đầu trên máy mới bớt khựng** (25/12). Trình duyệt mới đứng lại mỗi khi gặp một kiểu vẽ lần đầu. `js/studio/first-paint.js`
   vẽ trước từng kiểu (thanh màu Gradient, cửa sổ Export, khung chọn chữ, ô tải logo, tường nền 3D), gần như trong suốt, lúc không ai
   chạm vào trang. Gradient 240 → 60 ms, Export 240 → 25 ms, 3D 130 → 0, Logo 90 → 0. Mảnh vẽ phải dùng đúng class thật, và phải

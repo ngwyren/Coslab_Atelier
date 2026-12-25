@@ -3,7 +3,8 @@
    A new browser stands still for each kind of drawing the first time it meets it (the graphics card's program is
    made): a quarter of a second for the colour bar of a gradient or for the export window, right at the press that
    opened them. So one of each is laid on the page, all but clear, while nobody touches it and nothing on it moves.
-   They are the Studio's own pieces, by their classes in css/: another drawing, however alike, does not serve.
+   They are the Studio's own pieces, by their classes in css/: another drawing, however alike, does not serve
+   (where even a copy does not, js/pages/editor.js shows the thing itself: faint3D, faintNumber, faintFonts).
    Later visits find the programs kept by the browser, and this costs them nothing.
 
    CL.studio.firstPaint(rest, here, also) → a promise
@@ -35,11 +36,13 @@
     () => CL.h('div.pp', { style: { width: '300px' } }, CL.h('div.pp-area'), CL.h('input.pp-hue', { type: 'range' })),
     () => CL.h('div.studio-upload-dropzone', { style: { width: '300px', height: '120px' } }),
     () => CL.h('div', { html: gizmo }),
+    // the signs of turn and width are in none of the site's faces: the browser looks through the device's for them
+    () => CL.h('b', { text: '∠↔', style: { fontSize: '13px' } }),
   ];
 
   const left = PIECES.slice(); // once in the life of the page
   CL.studio.firstPaint = async (rest, here, also = []) => {
-    if (document.documentElement.classList.contains('is-lite')) return; // drawn by the processor: it has nothing to learn
+    if (!left.length || document.documentElement.classList.contains('is-lite')) return; // all met, or drawn by the processor: nothing to learn
     const frame = () => new Promise((r) => requestAnimationFrame(r));
     const lay = (piece) => () => {
       const sheet = CL.h('div', { inert: true, 'aria-hidden': 'true', style: { position: 'fixed', top: '80px', left: '40px', zIndex: 99, opacity: FAINT, pointerEvents: 'none', willChange: 'opacity' } }, piece());
