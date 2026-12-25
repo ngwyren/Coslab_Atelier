@@ -145,10 +145,11 @@
    * value: current Pantone entry · ink: print colour (text) or material
    * materials: may pick clear / white plastic (packaging parts yes, the lip colour inside no)
    * onInput(entry): code changed while dragging · onCommit(): drag finished
+   * onPick(entry): a code pasted or typed, used in one go
    */
   let liveCopied = null; // the 'cl:colour-copied' listener of the picker on screen
 
-  CL.PantonePicker = function ({ value, ink = false, materials = !ink, onInput, onCommit }) {
+  CL.PantonePicker = function ({ value, ink = false, materials = !ink, onInput, onCommit, onPick }) {
     const toHex = (c) => CL.color.rgbToHex(CL.color.hsvToRgb(c));
     const hsv = last && value && last.code === value.code && last.ink === ink
       ? Object.assign({}, last.hsv)
@@ -293,22 +294,23 @@
       }
       Object.assign(hsv, CL.color.rgbToHsv(CL.color.hexToRgb(r.p ? r.p.screen : full(r.hex))));
       hue.value = String(Math.round(hsv.h));
-      if (r.p) { take(r.p); paint(); } else change();
       typed.value = '';
       typedDot.style.background = '';
-      commitNow();
+      const p = r.p || nearest(toHex(hsv), 1)[0];
+      if (p.code === code) { paint(); return; }
+      last = { hsv: Object.assign({}, hsv), code: p.code, ink };
+      code = committed = p.code;
+      paint();
+      onPick(p);
     }
     typed.addEventListener('keydown', (e) => {
       e.stopPropagation(); // typing here never reaches the editor's shortcuts
       if (e.key === 'Enter') { e.preventDefault(); applyTyped(); }
       if (e.key === 'Escape') { typed.value = ''; typedDot.style.background = ''; typed.blur(); }
     });
-    // a pasted code waits for Enter; a typed one is also taken when the field is left
-    let pasted = false;
-    typed.addEventListener('input', (e) => { if (e.isTrusted) pasted = false; });
-    typed.addEventListener('change', () => { if (!pasted) applyTyped(); });
-
-    // A colour code copied in the Studio (the copy buttons) comes back here as a paste button
+    typed.addEventListener('change', applyTyped); // taken when the field is left, too
+    // A colour code copied in the Studio (the copy buttons) comes back here as a paste button: one press uses
+    // it, and it stays, so the same colour goes on the next part, end or box as well
     const pasteBtn = CL.h('button.pp-paste', { type: 'button', hidden: true });
     const showPaste = (c) => {
       const p = c && findCode(c, allowed);
@@ -325,20 +327,8 @@
     pasteBtn.addEventListener('click', (e) => {
       e.preventDefault(); e.stopPropagation(); // inside the label: the field is focused below instead
       if (!pasteBtn.dataset.code) return;
-      // the code goes into the field (its swatch shows); Enter applies it, as with a typed code
       typed.value = pasteBtn.dataset.code;
-      typed.dispatchEvent(new Event('input'));
-      pasted = true;
-      typed.focus();
-      typed.setSelectionRange(typed.value.length, typed.value.length);
-      // used once: the button goes until another code is copied; it shrinks away and the code fades in
-      delete pasteBtn.dataset.code;
-      CL.copiedColour = null;
-      if (pasteBtn.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        typed.animate([{ opacity: 0, transform: 'translateX(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
-        pasteBtn.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.7)', filter: 'blur(2px)' }], { duration: 160, easing: 'ease-in' })
-          .onfinish = () => { if (!pasteBtn.dataset.code) pasteBtn.hidden = true; };
-      } else pasteBtn.hidden = true;
+      applyTyped();
     });
     const onCopied = (e) => {
       if (!typed.isConnected) return;

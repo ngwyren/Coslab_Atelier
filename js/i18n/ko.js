@@ -95,7 +95,7 @@
       },
     },
     box: {
-      add: "박스 추가", addHint: "선택 사항이에요. 필요 없으면 건너뛰세요", step: "박스", title: "박스 디자인", sides: "옆면", lid: "뚜껑", figures: "그림", addColour: "색상 추가", edge: "모서리 감기", edgeOff: "끄기", edgeOn: "켜기", back: "뒷면", backHint: "뒷면 문구", upload: "패키지 업로드", uploadHint: "도면 위에 그린 SVG, PNG, JPG", template: "도면 받기", match: "립스틱에 맞추기", replace: "바꾸기", artOff: "이 도면에 맞지 않아 늘어나 보일 수 있어요.", covers: "업로드한 디자인이 박스 전체를 덮고 있어요.", tourTitle: "박스만의 단계", tourBody: "크기, 컬러, 타이포, 로고, 뒷면. 단계를 누르면 바로 이동해요.",
+      add: "박스 추가", addHint: "선택 사항이에요. 필요 없으면 건너뛰세요", step: "박스", title: "박스 디자인", figures: "그림", addColour: "색상 추가", edge: "모서리 감기", edgeOff: "끄기", edgeOn: "켜기", back: "뒷면", backHint: "뒷면 문구", upload: "패키지 업로드", uploadHint: "도면 위에 그린 SVG, PNG, JPG", template: "도면 받기", match: "립스틱에 맞추기", replace: "바꾸기", artOff: "이 도면에 맞지 않아 늘어나 보일 수 있어요.", covers: "업로드한 디자인이 박스 전체를 덮고 있어요.", tourTitle: "박스만의 단계", tourBody: "크기, 컬러, 타이포, 로고, 뒷면. 단계를 누르면 바로 이동해요.",
     },
     gallery: {
       title: '패키징 쇼케이스 갤러리',

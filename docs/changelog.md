@@ -4,6 +4,8 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 21–25/12: hộp giấy, bước Shape, độ mượt
 
+- **25/12** Hộp: đổi font không còn bóng ma hay lệch chỗ, bấm Size, Place, Direction thì chữ lướt tới. Solid là một màu cho cả hộp. Nút trên
+  dải màu kéo qua nhau được. Nút dán màu bấm là ăn ngay và ở lại để dán tiếp chỗ khác (cả bên son).
 - **25/12** Chữ và logo trên hộp kéo được qua cả 4 mặt, tự hít vào giữa mặt và giữa nếp gấp. Đổi font trên hộp như bên son: chữ đứng
   yên, chỉ mờ đổi, khung xanh lướt theo.
 - **25/12** Thiết kế trên hộp làm lại. Bước Color: một màu (thân, nắp) hoặc dải chuyển màu, chạm nút để chọn, kéo để dời, − + để bớt

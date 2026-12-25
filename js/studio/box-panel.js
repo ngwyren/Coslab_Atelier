@@ -13,7 +13,7 @@
 (function (CL) {
   CL.studio = CL.studio || {};
 
-  let colourOf = ''; // what the board colours: 'sides' | 'lid' | a number in the gradient | 'd' + one in the drawing (kept while the panel is drawn again)
+  let colourOf = ''; // what the board colours: 'paper' | a number in the gradient | 'd' + one in the drawing (kept while the panel is drawn again)
 
   const section = (...kids) => CL.h('div.fg-section', null, ...kids);
   /** A switch: [id, its words, its colour]. With a colour, a swatch stands before the words, or alone (then `name` is what it is called).
@@ -88,36 +88,69 @@
       artwork(ctx));
   }
 
-  /* ---- the box's colour: one for the sides and one for the lid, or a gradient from the lid down ---- */
+  /* ---- the box's colour: one for all of it, or a gradient from the lid down ---- */
   const MOST = 6; // colours in a gradient
   const gradientCSS = (stops) => `linear-gradient(90deg, ${stops.map((s) => `${s.c} calc(var(--end) + (100% - 2 * var(--end)) * ${s.o})`).join(', ')})`;
-  /** The gradient as a band, its lid end first, with a handle for each colour: a tap chooses it, a drag moves it.
-   *  live(stops): while dragged; done(stops, k): put there; pick(k): chosen; add(), less(). */
+  /** The gradient as a band, its lid end first, with a handle for each colour: a tap chooses it, a drag moves it, past another
+   *  one too: that one glides to the place left free, so two ends change places.
+   *  live(stops): while dragged; done(stops, k, keys): put there; pick(k): chosen; add(), less(). */
   function band(stops, at, { live, done, pick, add, less }) {
-    stops = stops.map((s) => Object.assign({}, s));
+    const APART = 0.03; // handles stay this far from each other
     const bar = CL.h('div.fade-bar', { role: 'group', 'aria-label': t('ui.gradient'), dir: 'ltr' });
-    const name = (s, i) => `${i + 1} · ${CL.pantone.label(stopInk(s))}`;
-    const put = (k, o) => {
-      // it stays between its neighbours
-      const lo = k ? stops[k - 1].o + 0.03 : 0, hi = k < stops.length - 1 ? stops[k + 1].o - 0.03 : 1;
-      stops[k].o = CL.round(CL.clamp(o, Math.min(lo, hi), Math.max(lo, hi)), 3);
-      grips[k].style.setProperty('--o', stops[k].o);
-      grips[k].setAttribute('aria-valuenow', Math.round(stops[k].o * 100));
-      bar.style.backgroundImage = gradientCSS(stops);
-      live(stops);
+    // in their order; at: where a colour is shown, on its way to o
+    const list = stops.map((s) => ({ s: Object.assign({}, s), at: s.o, grip: null })), told = () => list.map((x) => Object.assign({}, x.s));
+    const name = (x) => `${list.indexOf(x) + 1} · ${CL.pantone.label(stopInk(x.s))}`;
+    let held = null, hole = 0, was = 0, raf = 0, last = 0; // held: the one dragged; hole: the place it left; was: where the pointer had it
+    const show = () => {
+      const seen = list.map((x) => Object.assign({}, x.s, { o: CL.round(x.at, 3) })).sort((a, b) => a.o - b.o);
+      list.forEach((x) => { x.grip.style.setProperty('--o', CL.round(x.at, 4)); x.grip.setAttribute('aria-valuenow', Math.round(x.s.o * 100)); });
+      bar.style.backgroundImage = gradientCSS(seen);
+      live(seen);
+    };
+    const glide = (now) => {
+      raf = 0;
+      if (!bar.isConnected) return;
+      const k = 1 - Math.exp(-Math.min(50, now - (last || now - 8)) / 45);
+      last = now;
+      let on = false;
+      list.forEach((x) => {
+        if (x === held) return;
+        x.at += (x.s.o - x.at) * k;
+        if (Math.abs(x.s.o - x.at) < 0.002) x.at = x.s.o; else on = true;
+      });
+      show();
+      if (on) raf = requestAnimationFrame(glide); else last = 0;
+    };
+    const take = (x) => { held = x; hole = was = x.s.o; };
+    const put = (o) => {
+      let i = list.indexOf(held), crossed = false;
+      const pass = (j) => { const x = list[j], free = x.s.o; x.s.o = hole; hole = free; list[i] = x; list[j] = held; i = j; crossed = true; };
+      if (o > was) while (i < list.length - 1 && o > list[i + 1].s.o - APART + 0.005) pass(i + 1);
+      else while (i && o < list[i - 1].s.o + APART - 0.005) pass(i - 1);
+      was = o;
+      const lo = i ? list[i - 1].s.o + APART : 0, hi = i < list.length - 1 ? list[i + 1].s.o - APART : 1;
+      held.at = held.s.o = CL.round(CL.clamp(o, Math.min(lo, hi), Math.max(lo, hi)), 3);
+      if (crossed && matchMedia('(prefers-reduced-motion: reduce)').matches) list.forEach((x) => { x.at = x.s.o; });
+      if (raf) return; // drawn by the glide
+      if (crossed) raf = requestAnimationFrame(glide); else show();
     };
     let keyed = false;
-    const grips = stops.map((s, i) => CL.h('button.fade-grip' + (i === at ? '.is-active' : ''), {
-      type: 'button', role: 'slider', 'aria-label': name(s, i), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(s.o * 100), style: { '--c': s.c, '--o': s.o },
+    const grips = list.map((x, i) => (x.grip = CL.h('button.fade-grip' + (i === at ? '.is-active' : ''), {
+      type: 'button', role: 'slider', 'aria-label': name(x), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(x.s.o * 100), style: { '--c': x.s.c, '--o': x.s.o },
       onkeydown: (e) => {
         const way = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
-        if (way) { put(i, stops[i].o + way * (e.shiftKey ? 0.05 : 0.01)); keyed = true; } else if (e.key === 'Enter' || e.key === ' ') pick(i); else return;
+        if (way) {
+          if (!keyed) take(x);
+          keyed = true;
+          was = x.s.o;
+          put(x.s.o + way * (e.shiftKey ? 0.05 : 0.01));
+        } else if (e.key === 'Enter' || e.key === ' ') pick(i); else return;
         e.preventDefault();
         e.stopPropagation();
       },
       // held keys are one undo step
-      onkeyup: () => { if (keyed) { keyed = false; done(stops, i, true); } },
-    }));
+      onkeyup: () => { if (keyed) { keyed = false; done(told(), list.indexOf(x), true); } },
+    })));
     bar.append(...grips);
     bar.style.backgroundImage = gradientCSS(stops);
     bar.addEventListener('pointerdown', (e) => {
@@ -126,19 +159,19 @@
       const r = bar.getBoundingClientRect(), end = parseFloat(getComputedStyle(bar).getPropertyValue('--end')), o = (x) => (x - r.left - end) / (r.width - 2 * end);
       // a press beside a handle takes the nearest one
       const from = o(e.clientX), hit = grips.indexOf(e.target.closest('.fade-grip')), k = hit >= 0 ? hit : stops.reduce((b, s, i) => (Math.abs(s.o - from) < Math.abs(stops[b].o - from) ? i : b), 0);
-      const home = stops[k].o;
+      const x = list[k], home = x.s.o;
       let moved = false;
       bar.setPointerCapture(e.pointerId);
       const move = (ev) => {
         if (ev.pointerId !== e.pointerId || (!moved && Math.abs(ev.clientX - e.clientX) < 3)) return;
-        if (!moved) { moved = true; grips.forEach((g, i) => g.classList.toggle('is-active', i === k)); grips[k].classList.add('is-drag'); }
-        put(k, home + o(ev.clientX) - from);
+        if (!moved) { moved = true; take(x); grips.forEach((g) => g.classList.toggle('is-active', g === x.grip)); x.grip.classList.add('is-drag'); }
+        put(home + o(ev.clientX) - from);
       };
       const up = (ev) => {
         if (ev.pointerId !== e.pointerId) return;
         ['pointermove', 'pointerup', 'pointercancel'].forEach((n) => bar.removeEventListener(n, n === 'pointermove' ? move : up));
-        grips[k].classList.remove('is-drag');
-        if (moved) done(stops, k); else pick(k);
+        x.grip.classList.remove('is-drag');
+        if (moved) done(told(), list.indexOf(x)); else pick(k);
       };
       bar.addEventListener('pointermove', move);
       bar.addEventListener('pointerup', up);
@@ -150,7 +183,7 @@
   /** A gradient's colour as the board and the colour line have it: its Pantone, or itself (as an Archive box was drawn). */
   const stopInk = (s) => (s.pantone && CL.pantone.byCode.get(s.pantone)) || CL.pantone.own(s.c, { ink: true });
   const near = (c) => CL.pantone.of({ color: c }, { ink: true });
-  /** The first gradient of a box in one colour: soft, from its lid's colour, or a pale one of its own, down to it. */
+  /** The first gradient of a box in one colour: soft, from a pale one of its own (or the colour its drawing has on the lid) down to it. */
   function firstFade({ sides, lid }, ink) {
     const light = (c) => { const { r, g, b } = CL.color.hexToRgb(c); return 0.299 * r + 0.587 * g + 0.114 * b > 225; };
     const pale = (c) => near(CL.color.mix(c, '#ffffff', 0.62)).screen;
@@ -160,32 +193,31 @@
 
   function color(body, { box, edit, bits }) {
     const C = CL.box.colours(box), { stops } = C, drawn = !!(box.art && box.art.print);
-    // what the board colours: a colour of the gradient, the sides or the lid, or a figure of an Archive box's drawing
+    // what the board colours: a colour of the gradient, the whole box, or a figure of an Archive box's drawing
     const figure = colourOf[0] === 'd' && C.rest.includes(+colourOf.slice(1)) ? +colourOf.slice(1) : -1;
-    if (figure < 0) colourOf = C.on ? String(Math.min(+colourOf || 0, stops.length - 1)) : colourOf === 'lid' ? 'lid' : 'sides';
+    if (figure < 0) colourOf = C.on ? String(Math.min(+colourOf || 0, stops.length - 1)) : 'paper';
     const at = colourOf, choose = (id) => { colourOf = String(id); edit(null); };
     /** The ground is the box's own from now on, as it is seen now (an Archive box has it in its drawing until then). */
     const own = (b, on = C.on, list = stops) => {
       if (drawn && !b.fade && C.on) {
         // its one colour, for when it is asked for: the one in the middle, where the lettering was made to read
         const mid = near(stops.reduce((a, s) => (Math.abs(s.o - 0.5) < Math.abs(a.o - 0.5) ? s : a)).c);
-        C.sides = C.lid = { color: mid.screen, pantone: mid.code };
-        Object.assign(b, C.sides, { lid: Object.assign({}, C.lid) });
+        C.sides = { color: mid.screen, pantone: mid.code };
+        Object.assign(b, C.sides);
       }
       if (drawn || on || b.fade) b.fade = { on, stops: list ? list.map((s) => Object.assign({}, s)) : null };
-      if (!on) { b.color = C.sides.color; b.pantone = C.sides.pantone || near(b.color).code; b.lid = { color: C.lid.color, pantone: C.lid.pantone || near(C.lid.color).code }; }
+      if (!on) { b.color = C.sides.color; b.pantone = C.sides.pantone || near(b.color).code; }
     };
 
     /** The lettering stays readable, unless it stands on a figure of the drawing (the star of Pop!): then the paper is not under it. */
     const onPaper = (b) => { if (!C.rest.length) keepReadable(b, b.color); };
 
-    const part = figure >= 0 ? { color: box.art.colors[figure] } : at === 'lid' ? C.lid : C.sides;
+    const part = figure >= 0 ? { color: box.art.colors[figure] } : C.sides;
     const paper = figure < 0 && C.on ? stopInk(stops[+at]) : part.pantone ? CL.pantone.of(part) : CL.pantone.own(part.color, { ink: true });
     const paint = (p) => (b) => {
       if (figure >= 0) { b.art.colors[figure] = p.screen; return; }
       own(b);
       if (C.on) Object.assign(b.fade.stops[+at], { c: p.screen, pantone: p.code });
-      else if (at === 'lid') b.lid = { color: p.screen, pantone: p.code };
       else { b.color = p.screen; b.pantone = p.code; onPaper(b); }
     };
     const set = (p) => edit(paint(p));
@@ -201,7 +233,12 @@
     const ground = C.on
       ? band(stops, figure < 0 ? +at : -1, {
         live: (list) => edit((b) => own(b, true, list), { live: true }),
-        done: (list, k, keys) => { colourOf = String(k); edit((b) => own(b, true, list), { still: keys }); },
+        done: (list, k, keys) => {
+          colourOf = String(k);
+          edit((b) => own(b, true, list));
+          const grip = keys && body.querySelector('.fade-grip.is-active');
+          if (grip) grip.focus({ preventScroll: true });
+        },
         pick: choose,
         // between the chosen colour and the next one
         add: () => {
@@ -211,16 +248,18 @@
         },
         less: () => { const i = +at || 0; colourOf = String(Math.max(0, i - 1)); edit((b) => own(b, true, stops.filter((_, k) => k !== i))); },
       })
-      : seg(t('landing.step2'), [['sides', t('box.sides'), C.sides.color], ['lid', t('box.lid'), C.lid.color]], figure < 0 ? at : null, choose);
-    const figures = C.rest.length ? row(t('box.figures'), C.rest.map((i) => [`d${i}`, null, box.art.colors[i], CL.pantone.label(CL.pantone.own(box.art.colors[i], { ink: true }))]), at, choose) : null;
+      : null;
+    const swatch = (id, c) => [id, null, c, CL.pantone.label(CL.pantone.own(c, { ink: true }))], drawnIn = C.rest.map((i) => swatch(`d${i}`, box.art.colors[i]));
+    // the figures of an Archive box's drawing, after the box itself when that is in one colour
+    const figures = drawnIn.length ? row(t(C.on ? 'box.figures' : 'landing.step2'), C.on ? drawnIn : [swatch('paper', C.sides.color), ...drawnIn], at, choose) : null;
 
     const picker = CL.PantonePicker({ value: paper, materials: false, onInput: (p) => {
       edit(paint(p), { live: true });
       // the swatch it is about follows
-      const mark = (figure < 0 ? ground : figures).querySelector('.is-active'), bar = mark.closest('.fade-bar');
-      mark.style.setProperty('--c', p.screen);
+      const on = figure < 0 && ground ? ground : figures, mark = on && on.querySelector('.is-active'), bar = mark && mark.closest('.fade-bar');
+      if (mark) mark.style.setProperty('--c', p.screen);
       if (bar) bar.style.backgroundImage = gradientCSS(stops.map((s, i) => (i === +at ? Object.assign({}, s, { c: p.screen }) : s)));
-    }, onCommit: () => edit(() => {}) });
+    }, onCommit: () => edit(() => {}), onPick: set });
     body.append(section(mode, ground, figures, bits.colourLine(paper), bits.colourBoard('paper', paper, set), bits.savedBox(paper, (p) => CL.PantonePicker.usable(p, false, false), set), picker));
   }
 

@@ -56,7 +56,6 @@
   /** design.box (js/render/box.js): null when it is not one. Its strings went through clean() already. */
   function safeBox(b) {
     if (!isObj(b) || !HEX.test(b.color || '')) return null;
-    if (!isObj(b.lid) || !HEX.test(b.lid.color || '')) b.lid = { color: b.color, pantone: b.pantone };
     if (!isObj(b.text)) b.text = { content: '' };
     if (!HEX.test(b.text.color || '')) b.text.color = '#111111';
     if (typeof b.text.content !== 'string') b.text.content = '';

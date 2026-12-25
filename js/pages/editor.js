@@ -1647,7 +1647,7 @@
         // without each layer's place, turn and size), reads where the layers and the blue frame stand
         // in the old picture (layerPlaces) and lets the new ones run from there (glideLayers).
         // A text layer that only changed its face (font, weight, italic, letter spacing) does not move: its
-        // new letters fade in where they belong while the old ones fade out (lookOf, render2DCanvas).
+        // new letters fade in where they belong once the old ones have gone (lookOf, render2DCanvas): two words never show.
         let drawnKey = ''; // placeKey() of the design as it was last drawn
         let drawnLooks = new Map(); // layer id -> lookOf() as last drawn
         const LOOK = ['font', 'weight', 'italic', 'spacing'];
@@ -2241,8 +2241,8 @@
             w.setAttribute('aria-hidden', 'true');
             w.style.pointerEvents = 'none';
             now.after(w);
-            w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }).onfinish = () => w.remove();
-            now.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+            w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' }).onfinish = () => w.remove();
+            now.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: 100, fill: 'backwards' });
           });
           if (activeView === '3d') show3D(fadeThis);
           if (boxShown()) drawBox(fadeThis);
@@ -3241,6 +3241,7 @@
             materials: !productMode, // the lip colour is never white or clear plastic
             onInput: (p) => { setColour(p); syncPartChips(); render2DCanvas(); },
             onCommit: commit,
+            onPick: (p) => useColour(p),
           });
           // "No colour" = clear plastic: on a solid part it makes the part clear,
           // on a gradient it makes that end fade into clear
@@ -3272,7 +3273,8 @@
             }
             commit();
           };
-          const makePalette = (cur) => colourBoard(productMode ? 'lip' : 'part', cur, (p) => (p.code === 'Clear' ? pickNone() : pick(p)), noneEntry);
+          const useColour = (p) => (p.code === 'Clear' ? pickNone() : pick(p));
+          const makePalette = (cur) => colourBoard(productMode ? 'lip' : 'part', cur, useColour, noneEntry);
 
           // the colours kept with the bookmark: used like any swatch (a gradient takes one for its chosen end)
           const makeSaved = (cur) => savedBox(cur, (p) => CL.PantonePicker.usable(p, false, !productMode), pick);
@@ -3885,6 +3887,7 @@
               render2DCanvas();
             },
             onCommit: () => { pushHistory(); renderStepPanel(); },
+            onPick: setTextColour,
           });
 
           const fillSection = CL.h('div.fg-section', null,
@@ -4154,6 +4157,7 @@
                   value: curInk, ink: true,
                   onInput: (p) => { paintInk(p); render2DCanvas(); },
                   onCommit: () => { pushHistory(); renderStepPanel(); },
+                  onPick: setLogoInk,
                 });
                 inkBits = [colourLine(curInk), colourBoard('ink', curInk, setLogoInk), inkSaved, inkPicker];
               }

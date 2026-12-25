@@ -95,7 +95,7 @@
       },
     },
     box: {
-      add: "添加包装盒", addHint: "可选，不需要可跳过", step: "包装盒", title: "设计包装盒", sides: "盒身", lid: "盒盖", figures: "图案", addColour: "添加颜色", edge: "跨边", edgeOff: "关", edgeOn: "开", back: "背面", backHint: "背面文字", upload: "上传包装设计", uploadHint: "按模板绘制的 SVG、PNG、JPG", template: "下载模板", match: "同口红", replace: "替换", artOff: "未按此模板绘制，可能会变形。", covers: "您的设计已覆盖整个盒子。", tourTitle: "包装盒有自己的步骤", tourBody: "大小、颜色、文字、标志、背面。点击任一步骤即可跳转。",
+      add: "添加包装盒", addHint: "可选，不需要可跳过", step: "包装盒", title: "设计包装盒", figures: "图案", addColour: "添加颜色", edge: "跨边", edgeOff: "关", edgeOn: "开", back: "背面", backHint: "背面文字", upload: "上传包装设计", uploadHint: "按模板绘制的 SVG、PNG、JPG", template: "下载模板", match: "同口红", replace: "替换", artOff: "未按此模板绘制，可能会变形。", covers: "您的设计已覆盖整个盒子。", tourTitle: "包装盒有自己的步骤", tourBody: "大小、颜色、文字、标志、背面。点击任一步骤即可跳转。",
     },
     gallery: {
       title: '样品陈列室',

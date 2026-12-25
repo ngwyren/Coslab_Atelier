@@ -95,7 +95,7 @@
       },
     },
     box: {
-      add: "Añadir caja", addHint: "Opcional: omítelo si no la necesitas", step: "Caja", title: "Diseña la caja", sides: "Lados", lid: "Tapa", figures: "Dibujo", addColour: "Añadir color", edge: "En la arista", edgeOff: "No", edgeOn: "Sí", back: "Reverso", backHint: "Texto del reverso", upload: "Subir packaging", uploadHint: "SVG, PNG o JPG sobre la plantilla", template: "Plantilla", match: "Combinar", replace: "Cambiar", artOff: "No sigue esta plantilla: puede verse estirado.", covers: "Tu diseño cubre toda la caja.", tourTitle: "La caja tiene sus pasos", tourBody: "Tamaño, color, texto, logo y reverso. Toca un paso para ir a él.",
+      add: "Añadir caja", addHint: "Opcional: omítelo si no la necesitas", step: "Caja", title: "Diseña la caja", figures: "Dibujo", addColour: "Añadir color", edge: "En la arista", edgeOff: "No", edgeOn: "Sí", back: "Reverso", backHint: "Texto del reverso", upload: "Subir packaging", uploadHint: "SVG, PNG o JPG sobre la plantilla", template: "Plantilla", match: "Combinar", replace: "Cambiar", artOff: "No sigue esta plantilla: puede verse estirado.", covers: "Tu diseño cubre toda la caja.", tourTitle: "La caja tiene sus pasos", tourBody: "Tamaño, color, texto, logo y reverso. Toca un paso para ir a él.",
     },
     gallery: {
       title: 'Galería de Envases',

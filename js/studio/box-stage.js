@@ -189,8 +189,8 @@
 
   CL.studio.boxStage = function (host, { onZoom, label, onPick, onPut } = {}) {
     const canvas = CL.h('canvas.box-canvas'), flat = CL.h('div.box-sheet'), creases = CL.h('div.box-creases');
-    const print = CL.h('div.box-art');
-    flat.append(print, creases);
+    const print = CL.h('div.box-art'), lifts = CL.h('div.box-lifts'); // lifts: what is on its way, over the sheet
+    flat.append(print, lifts, creases);
     const shadow = CL.h('div.box-shadow');
     const guides = CL.h('div.box-guides', { 'aria-hidden': 'true' }, CL.h('i.is-x'), CL.h('i.is-y'));
     const grip = CL.h('div.box-frame', { 'aria-hidden': 'true' }, ['nw', 'ne', 'sw', 'se'].map((c) => CL.h('i', { 'data-corner': c })));
@@ -329,35 +329,101 @@
     const at = (x, y) => { const r = el.getBoundingClientRect(); return [x - r.left - r.width / 2, y - r.top - r.height / 2]; };
     /* ---- the lettering and the logo in hand, on the flat sheet ---- */
     const FRAME = 5, SNAP = 6; // px: air between the frame and what it holds; how near the middle of a side, or a fold, draws it in
-    const GLIDE = 340; // ms the frame takes to words of another size, as on the lipstick (editor.js glideLayers)
+    const GLIDE = 340; // ms the lettering and the logo take to another size or place, as on the lipstick (editor.js glideLayers)
     const SMALL = [44, 34]; // px: the frame is never smaller, or its corners would cover a small word
     let held = null; // which one the frame is on: 'text' | 'logo' | null
-    let marks = {}; // what there is to press, in mm (CL.box.marks)
+    let marks = {}, looks = {}; // what there is to press, in mm (CL.box.marks), and what it looks like (lookOf)
     let carry = null; // a drag under way: { id, what, g, corner, els, x0, y0, k, r0, at }
-    let gliding = null, glideRaf = 0, framed = null; // the frame on its way: { from, t0 }; framed: what it was last drawn round
+    const moves = {}; // the lettering and the logo on their way, by name (send)
+    let moveRaf = 0;
     const byHand = () => mode === '2d' && fold === 0 && !!onPut;
     const mm = () => fits()[1] * now.z; // px to the mm of the flat sheet as it is seen
     /** A place of the sheet (mm) on the stage, from its corner (px). */
     const spot = (x, y) => { const k = mm(); return [W / 2 + now.x + (x - L.W / 2) * k, H / 2 + now.y + (y - L.H / 2) * k]; };
+    /** How one stands: its middle (mm), how long it is the way it runs and across that, and that way (degrees). */
+    const pose = ({ area: a, turn = 0 }) => ({ cx: a.x + a.w / 2, cy: a.y + a.h / 2, long: turn ? a.h : a.w, across: turn ? a.w : a.h, turn });
+    /** The same on its way. */
+    const poseOf = (m) => {
+      const k = 1 - Math.pow(1 - CL.clamp((performance.now() - m.t0) / GLIDE, 0, 1), 4), p = {};
+      Object.keys(m.to).forEach((n) => { p[n] = mix(m.from[n], m.to[n], k); });
+      return p;
+    };
     function paintFrame() {
       const g = held && byHand() ? marks[held] : null;
       grip.classList.toggle('is-on', !!g);
       if (!g) return;
-      let a = carry ? carry.at : g.area;
-      if (carry) gliding = null;
-      if (gliding) {
-        const k = 1 - Math.pow(1 - CL.clamp((performance.now() - gliding.t0) / GLIDE, 0, 1), 4), f = gliding.from;
-        if (k >= 1) gliding = null;
-        else if (!glideRaf) glideRaf = requestAnimationFrame(() => { glideRaf = 0; if (!gone && L && W) paintFrame(); });
-        a = { x: mix(f.x, a.x, k), y: mix(f.y, a.y, k), w: mix(f.w, a.w, k), h: mix(f.h, a.h, k) };
-      }
-      framed = a;
-      const [x, y] = spot(a.x, a.y), k = mm();
+      const m = !carry && moves[held], p = m ? poseOf(m) : null, up = m && m.to.turn, wide = m && (up ? p.across : p.long), high = m && (up ? p.long : p.across);
+      const a = carry ? carry.at : m ? { x: p.cx - wide / 2, y: p.cy - high / 2, w: wide, h: high } : g.area;
+      const [x, y] = spot(a.x, a.y), k = mm(), turn = m ? CL.round(p.turn - m.to.turn, 2) : 0;
       const w = Math.max(SMALL[0], a.w * k + 2 * FRAME), h = Math.max(SMALL[1], a.h * k + 2 * FRAME);
-      grip.style.transform = `translate3d(${CL.round(x + (a.w * k - w) / 2, 1)}px, ${CL.round(y + (a.h * k - h) / 2, 1)}px, 0)`;
+      grip.style.transform = `translate3d(${CL.round(x + (a.w * k - w) / 2, 1)}px, ${CL.round(y + (a.h * k - h) / 2, 1)}px, 0)${turn ? ` rotate(${turn}deg)` : ''}`;
       grip.style.width = CL.round(w, 1) + 'px';
       grip.style.height = CL.round(h, 1) + 'px';
     }
+
+    /* ---- a change of the lettering or the logo on the flat sheet ----
+       The sheet is drawn anew under it at once. What only went somewhere else, or got another size, glides there; another font,
+       word, colour or picture fades in where it belongs once the old one has gone: fading into each other, two words showed. */
+    /** One of them as it is drawn on a sheet, or null. */
+    const drawnOn = (sheet, what) => {
+      const n = sheet && sheet.querySelector(`[data-box-items] [data-box-${what}]`);
+      return n ? (n.ownerSVGElement === sheet ? n : n.ownerSVGElement) : null; // the lettering with the sides it is cut at
+    };
+    /** Puts a drawn one on a sheet of its own over the stage's. */
+    const lift = (n) => {
+      const s = print.firstElementChild.cloneNode(false);
+      n.style.visibility = n.style.overflow = 'visible';
+      s.append(n);
+      lifts.append(s);
+      return s;
+    };
+    const dim = (s, from, to, opts) => s.animate([{ opacity: from }, { opacity: to }], Object.assign({ easing: 'linear', fill: 'both' }, opts));
+    /** They are where they go: drawn on the sheet itself again. */
+    function land(what) {
+      (what ? [what] : Object.keys(moves)).forEach((n) => {
+        const m = moves[n];
+        if (!m) return;
+        delete moves[n];
+        m.own.style.visibility = '';
+        m.s.remove();
+      });
+    }
+    function step() {
+      moveRaf = 0;
+      if (gone || !L || !W) return;
+      Object.keys(moves).forEach((n) => {
+        const m = moves[n], b = m.base;
+        if (performance.now() - m.t0 >= GLIDE) { land(n); return; }
+        if (!m.glides) return;
+        const p = poseOf(m);
+        m.s.style.transform = `translate(${CL.round(((p.cx - b.cx) / L.W) * 100, 3)}%, ${CL.round(((p.cy - b.cy) / L.H) * 100, 3)}%) rotate(${CL.round(p.turn - b.turn, 2)}deg) scale(${CL.round(p.long / b.long, 4)})`;
+      });
+      paintFrame();
+      if (Object.keys(moves).length) moveRaf = requestAnimationFrame(step);
+    }
+    /** From the old sheet to the new one, both drawn: before and now are what CL.box.marks and lookOf said of them. */
+    function send(what, sheet, before, now) {
+      const g = now.marks[what], own = drawnOn(sheet, what), m = moves[what], g0 = before.marks[what], old = m ? null : drawnOn(before.sheet, what);
+      const same = before.looks[what] === now.looks[what], from = m ? poseOf(m) : g0 ? pose(g0) : null, to = g ? pose(g) : null;
+      const seen = m ? +getComputedStyle(m.s).opacity : 1; // one still fading in goes on from there
+      if (!m && same && from && to && Object.keys(to).every((n) => Math.abs(to[n] - from[n]) < 0.01)) return;
+      delete moves[what];
+      if (from && !(same && own)) {
+        const s = m ? m.s : old && lift(old);
+        if (s) dim(s, seen, 0, { duration: 120 }).finished.then(() => s.remove(), () => {});
+      }
+      if (!own || !to) { if (m && same) m.s.remove(); return; }
+      // a picture is not loaded again: the one drawn before goes there
+      const glides = same && !!from, keep = glides && what === 'logo' && (m || old), base = keep ? (m ? m.base : from) : to;
+      const s = keep ? (m ? m.s : lift(old)) : lift(own.cloneNode(true));
+      if (glides && m && !keep) m.s.remove();
+      own.style.visibility = 'hidden';
+      if (glides) { s.style.transformOrigin = `${CL.round((base.cx / L.W) * 100, 3)}% ${CL.round((base.cy / L.H) * 100, 3)}%`; if (seen < 1 && !keep) dim(s, seen, 1, { duration: 120 }); }
+      else dim(s, 0, 1, { duration: 180, delay: from ? 100 : 0 });
+      moves[what] = { s, own, base, from: from || to, to, glides, t0: performance.now() };
+    }
+    /** What they look like, wherever they stand. */
+    const lookOf = ({ text: x, logo: g }) => ({ text: x ? JSON.stringify([x.content, x.font, x.weight, x.italic, x.color]) : '', logo: g ? `${g.src}` : '' });
     /** What a pointer is on: { what, corner }, the one in the frame first, then the lettering, the logo, the words on the back. */
     function under(e) {
       if (!byHand() || !L) return null;
@@ -369,6 +435,7 @@
       return what ? { what, corner: null } : null;
     }
     function take(e, { what, corner }) {
+      land();
       const g = marks[what], a = g.area, [cx, cy] = spot(a.x + a.w / 2, a.y + a.h / 2), box = el.getBoundingClientRect();
       // with its middle in the measure it is drawn in
       const els = [...print.firstElementChild.querySelectorAll(`[data-box-${what}]`)].map((n) => {
@@ -550,28 +617,34 @@
           if (gl) gl.build(L, CL.box.pieces(L));
           size();
         }
-        const put = (into, html) => {
-          if (into._html === html) return;
-          const old = into.firstElementChild;
-          into._html = html;
-          into.insertAdjacentHTML('afterbegin', html);
-          [...into.children].slice(2).forEach((x) => x.remove()); // an older one still fading
-          if (!old) return;
-          if (!fade || still() || !old.animate) { old.remove(); return; }
-          old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease', fill: 'forwards' }).finished.then(() => old.remove(), () => {});
-        };
-        put(print, CL.box.sheetSVG(design, modelId, href));
+        const html = CL.box.sheetSVG(design, modelId, href), old = print.firstElementChild, soft = fade && !still() && old && old.animate;
+        const before = { sheet: old, marks, looks }, next = CL.box.marks(design, modelId), ground = html.slice(0, html.indexOf(CL.box.ITEMS));
         art = { box: JSON.parse(JSON.stringify(design)), key: JSON.stringify(design), fade };
         if (carry) { carry = null; guide(null, false); el.classList.remove('is-carrying'); } // drawn anew under the hand (undo): let go
-        const was = fade && !still() && held && byHand() && marks[held];
-        marks = CL.box.marks(art.box, model);
-        gliding = was && marks[held] && L ? { from: gliding ? framed : was.area, t0: performance.now() } : null;
+        if (print._html !== html) {
+          // only the lettering or the logo changed, and the sheet lies there to be seen: they go by themselves
+          const alone = soft && mode === '2d' && fold === 0 && print._ground === ground;
+          if (!alone) land();
+          print._html = html;
+          print._ground = ground;
+          print.insertAdjacentHTML('afterbegin', html);
+          [...print.children].slice(2).forEach((x) => x.remove()); // an older one still fading
+          marks = next;
+          looks = lookOf(design);
+          if (alone) {
+            ['text', 'logo'].forEach((what) => send(what, print.firstElementChild, before, { marks, looks }));
+            old.remove();
+            if (Object.keys(moves).length && !moveRaf) step();
+          } else if (soft) old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease', fill: 'forwards' }).finished.then(() => old.remove(), () => {});
+          else if (old) old.remove();
+        } else { marks = next; looks = lookOf(design); }
         paintFrame();
         picture();
       },
       /** '3d': the box. '2d': the sheet it is folded from. */
       view(v) {
         if (el.dataset.view === v) return;
+        land();
         if (hasty && v === '3d') { clearTimeout(hasty); hasty = 0; }
         mode = v;
         el.dataset.view = v;

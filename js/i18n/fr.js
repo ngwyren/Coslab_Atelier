@@ -95,7 +95,7 @@
       },
     },
     box: {
-      add: "Ajouter une boîte", addHint: "Facultatif : passez si vous n’en voulez pas", step: "Boîte", title: "Créer la boîte", sides: "Côtés", lid: "Couvercle", figures: "Dessin", addColour: "Ajouter une couleur", edge: "Sur l’arête", edgeOff: "Non", edgeOn: "Oui", back: "Dos", backHint: "Texte au dos", upload: "Importer un packaging", uploadHint: "SVG, PNG ou JPG sur le gabarit", template: "Gabarit", match: "Assortir", replace: "Remplacer", artOff: "Pas au format du gabarit : l’image peut paraître étirée.", covers: "Votre création couvre toute la boîte.", tourTitle: "La boîte a ses étapes", tourBody: "Taille, couleur, texte, logo, dos. Touchez une étape pour y aller.",
+      add: "Ajouter une boîte", addHint: "Facultatif : passez si vous n’en voulez pas", step: "Boîte", title: "Créer la boîte", figures: "Dessin", addColour: "Ajouter une couleur", edge: "Sur l’arête", edgeOff: "Non", edgeOn: "Oui", back: "Dos", backHint: "Texte au dos", upload: "Importer un packaging", uploadHint: "SVG, PNG ou JPG sur le gabarit", template: "Gabarit", match: "Assortir", replace: "Remplacer", artOff: "Pas au format du gabarit : l’image peut paraître étirée.", covers: "Votre création couvre toute la boîte.", tourTitle: "La boîte a ses étapes", tourBody: "Taille, couleur, texte, logo, dos. Touchez une étape pour y aller.",
     },
     gallery: {
       title: 'Galerie d’Inspirations',

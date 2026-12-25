@@ -1834,7 +1834,8 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .box-sheet { position: absolute; left: 50%; top: 50%; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.12s linear, visibility 0s 0.12s; }
 .box-stage.is-flat .box-sheet { opacity: 1; visibility: visible; transition: opacity 0.12s linear; }
 .box-stage.is-moving .box-sheet { will-change: transform; }
-.box-art, .box-creases, .box-art > svg, .box-creases > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.box-art, .box-lifts, .box-creases, .box-lifts > svg, .box-art > svg, .box-creases > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.box-lifts > svg { will-change: transform, opacity; }
 /* the frame on the one in hand: the lipstick's (.cl-transform-gizmo). Its corners reach outwards, so a small word keeps
    its middle to be moved by */
 .box-frame, .box-guides { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; visibility: hidden; }
@@ -1853,7 +1854,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .box-guides.is-x i.is-x, .box-guides.is-y i.is-y { opacity: 1; }
 /* letters on the stage are drawn from their outlines: with the browser's rounding of their size and places they shook
    while they glided or were scaled */
-:is(.canvas-svg-root, .box-art) text { text-rendering: geometricPrecision; }
+:is(.canvas-svg-root, .box-art, .box-lifts) text { text-rendering: geometricPrecision; }
 .box-shadow {
   position: absolute; left: 50%; top: 50%; width: 100px; height: 100px; margin: -50px 0 0 -50px; pointer-events: none;
   background: radial-gradient(closest-side, rgba(0, 0, 0, 0.34), rgba(0, 0, 0, 0.16) 52%, rgba(0, 0, 0, 0) 100%);
