@@ -12,6 +12,9 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 ## Đã xong (đã push lên main)
 
+- **Lăn hàng Shape hết bóng ma** (25/12). Ảnh nhòe làm sẵn rộng 120% nhưng luật chung `img { max-width: 100% }` (`base.css`)
+  ép nó còn 100%, nên nằm lệch khỏi ảnh nét và thấy hai cây son chồng nhau lúc đổi. Đã cho `max-width: none` (`editor.css`).
+  File 3D của mười hai dáng cũng tải ngay từ lúc mở Studio, bốn cái một lượt: lần đầu vào máy mới các dáng hai bên ra sớm hơn.
 - **Khung 3D dựng cùng lúc với trang Studio** (25/12). Trước đây 3D chỉ dựng khi chuột đứng yên một lúc, nên mở hay refresh
   Studio rồi bấm Shape ngay thì cây son bay đi như tờ giấy phẳng; vào 3D một lần rồi mới đúng. Giờ `raise3D` (`editor.js`)
   dựng khung 3D ngầm dưới hình 2D trước khi trang hiện ra (`CL.ahead`), three.js tải cùng các file Studio (`CL.loadStudio`),

@@ -1095,7 +1095,13 @@
           const pause = async () => {
             do await new Promise((r) => setTimeout(r, 0)); while (here3D() && !hurry3D && performance.now() - shownAt < 1500 && performance.now() > shownAt && (stageBusy() || moving()));
           };
-          CL.Preview3D.preload(design.model); // its 3D file, meanwhile
+          // The twelve containers' 3D files, off the page: the lipstick's own first, then four at a time, the nearest
+          // shapes first. The photos of step 01 need them all, and on a first visit each photo waited for its own
+          // file (about a second apiece on a good line).
+          CL.Preview3D.preload(design.model).then(async () => {
+            const others = boxSide ? [] : shapes.order(design.model).slice(1);
+            for (let i = 0; i < others.length && here3D(); i += 4) await Promise.all(others.slice(i, i + 4).map((id) => CL.Preview3D.preload(id)));
+          });
           await CL.loadThree();
           await pause();
           if (!here3D() || preview3DInstance || activeView === '3d') return; // the switch got there first, and makes it itself
@@ -1136,14 +1142,6 @@
             if (!here()) return;
             allFaces(); // the list of fonts will not wait for them
             if (slow) return;
-            // The twelve containers' 3D files are fetched from now on, off the page: the lipstick's own first, then
-            // three at a time, the nearest shapes first. The photos of step 01 need them all, and on a first visit
-            // each photo waited for its own file (about a second apiece on a good line).
-            if (!boxSide) (async () => {
-              const [own, ...others] = shapes.order(design.model);
-              await CL.Preview3D.preload(own);
-              for (let i = 0; i < others.length && here(); i += 3) await Promise.all(others.slice(i, i + 3).map((id) => CL.Preview3D.preload(id)));
-            })();
             await rest();
             if (!here() || !window.THREE) return;
             if (activeView === '3d') {
