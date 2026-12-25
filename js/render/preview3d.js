@@ -376,7 +376,7 @@
     const c = document.createElement('canvas');
     c.width = 512;
     c.height = 512;
-    const ctx = c.getContext('2d');
+    const ctx = c.getContext('2d', { willReadFrequently: true }); // drawn by the processor: see rasterize (exporter.js)
     const grad = ctx.createRadialGradient(256, 256, 20, 256, 256, 245);
     grad.addColorStop(0, 'rgba(0, 0, 0, 0.35)');
     grad.addColorStop(0.25, 'rgba(0, 0, 0, 0.20)');
@@ -426,7 +426,7 @@
   class Preview3D {
     constructor(container, opts = {}) {
       this.container = container;
-      this.opts = Object.assign({ autoRotate: true, interactive: true, highQuality: true, bloom: true }, opts);
+      this.opts = Object.assign({ autoRotate: true, interactive: true, highQuality: true, bloom: true, env: true }, opts);
       // the OS asks for less motion: no endless spin (dragging still works)
       this._reduceMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
       this.ok = !!window.THREE;
@@ -448,7 +448,7 @@
 
       this.scene = new THREE.Scene();
       // "PBR Reflections": environment map drives glass/chrome reflections
-      this.scene.environment = hq ? makeEnv(r) : null;
+      this.scene.environment = hq && this.opts.env ? makeEnv(r) : null;
 
       this.camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
       this.target = new THREE.Vector3(0, 2.8, 0);
@@ -1363,12 +1363,40 @@
       this.renderer.render(this.scene, this.camera);
     }
 
+    /** Has the graphics card make all the programs a picture needs side by side, behind the scenes: asked for one at a
+     *  time, as three.js does, each made it stand still, and with it every page the browser draws. `dry` (the scene, if
+     *  left out) is gone through with nothing drawn and nothing asked back, and what it made is forgotten at once; the
+     *  card keeps the finished programs, so the real picture has them straight away. */
+    async brew(dry) {
+      const r = this.renderer, gl = r.getContext(), side = gl.getExtension('KHR_parallel_shader_compile');
+      if (!side) return;
+      const { linkProgram, getProgramParameter } = gl, made = [];
+      const mute = {
+        linkProgram(p) { made.push(p); linkProgram.call(gl, p); },
+        getProgramParameter: (p, what) => (what === gl.LINK_STATUS ? true : 0),
+        getProgramInfoLog: () => '', getShaderInfoLog: () => '',
+        useProgram() {}, drawArrays() {}, drawElements() {}, deleteProgram() {},
+      };
+      Object.assign(gl, mute);
+      try {
+        if (dry) dry();
+        else {
+          r.compile(this.scene, this.camera);
+          this.scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => m.dispose()); });
+        }
+      } finally { Object.keys(mute).forEach((k) => { delete gl[k]; }); }
+      const until = performance.now() + 5000, left = () => made.some((p) => !gl.isContextLost() && !getProgramParameter.call(gl, p, side.COMPLETION_STATUS_KHR));
+      while (left() && performance.now() < until) await new Promise((next) => setTimeout(next, 16));
+      made.forEach((p) => { gl.getProgramParameter(p, gl.LINK_STATUS); gl.deleteProgram(p); });
+    }
+
     /** Teaches the graphics card what the view is made of, one kind of surface at a time, with a turn of the
      *  page between two (`pause`, awaited). Drawn all at once, a first picture held the page for as long as all
      *  of them together took: over half a second on a first visit, where the browser has kept nothing from
      *  before. Each is drawn alone into one dot of the picture, so nothing of it shows. The camera must be
      *  placed already (what it does not see is not learnt). `go()` false: no longer wanted. */
     async learn(pause, go = () => true) {
+      if (!this.learnt) await this.brew();
       const r = this.renderer, known = new Set();
       const within = (a, o) => { for (let p = o.parent; p; p = p.parent) if (p === a) return true; return false; };
       // a clear surface seen from both sides is drawn twice, its back and then its front: two things to learn

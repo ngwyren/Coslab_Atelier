@@ -114,12 +114,14 @@
     });
   }
 
-  async function rasterize(svg, w, h, background) {
+  /** plain: drawn by the processor. The first flat picture of a visit that the graphics card draws makes it (and the page
+   *  with it) stand still for over 0.1 s, and one that becomes a 3D texture has to come back from there anyway. */
+  async function rasterize(svg, w, h, background, plain) {
     const img = await svgToImage(svg);
     const c = document.createElement('canvas');
     c.width = Math.round(w);
     c.height = Math.round(h);
-    const ctx = c.getContext('2d');
+    const ctx = c.getContext('2d', { willReadFrequently: !!plain });
     if (background) {
       ctx.fillStyle = background;
       ctx.fillRect(0, 0, c.width, c.height);
@@ -138,7 +140,7 @@
   async function renderFlatCanvas(design, part, { scale = 4, fonts, layersOnly = false } = {}) {
     const css = fonts !== undefined ? fonts : await fontCSS(design);
     const f = CL.render.renderPartFlat(design, part, { scale, fontCSS: css, layersOnly });
-    return { canvas: await rasterize(f.svg, f.w, f.h), rect: f.rect };
+    return { canvas: await rasterize(f.svg, f.w, f.h, null, layersOnly), rect: f.rect };
   }
 
   /** Artwork of one part for the 3D views, cut at the safe zone like the 2D view. */

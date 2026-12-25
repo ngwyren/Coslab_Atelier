@@ -1,9 +1,10 @@
 /* ==========================================================
    COSLAB Studio — step 01: photos of the customer's lipstick on each of the twelve shapes
-   Taken here with the 3D view's own renderer (CL.photoBooth, js/render/hq-render.js), about a twentieth of a second
-   each, beforehand: once the Studio has opened and after every change, so they are ready when the step opens. A
-   photo holds the page up for that moment, so each waits until nothing is pressed and the pointer rests, and no
-   view is turning. The photo of the shape the lipstick has comes first, a third of a second after the change; a
+   Taken with the 3D view's own renderer (CL.photoBooth, js/render/hq-render.js), beforehand: once the Studio has
+   opened and after every change, so they are ready when the step opens. That is done off the page, by a worker: a
+   shape that has no photo at all yet gets it at once, another one as soon as nothing on the stage moves. Where the
+   page has to take them itself, each holds it up for about a twentieth of a second, so it waits until nothing is
+   pressed and the pointer rests, and no view is turning. The photo of the shape the lipstick has comes first, a third of a second after the change; a
    kind of surface the camera has not seen yet a little later (its first photo takes up to half a second); the
    other shapes after a second. In the step, photos are taken only while the row is at rest (never while it moves;
    one that may take long not before the caption has settled either), with a pause between two for the hand. Each stands in the middle of its photo, at its true size. Until the first ones are there, the
@@ -22,7 +23,7 @@
      eager         the photos are taken as soon as nothing on the stage moves, not when the hand rests: for a
                    camera that never holds the page up
      format        the picture's file type (image/webp): image/jpeg is made several times sooner
-     show(id, url, old) puts a photo in the row (null: the one there no longer shows the lipstick as it is; old: nor
+     show(id, url, old) puts a photo in the row, or its four looks in a list (CL.shapeCarousel, photo) (null: the one there no longer shows the lipstick as it is; old: nor
                    does this one). May resolve false: the picture could not be shown
      order()       the shapes, the one in the middle first
      still(loose)  null while the step is closed, else whether the row is at rest
@@ -40,7 +41,7 @@
   // ms without a press, a key or the wheel before a photo is taken beforehand: of the shape the lipstick has, of
   // that shape in a kind of surface new to the camera, of the other shapes; and how long the pointer has rested
   const SOON = 350, SLOW = 600, REST = 1000, PAUSE = 150;
-  const BREATH = 90; // ms between two photos in the step
+  const BREATH = 90; // ms between two photos the page takes in the step
   const HANDS = ['pointerdown', 'pointermove', 'wheel', 'keydown'];
   const PAPER = ['#ffffff', '#ebebea']; // the wall of the 3D stage, the middle and the corners (css: .studio-wall, .shape-step.is-own)
   const MIDDLE = 0.6627 / 2; // half the tallest one's height in the photo, as a share of the photo's (shape-carousel.js)
@@ -61,9 +62,11 @@
       // lift: a shorter one would stand on the tallest one's line, so it is raised to the middle
       return { design, opts: { backdrop: PAPER, fill: 0.66, size, lift: MIDDLE * (1 - size), yaw: front ? 0 : undefined } };
     };
+    /** The page is not held up by a photo. */
+    const free = camera ? () => !!eager : () => (booth ? booth.away : CL.photoBooth.away);
     camera = camera || (async (w, h) => {
-      const b = await CL.photoBooth(w, h);
-      return { shoot(id, rest) { const { design, opts } = shot(id); return b.shoot(design, Object.assign(opts, { rest })); }, dispose: b.dispose };
+      const b = await CL.photoBooth(w, h, small ? 0.62 * innerWidth : 430); // (how wide the middle card is, about)
+      return { get away() { return b.away; }, shoot(id, rest) { const { design, opts } = shot(id); return b.shoot(design, Object.assign(opts, { rest })); }, dispose: b.dispose };
     });
     kind = kind || ((id) => made(wear(id).design));
     const quick = () => { const id = order()[0]; return !!booth && !!id && seen.has(kind(id)); };
@@ -75,27 +78,29 @@
     const missing = () => order().filter((id) => have[id] !== key);
     /** Waits until a photo holds nothing up. `first()`: it is the one in the middle. */
     async function quiet(first) {
-      const free = () => {
+      const ready = () => {
         if (gone) return true;
-        const rest = still(quick()), now = performance.now();
+        const rest = still(free() || quick()), now = performance.now(), next = missing()[0];
+        if (!eager && free() && next && !urls[next]) return true; // its place in the row is empty
         if (rest !== null) return rest;
         if (document.hidden) return false;
-        if (eager) return !busy();
+        if (free()) return !busy();
         return now - held > (first() ? (quick() ? SOON : SLOW) : REST) && now - touched > PAUSE && !busy();
       };
       // after a press it is looked at a moment later: a step that is opening is open by then
-      do await wait(still() === null && !eager && performance.now() - held < 500 ? 60 : 16); while (!free());
+      do await wait(still() === null && !free() && performance.now() - held < 500 ? 60 : 16); while (!ready());
     }
+    const drop = (list) => list.forEach((u) => URL.revokeObjectURL(u));
     /** The picture is encoded and decoded off the page's own thread, while the next one is taken. */
-    async function develop(canvas, id, look) {
-      const blob = await new Promise((r) => canvas.toBlob(r, format, 0.92));
-      if (!blob) throw new Error('no picture');
-      const url = URL.createObjectURL(blob), img = new Image();
-      img.src = url;
+    async function develop(shot, id, look) {
+      const files = Array.isArray(shot) ? shot : [await new Promise((r) => shot.toBlob(r, format, 0.92))];
+      if (!files[0]) throw new Error('no picture');
+      const url = files.map((f) => URL.createObjectURL(f)), img = new Image();
+      img.src = url[0];
       try { await img.decode(); } catch (e) { /* the row waits for it itself */ }
-      if (gone || look !== key) { URL.revokeObjectURL(url); return; }
-      if ((await show(id, url)) === false && (failed[id] = (failed[id] || 0) + 1) < 3) { URL.revokeObjectURL(url); return; } // taken again
-      if (urls[id]) URL.revokeObjectURL(urls[id]);
+      if (gone || look !== key) { drop(url); return; }
+      if ((await show(id, url)) === false && (failed[id] = (failed[id] || 0) + 1) < 3) { drop(url); return; } // taken again
+      if (urls[id]) drop(urls[id]);
       urls[id] = url;
       have[id] = look;
     }
@@ -114,21 +119,21 @@
           await quiet(first);
           const id = left()[0];
           if (gone || !id) continue;
-          // The first photo is three long pieces of work: the 3D library arrives, the camera is set up, and the
+          // Taken by the page, the first photo is three long pieces of work: the 3D library arrives, the camera is set up, and the
           // graphics card learns what a lipstick is made of (a kind of surface at a time). Each gets a moment of
           // rest of its own: in one go they held the page for a second and more on a first visit.
           if (!booth) {
-            if (!window.THREE && CL.loadThree) { await CL.loadThree().catch(() => {}); continue; }
+            if (!free() && !window.THREE && CL.loadThree) { await CL.loadThree().catch(() => {}); continue; }
             booth = await camera(W, H);
             continue;
           }
           const look = key, what = kind(id);
-          const canvas = await booth.shoot(id, () => quiet(first));
+          const shot = await booth.shoot(id, () => quiet(first));
           taken[id] = look;
           seen.add(what);
           // one photo that fails does not end the others
-          last = Promise.all([last, develop(canvas, id, look).catch((e) => console.warn('Shape photo:', id, e))]);
-          await wait(still() === null ? 0 : BREATH);
+          last = Promise.all([last, develop(shot, id, look).catch((e) => console.warn('Shape photo:', id, e))]);
+          await wait(still() === null || free() ? 0 : BREATH);
         }
       } catch (e) { console.warn('Shape photos:', e); }
       if (booth && (small || gone)) { booth.dispose(); booth = null; }
@@ -168,7 +173,7 @@
         gone = true;
         clearTimeout(timer);
         HANDS.forEach((e) => removeEventListener(e, touch, { capture: true }));
-        Object.values(urls).forEach((u) => URL.revokeObjectURL(u));
+        Object.values(urls).forEach(drop);
         if (booth && !running) { booth.dispose(); booth = null; }
       },
     };

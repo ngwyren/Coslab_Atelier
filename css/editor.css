@@ -981,6 +981,9 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .shape-look.is-grey img { filter: grayscale(1) brightness(0.92); }
 .shape-look.is-soft img { filter: grayscale(1) brightness(0.92) blur(5px); }
 .shape-look.is-softer img { filter: grayscale(1) brightness(0.92) blur(14px); }
+/* made so already, with room round the blurred ones for their edges (js/render/photo-worker.js) */
+.shape-look img.is-made { filter: none; }
+.shape-look:is(.is-soft, .is-softer) img.is-made { inset: -7.5% -10%; width: 120%; height: 115%; }
 .shape-step.is-dragging, .is-dragging .shape-photo { cursor: grabbing; }
 .shape-label { position: absolute; top: 100%; inset-inline: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 34px; font-size: 16px; line-height: 1.4; color: var(--fg-text); white-space: nowrap; }
 .shape-label span + span { font-size: 14px; font-variant-numeric: tabular-nums; }

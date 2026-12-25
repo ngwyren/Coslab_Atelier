@@ -38,6 +38,7 @@ Load order in `index.html` follows this table from top to bottom: a file only us
 | `js/render/lipstick-svg.js` | The 2D drawing; colour fades used by every view (`fadeColour`, `CLEAR_INK`) |
 | `js/render/preview3d.js` | Live 3D view |
 | `js/render/hq-render.js`, `bvh-worker.js` | Studio render (path traced), the quick and flat fallbacks |
+| `js/render/booth.js`, `photo-worker.js` | Pictures by the 3D view's renderer: the camera, and the worker that takes those of step 01 off the page |
 | `js/render/exporter.js` | PNG, JPG, SVG, PDF files |
 | `js/render/print-guide.js` | The print guideline: the page of the PDF the printer works from, 480 × 270 mm, 1:1 |
 | `js/render/logo-vector.js` | Turns an uploaded logo into vectors |
@@ -58,7 +59,7 @@ the geometry of a layer (largest size that fits, Small/Medium/Large, Top/Middle/
 `CL.studio.fit`, which takes the container and the layer and touches nothing else.
 
 - Step 01, Shape, shows the customer's own design on all twelve shapes. `shape-photos` takes the pictures with
-  `CL.photoBooth` (`js/render/hq-render.js`, the 3D view's renderer): beforehand while nothing is touched, again after
+  `CL.photoBooth` (`js/render/hq-render.js`, the 3D view's renderer, in a worker where the browser can): beforehand, again after
   each change of the design; until they are there the row shows the empty containers of the Design page
   (`assets/models/photos`). `shape-carousel` moves them; it knows nothing of the design.
 - Between the stage and step 01 the lipstick itself carries over: `onStage` in `editor.js` hands the row a copy of the 2D

@@ -1108,6 +1108,7 @@
             if (!here()) return;
             allFaces(); // the list of fonts will not wait for them
             if (slow) return;
+            if (!boxSide && CL.photoBooth.away) syncPhotos(); // off the page: they need not wait for the rest
             try { await CL.loadThree(); } catch (e) { return; } // the switch tries (and tells) again
             // The twelve containers' 3D files are fetched from now on, off the page: the lipstick's own first, then
             // three at a time, the nearest shapes first. The photos of step 01 need them all, and on a first visit

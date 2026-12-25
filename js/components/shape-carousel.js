@@ -32,7 +32,7 @@
                stay as in its photo (from z 0.14 on), so it takes over from the photo at once
      step(n)   n shapes on
      land()    does not wait for the row to come to rest: onPick now, if there is anything to pick
-     photo(id, url, old)  the photo of a shape (3:4). old: it does not show the lipstick as it is now, so it stays
+     photo(id, url, old)  the photo of a shape (3:4), or a list: it and its three other looks, ready made (js/render/photo-worker.js). old: it does not show the lipstick as it is now, so it stays
                grey even in the middle; url null: the one there has become old. Resolves false if the picture
                could not be shown
      order(id) the shapes, the one in the middle first (this one while closed); still(loose): null while closed, else
@@ -345,7 +345,8 @@
         return;
       }
       // a photo comes in from the edge in its blurred look, which may be a moment late; no frame waits for it
-      const imgs = c.looks.map((look, j) => (old && !j ? null : CL.h('img', { alt: '', draggable: 'false', decoding: j < 2 ? 'sync' : 'async', src: url })));
+      const src = [].concat(url);
+      const imgs = c.looks.map((look, j) => (old && !j ? null : CL.h(j && src[j] ? 'img.is-made' : 'img', { alt: '', draggable: 'false', decoding: j < 2 ? 'sync' : 'async', src: src[j] || src[0] })));
       // a picture the browser would not decode ahead (it happens on a busy machine) is shown as soon as it has loaded
       try { await imgs[1].decode(); } catch (e) {
         const there = await new Promise((r) => { const img = imgs[1]; if (img.complete) r(img.naturalWidth > 0); else { img.onload = () => r(true); img.onerror = () => r(false); } });

@@ -683,6 +683,7 @@
     cream: { paper: '#edeae3', look: 'studioE' },
     deep: { paper: '#e8e5de', look: 'studioF' },
   };
+  const { aimShot, layPaper, blankCanvas, paperPoints, PRINT_YAW, PRINT_PLAY, cardless, open: openBooth } = CL.booth;
   function setOf(design) {
     if (hasWhite(design)) return SETS.deep;
     const I = CL.Preview3D.internals;
@@ -711,9 +712,7 @@
     try {
       const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
       if (!gl) return (gpuless = true);
-      const info = gl.getExtension('WEBGL_debug_renderer_info');
-      const name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
-      gpuless = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name) || !gl.getExtension('EXT_color_buffer_float');
+      gpuless = cardless(gl) || !gl.getExtension('EXT_color_buffer_float');
       const lose = gl.getExtension('WEBGL_lose_context');
       if (lose) lose.loseContext();
     } catch (e) {
@@ -731,71 +730,10 @@
    * box (its paper box, { art, fonts }: js/render/box.js), shot ('tube', 'box', or both side by side) }.
    * Resolves with a 2D canvas of the finished image.
    */
-  /** The product angle (radians) a printed design is shot from: the print just right of the middle, like the archive pictures. */
-  const PRINT_YAW = -0.28, PRINT_PLAY = 0.04;
-
-  /** Aim a camera for the product shot and return the angle (radians) the product is seen from.
-   *  The viewing angle comes from the live view (opts.camera); the distance is set so the container
-   *  fills about two thirds of the frame height (opts.fill), with air around it, centred.
-   *  Plain numbers, so it serves either copy of three.js: the traced render and the quick picture
-   *  each bring a camera of their own and frame the product alike. */
-  function aimShot(camera, design, opts, W, H) {
-    const TUBE_H = CL.Preview3D.internals.TUBE_H, ty = TUBE_H * 0.5;
-    let x = Math.sin(-0.28) * Math.cos(0.09), y = Math.sin(0.09), z = Math.cos(-0.28) * Math.cos(0.09);
-    if (opts.camera) {
-      const p = opts.camera.position, far = Math.sqrt(p.x * p.x + (p.y - ty) * (p.y - ty) + p.z * p.z);
-      // keep the eye close to level, like a product photo
-      x = p.x; y = CL.clamp(p.y - ty, -0.05 * far, 0.25 * far); z = p.z;
-      const len = Math.sqrt(x * x + y * y + z * z) || 1;
-      x /= len; y /= len; z /= len;
-    }
-    // The live view turns by itself, so the moment of the click could show the print from the
-    // side or the back: a design with print is always shot with the printed face to the camera.
-    const front = opts.yaw != null; // opts.yaw: this angle and no other (rad, 0 = the front)
-    if (front || (design.layers || []).some((l) => l.visible !== false)) {
-      const yaw = front ? opts.yaw : CL.clamp(Math.atan2(x, z), PRINT_YAW - PRINT_PLAY, PRINT_YAW + PRINT_PLAY), flat = Math.hypot(x, z);
-      x = Math.sin(yaw) * flat;
-      z = Math.cos(yaw) * flat;
-    }
-    const fill = opts.fill || 0.66, tan = Math.tan((camera.fov * Math.PI) / 360);
-    const D = (TUBE_H / fill) / (2 * tan);
-    // lift: raise the subject by this share of the frame height (room for an overlay at the bottom)
-    const aim = ty - (opts.lift || 0) * (TUBE_H / fill);
-    // The camera stays level (a shifted lens, as in product photography): it stands a little
-    // above the middle of the tube yet looks straight ahead, so the sides of the container stay
-    // upright and parallel instead of leaning in; the frame is slid down to keep it centred.
-    camera.position.set(x * D, aim + y * D, z * D);
-    camera.lookAt(0, aim + y * D, 0);
-    camera.aspect = W / H;
-    camera.setViewOffset(W, H, 0, Math.round(((H / 2) / tan) * (y / (Math.hypot(x, z) || 1))), W, H);
-    camera.updateProjectionMatrix();
-    return Math.atan2(x, z);
-  }
-  /** Where the camera of the quick picture stands (opts as renderQuick), for a view that is to show the product
-   *  just as that picture does (the Studio's step 01, Preview3D.shotAt): { yaw, y: its height, far: how far it
-   *  is from the product's axis }. It looks at the axis, level. */
-  CL.shotPose = (design, opts) => {
-    const at = {};
-    const camera = { fov: CL.Preview3D.internals.FOV, position: { set(x, y, z) { Object.assign(at, { yaw: Math.atan2(x, z), y, far: Math.hypot(x, z) }); } }, lookAt() {}, setViewOffset() {}, updateProjectionMatrix() {} };
-    aimShot(camera, design, opts, 1, 1);
-    return at;
-  };
-
   /** How long the tracer's shader may take to start drawing (ms) before the render gives up on it.
    *  Long on purpose: a slow card that does work can need minutes for its first compile (a fast
    *  desktop took one), and only a driver that never comes back should be cut off. */
   const START_MAX = 300000;
-  /** Points (from the top left) that show only the backdrop paper in any render: the two top
-   *  corners and the middle of each side. */
-  const paperPoints = (W, H) => [[2, 2], [W - 3, 2], [2, H >> 1], [W - 3, H >> 1]];
-  /** A finished 2D picture that came out black where the light paper should be. */
-  function blankCanvas(c, backdrop) {
-    if (!(CL.color.luminance(backdrop) > 0.5)) return false;
-    try {
-      const g = c.getContext('2d');
-      return paperPoints(c.width, c.height).some(([x, y]) => { const d = g.getImageData(x, y, 1, 1).data; return Math.max(d[0], d[1], d[2]) < 40; });
-    } catch (e) { return false; }
-  }
   /** A failure of the tracer itself on this device (not of the network or of one picture). */
   const tracerError = (msg) => Object.assign(new Error(msg), { tracer: true });
   /** The tracer's shader while a render is having it compiled (the next render waits for that one, then finds it made). */
@@ -1058,77 +996,19 @@
     const booth = await quickBooth(opts.width || 1080, opts.height || 1350);
     try { return await booth.shoot(design, opts); } finally { booth.dispose(); }
   }
-  /** The backdrop of a quick picture: a colour, or [the middle, the corners], light round the product like the wall of
-   *  the Studio's 3D stage (.studio-wall). */
-  function layPaper(ctx, design, { backdrop }, W, H) {
-    if (Array.isArray(backdrop)) {
-      ctx.fillStyle = ctx.createRadialGradient(W / 2, H * 0.4, 0, W / 2, H * 0.4, Math.hypot(W / 2, H * 0.6));
-      backdrop.forEach((c, i) => ctx.fillStyle.addColorStop(i, c));
-    } else ctx.fillStyle = backdrop || setOf(design).paper;
-    ctx.fillRect(0, 0, W, H);
-  }
   /** The same for several pictures of one size, without setting everything up again for each:
-   *  { shoot(design, opts) → a 2D canvas, dispose() }. live: as the 3D view shows it, its colours flat, and nothing
-   *  on the floor; else lit like the studio render. */
+   *  { shoot(design, opts) → a 2D canvas, dispose() } (js/render/booth.js). live: as the 3D view shows it. */
   async function quickBooth(W, H, live) {
     await CL.loadThree();
     const host = CL.h('div', { 'aria-hidden': 'true', style: { position: 'fixed', left: '-10000px', top: '0', width: `${W}px`, height: `${H}px`, pointerEvents: 'none' } });
     document.body.append(host);
-    let view = null, first = true;
-    const dispose = () => {
-      if (view && view.ok) { try { view.dispose(); } catch (e) { /* a view that never got a context has nothing to free */ } }
-      host.remove();
-    };
     try {
-      view = new CL.Preview3D(host, { autoRotate: false, interactive: false, lit: !live }); // throws where there is no WebGL
-      if (!view.ok) throw new Error('3D view unavailable');
-    } catch (e) { dispose(); throw e; }
-    if (live) view._floor.visible = false;
-    cancelAnimationFrame(view._raf); // each picture is drawn by hand below (it drew by itself until the first one)
-    const r = view.renderer, gl = r.getContext();
-    // drawn at twice the size where the device has the room, then scaled down: cleaner edges and print
-    const room = weakDevice() || noGpu() ? 4e6 : 9e6;
-    const twice = W * H * 4 <= room && Math.max(W, H) * 2 <= gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
-
-    async function shoot(design, opts = {}) {
-      if (!(await view.setDesign(design))) throw new Error('3D view unavailable');
-      if (opts.signal && opts.signal.aborted) throw new DOMException('cancelled', 'AbortError');
-      cancelAnimationFrame(view._raf); // the one frame is drawn by hand below, so a hidden tab works too
-      r.setPixelRatio(twice ? 2 : 1);
-      r.setSize(W, H, false);
-      aimShot(view.camera, design, opts, W, H);
-      if (first) {
-        if (!live) { // the studio room gives the product its shading
-          const env = view.scene.environment;
-          view.scene.environment = CL.Preview3D.internals.makeEnv(r, true);
-          if (env) env.dispose();
-        }
-        // what the container is made of is learnt a kind at a time, the page given a turn between two (opts.rest
-        // waits for more: a moment of rest). Together they held it for over half a second on a first visit.
-        await view.learn(opts.rest || (() => new Promise((turn) => setTimeout(turn, 0))));
-        if (opts.signal && opts.signal.aborted) throw new DOMException('cancelled', 'AbortError');
-      }
-      r.render(view.scene, view.camera);
-      const out = document.createElement('canvas');
-      out.width = W; out.height = H;
-      const ctx = out.getContext('2d');
-      layPaper(ctx, design, opts, W, H);
-      ctx.imageSmoothingQuality = 'high';
-      const s = opts.size || 1;
-      if (s < 0.999) {
-        // a smaller container (opts.size): the shot, scaled about the spot where it stands on the floor
-        const foot = view.camera.position.clone().set(0, 0, 0).project(view.camera);
-        const fx = ((foot.x + 1) / 2) * W, fy = ((1 - foot.y) / 2) * H;
-        ctx.drawImage(r.domElement, fx - fx * s, fy - fy * s, W * s, H * s);
-      } else ctx.drawImage(r.domElement, 0, 0, W, H);
-      if (gl.isContextLost()) throw new Error('WebGL context lost');
-      // the paper is painted first, so black there means the 3D picture itself came out black
-      if (first && blankCanvas(out, [].concat(opts.backdrop || setOf(design).paper)[0])) throw new Error('the 3D picture came out black');
-      first = false;
-      if (opts.onProgress) opts.onProgress(1, 1, out);
-      return out;
-    }
-    return { shoot, dispose };
+      const booth = openBooth(host, W, H, { live, weak: weakDevice() });
+      return {
+        shoot: (design, opts = {}) => booth.shoot(design, Object.assign({}, opts, { backdrop: opts.backdrop || setOf(design).paper })),
+        dispose() { booth.dispose(); host.remove(); },
+      };
+    } catch (e) { host.remove(); throw e; } // where there is no WebGL
   }
   CL.renderQuick = renderQuick;
 
@@ -1147,7 +1027,7 @@
     const out = document.createElement('canvas');
     out.width = W; out.height = H;
     const ctx = out.getContext('2d');
-    layPaper(ctx, design, opts, W, H);
+    layPaper(ctx, opts.backdrop || setOf(design).paper, W, H);
     // where a full-size container would stand: a smaller one (opts.size) stands on the same line
     const floor = H / 2 + (tube * k1) / 2 - (opts.lift || 0) * H;
     ctx.drawImage(img, Math.round((W - w) / 2), Math.round(floor - tube * k - 10 * k));
@@ -1155,15 +1035,75 @@
     return out;
   }
 
-  /** Quick pictures one after the other, for the Studio's step 01 (js/studio/shape-photos.js), on every device and just as the 3D view shows the lipstick:
-   *  { shoot(design, opts) → a 2D canvas, dispose() }, opts as renderQuick. */
-  CL.photoBooth = async (W, H) => {
+  /** Such pictures taken off the page (js/render/photo-worker.js), which goes on moving meanwhile; only the
+   *  artwork is drawn here: a worker cannot read an SVG. As quickBooth(…, live), but shoot() gives the picture's files (Blobs): the picture, and where the
+   *  browser can make them there the grey and the two blurred ones of the row, for a card `card` px wide on the screen. */
+  function awayBooth(W, H, card) {
+    const from = (name) => [...document.scripts].map((el) => el.src).find((src) => src.includes(`/js/${name}.js`));
+    const worker = new Worker(new URL('js/render/photo-worker.js?v=1', document.baseURI).href);
+    const waiting = new Map();
+    let next = 0, broken = null;
+    const fail = (e) => { broken = e; waiting.forEach((job) => job.reject(e)); waiting.clear(); };
+    worker.onerror = (e) => { e.preventDefault(); fail(new Error(e.message || 'no worker')); };
+    worker.onmessage = ({ data }) => {
+      const job = waiting.get(data.id);
+      waiting.delete(data.id);
+      if (job) { if (data.error) job.reject(new Error(data.error)); else job.resolve(data.files); }
+    };
+    const ask = (what, hand = []) => new Promise((resolve, reject) => {
+      if (broken) { reject(broken); return; }
+      waiting.set(next, { resolve, reject });
+      worker.postMessage(Object.assign({ id: next++ }, what), hand);
+    });
+    const up = ask({
+      W, H, weak: weakDevice(), base: document.baseURI, reader: from('render/parsers'),
+      scripts: [...['core/utils', 'data/containers', 'data/models', 'data/pantone', 'render/lipstick-svg', 'render/preview3d', 'render/booth'].map(from), new URL('vendor/three.min.js', document.baseURI).href],
+    });
+    return {
+      up,
+      async shoot(design, opts = {}) {
+        const fonts = await CL.exporter.fontCSS(design).catch(() => ''), art = {};
+        for (const part of ['cap', 'base']) {
+          if (!(design.layers || []).some((l) => l.part === part && l.visible !== false)) continue;
+          art[part] = await createImageBitmap(await CL.exporter.renderArtCanvas(design, part, { scale: 5, fonts }));
+        }
+        return ask({ design, art, card, opts: { backdrop: opts.backdrop, fill: opts.fill, size: opts.size, lift: opts.lift, yaw: opts.yaw } }, Object.values(art));
+      },
+      dispose() { fail(new Error('closed')); worker.terminate(); },
+    };
+  }
+
+  /** Quick pictures one after the other, for the Studio's step 01 (js/studio/shape-photos.js), on every device and just as
+   *  the 3D view shows the lipstick: { away, shoot(design, opts) → Blobs while `away` (off the page: awayBooth), else a 2D canvas,
+   *  dispose() }, opts as renderQuick. Where a worker cannot take them the page does, and without WebGL they are drawn. */
+  CL.photoBooth = async (W, H, card) => {
     const flat = (design, opts) => renderFlat(design, Object.assign({}, opts, { width: W, height: H }));
-    try {
-      const booth = await quickBooth(W, H, true);
-      return { shoot: (design, opts) => booth.shoot(design, opts).catch((e) => { console.warn('3D picture not possible here, drawing the 2D one:', e); return flat(design, opts); }), dispose: booth.dispose };
-    } catch (e) { return { shoot: flat, dispose() {} }; }
+    let far = null, near = null, gone = false;
+    if (CL.photoBooth.away) {
+      try { far = awayBooth(W, H, card); await far.up; } catch (e) { console.warn('Photos are taken on the page:', e); if (far) far.dispose(); far = null; CL.photoBooth.away = false; }
+    }
+    return {
+      get away() { return !!far; },
+      async shoot(design, opts) {
+        if (far) {
+          try { return await far.shoot(design, opts); } catch (e) {
+            if (gone) throw e;
+            console.warn('Photos are taken on the page:', e);
+            if (far) far.dispose();
+            far = null;
+            CL.photoBooth.away = false;
+          }
+        }
+        try {
+          near = near || await quickBooth(W, H, true);
+          return await near.shoot(design, opts);
+        } catch (e) { console.warn('3D picture not possible here, drawing the 2D one:', e); return flat(design, opts); }
+      },
+      dispose() { gone = true; if (far) far.dispose(); if (near) near.dispose(); },
+    };
   };
+  /** They can be taken off the page here. */
+  CL.photoBooth.away = typeof Worker === 'function' && typeof OffscreenCanvas === 'function' && typeof createImageBitmap === 'function';
 
   /* A tracer that takes the whole page down with it (a phone that runs out of memory) throws
      nothing to catch. So a trace is counted in this tab's sessionStorage while it runs in a tab

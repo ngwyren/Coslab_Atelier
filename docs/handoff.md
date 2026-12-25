@@ -28,6 +28,15 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 - **Bấm nhanh 2D ⇄ 3D: hết bóng ma** (24/12). Quay lại giữa chừng thì đo chỗ hình 2D sau khi bỏ phần đang phóng (`switchView`); ảnh mờ
   của màu cũ (`p3d-ghost`) tắt ngay khi cây son bắt đầu quay hoặc bay (`_endFades`).
   Đã qua 3D rồi về 2D thì vào Shape cây son từng tàng hình suốt đường bay (khung 3D còn `opacity: 0`); `lift` trả lại.
+- **Lần đầu mở Studio: bấm Shape / 3D không khựng** (25/12, đo trên trình duyệt mới tinh, bấm sau 0,7 giây: khung hình trễ nhất lúc bay 265 → khoảng 35 ms).
+  - Ảnh cho hàng Shape chụp ở **luồng riêng** (`js/render/photo-worker.js`, máy ảnh dùng chung `booth.js`), kèm sẵn bản xám và hai bản mờ. Trình duyệt không
+    chạy được thì tự về cách cũ, chụp trên trang (`CL.photoBooth.away`). Luồng riêng nạp đúng các file `?v=` của trang, nên đổi file nào chỉ cần tăng số như thường.
+  - `Preview3D.brew`: card đồ họa học hết shader cùng lúc ở phía sau, trang không phải chờ.
+  - Hình phẳng dùng làm bề mặt 3D vẽ bằng CPU (`plain` trong `exporter.js`): hình đầu tiên vẽ bằng card làm cả trang đứng hơn 0,1 giây.
+- **Archive: hết nháy trắng** (25/12, `gallery.js`).
+  - Cuộn nhanh (`RUSH`) thì các thẻ kế tiếp có sẵn, không đợi hiện dần; cuộn chậm vẫn trồi lên như cũ.
+  - Ảnh tan vào bằng `animate` thay cho CSS transition: transition bị `content-visibility` giữ lại, cuộn tới nơi mới chạy nên thấy ô màu trơn. Thẻ đã tới gần thì giữ nguyên hình (`is-drawn`).
+  - Liptint / Packaging / Concept và Archive / Community hòa thẳng vào nhau (`swap`): lưới cũ nằm dưới tới khi lưới mới che hết.
 - **2D → Shape: hết khựng lúc bấm** (25/12, đo bằng chuột thật ngay sau khi đổi màu).
   - Khung 3D đang ẩn giữ nguyên cỡ (`_misfit` trong `preview3d.js`). Trước đây mỗi lần về 2D nó bị thu còn 300×300, lần bấm sau phải cấp lại bộ nhớ hình.
   - Chuột nằm trên nút Shape thì không chụp ảnh nào (`busy` của `photos` trong `editor.js`); trước đây lại chụp dồn đúng lúc bấm. Ảnh còn thiếu được chụp

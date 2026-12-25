@@ -188,13 +188,14 @@
 /* touch screens: a tap can leave :hover stuck on a card; only the open one keeps a layer */
 @media (hover: none) { .sc-card:hover:not(.is-open) .sc-tube { will-change: auto; } }
 /* cards out of view are not laid out or painted until they come near (their 4:5 frame keeps its
-   size meanwhile, so nothing moves): coming into the Archive, only the first cards are drawn */
+   size meanwhile, so nothing moves): coming into the Archive, only the first cards are drawn. Once near,
+   a card stays drawn (is-drawn, js/pages/gallery.js): scrolled back to, it was empty for a moment */
 .sc-media { content-visibility: auto; }
+.is-drawn .sc-media { content-visibility: visible; }
 .sc-tube img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-/* a picture that comes after its card (a first visit, a slow line) melts in over the card's own
-   colour; one that is here already is simply there (js/pages/gallery.js, "is-coming") */
-.sc-tube > img { transition: opacity 0.45s ease; }
-.sc-tube > img.is-coming { opacity: 0; transition: none; }
+/* a picture that comes after its card (a first visit, a slow line): it melts in over the card's own
+   colour (js/pages/gallery.js, coming) */
+.sc-tube > img.is-coming { opacity: 0; }
 @media (hover: hover) { .sc-card:hover .sc-tube { transform: scale(1.04); } }
 .sc-card.is-open .sc-tube { transform: scale(1.08); }
 /* open: the glass frosts the picture behind it, and only there; the picture above it stays sharp
@@ -409,6 +410,9 @@
 .gallery-page > .page-head ~ div:not([hidden]) { animation: gallery-in 0.32s ease both; }
 @keyframes gallery-in { from { opacity: 0.004; transform: translateY(6px); } } /* 0.004: drawn before it is seen (base.css, faceWait) */
 @media (prefers-reduced-motion: reduce) { .gallery-page > .page-head ~ div { animation: none !important; } }
+/* one list melting in over another (js/pages/gallery.js, swap): it brings the page's own ground with it */
+.gallery-page { position: relative; }
+.gallery-page .is-over { position: relative; z-index: 1; min-height: 100vh; background: var(--bg); opacity: 0.004; }
 .gallery-empty { margin: 8px 0 40px; font-size: 14px; color: var(--muted); }
 .gallery-empty[hidden] { display: none; }
 /* the author of a community design, under its name */
