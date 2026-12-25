@@ -249,16 +249,16 @@ ${inside}
   }
   const grounds = new Map();
   /** What an Archive box's drawing has for a ground: { stops: [{ o, c, a }] of its gradient (c: a number in art.colors, a: how
-   *  opaque) or null, type and attrs of that gradient, sides, lid (numbers), rest: the numbers of the figures' colours }. */
+   *  opaque) or null, type and attrs of that gradient, sides (a number), one: it is one colour or that gradient all over, rest: the numbers of the figures' colours }. */
   function groundOf(print) {
     if (!grounds.has(print)) {
-      const G = { stops: null, type: '', attrs: '', sides: 0, lid: 0, rest: [] };
+      const G = { stops: null, type: '', attrs: '', sides: 0, one: true, rest: [] };
       try {
         const svg = parseSVG(`<svg xmlns="http://www.w3.org/2000/svg">${print}</svg>`), nums = (s) => [...s.matchAll(/\{(\d+)\}/g)].map((m) => +m[1]);
         const fills = groundShapes(svg).map((x) => { x.remove(); return x.getAttribute('fill') || ''; }), flat = fills.flatMap(nums);
         const grad = fills.map((v) => /^url\(#([\w-]+)\)$/.exec(v)).filter(Boolean).map((m) => [...svg.querySelectorAll('linearGradient, radialGradient')].find((g) => g.id === m[1])).filter(Boolean).pop();
         G.sides = flat[0] || 0;
-        G.lid = flat.length > 1 ? flat[1] : G.sides;
+        G.one = flat.length < 2;
         if (grad) {
           G.stops = [...grad.children].map((s) => ({ o: +s.getAttribute('offset') || 0, c: nums(s.getAttribute('stop-color') || '')[0] || 0, a: s.hasAttribute('stop-opacity') ? +s.getAttribute('stop-opacity') : 1 }));
           G.type = grad.nodeName;
@@ -272,16 +272,16 @@ ${inside}
     }
     return grounds.get(print);
   }
-  /** What the box is coloured with: { on: a gradient, stops: [{ o, c, pantone }] or null, sides: { color, pantone }, lid: the
-   *  same, only the drawing of an Archive box may have it in another, rest: the numbers in art.colors of the figures of its drawing }. */
+  /** What the box is coloured with: { on: a gradient, stops: [{ o, c, pantone }] or null, sides: { color, pantone }, the
+   *  one colour of all of it, lid too, rest: the numbers in art.colors of the figures of its drawing }. */
   function colours(box) {
     const art = box.art && box.art.print ? box.art : null, G = art ? groundOf(art.print) : null, rest = G ? G.rest : [], fade = box.fade;
     const sides = { color: hex(box.color, '#ffffff'), pantone: box.pantone };
-    if (fade || !art) return { on: !!(fade && fade.on && fade.stops), stops: (fade && fade.stops) || null, sides, lid: sides, rest };
+    if (fade || !art) return { on: !!(fade && fade.on && fade.stops), stops: (fade && fade.stops) || null, sides, rest };
     const at = (i) => hex(art.colors[i], '#ffffff');
-    if (!G.stops) return { on: false, stops: null, sides: { color: at(G.sides) }, lid: { color: at(G.lid) }, rest };
+    if (!G.stops) return { on: false, stops: null, sides: { color: at(G.sides) }, rest };
     // a gradient that lets the paper through is shown as it looks on it
-    return { on: true, stops: G.stops.map((s) => ({ o: s.o, c: s.a < 1 ? CL.color.mix(at(G.sides), at(s.c), s.a) : at(s.c) })), sides, lid: sides, rest };
+    return { on: true, stops: G.stops.map((s) => ({ o: s.o, c: s.a < 1 ? CL.color.mix(at(G.sides), at(s.c), s.a) : at(s.c) })), sides, rest };
   }
   /** The ground a box has of its own: one colour all over, or the gradient. */
   function paperSVG(box, L) {
@@ -602,7 +602,8 @@ ${inside}
     // href: what a picture's data URL is written as (the Studio puts a short blob: address there)
     const L = layout(modelId), art = box.art, note = onBack(box, L), white = `<rect width="${n2(L.W)}" height="${n2(L.H)}" fill="#ffffff"/>`;
     if (art && art.src) return `${white}<image href="${CL.esc(href(art.src))}" width="${n2(L.W)}" height="${n2(L.H)}" preserveAspectRatio="none"/>`;
-    return (art && !box.fade ? white + drawing(art) : paperSVG(box, L) + (art ? drawing(art, true) : ''))
+    // a drawing kept with a design from before may have a lid in another colour
+    return (art && !box.fade && groundOf(art.print).one ? white + drawing(art) : paperSVG(box, L) + (art ? drawing(art, true) : ''))
       + (note ? `<svg x="${n2(L.back.x)}" y="${n2(L.back.y)}" width="${L.w}" height="${L.h}" viewBox="0 0 ${L.w} ${L.h}">${note}</svg>` : '') + ITEMS + onBoard(box, L, href) + '</g>';
   }
 
@@ -737,9 +738,9 @@ ${inside}
     const print = shapesOf(svg, (name, v) => v.trim().replace(/^#[0-9a-f]{6}$/i, (c) => { c = c.toLowerCase(); if (!colors.includes(c)) colors.push(c); return `{${colors.indexOf(c)}}`; }));
     const first = rows[0], [x, y, turn] = first ? stand(first) : [0, 0, 0], next = rows[1] ? stand(rows[1]) : null, size = first ? +say(first, 'font-size') : 5;
     const ink = first ? say(first, 'fill') : '#111111', L = layout(modelId), mid = (y - L.front.y) / L.h;
-    const [lid, paper] = [colors[0], colors[colors.length > 2 ? 1 : 0]].map((c) => P.of({ color: c || '#ffffff' }, { ink: true }));
+    const paper = P.of({ color: colors[colors.length > 2 ? 1 : 0] || '#ffffff' }, { ink: true });
     return {
-      color: paper.screen, pantone: paper.code, lid: { color: lid.screen, pantone: lid.code },
+      color: paper.screen, pantone: paper.code,
       text: {
         content: rows.map((el) => el.textContent.trim()).join('\n'), font: first ? say(first, 'font-family') : NOTE_FONT.font, weight: first ? +say(first, 'font-weight') || 400 : 600, italic: false,
         color: ink, pantone: P.of({ color: ink }, { ink: true }).code,

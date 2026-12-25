@@ -2,7 +2,6 @@
 <title>Fig: sample box for CL-SC05</title>
 <defs><clipPath id="sides"><rect x="38.68" y="36.96" width="42" height="92"/></clipPath></defs>
 <rect width="103.93" height="165.93" fill="#c9d95b"/>
-<rect x="59.68" y="0" width="21" height="36.96" fill="#4b1f3a"/>
 <!-- one word round the front's left edge: most on the front, the tops of the letters on the left side -->
 <g clip-path="url(#sides)"><text transform="translate(71.68 82.96) rotate(-90)" text-anchor="middle" font-family="Shrikhand" font-size="30" fill="#4b1f3a">fig</text></g>
 </svg>

@@ -379,7 +379,7 @@
      lettered in as [family, weight, the letters it uses]. Two more pictures each: <id>-box, and <id>-set
      with the lipstick beside it. A box counts once both are rendered (UNBOXED holds it back until then). */
   const BOXES = {
-    fig: { art: 'assets/boxes/fig.svg?v=6', fonts: [['Shrikhand', 400, 'fig']] },
+    fig: { art: 'assets/boxes/fig.svg?v=7', fonts: [['Shrikhand', 400, 'fig']] },
     'cute-cherry': { art: 'assets/boxes/cute-cherry.svg?v=4', fonts: [['Lilita One', 400, 'cherry']] },
     'peach-mochi': { art: 'assets/boxes/peach-mochi.svg?v=4', fonts: [['Quicksand', 700, 'peach mochi']] },
     'pastel-prism': { art: 'assets/boxes/pastel-prism.svg?v=4', fonts: [['Syne', 700, 'prism']] },

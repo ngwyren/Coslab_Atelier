@@ -199,8 +199,7 @@
 
     let L = null, model = '', W = 0, H = 0, gl = null, gone = false;
     let fold = 0, foldRun = null; // 0 the flat sheet, 1 the box
-    let mode = '3d', meltAt = 0, behind = false;
-    const home = () => ({ rx: HOME.rx, ry: HOME.ry + (behind ? 180 : 0) }); // the side the step on show is about
+    let mode = '3d', meltAt = 0;
     const now = { rx: HOME.rx, ry: HOME.ry - 50, z: 1, x: 0, y: 0 }, to = { rx: HOME.rx, ry: HOME.ry, z: 1, x: 0, y: 0 };
     const EPS = { rx: 0.04, ry: 0.04, z: 0.002, x: 0.25, y: 0.25 }; // so near its goal, it is there (degrees, times, px)
     let raf = 0, last = 0, restTimer = 0, zooming = false;
@@ -363,7 +362,7 @@
 
     /* ---- a change of the lettering or the logo on the flat sheet ----
        The sheet is drawn anew under it at once. What only went somewhere else, or got another size, glides there; another font,
-       word, colour or picture fades in where it belongs once the old one has gone: fading into each other, two words showed. */
+       word, colour or picture fades in where it belongs while the old one fades out, both on the same middle, as on the lipstick. */
     /** One of them as it is drawn on a sheet, or null. */
     const drawnOn = (sheet, what) => {
       const n = sheet && sheet.querySelector(`[data-box-items] [data-box-${what}]`);
@@ -377,6 +376,7 @@
       lifts.append(s);
       return s;
     };
+    const SWAP = { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }; // the same as the lipstick's (editor.js render2DCanvas)
     const dim = (s, from, to, opts) => s.animate([{ opacity: from }, { opacity: to }], Object.assign({ easing: 'linear', fill: 'both' }, opts));
     /** They are where they go: drawn on the sheet itself again. */
     function land(what) {
@@ -410,7 +410,7 @@
       delete moves[what];
       if (from && !(same && own)) {
         const s = m ? m.s : old && lift(old);
-        if (s) dim(s, seen, 0, { duration: 120 }).finished.then(() => s.remove(), () => {});
+        if (s) dim(s, seen, 0, SWAP).finished.then(() => s.remove(), () => {});
       }
       if (!own || !to) { if (m && same) m.s.remove(); return; }
       // a picture is not loaded again: the one drawn before goes there
@@ -419,7 +419,7 @@
       if (glides && m && !keep) m.s.remove();
       own.style.visibility = 'hidden';
       if (glides) { s.style.transformOrigin = `${CL.round((base.cx / L.W) * 100, 3)}% ${CL.round((base.cy / L.H) * 100, 3)}%`; if (seen < 1 && !keep) dim(s, seen, 1, { duration: 120 }); }
-      else dim(s, 0, 1, { duration: 180, delay: from ? 100 : 0 });
+      else dim(s, 0, 1, SWAP);
       moves[what] = { s, own, base, from: from || to, to, glides, t0: performance.now() };
     }
     /** What they look like, wherever they stand. */
@@ -569,8 +569,8 @@
 
     function reset() {
       // the short way round
-      now.ry -= Math.round((now.ry - home().ry) / 360) * 360;
-      Object.assign(to, home(), { z: 1, x: 0, y: 0 });
+      now.ry -= Math.round((now.ry - HOME.ry) / 360) * 360;
+      Object.assign(to, HOME, { z: 1, x: 0, y: 0 });
       tellZoom();
       go();
     }
@@ -597,7 +597,7 @@
      *  box, seen from where it is always first seen, and whole. */
     function stands() {
       if (!gl || !gl.ready || !L || !W || mode !== '3d' || fold !== 1 || foldRun) return null;
-      const h = home(), k = fits()[0] * now.z, x = W / 2 + now.x, y = H / 2 + now.y;
+      const h = HOME, k = fits()[0] * now.z, x = W / 2 + now.x, y = H / 2 + now.y;
       if (Math.abs(now.rx - h.rx) > 0.6 || Math.abs((((now.ry - h.ry) % 360) + 540) % 360 - 180) > 0.6) return null;
       if (x - L.w * k < 0 || x + L.w * k > W || y - (L.h / 2 + L.w / 2) * k < 0 || y + (L.h / 2 + L.w / 2) * k > H) return null;
       return { x, y, h: L.h * k };
@@ -648,8 +648,8 @@
         if (hasty && v === '3d') { clearTimeout(hasty); hasty = 0; }
         mode = v;
         el.dataset.view = v;
-        now.ry -= Math.round((now.ry - home().ry) / 360) * 360;
-        Object.assign(to, home(), { z: 1, x: 0, y: 0 });
+        now.ry -= Math.round((now.ry - HOME.ry) / 360) * 360;
+        Object.assign(to, HOME, { z: 1, x: 0, y: 0 });
         tellZoom();
         const end = v === '3d' ? 1 : 0, way = end ? 1 : -1;
         foldRun = { to: end, way, pace: foldRun ? foldRun.pace : way }; // pace: -1 to 1 of full speed
@@ -657,8 +657,6 @@
         go();
       },
       reset,
-      /** Turns the box round to its back, or to its front again. */
-      back(on) { if (behind !== on) { behind = on; if (mode === '3d') reset(); } },
       zoomBy: (f) => zoomBy(f),
       /** The one the panel is about ('text', 'logo' or null): the frame is on it while the sheet lies flat. */
       hold(what) { if (held !== what) { held = what; if (L && W) paintFrame(); } },

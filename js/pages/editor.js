@@ -42,9 +42,8 @@
     { id: 'box-color', num: '02', key: 'landing.step2' },
     { id: 'box-text', num: '03', key: 'landing.step3' },
     { id: 'box-logo', num: '04', key: 'landing.step4' },
-    { id: 'box-back', num: '05', key: 'box.back' },
   ];
-  const BOX_ITEM = { text: 'box-text', logo: 'box-logo', note: 'box-back' }; // what is pressed on its flat sheet, and the step that is about it
+  const BOX_ITEM = { text: 'box-text', logo: 'box-logo', note: 'box-text' }; // what is pressed on its flat sheet, and the step that is about it
   const BOX_AT = STEPS.length - 1; // the lipstick's step that leads to them
   const COLOUR_AT = STEPS.findIndex((s) => s.id === 'colors'); // where the Studio opens: the shape is chosen by then
 
@@ -1389,7 +1388,6 @@
             sampleBox = CL.templates.boxOf(design.templateId)
               ? CL.box.sampleBox(design.templateId).catch((e) => { console.warn(e); return null; }) : Promise.resolve(null);
           }
-          if (boxStage) boxStage.back(stepId() === 'box-back'); // the step of the box's back shows it
           holdItem();
           if (canvasContainer.classList.contains('is-box') === on) return;
           canvasContainer.classList.toggle('is-box', on);
@@ -1471,7 +1469,7 @@
             },
             bits: { colourLine, colourBoard, savedBox, fontPicker: (...args) => fontPicker(fontsAt.box, ...args), later: (fn) => { placeFonts = fn; } },
           });
-          if (step === 'box-back') stepBody.append(buildBoxSummary());
+          if (activeStepIdx === steps().length - 1) stepBody.append(buildBoxSummary());
         }
 
         function updateUndoRedoUI() {
@@ -1647,7 +1645,7 @@
         // without each layer's place, turn and size), reads where the layers and the blue frame stand
         // in the old picture (layerPlaces) and lets the new ones run from there (glideLayers).
         // A text layer that only changed its face (font, weight, italic, letter spacing) does not move: its
-        // new letters fade in where they belong once the old ones have gone (lookOf, render2DCanvas): two words never show.
+        // new letters fade in where they belong while the old ones fade out (lookOf, render2DCanvas).
         let drawnKey = ''; // placeKey() of the design as it was last drawn
         let drawnLooks = new Map(); // layer id -> lookOf() as last drawn
         const LOOK = ['font', 'weight', 'italic', 'spacing'];
@@ -2241,8 +2239,8 @@
             w.setAttribute('aria-hidden', 'true');
             w.style.pointerEvents = 'none';
             now.after(w);
-            w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' }).onfinish = () => w.remove();
-            now.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: 100, fill: 'backwards' });
+            w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }).onfinish = () => w.remove();
+            now.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
           });
           if (activeView === '3d') show3D(fadeThis);
           if (boxShown()) drawBox(fadeThis);
@@ -4330,7 +4328,7 @@
         function buildBoxSummary() {
           const box = CL.box.of(design), L = CL.box.layout(design.model), art = box.art, C = CL.box.colours(box);
           const code = (c) => CL.pantone.label(CL.pantone.of(c, { ink: true }));
-          const papers = art && art.src ? [] : [...(C.on ? C.stops.map((s) => ({ color: s.c, pantone: s.pantone })) : [C.sides, C.lid]), ...C.rest.map((i) => ({ color: art.colors[i] }))];
+          const papers = art && art.src ? [] : [...(C.on ? C.stops.map((s) => ({ color: s.c, pantone: s.pantone })) : [C.sides]), ...C.rest.map((i) => ({ color: art.colors[i] }))];
           const row = (label, value) => CL.h('div.flow-summary-row', null, CL.h('span', { text: label }), CL.h('strong', null, CL.h('bdi', { dir: 'ltr', text: value })));
           return CL.h('div.fg-section', null,
             CL.h('div.flow-summary', null,

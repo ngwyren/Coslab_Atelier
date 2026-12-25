@@ -2,7 +2,7 @@
 
 Hộp giấy có ở hai nơi:
 
-- **Studio:** hộp có hàng bước riêng: Cỡ, Màu, Chữ, Logo, Mặt sau. Vào bằng hai cách: mở một thẻ Packaging trong Archive, hoặc bật công tắc ở bước 05 "Hộp" của cây son. Hộp là tùy chọn.
+- **Studio:** hộp có hàng bước riêng: Cỡ, Màu, Chữ, Logo. Vào bằng hai cách: mở một thẻ Packaging trong Archive, hoặc bật công tắc ở bước 05 "Hộp" của cây son. Hộp là tùy chọn.
 - **Archive:** chia ba phần. **Liptint** là son, **Packaging** là hộp, **Concept** là cả bộ (bấm chuyển được giữa cả bộ, son và hộp). Hộp mẫu hiện có: 12.
 
 Cả hai dùng chung một hình phẳng vẽ theo khuôn bế, máy tự gấp thành hộp 3D.
@@ -13,7 +13,7 @@ Cả hai dùng chung một hình phẳng vẽ theo khuôn bế, máy tự gấp 
 | :--- | :--- |
 | Khuôn, kích thước, hình in, xuất file, hộp 3D cho ảnh render | `js/render/box.js` |
 | Tấm giấy gấp qua lại giữa 2D và 3D, kéo, xoay, zoom | `js/studio/box-stage.js` |
-| Bảng của năm bước: cỡ và file riêng, màu, chữ, logo, mặt sau | `js/studio/box-panel.js` |
+| Bảng của bốn bước: cỡ và file riêng, màu, chữ, logo | `js/studio/box-panel.js` |
 | Hai hàng bước (`STEPS` của son, `BOX_STEPS` của hộp), công tắc, hoàn tác | `js/pages/editor.js` |
 
 Hộp mới lấy sẵn màu, chữ và logo của cây son. Dữ liệu nằm trong `design.box`; không có nghĩa là khách không làm hộp. Xuất được SVG, PDF đúng kích thước thật (trang 2 có đường bế), PNG và JPG 600 dpi.
@@ -22,7 +22,8 @@ Hộp mới lấy sẵn màu, chữ và logo của cây son. Dữ liệu nằm t
 - **Hộp mẫu sửa được:** `CL.box.sampleBox()` đọc file SVG của mẫu, tách hình vẽ (`box.art.print`), các màu (`box.art.colors`) và chữ (`box.text`) để khách đổi từng thứ. Chữ giữ đúng chỗ của mẫu (`box.art.at`) đến khi khách chọn cỡ, hướng hoặc vị trí khác.
 - **Hộp riêng chọn size:** thiết kế `focus: 'box'` có bước 01 là hàng ảnh 12 size (xem `notes.md`); file riêng và nút tải template của nó nằm ở bước Logo (`ctx.alone` trong `box-panel.js`).
 - **Hộp mẫu trên size khác:** `CL.box.of()` dàn lại hình vẽ (`refit`): mặt hộp co giãn theo rộng và cao, hình nhỏ giữ tỉ lệ, chữ giữ chỗ. File riêng của khách vẽ cho một size thì không hiện trên size khác.
-- **File riêng của khách** (`box.art.src`) phủ kín hộp, nên các bước màu, chữ, logo và mặt sau chỉ hiện một dòng báo.
+- **File riêng của khách** (`box.art.src`) phủ kín hộp, nên các bước màu, chữ, logo chỉ hiện một dòng báo.
+- **Chữ ở mặt sau** (`box.note`): không còn bước riêng. Hộp nào đã lưu chữ này thì vẫn in, sửa hay xóa ở cuối bước Chữ.
 
 ## Thêm một thiết kế hộp vào Archive
 

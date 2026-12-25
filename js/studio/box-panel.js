@@ -183,11 +183,11 @@
   /** A gradient's colour as the board and the colour line have it: its Pantone, or itself (as an Archive box was drawn). */
   const stopInk = (s) => (s.pantone && CL.pantone.byCode.get(s.pantone)) || CL.pantone.own(s.c, { ink: true });
   const near = (c) => CL.pantone.of({ color: c }, { ink: true });
-  /** The first gradient of a box in one colour: soft, from a pale one of its own (or the colour its drawing has on the lid) down to it. */
-  function firstFade({ sides, lid }, ink) {
+  /** The first gradient of a box in one colour: soft, from a pale one of its own down to it. */
+  function firstFade({ sides }, ink) {
     const light = (c) => { const { r, g, b } = CL.color.hexToRgb(c); return 0.299 * r + 0.587 * g + 0.114 * b > 225; };
     const pale = (c) => near(CL.color.mix(c, '#ffffff', 0.62)).screen;
-    const two = lid.color !== sides.color ? [lid.color, sides.color] : light(sides.color) ? [sides.color, pale(ink)] : [pale(sides.color), sides.color];
+    const two = light(sides.color) ? [sides.color, pale(ink)] : [pale(sides.color), sides.color];
     return two.map((c, i) => ({ o: i, c, pantone: near(c).code }));
   }
 
@@ -287,6 +287,8 @@
       ...stand('text', ctx),
       tx.dir === 'h' ? null : row(t('box.edge'), [['off', t('box.edgeOff')], ['on', t('box.edgeOn')]], tx.wrap ? 'on' : 'off', (v) => edit((b) => { free(b); b.text.wrap = v === 'on'; }))),
     section(...inkPicker(ink, (p) => edit((b) => { b.text.color = p.screen; b.text.pantone = p.code; }), bits)));
+    // words on the back: only a box that has them already, to change or clear them
+    if (box.note && box.note.content) body.append(section(CL.h('span.easy-label', { text: t('box.back') }), area(box.note.content, t('box.back'), t('box.backHint'), edit, (b, v) => { b.note = Object.assign({}, b.note, { content: v, own: true }); })));
     bits.later(fonts.place);
   }
 
@@ -310,14 +312,6 @@
     if (ctx.alone) body.append(artwork(ctx, true));
   }
 
-  function back(body, { box, edit, bits }) {
-    const note = box.note || {}, ink = CL.pantone.of({ color: note.color || box.text.color }, { ink: true });
-    const set = (p) => edit((b) => { b.note = Object.assign({}, b.note, { color: p.screen }); });
-    body.append(section(
-      area(note.content || '', t('box.back'), t('box.backHint'), edit, (b, v) => { b.note = Object.assign({}, b.note, { content: v, own: true }); }),
-      ...inkPicker(ink, set, bits)));
-  }
-
   /** The customer's own artwork is the whole box: the other steps have nothing to set. */
   const covered = (fill) => (body, ctx) => {
     if (!(ctx.box.art && ctx.box.art.src)) { fill(body, ctx); return; }
@@ -325,5 +319,5 @@
     if (ctx.alone && fill === logo) body.append(artwork(ctx, true)); // where a box on its own has it, to take it away again
   };
 
-  CL.studio.boxPanel = { size, color: covered(color), text: covered(text), logo: covered(logo), back: covered(back) };
+  CL.studio.boxPanel = { size, color: covered(color), text: covered(text), logo: covered(logo) };
 })(window.CL);
