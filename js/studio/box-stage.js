@@ -78,6 +78,7 @@
     gl.setPixelRatio(2); // on an ordinary screen too: the edges of thin card show every step
     gl.outputEncoding = T.LinearEncoding;
     gl.toneMapping = T.NoToneMapping;
+    const fine = gl.capabilities.getMaxAnisotropy(); // asked before there is a shader to wait for: later the answer took 40 ms, in the middle of a press
     const scene = new T.Scene(), rig = new T.Group(), camera = new T.PerspectiveCamera(20, 1, 1, 10);
     scene.add(rig);
     const own = { print: { value: null }, before: { value: null }, lines: { value: null }, melt: { value: 1 }, creased: { value: 0 } };
@@ -88,7 +89,7 @@
     const mats = [card(false), card(true)];
     const picture = (c) => {
       const x = new T.CanvasTexture(c);
-      x.anisotropy = gl.capabilities.getMaxAnisotropy();
+      x.anisotropy = fine;
       return x;
     };
     // drawn once with nothing on it: the shader is ready before the first box is
@@ -343,7 +344,7 @@
     const pose = ({ area: a, turn = 0 }) => ({ cx: a.x + a.w / 2, cy: a.y + a.h / 2, long: turn ? a.h : a.w, across: turn ? a.w : a.h, turn });
     /** The same on its way. */
     const poseOf = (m) => {
-      const t = performance.now() - m.t0, k = m.shape ? CL.studio.turnPace(t) : 1 - Math.pow(1 - CL.clamp(t / GLIDE, 0, 1), 4), p = {};
+      const k = m.shape ? m.shape.k() : 1 - Math.pow(1 - CL.clamp((performance.now() - m.t0) / GLIDE, 0, 1), 4), p = {};
       Object.keys(m.to).forEach((n) => { p[n] = mix(m.from[n], m.to[n], k); });
       return p;
     };
@@ -362,8 +363,8 @@
 
     /* ---- a change of the lettering or the logo on the flat sheet ----
        The sheet is drawn anew under it at once. What only went somewhere else, or got another size, glides there; the letters of
-       another font or colour come out of the old ones (letter-morph.js, as on the lipstick); another word or picture fades in where
-       it belongs while the old one fades out. */
+       another font turn into it in a wave (letter-wave.js, as on the lipstick); another word, colour or picture fades in where it belongs
+       while the old one fades out. */
     /** One of them as it is drawn on a sheet, or null. */
     const drawnOn = (sheet, what) => {
       const n = sheet && sheet.querySelector(`[data-box-items] [data-box-${what}]`);
@@ -413,7 +414,7 @@
       delete moves[what];
       if (m && m.shape) m.shape.stop();
       const turns = !same && own && from && what === 'text' && before.looks.words === now.looks.words;
-      const shape = turns && CL.studio.reshape(m && m.shape ? m.shape.now() : CL.studio.letters(wordsOf(m ? m.s.firstElementChild : drawnOn(before.sheet, what))), CL.studio.letters(wordsOf(own)));
+      const shape = turns && CL.studio.wave(m && m.shape ? m.shape.now() : CL.studio.letters(wordsOf(m ? m.s.firstElementChild : drawnOn(before.sheet, what))), CL.studio.letters(wordsOf(own)));
       if (shape) {
         const s = lift(own.cloneNode(true));
         wordsOf(s.firstElementChild).replaceWith(shape.el);
@@ -438,7 +439,7 @@
       moves[what] = { s, own, base, from: from || to, to, glides, t0: performance.now() };
     }
     /** What they look like, wherever they stand. */
-    const lookOf = ({ text: x, logo: g }) => ({ text: x ? JSON.stringify([x.content, x.font, x.weight, x.italic, x.color]) : '', logo: g ? `${g.src}` : '', words: x ? x.content : '' });
+    const lookOf = ({ text: x, logo: g }) => ({ text: x ? JSON.stringify([x.content, x.font, x.weight, x.italic, x.color]) : '', logo: g ? `${g.src}` : '', words: x ? `${x.content}|${x.color}` : '' });
     /** What a pointer is on: { what, corner }, the one in the frame first, then the lettering, the logo, the words on the back. */
     function under(e) {
       if (!byHand() || !L) return null;
@@ -622,7 +623,7 @@
       /** Shows this box. fade: the old print melts into the new one. live: more of these come, something is being dragged. */
       set(design, modelId, { href, fade = false, live = false } = {}) {
         clearTimeout(hasty);
-        const wait = live ? 180 : fade && mode === '2d' && fold === 0 ? 700 : 0;
+        const wait = live ? 180 : fade && mode === '2d' && fold === 0 ? 1300 : 0; // not while the letters are on their way
         hasty = wait ? setTimeout(() => { hasty = 0; picture(); }, wait) : 0;
         if (modelId !== model) {
           model = modelId;

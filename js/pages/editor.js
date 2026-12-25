@@ -1116,8 +1116,8 @@
         function warm3D() {
           const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 4000 }) : setTimeout(r, 300)));
           const here = here3D;
-          let touched = performance.now(), onRender = false, paint = null;
-          const touch = (e) => { touched = performance.now(); onRender = !!(e.target.closest && e.target.closest('.hud-render')); };
+          let touched = performance.now(), paint = null;
+          const touch = () => { touched = performance.now(); };
           const hands = ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'];
           hands.forEach((e) => window.addEventListener(e, touch, { capture: true, passive: true }));
           // (nor while the tour is on show: its ring would stand still, and its buttons answer late)
@@ -1160,10 +1160,14 @@
             if (boxSide && boxFirst()) { await syncBoxPhotos(); await sizes.warm(); }
             // then the studio render's own shader (the long "first time" wait), with a tiny picture. It holds
             // the page up for moments of up to a third of a second, so it waits until nothing has been touched
-            // for a while, or until the pointer comes to the Render button
-            while (here() && !onRender && performance.now() - touched < 9000) await new Promise((r) => setTimeout(r, 200));
+            // for a while (never for the pointer coming to the Render button: the dialog then opened in jerks)
+            while (here() && performance.now() - touched < 9000) await new Promise((r) => setTimeout(r, 200));
             await idle();
-            if (here() && CL.warmRender) CL.warmRender(async () => { do await new Promise((r) => setTimeout(r, 16)); while (here() && stageBusy()); });
+            // each of its pieces, too, waits for a moment without a touch (not for long: a Render may be waiting for it)
+            if (here() && CL.warmRender) await CL.warmRender(async () => {
+              const asked = performance.now(), used = () => performance.now() - touched < 700 && performance.now() - asked < 2500;
+              do await new Promise((r) => setTimeout(r, 16)); while (here() && (stageBusy() || used()));
+            });
           })().catch((e) => console.warn('[3D ahead]', e)).then(() => paint).then(() => {
             hands.forEach((e) => window.removeEventListener(e, touch, { capture: true }));
           });
@@ -1645,7 +1649,7 @@
         // without each layer's place, turn and size), reads where the layers and the blue frame stand
         // in the old picture (layerPlaces) and lets the new ones run from there (glideLayers).
         // A text layer that only changed its face (font, weight, italic, letter spacing) does not move: its
-        // old letters turn into the new ones where they stand (lookOf, turnWords; js/studio/letter-morph.js).
+        // letters turn into the new ones where they stand (lookOf, turnWords; js/studio/letter-wave.js).
         let drawnKey = ''; // placeKey() of the design as it was last drawn
         let drawnLooks = new Map(); // layer id -> lookOf() as last drawn
         const LOOK = ['font', 'weight', 'italic', 'spacing'];
@@ -1689,7 +1693,7 @@
           return stood;
         }
         const turning = new Map(); // layer id -> its letters on their way: { shape, look, at: the layer's transform }
-        /** A word has turned: the drawn letters take over from the shape. */
+        /** A word has turned: the drawing's own letters take over, at the very same place. */
         function endTurn(id) {
           const { shape } = turning.get(id), own = shape.el.previousElementSibling; // the layer in the picture on show by now
           turning.delete(id);
@@ -1713,7 +1717,7 @@
             else { x.shape.stop(); turning.delete(id); }
           });
           was.forEach((from, id) => {
-            const now = layer(id), at = now && now.getAttribute('transform'), shape = now && CL.studio.reshape(from, CL.studio.letters(now));
+            const now = layer(id), at = now && now.getAttribute('transform'), shape = now && CL.studio.wave(from, CL.studio.letters(now));
             if (!shape) { if (now) now.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }); return; }
             go(id, now, shape, at);
             shape.play(() => endTurn(id));
@@ -1756,20 +1760,18 @@
           const g = root.querySelector('.cl-transform-gizmo');
           if (g && stood.frame && stood.frame.id === g.getAttribute('data-gizmo-layer')) add(g, stood.frame.at, frameBox(g));
           if (!moves.length) return;
-          const run = ++glideRun, MS = turns ? CL.studio.TURN_MS : 340;
+          const run = ++glideRun, MS = turns ? CL.studio.WAVE_MS : 340, time = CL.studio.waveClock();
           const put = (k) => moves.forEach(({ el, p0, p1 }) => {
             const v = (key, digits) => CL.round(p0[key] + (p1[key] - p0[key]) * k, digits);
             el.setAttribute('transform', `translate(${v('e', 3)} ${v('f', 3)}) rotate(${v('r', 3)}) scale(${v('sx', 4)} ${v('sy', 4)})`);
           });
           glideHome = () => moves.forEach(({ el, home }) => el.setAttribute('transform', home));
           put(0); // before the next paint: the new picture never shows at its end first
-          let t0 = 0;
           const step = (now) => {
             if (run !== glideRun) return;
-            if (!t0) t0 = now;
-            const x = Math.min(1, (now - t0) / MS);
+            const t = time(now), x = Math.min(1, t / MS);
             if (x >= 1) { landGlide(); return; }
-            put(turns ? CL.studio.turnPace(now - t0) : 1 - Math.pow(1 - x, 4));
+            put(turns ? CL.studio.wavePace(t) : 1 - Math.pow(1 - x, 4));
             requestAnimationFrame(step);
           };
           requestAnimationFrame(step);

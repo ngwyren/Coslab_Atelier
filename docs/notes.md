@@ -15,6 +15,10 @@ file nào làm gì nằm ở `architecture.md`.
   ai chạm vào trang. Mảnh vẽ phải dùng đúng class thật và để đủ 120 ms. Có thứ phải dùng chính phần tử thật (`faintNumber`, `faintFonts`
   trong `editor.js`). Tìm kiểu vẽ nào còn thiếu: ghi trace nhóm `gpu.dawn`, xem `label` của `CreatePipelineAsyncEvent::InitializeImpl`.
 - **Việc nặng chỉ chạy lúc nghỉ**, mỗi lần một phần: `rest()` trong `editor.js` và `my-designs.js`, `quiet()` trong `shape-photos.js`.
+  Render cũng vậy: hình mồi (`warmRender`) chờ 9 giây không ai chạm, từng phần của nó chờ tay nghỉ 0,7 giây; dọn card đồ họa sau khi render
+  (`leave` trong `hq-render.js`) chờ tay nghỉ 0,9 giây. Đừng cho chạy khi chuột tới nút Render: hộp thoại mở ra bị giật.
+  Các bước chuẩn bị render dừng khi hộp thoại đang thu nhỏ hay phóng ra (`breathe`), và bỏ hẳn khi đã đóng.
+- **Hỏi card đồ họa điều gì thì hỏi trước khi có shader** (`getMaxAnisotropy` trong `box-stage.js`): hỏi sau thì phải chờ, từng khựng 40 ms.
 - **Trong một cú bấm: đổi trước, đo sau.** Đọc kích thước xen giữa hai lần đổi là cả bảng bị dàn trang lại. `renderStepPanel` vẽ xong mới đo
   (`CL.slidePills`, `placeFonts`), danh sách font làm một lần rồi giữ (`fontPicker`). Từ Shape về Color, cây son đi trước, bảng vẽ sau hai
   khung hình.
@@ -97,13 +101,15 @@ theo size cây son.
   hay đáy. `move` tính từ giữa mặt trước kèm mã son (`on`), nên đổi cỡ son thì chữ vẫn nằm đúng nếp gấp đó. `move` không có `on` là bản cũ, tính
   từ chỗ Size và Place đặt. Bấm Size thì bỏ `scale`, bấm Place chỉ lên xuống. Khung xanh và kéo thả ở `box-stage.js`, chỗ của từng món: `CL.box.marks`.
 - **Đổi font trên hộp mẫu** (`reface`): lần đầu đổi thì ghi lại chỗ chữ đang chiếm (`at.from`), font nào cũng lấp vừa chỗ đó và chung một tâm.
-- **Chữ đổi một mình, nền đứng yên** (`send` trong `box-stage.js`): chỉ đổi chỗ, cỡ, hướng thì lướt tới; đổi font hay màu chữ thì
-  nét cũ chảy thành nét mới, y như bên son (`turnWords` trong `editor.js`); đổi nội dung thì mờ chuyển 260 ms, cùng một tâm.
-- **Nét chữ chảy từ font này sang font kia** (`js/studio/letter-morph.js`): mờ chuyển kiểu nào khách cũng thấy là nhấp nháy, đừng quay lại.
-  Thông số của chữ cũ phải đọc khi nó còn trong trang (`getComputedStyle` thành rỗng sau khi gỡ: chữ từng bị bẹp). Bấm font liên tục thì chảy
-  tiếp từ hình đang dở. Không đổi hình được (khác số dòng, chữ lật) thì về mờ chuyển.
+- **Chữ đổi một mình, nền đứng yên** (`send` trong `box-stage.js`): chỉ đổi chỗ, cỡ, hướng thì lướt tới; đổi font thì
+  chữ co giãn từ font cũ sang font mới, y như bên son (`turnWords` trong `editor.js`); đổi nội dung hay màu chữ thì mờ chuyển 260 ms, cùng một tâm.
+- **Đổi font: sóng co giãn** (`js/studio/letter-wave.js`): mờ chuyển kiểu nào khách cũng thấy là nhấp nháy, nét chảy thì khách chê chưa đủ
+  motion graphic. Giờ từng chữ là chữ thật (`<text>`) co giãn trong đúng chỗ của nó, nên lúc dừng không nhích. Chữ vẽ lại thành hình thì lúc
+  thay bằng chữ thật luôn lệch chút, đừng làm lại. Thông số chữ cũ phải đọc khi nó còn trong trang. Bấm font liên tục thì đi tiếp từ chỗ dở.
+  Khác số dòng hoặc chữ lật thì về mờ chuyển.
+- **Hình cho bản 3D của hộp vẽ lại sau 1,3 giây** (`set` trong `box-stage.js`): sớm hơn thì khựng đúng lúc chữ đang chạy.
 - **`CL.box.marks` trả về bản riêng:** ảnh hàng Size vẽ hộp của cỡ khác cùng lúc, từng ghi đè chỗ của chữ và khung xanh nhảy ra ngoài.
-- **Đang kéo thì vẽ nhẹ** (`live`): ảnh hộp nhỏ hơn, thả tay 180 ms mới vẽ nét. Ở 2D, ảnh cho bản 3D đợi 0,7 giây sau lần đổi cuối; bấm 3D
+- **Đang kéo thì vẽ nhẹ** (`live`): ảnh hộp nhỏ hơn, thả tay 180 ms mới vẽ nét. Ở 2D, ảnh cho bản 3D đợi 1,3 giây sau lần đổi cuối; bấm 3D
   sớm hơn thì vẽ ngay rồi mới gập.
 
 ## Render

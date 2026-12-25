@@ -737,14 +737,39 @@
   /** The tracer's shader while a render is having it compiled (the next render waits for that one, then finds it made). */
   let brewing = null;
 
+  /* What a render leaves on the graphics card is taken away once nothing has been touched for a moment, or before the
+     next render: taking it away holds the page for up to a third of a second, and the dialog closed in jerks. */
+  let leftover = null, handled = 0;
+  ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchmove'].forEach((e) => window.addEventListener(e, () => { handled = performance.now(); }, { capture: true, passive: true }));
+  function clearLeftover() { const tidy = leftover; leftover = null; if (tidy) tidy(); }
+  function leave(tidy) {
+    clearLeftover();
+    leftover = tidy;
+    const from = performance.now();
+    (function look() {
+      if (leftover !== tidy) return;
+      const now = performance.now();
+      if (now - from > 900 && (now - handled > 900 || now - from > 20000)) clearLeftover(); else setTimeout(look, 200);
+    })();
+  }
+
   async function renderHQ(design, opts = {}) {
     // the live view's helpers (veilOf for clear fades) use the global three.js too: a Render
     // started from the 2D view, before that copy was loaded, failed with "THREE is not defined".
     // Loaded first, one after the other, so load() can hide its marker from the second copy.
     await CL.loadThree();
     const { T, PT, Pass, BVH } = await load();
-    // a turn of the event loop between the heavy set-up steps, so the page can draw in between
-    const breathe = opts.rest || (() => new Promise((r) => setTimeout(r, 0)));
+    // called off while it is still being set up: it goes no further, the dialog is closing
+    const wanted = () => { if (opts.signal && opts.signal.aborted) throw new DOMException('cancelled', 'AbortError'); };
+    wanted();
+    clearLeftover();
+    // a turn of the event loop between the heavy set-up steps, so the page can draw in between; and none of them
+    // while the dialog turns into the corner card or back
+    const breathe = async () => {
+      if (opts.rest) await opts.rest();
+      else do await new Promise((r) => setTimeout(r, 16)); while (opts.pause && opts.pause() && !(opts.signal && opts.signal.aborted));
+      wanted();
+    };
     const W = opts.width || 1080, H = opts.height || 1350, total = opts.samples || 256;
     // only tile counts whose grid fills the frame: an uneven grid leaves the last tile a negative
     // scissor in the path tracer, and the image turned dark and speckled
@@ -776,6 +801,7 @@
     env = await studioEnv(T, look, facing);
     await breathe();
     ({ scene, textures } = await buildScene(T, design, backdrop, facing, env.userData.floor, opts.size || 1, opts.box, opts.shot));
+    await breathe();
     if (opts.dress) opts.dress(scene, T, facing); // something of the caller's own in the set (tools/render/render.js)
     scene.environment = env;
     scene.background = paperLight(T, backdrop); // same as the wall, should the frame ever look past it
@@ -802,15 +828,17 @@
     // the scene's BVH is built in a worker; where that cannot run, in place (the page waits)
     let built = false;
     try {
-      pt.setBVHWorker(bvhBuilder(T, BVH));
+      const builder = bvhBuilder(T, BVH);
+      pt.setBVHWorker({ generate: async (geometry, options) => { const tree = await builder.generate(geometry, options); await breathe(); return tree; } });
       await pt.setSceneAsync(scene, camera);
       built = true;
     } catch (e) {
+      wanted();
       console.warn('BVH worker:', e && e.message);
     }
     // (a fresh scene generator: the failed one still holds the build that did not come back)
     if (!built) { pt._generator = new PT.PathTracingSceneGenerator(); pt.setScene(scene, camera); }
-    if (opts.signal && opts.signal.aborted) throw new DOMException('cancelled', 'AbortError');
+    await breathe();
 
     // The tracer's shader is the long wait of a first studio render on a device: half a minute and more
     // where the browser compiles it for Direct3D. The library had it compiled four times over. Its first
@@ -839,7 +867,7 @@
       // only take longer, so this one waits for it and then finds the shader ready-made
       if (brewing) {
         await Promise.race([brewing, new Promise((r) => { setTimeout(r, START_MAX); if (opts.signal) opts.signal.addEventListener('abort', r, { once: true }); })]);
-        if (opts.signal && opts.signal.aborted) throw new DOMException('cancelled', 'AbortError');
+        wanted();
       }
       mat.removeEventListener('recompilation', tracer._compileFunction);
       mat.onBeforeRender(); // the three switches
@@ -978,8 +1006,8 @@
       // The tracer's shader may still be compiling in the background (a render called off or failed
       // meanwhile). A shader taken away in the middle of that is waited for in place by the browser,
       // which holds every page it draws: so the tidying up waits for the compile instead, behind the scenes.
-      if (pt && pt.isCompiling && compiled) Promise.race([compiled, new Promise((r) => setTimeout(r, START_MAX))]).then(tidy);
-      else tidy();
+      if (pt && pt.isCompiling && compiled) Promise.race([compiled, new Promise((r) => setTimeout(r, START_MAX))]).then(() => leave(tidy));
+      else leave(tidy);
     }
   }
 
@@ -1135,7 +1163,7 @@
      on the page is on its way; its longer pieces wait for that. */
   let warming = null;
   function warmRender(rest) {
-    if (warming || !canTrace() || job || document.hidden) return;
+    if (warming || !canTrace() || job || document.hidden) return warming;
     warming = (async () => {
       tracing++;
       noteTries();
@@ -1149,6 +1177,7 @@
         noteTries();
       }
     })();
+    return warming;
   }
   CL.warmRender = warmRender;
 
