@@ -344,7 +344,7 @@
     const pose = ({ area: a, turn = 0 }) => ({ cx: a.x + a.w / 2, cy: a.y + a.h / 2, long: turn ? a.h : a.w, across: turn ? a.w : a.h, turn });
     /** The same on its way. */
     const poseOf = (m) => {
-      const k = m.shape ? m.shape.k() : 1 - Math.pow(1 - CL.clamp((performance.now() - m.t0) / GLIDE, 0, 1), 4), p = {};
+      const k = 1 - Math.pow(1 - CL.clamp((performance.now() - m.t0) / GLIDE, 0, 1), 4), p = {};
       Object.keys(m.to).forEach((n) => { p[n] = mix(m.from[n], m.to[n], k); });
       return p;
     };
@@ -363,8 +363,8 @@
 
     /* ---- a change of the lettering or the logo on the flat sheet ----
        The sheet is drawn anew under it at once. What only went somewhere else, or got another size, glides there; the letters of
-       another font turn into it in a wave (letter-wave.js, as on the lipstick); another word, colour or picture fades in where it belongs
-       while the old one fades out. */
+       another font come in over the old ones, from the size those had to their own (as on the lipstick: editor.js glideLayers);
+       another word, colour or picture fades in where it belongs while the old one fades out. */
     /** One of them as it is drawn on a sheet, or null. */
     const drawnOn = (sheet, what) => {
       const n = sheet && sheet.querySelector(`[data-box-items] [data-box-${what}]`);
@@ -378,8 +378,7 @@
       lifts.append(s);
       return s;
     };
-    const SWAP = { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' };
-    const wordsOf = (n) => n && (n.querySelector('[data-box-text]') || n); // without the sides they are cut at
+    const SWAP = { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }; // the same as the lipstick's (editor.js render2DCanvas)
     const dim = (s, from, to, opts) => s.animate([{ opacity: from }, { opacity: to }], Object.assign({ easing: 'linear', fill: 'both' }, opts));
     /** They are where they go: drawn on the sheet itself again. */
     function land(what) {
@@ -387,20 +386,23 @@
         const m = moves[n];
         if (!m) return;
         delete moves[n];
-        if (m.shape) m.shape.stop();
         m.own.style.visibility = '';
         m.s.remove();
       });
+      if (!what) lifts.replaceChildren(); // nor is an old one still fading out over what is picked up
+    }
+    /** Puts one that glides where it is by now. The letters of another font fill the old ones' place first, in both directions. */
+    function moved(m) {
+      const p = poseOf(m), b = m.base, long = CL.round(p.long / b.long, 4), across = m.turns ? CL.round(p.across / b.across, 4) : long;
+      m.s.style.transform = `translate(${CL.round(((p.cx - b.cx) / L.W) * 100, 3)}%, ${CL.round(((p.cy - b.cy) / L.H) * 100, 3)}%) rotate(${CL.round(p.turn - b.turn, 2)}deg) scale(${b.turn ? `${across}, ${long}` : `${long}, ${across}`})`;
     }
     function step() {
       moveRaf = 0;
       if (gone || !L || !W) return;
       Object.keys(moves).forEach((n) => {
-        const m = moves[n], b = m.base;
-        if (!m.shape && performance.now() - m.t0 >= GLIDE) { land(n); return; }
-        if (!m.glides) return;
-        const p = poseOf(m);
-        m.s.style.transform = `translate(${CL.round(((p.cx - b.cx) / L.W) * 100, 3)}%, ${CL.round(((p.cy - b.cy) / L.H) * 100, 3)}%) rotate(${CL.round(p.turn - b.turn, 2)}deg) scale(${CL.round(p.long / b.long, 4)})`;
+        const m = moves[n];
+        if (performance.now() - m.t0 >= GLIDE) { land(n); return; }
+        if (m.glides) moved(m);
       });
       paintFrame();
       if (Object.keys(moves).length) moveRaf = requestAnimationFrame(step);
@@ -412,31 +414,21 @@
       const seen = m ? +getComputedStyle(m.s).opacity : 1; // one still fading in goes on from there
       if (!m && same && from && to && Object.keys(to).every((n) => Math.abs(to[n] - from[n]) < 0.01)) return;
       delete moves[what];
-      if (m && m.shape) m.shape.stop();
-      const turns = !same && own && from && what === 'text' && before.looks.words === now.looks.words;
-      const shape = turns && CL.studio.wave(m && m.shape ? m.shape.now() : CL.studio.letters(wordsOf(m ? m.s.firstElementChild : drawnOn(before.sheet, what))), CL.studio.letters(wordsOf(own)));
-      if (shape) {
-        const s = lift(own.cloneNode(true));
-        wordsOf(s.firstElementChild).replaceWith(shape.el);
-        own.style.visibility = 'hidden';
-        if (m) m.s.remove(); else old.style.visibility = 'hidden';
-        moves[what] = { s, own, base: to, from, to, shape, t0: performance.now() };
-        shape.play(() => { if (moves[what] && moves[what].shape === shape) { land(what); paintFrame(); } });
-        return;
-      }
+      const turns = !same && own && from && what === 'text' && before.looks.words === now.looks.words; // only its font is another
       if (from && !(same && own)) {
         const s = m ? m.s : old && lift(old);
         if (s) dim(s, seen, 0, SWAP).finished.then(() => s.remove(), () => {});
       }
       if (!own || !to) { if (m && same) m.s.remove(); return; }
       // a picture is not loaded again: the one drawn before goes there
-      const glides = same && !!from, keep = glides && what === 'logo' && (m || old), base = keep ? (m ? m.base : from) : to;
+      const glides = (same || turns) && !!from, keep = same && glides && what === 'logo' && (m || old), base = keep ? (m ? m.base : from) : to;
       const s = keep ? (m ? m.s : lift(old)) : lift(own.cloneNode(true));
-      if (glides && m && !keep) m.s.remove();
+      if (glides && same && m && !keep) m.s.remove();
       own.style.visibility = 'hidden';
-      if (glides) { s.style.transformOrigin = `${CL.round((base.cx / L.W) * 100, 3)}% ${CL.round((base.cy / L.H) * 100, 3)}%`; if (seen < 1 && !keep) dim(s, seen, 1, { duration: 120 }); }
-      else dim(s, 0, 1, SWAP);
-      moves[what] = { s, own, base, from: from || to, to, glides, t0: performance.now() };
+      if (glides) { s.style.transformOrigin = `${CL.round((base.cx / L.W) * 100, 3)}% ${CL.round((base.cy / L.H) * 100, 3)}%`; if (same && seen < 1 && !keep) dim(s, seen, 1, { duration: 120 }); }
+      if (!same || !from) dim(s, 0, 1, SWAP);
+      moves[what] = { s, own, base, from: from || to, to, glides, turns, t0: performance.now() };
+      if (glides) moved(moves[what]); // before the next paint: it never shows at its end first
     }
     /** What they look like, wherever they stand. */
     const lookOf = ({ text: x, logo: g }) => ({ text: x ? JSON.stringify([x.content, x.font, x.weight, x.italic, x.color]) : '', logo: g ? `${g.src}` : '', words: x ? `${x.content}|${x.color}` : '' });
@@ -623,7 +615,7 @@
       /** Shows this box. fade: the old print melts into the new one. live: more of these come, something is being dragged. */
       set(design, modelId, { href, fade = false, live = false } = {}) {
         clearTimeout(hasty);
-        const wait = live ? 180 : fade && mode === '2d' && fold === 0 ? 1300 : 0; // not while the letters are on their way
+        const wait = live ? 180 : fade && mode === '2d' && fold === 0 ? 700 : 0;
         hasty = wait ? setTimeout(() => { hasty = 0; picture(); }, wait) : 0;
         if (modelId !== model) {
           model = modelId;

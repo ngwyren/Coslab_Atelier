@@ -123,12 +123,11 @@
     'js/studio/leave-dialog.js?v=7',
     'js/studio/tour.js?v=4',
     'js/studio/fit.js?v=3',
-    'js/studio/letter-wave.js?v=1',
     'js/studio/first-paint.js?v=2',
     'js/studio/shape-photos.js?v=14',
-    'js/studio/box-stage.js?v=17',
+    'js/studio/box-stage.js?v=18',
     'js/studio/box-panel.js?v=15',
-    'js/pages/editor.js?v=219',
+    'js/pages/editor.js?v=220',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {

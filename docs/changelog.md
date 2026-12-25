@@ -4,7 +4,7 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 21–25/12: hộp giấy, bước Shape, độ mượt
 
-- **25/12** Đổi font kiểu motion graphic: chữ mới kéo giãn lên, ép chữ cũ lại, như sóng chạy qua từng chữ, xong là đứng đúng chỗ. Son 2D và hộp phẳng như nhau.
+- **25/12** Đổi font chuyển lại y như ngày 24/12: chữ mới lướt từ khung chữ cũ sang khung của nó, chữ cũ tan đi. Hộp phẳng cũng vậy.
 - **25/12** Soát mọi nút, kéo, zoom, chuyển tab: việc nặng chạy nền chờ lúc không ai chạm vào trang.
 - **25/12** Hộp còn bốn bước, bỏ bước Back. Hộp mẫu Fig một màu cả nắp, giống ảnh.
 - **25/12** Hộp: đổi font không còn lệch chỗ, bấm Size, Place, Direction thì chữ lướt tới. Solid là một màu cho cả hộp. Nút trên

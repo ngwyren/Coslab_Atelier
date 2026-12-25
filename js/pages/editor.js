@@ -1648,8 +1648,8 @@
         // layer twice for half a second. render2DCanvas() tells such a redraw by placeKey() (the design
         // without each layer's place, turn and size), reads where the layers and the blue frame stand
         // in the old picture (layerPlaces) and lets the new ones run from there (glideLayers).
-        // A text layer that only changed its face (font, weight, italic, letter spacing) does not move: its
-        // letters turn into the new ones where they stand (lookOf, turnWords; js/studio/letter-wave.js).
+        // A text layer that only changed its face (font, weight, italic, letter spacing) glides too, and
+        // its old letters fade out on top of it (lookOf, render2DCanvas): only that word changes.
         let drawnKey = ''; // placeKey() of the design as it was last drawn
         let drawnLooks = new Map(); // layer id -> lookOf() as last drawn
         const LOOK = ['font', 'weight', 'italic', 'spacing'];
@@ -1692,37 +1692,6 @@
           if (g) stood.frame = { id: g.getAttribute('data-gizmo-layer'), at: standing(g, frameBox(g)) };
           return stood;
         }
-        const turning = new Map(); // layer id -> its letters on their way: { shape, look, at: the layer's transform }
-        /** A word has turned: the drawing's own letters take over, at the very same place. */
-        function endTurn(id) {
-          const { shape } = turning.get(id), own = shape.el.previousElementSibling; // the layer in the picture on show by now
-          turning.delete(id);
-          shape.stop();
-          if (own) own.style.opacity = '';
-          shape.el.remove();
-        }
-        /** The old words turn into the new ones: `was` says how each stood (letters, or what is on its way). Those still turning
-         *  into what the new picture shows go on in it. */
-        function turnWords(svgEl, was, looks) {
-          const go = (id, now, shape, at) => {
-            now.after(shape.el);
-            shape.el.setAttribute('opacity', now.getAttribute('opacity') || '1');
-            now.style.opacity = '0'; // still there to be pressed
-            turning.set(id, { shape, look: looks.get(id), at });
-          };
-          const layer = (id) => svgEl.querySelector(`[data-layer="${id}"]`);
-          turning.forEach((x, id) => {
-            const now = was.has(id) ? null : layer(id);
-            if (now && x.look === looks.get(id) && now.getAttribute('transform') === x.at) go(id, now, x.shape, x.at);
-            else { x.shape.stop(); turning.delete(id); }
-          });
-          was.forEach((from, id) => {
-            const now = layer(id), at = now && now.getAttribute('transform'), shape = now && CL.studio.wave(from, CL.studio.letters(now));
-            if (!shape) { if (now) now.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }); return; }
-            go(id, now, shape, at);
-            shape.play(() => endTurn(id));
-          });
-        }
         let glideRun = 0, glideHome = null;
         /** Ends a glide at once, every layer at its place (a press on the page: what it grabs is where it shows). */
         function landGlide() {
@@ -1732,8 +1701,7 @@
           glideRun++;
           home();
         }
-        /** turns: words turn into another font in this picture, the frame keeps their pace. */
-        function glideLayers(root, stood, turns) {
+        function glideLayers(root, stood) {
           // a transform as place, turn and size (layers are never skewed)
           const parts = (m) => {
             const sx = Math.hypot(m.a, m.b) || 1;
@@ -1760,18 +1728,20 @@
           const g = root.querySelector('.cl-transform-gizmo');
           if (g && stood.frame && stood.frame.id === g.getAttribute('data-gizmo-layer')) add(g, stood.frame.at, frameBox(g));
           if (!moves.length) return;
-          const run = ++glideRun, MS = turns ? CL.studio.WAVE_MS : 340, time = CL.studio.waveClock();
+          const run = ++glideRun, MS = 340;
           const put = (k) => moves.forEach(({ el, p0, p1 }) => {
             const v = (key, digits) => CL.round(p0[key] + (p1[key] - p0[key]) * k, digits);
             el.setAttribute('transform', `translate(${v('e', 3)} ${v('f', 3)}) rotate(${v('r', 3)}) scale(${v('sx', 4)} ${v('sy', 4)})`);
           });
           glideHome = () => moves.forEach(({ el, home }) => el.setAttribute('transform', home));
           put(0); // before the next paint: the new picture never shows at its end first
+          let t0 = 0;
           const step = (now) => {
             if (run !== glideRun) return;
-            const t = time(now), x = Math.min(1, t / MS);
+            if (!t0) t0 = now;
+            const x = Math.min(1, (now - t0) / MS);
             if (x >= 1) { landGlide(); return; }
-            put(turns ? CL.studio.wavePace(t) : 1 - Math.pow(1 - x, 4));
+            put(1 - Math.pow(1 - x, 4));
             requestAnimationFrame(step);
           };
           requestAnimationFrame(step);
@@ -1799,14 +1769,9 @@
           // ... unless all the change did was put layers somewhere else: they glide there instead
           const key = placeKey(design), looks = lookOf(design);
           const stood = blend && activeView === '2d' && key === drawnKey ? layerPlaces(oldRoot) : null;
-          // the old letters of words whose face changed, to turn into the new ones
-          const oldWords = new Map();
-          if (stood) looks.forEach((lk, id) => {
-            const el = drawnLooks.has(id) && drawnLooks.get(id) !== lk && oldRoot.querySelector(`[data-layer="${id}"]`);
-            if (!el) return;
-            oldWords.set(id, turning.has(id) ? turning.get(id).shape.now() : CL.studio.letters(el));
-            stood.layers.delete(id); // it stays where it is: stretched over the old one and let go, its letters swayed
-          });
+          // the old letters of words whose face changed, to fade out over the new ones
+          const oldWords = stood ? [...looks].filter(([id, lk]) => drawnLooks.has(id) && drawnLooks.get(id) !== lk)
+            .map(([id]) => oldRoot.querySelector(`[data-layer="${id}"]`)).filter(Boolean).map((el) => el.cloneNode(true)) : [];
           drawnKey = key; drawnLooks = looks;
           glideRun++; glideHome = null; // a glide in flight ends with the picture it ran in
           const oldSvg = stood ? null : blend;
@@ -2268,8 +2233,18 @@
             });
           });
 
-          if (stood) glideLayers(svgEl, stood, oldWords.size > 0);
-          turnWords(svgEl, oldWords, looks);
+          if (stood) glideLayers(svgEl, stood);
+          oldWords.forEach((w) => {
+            const now = svgEl.querySelector(`[data-layer="${w.getAttribute('data-layer')}"]`);
+            if (!now) return;
+            w.removeAttribute('data-layer'); // never picked up as the layer itself
+            w.setAttribute('data-old-word', '');
+            w.setAttribute('aria-hidden', 'true');
+            w.style.pointerEvents = 'none';
+            now.after(w);
+            w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }).onfinish = () => w.remove();
+            now.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+          });
           if (activeView === '3d') show3D(fadeThis);
           if (boxShown()) drawBox(fadeThis);
           drawWhenFacesReady();
@@ -4413,8 +4388,8 @@
         stepBody.addEventListener('focusin', reselect);
         root.addEventListener('pointerdown', (e) => {
           if (!canvasContainer.contains(e.target)) return;
-          [...turning.keys()].forEach(endTurn);
           landGlide();
+          canvasContainer.querySelectorAll('[data-old-word]').forEach((w) => { w.previousElementSibling.getAnimations().forEach((x) => x.finish()); w.remove(); });
         }, true);
 
         // Figma Workspace Keyboard Shortcuts (Undo/Redo, Zoom +/-/0, Space Pan, Arrow Nudge)
