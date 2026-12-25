@@ -91,6 +91,17 @@
     return across ? wide / 2 / rect.w : tall / 2 / rect.h;
   }
 
+  /** The layer whose lettering or picture is at this place of the lipstick, seen from the front (mm: from its middle, from its foot). */
+  function under(design, { x, y }) {
+    const L = CL.models.layout(design.model), px = L.scene.cx + x * L.scale, py = L.scene.ground - y * L.scale, NEAR = 9; // a finger's leeway
+    return [...design.layers].reverse().find((lyr) => {
+      if (lyr.visible === false || !L[lyr.part]) return false;
+      const r = L[lyr.part], { w, h } = layerSize(lyr), a = (-(lyr.rotation || 0) * Math.PI) / 180;
+      const dx = px - r.x - (lyr.x ?? 0.5) * r.w, dy = py - r.y - (lyr.y ?? 0.5) * r.h;
+      return Math.abs(dx * Math.cos(a) - dy * Math.sin(a)) <= w / 2 + NEAR && Math.abs(dx * Math.sin(a) + dy * Math.cos(a)) <= h / 2 + NEAR;
+    }) || null;
+  }
+
   // Centre limits that keep the whole layer inside the print area, not only its centre
   function yRange(model, lyr) {
     const safe = safeOf(model, lyr), h = half(model, lyr, false);
@@ -154,5 +165,5 @@
     return lyr;
   }
 
-  CL.studio.fit = { isVertical, maxFit, imgRatio, applyLevel, half, xRange, yRange, keepInside, applySpot, spotOf, refit };
+  CL.studio.fit = { isVertical, maxFit, imgRatio, applyLevel, half, xRange, yRange, keepInside, applySpot, spotOf, under, refit };
 })(window.CL);

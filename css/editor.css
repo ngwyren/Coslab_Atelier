@@ -291,6 +291,7 @@
   outline: none;
   cursor: grab;
 }
+.three-canvas.is-on-word { cursor: pointer; }
 .three-canvas.grabbing {
   cursor: grabbing;
 }
@@ -952,15 +953,16 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .combo-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 
 /* ---------- Step 01 · Shape: a row of photos over the stage and the panel (js/components/shape-carousel.js); the Design page has the same ---------- */
-.shape-step { position: absolute; inset: 0; z-index: 60; overflow: hidden; outline: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: opacity 0.14s ease; }
-/* it takes turns with what is under it: its paper covers that first, then the photos come; on the way out the photos go first */
-.shape-row { transition: opacity 0.2s ease 0.11s; }
-.shape-step.is-off { opacity: 0; visibility: hidden; transition: opacity 0.2s ease 0.12s, visibility 0s 0.32s; }
-.shape-step.is-off .shape-row { opacity: 0; transition: opacity 0.13s ease; }
+.shape-step { position: absolute; inset: 0; z-index: 60; overflow: hidden; outline: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+/* its paper and its photos come and go as one, quickly: what is under it is hardly seen through it, and it never stands empty */
+.shape-step.is-off { opacity: 0; visibility: hidden; transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s 0.2s; }
 .shape-step.is-off.is-warming { opacity: 0.002; visibility: visible; pointer-events: none; transition: none; }
-.shape-step.is-off.is-warming .shape-row { opacity: 1; transition: none; }
+/* … its line of words first: no words are read through others */
+.shape-step.is-off:not(.is-warming, .is-carried) .shape-label { opacity: 0 !important; }
+/* the lipstick's row and the box's change places: on one paper, the photos of the one go before the other's are there */
+.studio-workspace:has(> .shape-step:not(.is-off)) > .shape-step.is-off:not(.is-warming, .is-carried) .shape-row { opacity: 0; transition: opacity 0.09s ease-out; }
 /* the lipstick goes over from the stage and back frame by frame: nothing fades by itself */
-.shape-step.is-carried, .shape-step.is-off.is-carried, .shape-step.is-carried .shape-row { transition: none; }
+.shape-step.is-carried, .shape-step.is-off.is-carried { transition: none; }
 .shape-back { position: absolute; inset: 0; background: var(--fg-bg); will-change: opacity; }
 .shape-row { position: absolute; top: calc(50% - 24px); left: 50%; width: var(--w); aspect-ratio: 3 / 4; translate: -50% -50%; }
 .shape-step:focus-visible .shape-row { outline: 2px solid var(--fg-focus); outline-offset: 4px; }
@@ -1002,7 +1004,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .shape-label.is-coding::before { animation: shapeTick 0.24s step-end infinite; }
 @keyframes shapeTick { 50% { opacity: 0.15; } }
 @media (max-width: 760px) { .shape-label { font-size: 15px; } .shape-label span + span { font-size: 13px; } }
-@media (prefers-reduced-motion: reduce) { .shape-step, .shape-step.is-off, .shape-step .shape-row, .shape-pics, .shape-look img { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .shape-step, .shape-step.is-off, .shape-pics, .shape-look img { transition: none; } }
 
 /* Between phone and desktop: icons only, so the whole bar fits */
 @media (max-width: 960px) {
@@ -1057,6 +1059,8 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .font-list.is-empty .font-none { display: block; }
 @media (max-width: 760px) { .font-search, .pp-type, .input { font-size: 16px; } /* 16px stops iOS zooming in on focus */ .font-row { height: 44px; min-height: 44px; } .font-list { height: 222px; } }
 
+/* on layers of their own at all times: a row's letters are drawn the same way while it comes in and when it stands */
+.studio-step-body, .studio-step-footer { will-change: opacity; }
 .studio-step-body.is-still > * { animation: none; } /* drawn again in place, or its rows come in one by one (editor.js panelIn) */
 
 .cl-layer, .cl-transform-gizmo { touch-action: none; }
@@ -1386,8 +1390,13 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 @keyframes hq-dock-out { to { opacity: 0; transform: translateY(12px) scale(0.96); } }
 @media (prefers-reduced-motion: reduce) { .hq-dock.is-leaving { animation-duration: 1ms; } }
 /* 2D ⇄ 3D: the drawing turns into the 3D tube (editor.js switchView, frame by frame); the zoom buttons,
-   for 2D only, step aside. Going to or from the box, the lipstick fades. */
-.canvas-viewport, .preview-3d-host, .studio-wall { transition: opacity 0.32s ease 0.12s; }
+   for 2D only, step aside. Going to or from the box … */
+.studio-wall { transition: opacity 0.42s ease; }
+/* … they pass side by side: the one goes off to its side while the other comes in from its own. Never one seen through the
+   other, nor a moment with nothing there */
+.editor-canvas-container { --off: -60%; }
+[dir="rtl"] .editor-canvas-container { --off: 60%; }
+.is-passing > :is(.canvas-viewport, .preview-3d-host, .box-stage) { transition: translate 0.46s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.26s ease; }
 :is(.is-turning, .is-swapping) :is(.canvas-viewport, .preview-3d-host, .studio-wall) { transition: none; }
 /* step 01: the lipstick has left the stage for its photo (editor.js syncShapes) */
 .is-away :is(.canvas-viewport, .preview-3d-host) { opacity: 0; }
@@ -1401,7 +1410,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .canvas-floating-controls.is-dim { opacity: 0; transform: translateY(8px); pointer-events: none; }
 /* the state class is listed too: the bare class alone loses to it on specificity */
 @media (prefers-reduced-motion: reduce) {
-  .canvas-viewport, .preview-3d-host, .studio-wall, .canvas-floating-controls, .canvas-floating-controls.is-dim { transition: none; }
+  .is-passing > :is(.canvas-viewport, .preview-3d-host, .box-stage), .studio-wall, .canvas-floating-controls, .canvas-floating-controls.is-dim { transition: none; }
   .canvas-floating-controls.is-dim { transform: none; }
 }
 /* Leaving with unsaved changes (askLeave in editor.js). The question heads the dialog, centred; Stay,
@@ -1821,7 +1830,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
    The folding sheet is a WebGL canvas; while it lies flat, the same sheet as SVG lies exactly over it. */
 .box-stage {
   position: absolute; inset: 0; z-index: 12; overflow: hidden; touch-action: none; cursor: grab;
-  opacity: 0; visibility: hidden; transition: opacity 0.14s ease, visibility 0s 0.14s;
+  opacity: 0; visibility: hidden; translate: calc(var(--off) * -1) 0;
 }
 .box-stage.is-held { cursor: grabbing; }
 /* on the flat sheet the lettering and the logo are taken by hand; the words on the back lead to their step */
@@ -1829,21 +1838,23 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .box-stage.is-on-note { cursor: pointer; }
 .box-stage [data-corner="nw"], .box-stage [data-corner="se"], .box-stage[data-corner="nw"], .box-stage[data-corner="se"] { cursor: nwse-resize; }
 .box-stage [data-corner="ne"], .box-stage [data-corner="sw"], .box-stage[data-corner="ne"], .box-stage[data-corner="sw"] { cursor: nesw-resize; }
-.box-stage::before {
-  content: ''; position: absolute; inset: 0; transition: opacity 0.6s ease;
-  background: radial-gradient(circle at 50% 40%, #ffffff 0%, #ebebea 100%);
-}
-.box-stage[data-view="2d"]::before { opacity: 0; }
-/* the lipstick goes, then the box comes, and the other way round: never one seen through the other */
-.is-box .box-stage { opacity: 1; visibility: visible; transition: opacity 0.28s ease 0.13s; }
-.is-box :is(.canvas-viewport, .preview-3d-host, .studio-wall) { opacity: 0; visibility: hidden; transition: opacity 0.14s ease, visibility 0s 0.14s; }
+/* the lipstick and the box pass side by side (.is-passing); the wall behind them stays */
+.is-box .box-stage { opacity: 1; visibility: visible; translate: none; }
+.is-box :is(.canvas-viewport, .preview-3d-host) { opacity: 0; visibility: hidden; translate: var(--off) 0; }
+.is-passing > :is(.canvas-viewport, .preview-3d-host, .box-stage) { visibility: visible; }
+/* … the row of photos goes, or comes, over the stage meanwhile: there is the box alone */
+.is-passing.is-by-row > :is(.canvas-viewport, .preview-3d-host) { opacity: 0; transition: none; }
+.is-passing.is-by-row > .box-stage { transition: translate 0.4s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.14s ease; }
+.is-passing.is-by-row.is-box > .box-stage { transition-duration: 0.44s, 0.2s; transition-delay: 0.07s; }
+.is-box .studio-wall { opacity: 0; transition: opacity 0.6s ease; }
+.is-box-3d .studio-wall { opacity: 1; }
 .editor-canvas-container.is-box .canvas-floating-controls { display: flex !important; opacity: 1; transform: none; pointer-events: auto; }
 .box-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .box-sheet { position: absolute; left: 50%; top: 50%; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.12s linear, visibility 0s 0.12s; }
 .box-stage.is-flat .box-sheet { opacity: 1; visibility: visible; transition: opacity 0.12s linear; }
 .box-stage.is-moving .box-sheet { will-change: transform; }
-.box-art, .box-lifts, .box-creases, .box-lifts > svg, .box-art > svg, .box-creases > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
-.box-lifts > svg { will-change: transform, opacity; }
+.box-art, .box-lifts, .box-creases, .box-lifts > svg, .box-pair > svg, .box-art > svg, .box-creases > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.box-pair { position: absolute; inset: 0; isolation: isolate; } /* the old one and the new one: CL.melt */
 /* the frame on the one in hand: the lipstick's (.cl-transform-gizmo). Its corners reach outwards, so a small word keeps
    its middle to be moved by */
 .box-frame, .box-guides { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; visibility: hidden; }
@@ -1870,8 +1881,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* a box on its own, step 01: it has left the stage for its photo in the row of sizes (editor.js syncSizes). The wall
    behind it stays, so the stage does not change under the box as it comes back */
 .is-away .box-stage > * { visibility: hidden; }
-[data-theme="dark"] .box-stage::before { background: radial-gradient(circle at 50% 40%, #2c2c2f 0%, #161618 100%); }
-@media (prefers-reduced-motion: reduce) { .box-stage, .box-stage::before, .box-sheet { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .box-stage, .box-sheet, .is-box .studio-wall { transition: none; } }
 /* its panel */
 .box-switch { display: flex; align-items: center; gap: 14px; padding: 20px 24px; border-bottom: 1px solid var(--fg-border); cursor: pointer; }
 .box-switch > span { flex: 1; min-width: 0; display: grid; gap: 2px; }

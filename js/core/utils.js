@@ -9,6 +9,38 @@
   /** Smooth 0 to 1 while t goes from a to b: starts and stops gently (the 2D / 3D switch, the folding box). */
   CL.ease = (t, a = 0, b = 1) => { const x = CL.clamp((t - a) / (b - a), 0, 1); return x * x * x * (x * (6 * x - 15) + 10); };
   CL.round = (v, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
+  /** Fades an element from one opacity to another by hand, on the layer of the page it is drawn on. As an animation the browser
+   *  gives it a layer of its own and draws it again when that is over: letters then moved by half a pixel. The latest fade of
+   *  an element counts; el._fade.end() ends it at once. A late frame slows it, it never jumps. */
+  CL.fade = (el, from, to, ms, done) => {
+    const own = Number(el.getAttribute('opacity') || 1), put = (v) => { el.style.opacity = CL.round(own * v, 3); };
+    const run = el._fade = { end() {
+      if (el._fade !== run) return;
+      delete el._fade;
+      if (to === 1) el.style.opacity = ''; else put(to);
+      if (done) done();
+    } };
+    let at = 0, last = 0;
+    const step = (now) => {
+      if (el._fade !== run) return;
+      if (last) at += Math.min(34, now - last);
+      last = now;
+      const x = at / ms;
+      if (x >= 1) { run.end(); return; }
+      put(from + (to - from) * CL.ease(x));
+      requestAnimationFrame(step);
+    };
+    put(from);
+    requestAnimationFrame(step);
+  };
+  /** One picture turns into another in the same place: `gone` and `here`, alone in one element that is `isolation: isolate`.
+   *  At every moment the two add up to exactly one (plus-lighter), so what is in both never pales on the way: faded each by
+   *  itself, letters blinked half way. */
+  CL.melt = (gone, here, ms, done) => {
+    here.style.mixBlendMode = 'plus-lighter';
+    CL.fade(gone, 1, 0, ms, () => gone.remove());
+    CL.fade(here, 0, 1, ms, () => { here.style.mixBlendMode = ''; if (done) done(); });
+  };
   CL.clone = (o) => JSON.parse(JSON.stringify(o));
   CL.debounce = (fn, ms = 200) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 

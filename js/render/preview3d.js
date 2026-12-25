@@ -542,8 +542,14 @@
         el.classList.add('grabbing');
       });
 
+      // the mouse resting on lettering or a logo says that it can be pressed (onWord: is there one at this place?)
+      let resting = 0;
+      const rest = (e) => {
+        clearTimeout(resting);
+        if (this.opts.onWord && e.pointerType === 'mouse') resting = setTimeout(() => { const hit = !drag && this.partAt(e.clientX, e.clientY); el.classList.toggle('is-on-word', !!(hit && hit.at && this.opts.onWord(hit.at))); }, 60);
+      };
       el.addEventListener('pointermove', (e) => {
-        if (!drag) return;
+        if (!drag) { rest(e); return; }
         this._dirty = true;
         drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
         if (drag.pan) {
@@ -564,14 +570,14 @@
       });
 
       const end = (e) => {
-        // a tap (no drag, short press) on the cap or the body: tell the page which part it was
+        // a tap (no drag, short press) on the cap or the body: tell the page which part it was, and where on it
         const tap = drag && !drag.pan && e && e.type === 'pointerup' && drag.moved < 6 && performance.now() - drag.t < 500;
         drag = null;
         this._dirty = true;
         el.classList.remove('grabbing');
         if (tap && this.opts.onPick) {
-          const part = this.partAt(e.clientX, e.clientY);
-          if (part) this.opts.onPick(part);
+          const hit = this.partAt(e.clientX, e.clientY);
+          if (hit) this.opts.onPick(hit.part, hit.at);
         }
       };
 
@@ -1182,7 +1188,8 @@
       return true;
     }
 
-    /** Which part is under this point of the screen: 'cap', 'base' (the body) or null (nothing). */
+    /** What is under this point of the screen: null (nothing) or { part: 'cap' | 'base' (the body), at: its place on the
+     *  front, mm from the middle and from the foot, or null: on the back }. */
     partAt(clientX, clientY) {
       if (!this._tube) return null;
       const r = this.renderer.domElement.getBoundingClientRect();
@@ -1192,7 +1199,9 @@
       // only the cap and body shells count (the print over them is not a reliable target)
       const shells = this._tube.children.filter((o) => o.userData.part);
       const hit = ray.intersectObjects(shells, false)[0];
-      return hit ? hit.object.userData.part : null;
+      if (!hit) return null;
+      const p = this._tube.worldToLocal(hit.point);
+      return { part: hit.object.userData.part, at: p.z > 0 ? { x: p.x, y: p.y } : null };
     }
 
     _buildTube(design, L, raw, tex) {

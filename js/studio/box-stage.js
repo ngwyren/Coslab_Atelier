@@ -178,6 +178,14 @@
         camera.setViewOffset(W, H, -x, -y, W, H); // also works the projection out again
         gl.render(scene, camera);
       },
+      /** The place of the sheet (mm) seen at this point of the stage (px from its middle), or null. */
+      under(x, y) {
+        const ray = new T.Raycaster(), seen = [];
+        ray.setFromCamera(new T.Vector2((2 * x) / W, (-2 * y) / H), camera);
+        sheet.traverse((o) => { if (o.isMesh && o.visible) seen.push(o); });
+        const hit = ray.intersectObjects(seen, false)[0];
+        return hit ? { x: hit.uv.x * L.W, y: (1 - hit.uv.y) * L.H } : null;
+      },
       close() {
         drop();
         for (const u of [own.print, own.before, own.lines]) if (u.value) u.value.dispose();
@@ -336,7 +344,7 @@
     let marks = {}, looks = {}; // what there is to press, in mm (CL.box.marks), and what it looks like (lookOf)
     let carry = null; // a drag under way: { id, what, g, corner, els, x0, y0, k, r0, at }
     const moves = {}; // the lettering and the logo on their way, by name (send)
-    let moveRaf = 0;
+    let moveRaf = 0, moveAt = 0;
     const byHand = () => mode === '2d' && fold === 0 && !!onPut;
     const mm = () => fits()[1] * now.z; // px to the mm of the flat sheet as it is seen
     /** A place of the sheet (mm) on the stage, from its corner (px). */
@@ -364,8 +372,8 @@
 
     /* ---- a change of the lettering or the logo on the flat sheet ----
        The sheet is drawn anew under it at once. What only went somewhere else, or got another size, glides there; the letters of
-       another font come in over the old ones, from the size those had to their own (as on the lipstick: editor.js glideLayers);
-       another word, colour or picture fades in where it belongs while the old one fades out. */
+       another font glide from the size the old ones had to their own while those turn into them (CL.melt), the two as one (as on
+       the lipstick: editor.js render2DCanvas); another word, colour or picture takes the old one's place where it belongs. */
     /** One of them as it is drawn on a sheet, or null. */
     const drawnOn = (sheet, what) => {
       const n = sheet && sheet.querySelector(`[data-box-items] [data-box-${what}]`);
@@ -379,9 +387,7 @@
       lifts.append(s);
       return s;
     };
-    const SWAP = { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }; // the same as the lipstick's (editor.js render2DCanvas)
-    const AWAY = { duration: 160, easing: SWAP.easing }; // the old one is gone before the new one is really there
-    const dim = (s, from, to, opts) => s.animate([{ opacity: from }, { opacity: to }], Object.assign({ easing: 'linear', fill: 'both' }, opts));
+    const SWAP = 140; // ms the one takes to turn into the other, as on the lipstick (editor.js render2DCanvas)
     /** They are where they go: drawn on the sheet itself again. */
     function land(what) {
       (what ? [what] : Object.keys(moves)).forEach((n) => {
@@ -393,18 +399,22 @@
       });
       if (!what) lifts.replaceChildren(); // nor is an old one still fading out over what is picked up
     }
-    /** Puts one that glides where it is by now. The letters of another font fill the old ones' place first, in both directions. */
-    function moved(m) {
-      const p = poseOf(m), b = m.base, long = CL.round(p.long / b.long, 4), across = m.turns ? CL.round(p.across / b.across, 4) : long;
-      m.s.style.transform = `translate(${CL.round(((p.cx - b.cx) / L.W) * 100, 3)}%, ${CL.round(((p.cy - b.cy) / L.H) * 100, 3)}%) rotate(${CL.round(p.turn - b.turn, 2)}deg) scale(${b.turn ? `${across}, ${long}` : `${long}, ${across}`})`;
+    /** Puts a picture of one drawn at `b` where `p` is. full: it fills that place in both directions (letters of another font). */
+    function put(s, b, p, full) {
+      const long = CL.round(p.long / b.long, 4), across = full ? CL.round(p.across / b.across, 4) : long;
+      s.style.transformOrigin = `${CL.round((b.cx / L.W) * 100, 3)}% ${CL.round((b.cy / L.H) * 100, 3)}%`;
+      s.style.transform = `translate(${CL.round(((p.cx - b.cx) / L.W) * 100, 3)}%, ${CL.round(((p.cy - b.cy) / L.H) * 100, 3)}%) rotate(${CL.round(p.turn - b.turn, 2)}deg) scale(${b.turn ? `${across}, ${long}` : `${long}, ${across}`})`;
     }
     function step() {
+      const t = performance.now(), late = moveRaf && moveAt ? Math.max(0, t - moveAt - 34) : 0;
       moveRaf = 0;
+      moveAt = t;
       if (gone || !L || !W) return;
+      Object.values(moves).forEach((m) => { m.t0 += late; }); // a late frame slows them, they never jump
       Object.keys(moves).forEach((n) => {
         const m = moves[n];
         if (performance.now() - m.t0 >= GLIDE) { land(n); return; }
-        if (m.glides) moved(m);
+        if (m.glides) put(m.s, m.base, poseOf(m), m.turns);
       });
       paintFrame();
       if (Object.keys(moves).length) moveRaf = requestAnimationFrame(step);
@@ -413,24 +423,25 @@
     function send(what, sheet, before, now) {
       const g = now.marks[what], own = drawnOn(sheet, what), m = moves[what], g0 = before.marks[what], old = m ? null : drawnOn(before.sheet, what);
       const same = before.looks[what] === now.looks[what], from = m ? poseOf(m) : g0 ? pose(g0) : null, to = g ? pose(g) : null;
-      const seen = m ? +getComputedStyle(m.s).opacity : 1; // one still fading in goes on from there
       if (!m && same && from && to && Object.keys(to).every((n) => Math.abs(to[n] - from[n]) < 0.01)) return;
       delete moves[what];
       const turns = !same && own && from && what === 'text' && before.looks.words === now.looks.words; // only its font is another
-      if (from && !(same && own)) {
-        const s = m ? m.s : old && lift(old);
-        if (s) dim(s, seen, 0, AWAY).finished.then(() => s.remove(), () => {});
-      }
-      if (!own || !to) { if (m && same) m.s.remove(); return; }
+      if (!own || !to) { const s = m ? m.s : old && lift(old); if (s) CL.fade(s, 1, 0, SWAP, () => s.remove()); return; }
       // a picture is not loaded again: the one drawn before goes there
       const glides = (same || turns) && !!from, keep = same && glides && what === 'logo' && (m || old), base = keep ? (m ? m.base : from) : to;
-      const s = keep ? (m ? m.s : lift(old)) : lift(own.cloneNode(true));
-      if (glides && same && m && !keep) m.s.remove();
+      let s = keep ? (m ? m.s : lift(old)) : lift(own.cloneNode(true));
+      const last = !keep && (m ? m.s : !same && old && lift(old));
+      if (last) {
+        // the old one, itself perhaps still on its way out of another, lies in the new one's place and glides as one with it
+        const here = s;
+        s = CL.h('div.box-pair', null, last, here);
+        lifts.append(s);
+        if (glides) put(last, m ? m.base : from, to, true);
+        CL.melt(last, here, SWAP);
+      } else if (!from) CL.fade(s, 0, 1, SWAP);
       own.style.visibility = 'hidden';
-      if (glides) { s.style.transformOrigin = `${CL.round((base.cx / L.W) * 100, 3)}% ${CL.round((base.cy / L.H) * 100, 3)}%`; if (same && seen < 1 && !keep) dim(s, seen, 1, { duration: 120 }); }
-      if (!same || !from) dim(s, 0, 1, SWAP);
       moves[what] = { s, own, base, from: from || to, to, glides, turns, t0: performance.now() };
-      if (glides) moved(moves[what]); // before the next paint: it never shows at its end first
+      if (glides) put(s, base, moves[what].from, turns); // before the next paint: it never shows at its end first
     }
     /** What they look like, wherever they stand. */
     const lookOf = ({ text: x, logo: g }) => ({ text: x ? JSON.stringify([x.content, x.font, x.weight, x.italic, x.color]) : '', logo: g ? `${g.src}` : '', words: x ? `${x.content}|${x.color}` : '' });
@@ -514,6 +525,15 @@
       if (e.type === 'pointerup' && onPick) onPick(c.what);
     }
     let note = null; // a press on the words on the back: a tap goes to them, a drag moves the sheet
+    let tap = null; // a press on the standing box: [x, y, when]
+    /** The lettering, the logo or the words on the back at this point of the standing box, or null. */
+    function on3D(x, y) {
+      const p = mode === '3d' && fold === 1 && !foldRun && gl && gl.ready && L ? gl.under(...at(x, y)) : null, near = 7 / (fits()[0] * now.z);
+      return p && ['text', 'logo', 'note'].find((n) => {
+        const a = marks[n] && marks[n].area;
+        return a && Math.abs(p.x - a.x - a.w / 2) <= a.w / 2 + near && Math.abs(p.y - a.y - a.h / 2) <= a.h / 2 + near;
+      }) || null;
+    }
     el.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       if (e.button > 1) return;
@@ -524,6 +544,7 @@
       const on = !pts.size && !carry && e.button === 0 ? under(e) : null;
       if (on && on.what !== 'note') { take(e, on); return; }
       note = on ? [e.clientX, e.clientY] : null;
+      tap = !pts.size && e.button === 0 && mode === '3d' ? [e.clientX, e.clientY, performance.now()] : null;
       pts.set(e.pointerId, [e.clientX, e.clientY]);
       track = [[e.timeStamp, e.clientX, e.clientY]];
       if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; }
@@ -535,7 +556,7 @@
         return;
       }
       const p = pts.get(e.pointerId);
-      if (!p) { if (e.pointerType === 'mouse') { const on = under(e); el.classList.toggle('is-on-item', !!on && on.what !== 'note'); el.classList.toggle('is-on-note', !!on && on.what === 'note'); } return; }
+      if (!p) { if (e.pointerType === 'mouse') { const on = under(e); el.classList.toggle('is-on-item', !!on && on.what !== 'note'); el.classList.toggle('is-on-note', on ? on.what === 'note' : !!on3D(e.clientX, e.clientY)); } return; }
       const dx = e.clientX - p[0], dy = e.clientY - p[1];
       pts.set(e.pointerId, [e.clientX, e.clientY]);
       if (pts.size === 2) {
@@ -560,6 +581,9 @@
       if (carry && e.pointerId === carry.id) { letGo(e); return; }
       if (note && onPick && e.type === 'pointerup' && Math.hypot(e.clientX - note[0], e.clientY - note[1]) < 4) onPick('note');
       note = null;
+      const hit = tap && onPick && e.type === 'pointerup' && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) < 6 && performance.now() - tap[2] < 500 ? on3D(tap[0], tap[1]) : null;
+      tap = null;
+      if (hit) { pts.clear(); pinch = 0; el.classList.remove('is-held', 'is-on-note'); onPick(hit); return; }
       if (!pts.delete(e.pointerId)) return;
       pinch = 0;
       if (pts.size) return;
@@ -647,7 +671,7 @@
             ['text', 'logo'].forEach((what) => send(what, print.firstElementChild, before, { marks, looks }));
             old.remove();
             if (Object.keys(moves).length && !moveRaf) step();
-          } else if (soft) old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease', fill: 'forwards' }).finished.then(() => old.remove(), () => {});
+          } else if (soft) old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: art.quick ? 200 : 260, easing: 'ease', fill: 'forwards' }).finished.then(() => old.remove(), () => {});
           else if (old) old.remove();
         } else { marks = next; looks = lookOf(design); }
         paintFrame();

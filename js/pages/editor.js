@@ -181,7 +181,7 @@
           onclick: redo,
         });
 
-        // Two rows of steps in one place, the lipstick's and the box's: one fades into the other
+        // Two rows of steps in one place, the lipstick's and the box's: their bars blend, the words of the one go first (syncStepper)
         const stepPills = (list) => CL.h('nav.studio-stepper', { 'aria-label': t('ui.steps') },
           list.map((s, idx) => CL.h('button.studio-step-pill', {
             type: 'button',
@@ -197,6 +197,7 @@
         function syncStepper(box = boxSide, at = activeStepIdx) {
           [tubePills, boxPills].forEach((nav) => {
             const on = nav === (box ? boxPills : tubePills);
+            if (nav.classList.contains('is-off') === on && root.isConnected) nav.childNodes.forEach((b) => CL.fade(b, on ? 0 : 1, on ? 1 : 0, on ? 220 : 90));
             nav.classList.toggle('is-off', !on);
             nav.inert = !on;
             if (!on) return;
@@ -1066,8 +1067,19 @@
             highQuality: s.highQuality3D !== false,
             bloom: s.studioBloom !== false,
             interactive: true,
-            // a tap on the cap or the body picks that part, like its chip above the view
-            onPick: (pId) => {
+            // a tap on the lettering or the logo: to be changed, it is laid flat, in the frame, with its step beside it. A tap
+            // elsewhere on the cap or the body picks that part, like its chip above the view
+            onWord: (at) => !!CL.studio.fit.under(design, at),
+            onPick: (pId, at) => {
+              const word = at && CL.studio.fit.under(design, at);
+              if (word) {
+                deselected = lipTarget = false;
+                selectedLayerId = word.id;
+                activePart = word.part;
+                switchView('2d');
+                pressStep(STEPS.findIndex((x) => x.id === (word.type === 'text' ? 'text' : 'graphics')));
+                return;
+              }
               if (pId === activePart && !lipTarget) return;
               const chip = partQuickBar.querySelector(`[data-part-chip="${pId}"]`);
               if (chip && partQuickBar.style.display !== 'none') chip.click();
@@ -1239,7 +1251,7 @@
          *  row: on the way back from the row of step 01 (syncShapes): a quicker turn. */
         async function switchView(view, row) {
           if (unfaint) unfaint();
-          if (boxShown()) { boxView = view; boxStage.view(view); syncViewToggle(); return; }
+          if (boxShown()) { boxView = view; boxStage.view(view); syncViewToggle(); syncBoxWall(); return; }
           if (wasFlat && !covered) rise = view === '3d'; // pressed while the lipstick is on its way back into the drawing
           if (view === activeView) return;
           const seq = ++viewSeq;
@@ -1393,13 +1405,19 @@
               drawBox(false);
               if (stepId() === BOX_ITEM[what]) renderStepPanel(); // its rows of sizes and places light the nearest
             },
-            // pressed there: its own step
-            onPick: (what) => { if (stepId() !== BOX_ITEM[what]) goToStep(BOX_STEPS.findIndex((s) => s.id === BOX_ITEM[what])); },
+            // pressed there: its own step; on the standing box, the sheet is laid flat for it first
+            onPick: (what) => {
+              if (boxView === '3d') switchView('2d');
+              if (stepId() !== BOX_ITEM[what]) pressStep(BOX_STEPS.findIndex((s) => s.id === BOX_ITEM[what]));
+            },
           });
         }
         /** The frame on the flat sheet goes on what the step is about. */
         const holdItem = () => { if (boxStage) boxStage.hold(stepId() === BOX_ITEM.text ? 'text' : stepId() === BOX_ITEM.logo ? 'logo' : null); };
-        /** The lipstick makes room for the box, or comes back. */
+        /** The wall behind the two is one: up behind the standing box as behind the lipstick in 3D. */
+        const syncBoxWall = () => canvasContainer.classList.toggle('is-box-3d', boxShown() && boxView === '3d');
+        let passing = 0;
+        /** The lipstick makes room for the box, or comes back: they pass side by side (.is-passing). */
         function syncBoxStage() {
           const on = boxShown();
           if (onBox() && !design.box && !sampleBox) {
@@ -1409,10 +1427,15 @@
           }
           holdItem();
           if (canvasContainer.classList.contains('is-box') === on) return;
+          if (on) { makeBoxStage(); void boxStage.el.offsetWidth; } // there before it sets off
+          canvasContainer.classList.add('is-passing');
+          canvasContainer.classList.toggle('is-by-row', noPanel() || shapesUp); // the lipstick is one of the photos over the stage
+          clearTimeout(passing);
+          passing = setTimeout(() => canvasContainer.classList.remove('is-passing', 'is-by-row'), 520);
           canvasContainer.classList.toggle('is-box', on);
+          syncBoxWall();
           if (preview3DInstance) preview3DInstance.paused = on || activeView !== '3d'; // no drawing while covered
           if (on) {
-            makeBoxStage();
             holdItem();
             boxStage.view(boxView); // the first time it folds up from the flat sheet
             boxStage.zoomLabel();
@@ -1662,15 +1685,15 @@
         // without each layer's place, turn and size), reads where the layers and the blue frame stand
         // in the old picture (layerPlaces) and lets the new ones run from there (glideLayers).
         // A text layer that only changed its face (font, weight, italic, letter spacing) glides too, and
-        // its old letters fade out on top of it (lookOf, render2DCanvas): only that word changes. Other words
+        // its old letters turn into the new ones on the way (lookOf, render2DCanvas): only that word changes. Other words
         // (undo of what was typed) come in where they belong while the old ones go.
         let drawnKey = ''; // placeKey() of the design as it was last drawn
         let drawnLooks = new Map(); // layer id -> lookOf() as last drawn
         const LOOK = ['font', 'weight', 'italic', 'spacing'];
         const lookOf = (d) => new Map((d.layers || []).filter((l) => l.type === 'text').map((l) => [l.id, { face: LOOK.map((k) => l.text[k]).join('|'), words: l.text.content }]));
         let drawnSpots = new Map(); // layer id -> standOf() as last drawn
-        /** Where each layer stands and what it says, whatever its colour: a picture fading out over the new one keeps only
-         *  the layers that are the same in both, so no word is seen twice. */
+        /** Where each layer stands and what it says, whatever its colour: a picture with other words gives way to the new
+         *  one quickly, so no word is seen twice, nor is there a moment with none. */
         const standOf = (d) => new Map((d.layers || []).map((l) => [l.id, JSON.stringify([d.model, l.part, l.x, l.y, l.rotation, l.free, l.fit, l.type === 'text'
           ? [l.text.content, l.text.size, ...LOOK.map((k) => l.text[k])] : [l[l.type]].map((o) => o && [o.w, o.h, o.ratio, String(o.src || '').length])])]));
         // the keys are taken out, not set to 0: a layer that just got its first `fit` would put it
@@ -1754,11 +1777,12 @@
           });
           glideHome = () => moves.forEach(({ el, home }) => el.setAttribute('transform', home));
           put(0); // before the next paint: the new picture never shows at its end first
-          let t0 = 0;
+          let at = 0, last = 0;
           const step = (now) => {
             if (run !== glideRun) return;
-            if (!t0) t0 = now;
-            const x = Math.min(1, (now - t0) / MS);
+            if (last) at += Math.min(34, now - last); // a late frame slows it, it never jumps
+            last = now;
+            const x = at / MS;
             if (x >= 1) { landGlide(); return; }
             put(1 - Math.pow(1 - x, 4));
             requestAnimationFrame(step);
@@ -1787,13 +1811,13 @@
           const blend = fadeNext && !matchMedia('(prefers-reduced-motion: reduce)').matches && oldRoot;
           // ... unless all the change did was put layers somewhere else: they glide there instead
           const key = placeKey(design), looks = lookOf(design), spots = standOf(design);
-          const gone = [...drawnSpots].filter(([id, at]) => spots.get(id) !== at).map(([id]) => id), otherWords = gone.length > 0 && spots.size > 0;
+          const otherWords = spots.size > 0 && [...drawnSpots].some(([id, at]) => spots.get(id) !== at);
           const stood = blend && activeView === '2d' && key === drawnKey ? layerPlaces(oldRoot) : null;
           // the old letters of words whose face changed, to fade out over the new ones
           const other = (id, lk, k) => drawnLooks.has(id) && drawnLooks.get(id)[k] !== lk[k];
           if (stood) looks.forEach((lk, id) => { if (other(id, lk, 'words')) stood.layers.delete(id); }); // other words are not stretched into the old ones' place
           const oldWords = stood ? [...looks].filter(([id, lk]) => other(id, lk, 'face') || other(id, lk, 'words'))
-            .map(([id]) => oldRoot.querySelector(`[data-layer="${id}"]`)).filter(Boolean).map((el) => el.cloneNode(true)) : [];
+            .map(([id]) => oldRoot.querySelector(`[data-layer="${id}"]`)).filter(Boolean).map((el) => ({ el: el.cloneNode(true), box: el.getBBox(), m: affine(el) })) : [];
           drawnKey = key; drawnLooks = looks; drawnSpots = spots;
           glideRun++; glideHome = null; // a glide in flight ends with the picture it ran in
           const oldSvg = stood ? null : blend;
@@ -1811,14 +1835,13 @@
           else holder.replaceChildren(svgEl);
           if (ghost) {
             ghost.classList.add('canvas-ghost');
-            if (otherWords) ghost.querySelectorAll('[data-layer], .cl-transform-gizmo').forEach((n) => { if (gone.includes(n.getAttribute('data-layer') || n.getAttribute('data-gizmo-layer'))) n.remove(); });
             ghost.setAttribute('aria-hidden', 'true');
             // under the older ghosts (they hold what was on screen before this picture), at most two
             const older = [...holder.querySelectorAll('svg.canvas-ghost')];
             svgEl.after(ghost);
             if (older.length >= 2) older[older.length - 1].remove();
             const g = ghost;
-            g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }).onfinish = () => g.remove();
+            g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: otherWords ? 200 : 480, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }).onfinish = () => g.remove();
           }
 
           // Clicking Cap or Base selects that part (when past Step 1)
@@ -2257,17 +2280,25 @@
           });
 
           if (stood) glideLayers(svgEl, stood);
-          oldWords.forEach((w) => {
-            const now = svgEl.querySelector(`[data-layer="${w.getAttribute('data-layer')}"]`);
-            if (!now) return;
-            w.removeAttribute('data-layer'); // never picked up as the layer itself
-            w.setAttribute('data-old-word', '');
-            w.setAttribute('aria-hidden', 'true');
-            w.style.pointerEvents = 'none';
-            now.after(w);
-            // gone before the new ones are really there: the two are hardly seen over one another
-            w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }).onfinish = () => w.remove();
-            now.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+          // The old letters turn into the new ones inside the layer itself, laid over the same box: the two glide as one
+          oldWords.forEach(({ el, box, m }) => {
+            const id = el.getAttribute('data-layer'), now = svgEl.querySelector(`[data-layer="${id}"]`), at = now && inkBoxes[layerEls.indexOf(now)];
+            if (!at || !(at.width > 0) || !(at.height > 0)) return;
+            const G = () => document.createElementNS('http://www.w3.org/2000/svg', 'g'), here = G(), gone = G();
+            here.append(...[...now.childNodes].slice(1)); // (the first is the place to press)
+            gone.append(...el.childNodes);
+            let fit = svgEl.createSVGMatrix();
+            if (stood.layers.has(id)) {
+              fit.a = at.width / box.width; fit.d = at.height / box.height;
+              fit.e = at.x - fit.a * box.x; fit.f = at.y - fit.d * box.y;
+            } else fit = affine(now).inverse().multiply(m); // other words: where they stood
+            gone.setAttribute('transform', `matrix(${['a', 'b', 'c', 'd', 'e', 'f'].map((k) => CL.round(fit[k], 5)).join(' ')})`);
+            gone.setAttribute('aria-hidden', 'true');
+            gone.setAttribute('data-old-word', '');
+            gone.style.pointerEvents = 'none';
+            now.style.isolation = 'isolate';
+            now.append(gone, here);
+            CL.melt(gone, here, 140, () => { now.style.isolation = ''; });
           });
           if (activeView === '3d') show3D(fadeThis, otherWords);
           if (boxShown()) drawBox(fadeThis);
@@ -4421,7 +4452,7 @@
         root.addEventListener('pointerdown', (e) => {
           if (!canvasContainer.contains(e.target)) return;
           landGlide();
-          canvasContainer.querySelectorAll('[data-old-word]').forEach((w) => { w.previousElementSibling.getAnimations().forEach((x) => x.finish()); w.remove(); });
+          canvasContainer.querySelectorAll('[data-old-word]').forEach((w) => [w.nextElementSibling, w].forEach((n) => { if (n && n._fade) n._fade.end(); }));
         }, true);
 
         // Figma Workspace Keyboard Shortcuts (Undo/Redo, Zoom +/-/0, Space Pan, Arrow Nudge)

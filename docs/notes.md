@@ -14,9 +14,15 @@ file nào làm gì nằm ở `architecture.md`.
 - **Trình duyệt mới đứng lại khi gặp một kiểu vẽ lần đầu.** `js/studio/first-paint.js` vẽ trước từng kiểu, gần như trong suốt, lúc không
   ai chạm vào trang. Mảnh vẽ phải dùng đúng class thật và để đủ 120 ms. Có thứ phải dùng chính phần tử thật (`faintNumber`, `faintFonts`
   trong `editor.js`). Tìm kiểu vẽ nào còn thiếu: ghi trace nhóm `gpu.dawn`, xem `label` của `CreatePipelineAsyncEvent::InitializeImpl`.
-- **Hai thứ khác hình thì không mờ chéo vào nhau**, đó là bóng ma. Thứ cũ đi trước (0,13 giây), thứ mới vào sau: son và hộp, hàng ảnh Shape
-  và hộp (`editor.css`). Ảnh mờ dần thì mờ vào nền giấy của chính nó (`shape-carousel.js`), không thành trong suốt. Tan ảnh cũ trên ảnh mới
-  thì bỏ các chữ, logo đã khác khỏi ảnh cũ (`standOf` trong `editor.js`). Chỉ đổi màu, cùng hình, mới được tan chậm 0,48 giây.
+- **Hai thứ khác hình: không bóng ma, cũng không chớp.** Mờ chéo tại chỗ là bóng ma; cái cũ đi hết rồi cái mới mới vào là chớp (son sang hộp
+  từng trống 0,2 giây). Son và hộp đi ngang qua nhau, mỗi thứ một bên (`.is-passing` trong `editor.css`, `syncBoxStage`), bức tường phía sau
+  (`.studio-wall`) đứng yên. Hàng ảnh Shape mờ đi cả nền lẫn ảnh cùng lúc. Hai thanh bước: chữ cũ đi trước, nền thanh hoà vào nhau.
+- **Chữ này đổi thành chữ kia thì dùng `CL.melt`** (`utils.js`): hai chữ trong một khung `isolation: isolate`, cộng lại lúc nào cũng đủ 100%
+  (`plus-lighter`), 140 ms. Mờ riêng từng chữ thì phần chung nhạt còn 39% ở giữa chừng: khách thấy chớp. Đo bằng độ đậm của phần chung.
+- **Chữ mờ dần thì dùng `CL.fade`, đừng dùng `animate` hay `will-change` trên chữ:** trình duyệt cho chữ một lớp riêng rồi vẽ lại khi xong, chữ
+  nhích nửa điểm ảnh. Bảng bên phải ở lớp riêng suốt (`.studio-step-body`, `.studio-step-footer`) cũng vì vậy.
+- **Bấm vào chữ ở 3D:** `partAt` (`preview3d.js`) trả chỗ bấm theo mm mặt trước, `CL.studio.fit.under` tìm lớp ở đó; hộp thì `on3D` trong
+  `box-stage.js`. Kéo quá 6 px là xoay, không phải bấm.
 - **Bấm một bước thì chia ra ba khung hình** (`pressStep`, `goToStep` trong `editor.js`): nút trước, cây son sau, bảng cuối. Dồn vào một lúc thì
   điện thoại đứng hình tới nửa giây. Nút mới dẫn tới một bước thì gọi `pressStep`; `goToStep` chỉ khi cần có ngay (kéo chữ trên cây son).
   Ô màu ngoài màn hình không chạy hiệu ứng (`panelIn`). Hộp được vẽ sẵn lúc rảnh, bấm Box là chỉ hiện ra.
@@ -107,9 +113,9 @@ theo size cây son.
   từ chỗ Size và Place đặt. Bấm Size thì bỏ `scale`, bấm Place chỉ lên xuống. Khung xanh và kéo thả ở `box-stage.js`, chỗ của từng món: `CL.box.marks`.
 - **Đổi font trên hộp mẫu** (`reface`): lần đầu đổi thì ghi lại chỗ chữ đang chiếm (`at.from`), font nào cũng lấp vừa chỗ đó và chung một tâm.
 - **Chữ đổi một mình, nền đứng yên** (`send` trong `box-stage.js`): chỉ đổi chỗ, cỡ, hướng thì lướt tới; đổi font thì
-  chữ mới lướt từ khung chữ cũ sang, y như bên son; đổi nội dung hay màu chữ thì mờ chuyển 260 ms, cùng một tâm.
-- **Đổi font: giữ kiểu ngày 24/12, đừng chế kiểu khác** (`glideLayers` và `oldWords` trong `editor.js`, `moved` trong `box-stage.js`): chữ mới
-  xuất phát từ khung chữ cũ, lướt 340 ms về khung của nó, chữ cũ tan trong 260 ms. Đã thử mờ tại chỗ, nét chảy, sóng co giãn: khách bỏ cả ba.
+  chữ mới lướt từ khung chữ cũ sang, y như bên son; đổi nội dung hay màu chữ thì chuyển 140 ms, cùng một tâm.
+- **Đổi font: giữ kiểu ngày 24/12, đừng chế kiểu khác** (`glideLayers` và `oldWords` trong `editor.js`, `send` trong `box-stage.js`): chữ mới
+  xuất phát từ khung chữ cũ, lướt 340 ms về khung của nó, chữ cũ co giãn theo cùng khung và hoà vào nó (`CL.melt`). Đã thử mờ tại chỗ, nét chảy, sóng co giãn: khách bỏ cả ba.
 - **`CL.box.marks` trả về bản riêng:** ảnh hàng Size vẽ hộp của cỡ khác cùng lúc, từng ghi đè chỗ của chữ và khung xanh nhảy ra ngoài.
 - **Đang kéo thì vẽ nhẹ** (`live`): ảnh hộp nhỏ hơn, thả tay 180 ms mới vẽ nét. Ở 2D, ảnh cho bản 3D đợi 0,7 giây sau lần đổi cuối; bấm 3D
   sớm hơn thì vẽ ngay rồi mới gập.
