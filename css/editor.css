@@ -952,16 +952,22 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .combo-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 
 /* ---------- Step 01 · Shape: a row of photos over the stage and the panel (js/components/shape-carousel.js); the Design page has the same ---------- */
-.shape-step { position: absolute; inset: 0; z-index: 60; overflow: hidden; outline: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: opacity 0.32s ease; }
-.shape-step.is-off { opacity: 0; visibility: hidden; transition: opacity 0.26s ease, visibility 0s 0.26s; }
+.shape-step { position: absolute; inset: 0; z-index: 60; overflow: hidden; outline: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: opacity 0.14s ease; }
+/* it takes turns with what is under it: its paper covers that first, then the photos come; on the way out the photos go first */
+.shape-row { transition: opacity 0.2s ease 0.11s; }
+.shape-step.is-off { opacity: 0; visibility: hidden; transition: opacity 0.2s ease 0.12s, visibility 0s 0.32s; }
+.shape-step.is-off .shape-row { opacity: 0; transition: opacity 0.13s ease; }
 .shape-step.is-off.is-warming { opacity: 0.002; visibility: visible; pointer-events: none; transition: none; }
+.shape-step.is-off.is-warming .shape-row { opacity: 1; transition: none; }
 /* the lipstick goes over from the stage and back frame by frame: nothing fades by itself */
-.shape-step.is-carried, .shape-step.is-off.is-carried { transition: none; }
+.shape-step.is-carried, .shape-step.is-off.is-carried, .shape-step.is-carried .shape-row { transition: none; }
 .shape-back { position: absolute; inset: 0; background: var(--fg-bg); will-change: opacity; }
 .shape-row { position: absolute; top: calc(50% - 24px); left: 50%; width: var(--w); aspect-ratio: 3 / 4; translate: -50% -50%; }
 .shape-step:focus-visible .shape-row { outline: 2px solid var(--fg-focus); outline-offset: 4px; }
-/* every photo is a layer of its own, and so is each of its looks: the row only moves and fades them */
+/* every photo is a layer of its own, and so is each of its looks: the row only moves and fades them. A photo fades
+   into the paper of the row, never into the photos behind it: they are not seen through one another */
 .shape-photo { position: absolute; inset: 0; cursor: pointer; will-change: transform, opacity; }
+.shape-photo:not(.is-held) { background: var(--fg-bg); }
 .shape-pics { position: absolute; inset: 0; transition: background-color 0s 0.3s; }
 .is-blank .shape-pics { background: #f5f4f2; transition: none; } /* its photo is not there yet: the paper alone */
 .shape-stand { position: absolute; top: 0; left: 0; width: 0; height: 0; transform-origin: 0 0; pointer-events: none; will-change: transform, opacity; }
@@ -996,7 +1002,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .shape-label.is-coding::before { animation: shapeTick 0.24s step-end infinite; }
 @keyframes shapeTick { 50% { opacity: 0.15; } }
 @media (max-width: 760px) { .shape-label { font-size: 15px; } .shape-label span + span { font-size: 13px; } }
-@media (prefers-reduced-motion: reduce) { .shape-step, .shape-step.is-off, .shape-pics, .shape-look img { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .shape-step, .shape-step.is-off, .shape-step .shape-row, .shape-pics, .shape-look img { transition: none; } }
 
 /* Between phone and desktop: icons only, so the whole bar fits */
 @media (max-width: 960px) {
@@ -1815,7 +1821,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
    The folding sheet is a WebGL canvas; while it lies flat, the same sheet as SVG lies exactly over it. */
 .box-stage {
   position: absolute; inset: 0; z-index: 12; overflow: hidden; touch-action: none; cursor: grab;
-  opacity: 0; visibility: hidden; transition: opacity 0.2s ease, visibility 0s 0.2s;
+  opacity: 0; visibility: hidden; transition: opacity 0.14s ease, visibility 0s 0.14s;
 }
 .box-stage.is-held { cursor: grabbing; }
 /* on the flat sheet the lettering and the logo are taken by hand; the words on the back lead to their step */
@@ -1828,8 +1834,9 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   background: radial-gradient(circle at 50% 40%, #ffffff 0%, #ebebea 100%);
 }
 .box-stage[data-view="2d"]::before { opacity: 0; }
-.is-box .box-stage { opacity: 1; visibility: visible; transition: opacity 0.36s ease 0.08s; }
-.is-box :is(.canvas-viewport, .preview-3d-host, .studio-wall) { opacity: 0; visibility: hidden; transition: opacity 0.18s ease, visibility 0s 0.18s; }
+/* the lipstick goes, then the box comes, and the other way round: never one seen through the other */
+.is-box .box-stage { opacity: 1; visibility: visible; transition: opacity 0.28s ease 0.13s; }
+.is-box :is(.canvas-viewport, .preview-3d-host, .studio-wall) { opacity: 0; visibility: hidden; transition: opacity 0.14s ease, visibility 0s 0.14s; }
 .editor-canvas-container.is-box .canvas-floating-controls { display: flex !important; opacity: 1; transform: none; pointer-events: auto; }
 .box-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .box-sheet { position: absolute; left: 50%; top: 50%; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.12s linear, visibility 0s 0.12s; }

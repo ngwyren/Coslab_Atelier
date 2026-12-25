@@ -14,6 +14,9 @@ file nào làm gì nằm ở `architecture.md`.
 - **Trình duyệt mới đứng lại khi gặp một kiểu vẽ lần đầu.** `js/studio/first-paint.js` vẽ trước từng kiểu, gần như trong suốt, lúc không
   ai chạm vào trang. Mảnh vẽ phải dùng đúng class thật và để đủ 120 ms. Có thứ phải dùng chính phần tử thật (`faintNumber`, `faintFonts`
   trong `editor.js`). Tìm kiểu vẽ nào còn thiếu: ghi trace nhóm `gpu.dawn`, xem `label` của `CreatePipelineAsyncEvent::InitializeImpl`.
+- **Hai thứ khác hình thì không mờ chéo vào nhau**, đó là bóng ma. Thứ cũ đi trước (0,13 giây), thứ mới vào sau: son và hộp, hàng ảnh Shape
+  và hộp (`editor.css`). Ảnh mờ dần thì mờ vào nền giấy của chính nó (`shape-carousel.js`), không thành trong suốt. Tan ảnh cũ trên ảnh mới
+  thì bỏ các chữ, logo đã khác khỏi ảnh cũ (`standOf` trong `editor.js`). Chỉ đổi màu, cùng hình, mới được tan chậm 0,48 giây.
 - **Bấm một bước thì chia ra ba khung hình** (`pressStep`, `goToStep` trong `editor.js`): nút trước, cây son sau, bảng cuối. Dồn vào một lúc thì
   điện thoại đứng hình tới nửa giây. Nút mới dẫn tới một bước thì gọi `pressStep`; `goToStep` chỉ khi cần có ngay (kéo chữ trên cây son).
   Ô màu ngoài màn hình không chạy hiệu ứng (`panelIn`). Hộp được vẽ sẵn lúc rảnh, bấm Box là chỉ hiện ra.

@@ -1348,12 +1348,13 @@
          *  same tube again for nothing made the view hitch (on every Body / Cap tap, on coming back
          *  from 2D). `fade`: the old tube blends into the new one. Resolves once this build is in
          *  (at once when nothing is built, or when a build already running takes this one over). */
-        function show3D(fade) {
+        /** `quick`: the lettering is another, or elsewhere; the old picture goes at once, so it is not read through the new one. */
+        function show3D(fade, quick) {
           const view = preview3DInstance;
           if (!view) return Promise.resolve();
           // one build at a time, the latest wins: a knob drag asks for a tube on every move, and
           // builds that overlapped each other were thrown away after costing their full price
-          if (view._building) { view._queued = { fade: fade || !!(view._queued && view._queued.fade) }; return Promise.resolve(); }
+          if (view._building) { view._queued = { fade: fade || !!(view._queued && view._queued.fade), quick: quick || !!(view._queued && view._queued.quick) }; return Promise.resolve(); }
           const key = JSON.stringify(design);
           if (view._shownKey === key) return Promise.resolve();
           view._shownKey = key;
@@ -1364,9 +1365,9 @@
             view._building = false;
             const q = view._queued;
             view._queued = null;
-            if (q && view === preview3DInstance) show3D(q.fade);
+            if (q && view === preview3DInstance) show3D(q.fade, q.quick);
           };
-          return (view._built = Promise.resolve(view.setDesign(design, { fade })).then(done, () => done(false)));
+          return (view._built = Promise.resolve(view.setDesign(design, { fade, quick })).then(done, () => done(false)));
         }
 
         /* ==========================================================
@@ -1661,21 +1662,27 @@
         // without each layer's place, turn and size), reads where the layers and the blue frame stand
         // in the old picture (layerPlaces) and lets the new ones run from there (glideLayers).
         // A text layer that only changed its face (font, weight, italic, letter spacing) glides too, and
-        // its old letters fade out on top of it (lookOf, render2DCanvas): only that word changes.
+        // its old letters fade out on top of it (lookOf, render2DCanvas): only that word changes. Other words
+        // (undo of what was typed) come in where they belong while the old ones go.
         let drawnKey = ''; // placeKey() of the design as it was last drawn
         let drawnLooks = new Map(); // layer id -> lookOf() as last drawn
         const LOOK = ['font', 'weight', 'italic', 'spacing'];
-        const lookOf = (d) => new Map((d.layers || []).filter((l) => l.type === 'text').map((l) => [l.id, LOOK.map((k) => l.text[k]).join('|')]));
+        const lookOf = (d) => new Map((d.layers || []).filter((l) => l.type === 'text').map((l) => [l.id, { face: LOOK.map((k) => l.text[k]).join('|'), words: l.text.content }]));
+        let drawnSpots = new Map(); // layer id -> standOf() as last drawn
+        /** Where each layer stands and what it says, whatever its colour: a picture fading out over the new one keeps only
+         *  the layers that are the same in both, so no word is seen twice. */
+        const standOf = (d) => new Map((d.layers || []).map((l) => [l.id, JSON.stringify([d.model, l.part, l.x, l.y, l.rotation, l.free, l.fit, l.type === 'text'
+          ? [l.text.content, l.text.size, ...LOOK.map((k) => l.text[k])] : [l[l.type]].map((o) => o && [o.w, o.h, o.ratio, String(o.src || '').length])])]));
         // the keys are taken out, not set to 0: a layer that just got its first `fit` would put it
         // elsewhere in the JSON and every size level faded the whole tube instead of gliding
         const omit = (o, keys) => { const c = Object.assign({}, o); keys.forEach((k) => delete c[k]); return c; };
         const placeKey = (d) => JSON.stringify(Object.assign({}, d, {
           updatedAt: 0, createdAt: 0,
           layers: (d.layers || []).map((l) => {
-            const c = omit(l, ['x', 'y', 'rotation', 'free', 'fit']);
+            const c = omit(l, l.type === 'text' ? ['name', 'x', 'y', 'rotation', 'free', 'fit'] : ['x', 'y', 'rotation', 'free', 'fit']); // (a word's layer is named after it)
             const own = l[l.type];
             if (own) {
-              c[l.type] = omit(own, l.type === 'text' ? ['size', ...LOOK] : ['w', 'h', 'ratio']);
+              c[l.type] = omit(own, l.type === 'text' ? ['content', 'size', ...LOOK] : ['w', 'h', 'ratio']);
               // an uploaded logo can be megabytes long: its length and both ends tell two apart
               if (typeof own.src === 'string' && own.src.length > 256) c[l.type].src = own.src.length + own.src.slice(0, 64) + own.src.slice(-64);
             }
@@ -1779,12 +1786,15 @@
           const oldRoot = holder.querySelector('svg.canvas-svg-root:not(.canvas-ghost)');
           const blend = fadeNext && !matchMedia('(prefers-reduced-motion: reduce)').matches && oldRoot;
           // ... unless all the change did was put layers somewhere else: they glide there instead
-          const key = placeKey(design), looks = lookOf(design);
+          const key = placeKey(design), looks = lookOf(design), spots = standOf(design);
+          const gone = [...drawnSpots].filter(([id, at]) => spots.get(id) !== at).map(([id]) => id), otherWords = gone.length > 0 && spots.size > 0;
           const stood = blend && activeView === '2d' && key === drawnKey ? layerPlaces(oldRoot) : null;
           // the old letters of words whose face changed, to fade out over the new ones
-          const oldWords = stood ? [...looks].filter(([id, lk]) => drawnLooks.has(id) && drawnLooks.get(id) !== lk)
+          const other = (id, lk, k) => drawnLooks.has(id) && drawnLooks.get(id)[k] !== lk[k];
+          if (stood) looks.forEach((lk, id) => { if (other(id, lk, 'words')) stood.layers.delete(id); }); // other words are not stretched into the old ones' place
+          const oldWords = stood ? [...looks].filter(([id, lk]) => other(id, lk, 'face') || other(id, lk, 'words'))
             .map(([id]) => oldRoot.querySelector(`[data-layer="${id}"]`)).filter(Boolean).map((el) => el.cloneNode(true)) : [];
-          drawnKey = key; drawnLooks = looks;
+          drawnKey = key; drawnLooks = looks; drawnSpots = spots;
           glideRun++; glideHome = null; // a glide in flight ends with the picture it ran in
           const oldSvg = stood ? null : blend;
           fadeNext = false;
@@ -1801,6 +1811,7 @@
           else holder.replaceChildren(svgEl);
           if (ghost) {
             ghost.classList.add('canvas-ghost');
+            if (otherWords) ghost.querySelectorAll('[data-layer], .cl-transform-gizmo').forEach((n) => { if (gone.includes(n.getAttribute('data-layer') || n.getAttribute('data-gizmo-layer'))) n.remove(); });
             ghost.setAttribute('aria-hidden', 'true');
             // under the older ghosts (they hold what was on screen before this picture), at most two
             const older = [...holder.querySelectorAll('svg.canvas-ghost')];
@@ -2254,10 +2265,11 @@
             w.setAttribute('aria-hidden', 'true');
             w.style.pointerEvents = 'none';
             now.after(w);
-            w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }).onfinish = () => w.remove();
+            // gone before the new ones are really there: the two are hardly seen over one another
+            w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }).onfinish = () => w.remove();
             now.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
           });
-          if (activeView === '3d') show3D(fadeThis);
+          if (activeView === '3d') show3D(fadeThis, otherWords);
           if (boxShown()) drawBox(fadeThis);
           drawWhenFacesReady();
         }

@@ -1082,8 +1082,8 @@
     }
 
     /** The picture as it is now, laid over the view and fading away: the next tube blends in under it
-     *  instead of popping (a new colour, another container). */
-    _fadeFromNow() {
+     *  instead of popping (a new colour, another container). `quick`: other lettering, not to be read through the old. */
+    _fadeFromNow(quick) {
       const src = this.renderer.domElement;
       if (this._turn || this.stood < 1 || this.shotK) return; // on its way: a still picture would stay behind it, a second lipstick
       if (!this._tube || this.paused || Preview3D.hold || !src.width || !this.container.isConnected) return;
@@ -1108,7 +1108,7 @@
       // takes the GPU a moment, and that moment would otherwise eat the start of the fade
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (!c.isConnected || c.ending) return;
-        c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }).onfinish = () => c.remove();
+        c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: quick ? 180 : 480, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }).onfinish = () => c.remove();
       }));
     }
 
@@ -1167,7 +1167,7 @@
 
       // Build the new tube first; the old one goes after the next frame, so its compiled
       // shaders are reused and the switch does not stutter
-      if (opts.fade) this._fadeFromNow();
+      if (opts.fade) this._fadeFromNow(opts.quick);
       const old = { nodes: this.group.children.slice(), mats: this.disposables };
       this.group.remove(...old.nodes);
       this.disposables = [];

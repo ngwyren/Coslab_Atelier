@@ -94,9 +94,9 @@
   // The 3D view and the export, for the Studio and for the pictures and files the other pages make
   const MAKER = [
     'js/render/parsers.js?v=1',
-    'js/render/preview3d.js?v=123',
+    'js/render/preview3d.js?v=124',
     'js/render/print-guide.js?v=1',
-    'js/render/exporter.js?v=31',
+    'js/render/exporter.js?v=30',
   ];
   // asked for together, run one by one in order
   const fetchAhead = (list) => list.forEach((src) => { if (!document.querySelector(`link[href="${src}"]`)) document.head.append(CL.h('link', { rel: 'preload', as: 'script', href: src })); });
@@ -116,7 +116,7 @@
   const STUDIO = [
     'js/render/box.js?v=20',
     'js/render/booth.js?v=2',
-    'js/render/hq-render.js?v=188',
+    'js/render/hq-render.js?v=187',
     'js/render/logo-vector.js?v=4',
     'js/components/pantone-picker.js?v=23',
     'js/studio/fields.js?v=1',
@@ -125,7 +125,7 @@
     'js/studio/fit.js?v=3',
     'js/studio/first-paint.js?v=2',
     'js/studio/shape-photos.js?v=14',
-    'js/studio/box-stage.js?v=18',
+    'js/studio/box-stage.js?v=19',
     'js/studio/box-panel.js?v=15',
     'js/pages/editor.js?v=221',
   ];
@@ -207,8 +207,10 @@
   /** Change the page in one go and let the browser blend the old look into the new one
    *  (light/dark, another language). Where the browser can't, the change is simply made. */
   CL.smoothly = (change, until) => {
+    const root = document.documentElement;
     if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden) { change(); return; }
     // until: the new picture is shown only once this is over (the old one stands meanwhile)
+    root.classList.toggle('is-new-words', !!until); // other words: the old ones go quickly, not to be read through the new (base.css)
     const vt = document.startViewTransition(until ? () => { change(); return until(); } : change);
     // a quick second change cuts the first blend short: that is fine, not an error
     [vt.ready, vt.finished, vt.updateCallbackDone].forEach((p) => p.catch(() => {}));

@@ -122,7 +122,8 @@
         const x = Math.sign(d) * (near * pitch() + (n - near) * far()) * out + way.x, w = 1 - (1 - SMALL) * near;
         const k = Math.min(Math.floor(n), FADE.length - 2);
         const off = Math.abs(x) - (width * w) / 2 > room + far(); // the next one to come in is drawn already
-        show(c.el, off ? 0 : (FADE[k] + (FADE[k + 1] - FADE[k]) * (n - k)) * (n < 0.5 ? 1 : late ? Math.min(1, out * 4) * clear : fan));
+        const v = off ? 0 : (FADE[k] + (FADE[k + 1] - FADE[k]) * (n - k)) * (n < 0.5 ? 1 : late ? Math.min(1, out * 4) * clear : fan);
+        show(c.el, v < 0.004 ? 0 : 1); // the card stays whole, only its picture fades: no other photo is seen through it
         const own = carry && carry.i === i; // the lipstick is on this one
         // … and hands over to the photo, or takes over from it, in two halves: the photo comes up under it,
         // then it goes, over the very same picture.
@@ -135,7 +136,7 @@
           const v = j === 0 ? 1 - n : t < 0 ? (j === 1 ? 1 : 2 * (t + 1)) : end ? 1 : 2 - 2 * t;
           show(look, off ? 0 : CL.clamp(v, 0, 1) * (j && under < 1 ? near : under)); // (its grey look is not to show through the coloured one)
         });
-        show(c.pics, own ? 1 - soft(z, 0.45, 1) : 1);
+        show(c.pics, own ? v * (1 - soft(z, 0.45, 1)) : v);
         if (own) {
           const o = Math.min(1, 2 * carry.seen) * (1 - near);
           if (carry.stand) show(carry.stand, o);
