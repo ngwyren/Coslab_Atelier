@@ -12,6 +12,9 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 ## Đã xong (đã push lên main)
 
+- **Refresh Archive: thẻ đầu không còn trống** (25/12). Mỗi lần refresh là một bộ ảnh mới nên có ảnh phải tải lại. Ảnh đầu rớt một lần
+  (web tự xin lại sau 0,5 giây) thì thẻ vẫn hiện, trống; ảnh đầu về chậm thì các thẻ sau lên trước. Giờ mỗi thẻ đợi ảnh của mình và đợi
+  thẻ bên trái (`before` trong `gallery.js`), tối đa 1,8 giây tính từ lúc trang hiện.
 - **Vào web lần đầu nhanh hơn, không còn trang trắng** (25/12, khách báo vào bị lag). Nặng nhất: trang phải đợi file kiểu chữ của
   Google rồi mới vẽ, nên mạng nào chậm hoặc chặn Google thì **trắng tinh**; giờ luật font nằm trong `css/tokens.css`, chữ đợi tối đa
   1 giây. Nút kính ở trang chủ tạo sau khi trang đã hiện và đứng yên (trước đó giữ cả trang khoảng 0,5 giây), vẽ tối đa cỡ 60 hình/giây.

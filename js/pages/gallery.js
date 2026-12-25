@@ -77,14 +77,18 @@
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const whenIdle = window.requestIdleCallback ? (fn) => requestIdleCallback(() => fn()) : (fn) => setTimeout(fn, 300);
       const revealer = !still && 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
-        let n = 0;
+        let n = 0, before = null; // before: the card on its left has risen
+        // (counted from when the page is on show: a slow start used it up, and a card then rose without its picture)
+        const late = CL.shown.then(() => new Promise((r) => setTimeout(r, 1800)));
         entries.forEach((e) => {
           if (!e.isIntersecting) return;
           revealer.unobserve(e.target);
           e.target.style.setProperty('--rd', `${Math.min(n++, 6) * 70}ms`);
-          // with its picture: risen before that was here (a first visit), the card was a plain sheet at first
-          const pic = e.target.querySelector('.is-coming'), rise = () => { soon.unobserve(e.target); waiting.delete(e.target); e.target.classList.add('is-in'); };
-          if (pic) Promise.race([pic._here, new Promise((late) => setTimeout(late, 1800))]).then(rise); else rise();
+          // with its picture, and after the card before it: a new mix has pictures the browser has not met, and where
+          // the first one came last, the row rose around an empty first card
+          const pic = e.target.querySelector('.sc-tube img'), rise = () => { soon.unobserve(e.target); waiting.delete(e.target); e.target.classList.add('is-in'); };
+          const here = pic && (pic._here || (pic.decode && pic.decode().catch(() => {})));
+          before = Promise.race([Promise.all([before, here]), late]).then(rise);
           // a concept's other two pictures, once it has risen: the first press then does not wait for them
           // (one card after another: all those of a screen in one go made a frame of 0.15 s)
           if (e.target._near) setTimeout(() => whenIdle(e.target._near), 1200 + n * 110);
@@ -132,7 +136,9 @@
           if (!still && pic.closest('.is-in') ) pic.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease' });
         };
         pic.addEventListener('load', () => (pic.decode ? pic.decode().then(here, here) : here()), { once: true });
-        pic.addEventListener('error', here, { once: true });
+        // one that did not come is asked for again, three times (js/app.js): the card goes on waiting for it
+        let lost = 0;
+        pic.addEventListener('error', () => { if (++lost > 3) here(); });
         return pic;
       };
       // A visit's first card opened stood still for 0.2-0.3 s as it began: a browser makes the means to draw a
