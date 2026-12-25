@@ -1,0 +1,111 @@
+# Ghi chú kỹ thuật, theo từng phần
+
+Vì sao code làm như vậy, và chỗ nào dễ làm hỏng. Chỉ ghi những gì đang đúng; việc đã làm theo ngày nằm ở `changelog.md`,
+file nào làm gì nằm ở `architecture.md`.
+
+## Độ mượt, dùng cho cả web
+
+- **Chỉ cho chạy `transform`, `translate`, `scale`, `opacity`.** Không `transition: all`, không làm mờ (blur) thứ đang chuyển động.
+- **Nút có chữ không co khi nhấn** (`scale` làm chữ nhích rồi bật về): mờ nhẹ 0.72, luật chung ở mục "Press" trong `editor.css`.
+  Chỉ nút tròn không chữ mới co nhẹ.
+- **Hộp thoại, menu, toast chỉ mờ hiện**, không phóng hay trượt chữ.
+- **Trang vẽ khuất rồi mới hiện** (`calm` trong `app.js`, trang đầu tối đa 700 ms, trang sau 500 ms). `CL.shown` là lúc trang đã hiện,
+  `CL.ahead(promise)` là việc muốn xong trước khi hiện.
+- **Trình duyệt mới đứng lại khi gặp một kiểu vẽ lần đầu.** `js/studio/first-paint.js` vẽ trước từng kiểu, gần như trong suốt, lúc không
+  ai chạm vào trang. Mảnh vẽ phải dùng đúng class thật và để đủ 120 ms. Có thứ phải dùng chính phần tử thật (`faintNumber`, `faintFonts`
+  trong `editor.js`). Tìm kiểu vẽ nào còn thiếu: ghi trace nhóm `gpu.dawn`, xem `label` của `CreatePipelineAsyncEvent::InitializeImpl`.
+- **Việc nặng chỉ chạy lúc nghỉ**, mỗi lần một phần: `rest()` trong `editor.js` và `my-designs.js`, `quiet()` trong `shape-photos.js`.
+- **Trong một cú bấm: đổi trước, đo sau.** Đọc kích thước xen giữa hai lần đổi là cả bảng bị dàn trang lại. `renderStepPanel` vẽ xong mới đo
+  (`CL.slidePills`, `placeFonts`), danh sách font làm một lần rồi giữ (`fontPicker`). Từ Shape về Color, cây son đi trước, bảng vẽ sau hai
+  khung hình.
+- **Đừng viết `:has()` và phần tử giả trong cùng một luật CSS**: trình duyệt tính lại cả trang mỗi lần thêm bớt một phần tử.
+- **Máy không có card đồ họa** (`html.is-lite`): bỏ kính mờ, 3D vẽ 30 hình/giây. Script đầu `index.html` nhận ra máy đó.
+
+## Lần vào đầu tiên
+
+- Trang không được đợi địa chỉ khác: luật font nằm trong `css/tokens.css`, file kiểu của Google chỉ tải bên lề.
+- Chữ đợi font tối đa khoảng 1 giây (`faceWait` trong `base.css`, `showWords` trong `app.js`), nên không đổi dạng trước mắt khách.
+- Trang chủ không tải trước: `editor.css`, năm ngôn ngữ chưa dùng, 3D và phần xuất file (`MAKER`, `CL.loadMaker`).
+- Ảnh hỏng được hỏi lại tối đa 3 lần (`app.js`); `sw.js` hỏi mạng lại một lần.
+- Đổi ngôn ngữ: chờ font của ngôn ngữ mới (`lettersIn`) rồi mới hiện, giữ nguyên chỗ đang cuộn (`#app.is-redrawn`).
+
+## Archive
+
+- Mỗi lần mở là một bộ trộn mới; bấm Back thì giữ nguyên bộ cũ.
+- Thẻ trồi lên **cùng ảnh của nó và sau thẻ bên trái** (`before` trong `gallery.js`), đợi tối đa 1,8 giây từ lúc trang hiện.
+- Cuộn nhanh (`RUSH`) thì thẻ có sẵn, không đợi hiện dần. Chuyển mục thì các thẻ trồi lên như lúc refresh (`riseAgain`).
+- Ảnh tan vào bằng `animate`, không dùng CSS transition: `content-visibility` giữ transition lại đến lúc cuộn tới.
+- Mở thẻ lần đầu được tập trước bằng một bản sao gần như trong suốt (`rehearseOpen`).
+- Tên file ảnh: `<id>.webp` là son, `<id>-box` là hộp, `<id>-set` là cả bộ. Bản 4K nằm ở `assets/archive/4k/`; mẫu chưa có 4K thì tải
+  bản thường.
+- Ảnh cũ trong `archive-new/` còn khung cũ: đừng chép lại vào `assets/archive/`.
+
+## Studio, khung 2D và 3D
+
+- **Zoom 2D nét:** zoom là cỡ thật của hình (`--z`), không phải `scale`; lúc đang trượt thì card đồ họa phóng, đứng lại thì vẽ nét.
+  Kéo chỉ dời `#canvasViewport`.
+- **3D dựng cùng lúc với trang** (`raise3D`): ngầm dưới hình 2D, trước khi trang hiện. Khung 3D đang ẩn giữ nguyên cỡ (`_misfit`), không
+  thì mỗi lần bấm lại phải cấp bộ nhớ hình.
+- **Shader 3D học từng cái** (`Preview3D.learn`, `Preview3D.brew`). Chất liệu mới thì không phải làm gì thêm.
+- **2D ⇄ 3D:** cùng một cây son gập phẳng hoặc xoay ra (`switchView`). Bóng ma từng do ảnh mờ của màu cũ còn lại (`_endFades`) hoặc do đo
+  sai chỗ khi quay lại giữa chừng.
+- **Đường nối nắp và thân** là một rãnh nhỏ (`seamGroove`), màu tính từ màu vỏ (`SEAM_TONE`, `SEAM_FLOOR`), giống nhau ở 2D, 3D và render.
+- **Hoàn tác** mà chỉ đổi chỗ thì lớp trượt về (`glideLayers`), đổi màu hay font thì mờ chuyển.
+- **Mọi thanh chọn một kiểu:** nền xám `--track`, viên trắng trượt, chữ đang chọn đậm bằng nét viền `--lit` nên không xê dịch. Thanh mới
+  không cần tô màu riêng ("One look for every switch" trong `base.css`).
+- **Nút:** phụ và chính màu xanh dương (`--second`), Don't save và xóa màu đỏ, không có nút viền mảnh.
+
+## Studio, bước Shape
+
+- Hàng 12 ảnh của chính cây son đang thiết kế. Ảnh chụp ở luồng riêng (`photo-worker.js`, máy ảnh `booth.js`) và được chụp sẵn; máy không
+  chạy được luồng riêng thì chụp trên trang.
+- **Chỉ có một cây son:** khung 3D bay vào đúng ảnh của nó (`onStage` trong `editor.js`), từ 2D thì vừa bay vừa xoay ra, lúc về vừa bay
+  vừa gập phẳng. Tới nơi, ảnh thay vào khớp từng điểm ảnh.
+- Ảnh phải giống hệt 3D bên Color: màu phẳng, **không bóng dưới chân**. Nền thẻ là nền sáng giữa của sân 3D (`layPaper`).
+- Chuột nằm trên nút Shape thì không chụp gì (`busy`), không thì khựng đúng lúc bấm.
+- Ảnh nhòe rộng 120% cần `max-width: none`, nếu không sẽ lệch khỏi ảnh nét.
+- Trang Design dùng cùng hàng ảnh với vỏ trống ở `assets/models/photos/`. Dựng lại: `tools\render\render.ps1 -ids shape-cl-sc01,…`, chép
+  tay vào đó (bỏ `shape-`), tăng `?v=` trong `js/data/models.js`.
+
+## Màu
+
+- **Màu nhạt dần vào Transparent** ngả về trắng như file `gradient test.ai`, không về xám (`CLEAR_INK`, `fadeColour` trong
+  `lipstick-svg.js`). Thanh màu, 2D, 3D và render phải khớp nhau.
+- Màu trong hộp mẫu không thuộc bảng Pantone thì hiện mã của chính nó (`CL.pantone.own`), không gọi bằng mã gần nhất.
+- Khách lưu tối đa 8 màu, chỉ lưu mã (`coslab.savedColours`).
+
+## Chữ và logo
+
+- Chữ được đo khi font của nó đã tải xong (`CL.exporter.fontCSS`); đo bằng font thay thế thì chữ bị cắt ở mép vùng an toàn.
+- Mỗi chữ một ô, tối đa 4 chữ mỗi phần (`textRow`, `addText`).
+- Vùng in nắp nằm giữa nắp ở cả 12 mã (`artCap` trong `containers.js`).
+- Logo SVG đổi được thành một màu mực, ảnh PNG / JPG vẽ lại được thành nét (`logo-vector.js`). Ảnh chụp hoặc quá nhiều chi tiết thì từ chối.
+
+## Hộp giấy
+
+Cách làm và thêm mẫu: `packaging.md`. Hộp riêng (`focus: 'box'`) có bước 01 Size là hàng 12 ảnh hộp như bước Shape; hộp đi kèm cây son thì
+theo size cây son. Chữ trên hộp kéo được ngay ở bản trải phẳng (`carry` trong `box-stage.js`, lưu ở `box.text.move`).
+
+## Render
+
+- Ba bậc, bậc trên hỏng thì tự xuống bậc dưới (`renderBest` trong `hq-render.js`): dò tia (`renderHQ`), ảnh nhanh bằng khung 3D
+  (`renderQuick`), hình 2D trên giấy (`renderFlat`).
+- **Đừng hỏi card đồ họa bất cứ điều gì khi shader còn đang biên dịch** (đọc trạng thái, `readPixels`): cả trang đứng theo.
+- Safari và iPhone từng ra màu đen vì bỏ qua kiểm tra NaN: đã sửa trong `vendor/pathtracer/` (tìm `COSLAB patch`). Cập nhật thư viện thì phải
+  giữ chỗ sửa này.
+- iPhone không cộng được ảnh số thực nên các lượt cộng tay (`summed`). Mỗi lần vẽ phải đọc ảnh đã cộng, không đọc lượt mới nhất.
+- Nắp và thân màu đặc bóng dùng lớp phủ mềm (`roughness >= 0.4`), nếu không sẽ phản chiếu sàn thành mảng sáng cạnh cứng.
+- Dựng ảnh Archive: `archive-renders.md`. Trên PC-25 luôn thêm `-gentle`: chạy hết công suất từng làm máy tắt.
+
+## Xuất file
+
+- PDF trang 2 là Print Guideline 480 × 270 mm, tỉ lệ 1:1 (`print-guide.js`), theo bố cục mẫu in của nhà máy. "Proposed print area" là vùng an
+  toàn của Studio, **chưa phải vùng in nhà máy xác nhận**.
+- Dung tích ghi ml cho cả 12 mã. Bảy mã (SC03–SC06, SS01, SS04, SS05) nhà cung cấp ghi g, đổi 1 g = 1 ml: hỏi lại trước khi đặt hàng.
+- **CL-SC02 là nắp 30 / thân 45 mm** theo mẫu in, trong khi file Blender R14 là 31 / 44. Xuất lại model từ R14 sẽ mất chỗ sửa này.
+
+## Điện thoại
+
+- `--safe-top`, `--safe-bottom` là khoảng tai thỏ và thanh home. Thanh trên tô màu bằng ảnh `linear-gradient`, không dùng `background-color`,
+  để Safari không tạo dải tối chỗ giờ và pin.
+- Điện thoại render cùng ánh sáng và độ nét chữ như máy tính, chỉ mức Studio nhỏ hơn vì giới hạn bộ nhớ.

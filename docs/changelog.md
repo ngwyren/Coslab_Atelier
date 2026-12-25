@@ -1,0 +1,40 @@
+# Đã làm gì, theo ngày
+
+Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa: `git log`. Vì sao làm như vậy: `notes.md`.
+
+## 21–25/12: hộp giấy, bước Shape, độ mượt
+
+- **25/12** Bấm trong Studio nhẹ hơn: bảng bên phải dàn trang một lần, danh sách font được giữ lại, từ Shape về Color không còn dồn việc.
+  Sắp xếp lại ghi chú.
+- **25/12** Vào web lần đầu nhanh hơn, không còn trang trắng. Lần bấm đầu trên máy mới (Shape, 3D, Type, Gradient, Export) hết đứng hình.
+  3D dựng cùng lúc với Studio. Archive hết nháy trắng, thẻ hiện cùng ảnh và đúng thứ tự, chuyển mục thì trồi lên như lúc refresh.
+- **24/12** 2D / 3D ⇄ Shape liền một nhịp, không bóng ma. PDF có trang Print Guideline 1:1. Mọi thanh chọn một kiểu, nút xanh, Don't save đỏ.
+  Chữ đứng yên khi nhấn và khi đổi ngôn ngữ. Kéo chữ ngay trên hộp. CL-SC02 theo mẫu in 30 / 45.
+- **23/12** Bước Shape và trang Design là hàng ảnh. Hộp riêng chọn size như chọn dáng son. Mỗi chữ một ô. Dung tích ghi ml. Nắp để trơn,
+  ảnh Archive thoáng hơn. CL-SC02 theo bản R14.
+- **22/12** Hộp giấy: khuôn cho 12 dáng, 12 hộp mẫu, bước thiết kế hộp trong Studio. Archive chia Liptint, Packaging, Concept. Dựng lại toàn
+  bộ ảnh theo model R13.
+- **21/12** Nút chặn son mới cho cả 12 dáng. Bộ dựng ảnh chạy trên máy Windows. Sửa lỗi Safari, nền tối, vòng hướng dẫn.
+
+## 14–18/12: Archive đủ mẫu, ảnh 4K
+
+- **18/12** Zoom trong Studio mượt và nét. Archive trộn mới mỗi lần mở, có nút lưu trên thẻ. Render xem toàn màn hình, ba mức 1080 / 2K / 4K.
+  Dọn CSS và code không dùng.
+- **16/12** Bỏ Bunny và Piggy, logo Cute chỉ còn chữ, không còn mẫu trùng màu. Ảnh tải về 4K.
+- **14/12** 50 logo Cute lên Archive. Hết lỗi chữ bị cắt ở mép vùng in. Customize vào thẳng Studio.
+
+## 7–12/12: điện thoại, an toàn, cộng đồng
+
+- **11–12/12** Nút kính và phim mới ở trang chủ. Lọc mọi thiết kế, chính sách bảo mật nội dung, dùng được bằng bàn phím. 50 mẫu Archive II.
+- **9–10/12** Render trên iPhone hết đen. Trang tràn lên Dynamic Island. Logo đổi thành một màu mực hoặc vẽ lại thành nét.
+- **7–8/12** Khách gửi thiết kế vào Archive, chủ duyệt ở `#/admin`. Bỏ tiếng Ả Rập, còn bảy ngôn ngữ.
+
+## 1–4/12: màu và Studio
+
+- **4/12** Hướng dẫn lần đầu và nút "?". Màu đã lưu. Render được trên mọi thiết bị. Hộp hỏi trước khi rời trang. Vùng in nắp cân giữa.
+- **1–2/12** Màu nhạt dần vào Transparent theo Illustrator. Một đường nối nắp và thân cho 2D, 3D và render. Chế độ nhẹ cho máy không có card.
+
+## 11–30/11: dựng web
+
+- Studio 2D / 3D với 12 dáng son, mã Pantone, chuyển màu, logo. Archive 36 mẫu, trang chủ, nhiều ngôn ngữ, nền sáng / tối.
+- Xuất PNG / JPG / SVG / PDF. Render dò tia ngay trên máy khách, chạy tiếp ở góc màn hình khi thu nhỏ.

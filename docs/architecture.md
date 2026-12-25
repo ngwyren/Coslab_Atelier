@@ -60,12 +60,15 @@ the geometry of a layer (largest size that fits, Small/Medium/Large, Top/Middle/
 
 - Step 01, Shape, shows the customer's own design on all twelve shapes. `shape-photos` takes the pictures with
   `CL.photoBooth` (`js/render/hq-render.js`, the 3D view's renderer, in a worker where the browser can): beforehand, again after
-  each change of the design; until they are there the row shows the empty containers of the Design page
-  (`assets/models/photos`). `shape-carousel` moves them; it knows nothing of the design.
-- Between the stage and step 01 the lipstick itself carries over: `onStage` in `editor.js` hands the row a copy of the 2D
-  drawing or of the 3D picture where it stands, and the row moves it into the photo, or back.
+  each change of the design; a shape whose picture is still to come is not in the row yet. (The empty containers of
+  `assets/models/photos` are the Design page's.) `shape-carousel` moves them; it knows nothing of the design.
+- Between the stage and step 01 the lipstick itself carries over: `onStage` in `editor.js` hands the row the 3D view's own
+  canvas, and the row moves it into the photo, or back.
 - A change to the design: change `design`, then `pushHistory()` (undo step + saves the draft),
   then `render2DCanvas()` and, if the panel shows it, `renderStepPanel()`.
+- `renderStepPanel()` draws the panel anew. In it, change first and measure after: whatever reads a size between two
+  changes lays the whole panel out once more (`CL.slidePills()`, then `placeFonts`, scroll and focus). The list of
+  fonts is made once and kept (`fontPicker`).
 - 2D, the blend bar, 3D and the studio render must look the same: colours and fades come from
   `js/render/lipstick-svg.js` (`fadeColour`, `CLEAR_INK`) for all of them.
 

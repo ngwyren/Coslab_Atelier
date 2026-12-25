@@ -359,20 +359,22 @@
 
         /* ---- Font list: a search field and every font, its name on the left and `sample` in it on the right.
            at: { query, scroll }, kept by the caller while its panel is drawn again · pick(font): use it.
-           place() once it is on the page: brings the current font into view the first time. ---- */
+           place() once it is on the page: brings the current font into view the first time.
+           The list is made once and kept in `at`: more than 60 rows made again at each press held it up. ---- */
         const fontsAt = { text: { query: '', scroll: null }, box: { query: '', scroll: null } };
         /** Every lettering face's sheet, for the list: asked for when the list is first shown, or before that
          *  in a moment of rest (section 9). Not as the Studio opens: taking them into use held the page then. */
         const allFaces = () => CL.fonts.load().then(() => { allFaces.done = true; });
         const shownFonts = new Set(); // rows already drawn in their own font
         const fontPicker = (at, current, sample, pick) => {
+          if (at.kept) { at.kept.renew(current, sample, pick); return at.kept; }
           const fontList = CL.h('div.font-list', { role: 'group', 'aria-label': t('ui.fonts') },
             CL.fonts.GROUPS.map((g) => CL.h('section', null,
               g.fonts.map((font) => CL.h('button.font-row' + (current === font ? '.is-active' : ''), {
                 type: 'button',
                 'data-font': font,
                 'aria-pressed': String(current === font),
-                onclick: () => pick(font),
+                onclick: () => at.kept.pick(font),
               },
                 CL.h('span.font-row-name', { text: font }),
                 CL.h('span.font-row-sample', { text: sample, 'aria-hidden': 'true' })))
@@ -383,12 +385,13 @@
           // … and its sample waits unseen for it: drawn in a stand-in face first, it would jump when its own arrives
           const showFont = (row) => {
             const font = row.dataset.font, el = row.querySelector('.font-row-sample'), face = `18px '${font}'`;
+            const words = sample; // (typed on meanwhile: the row waits for the newer ones)
             shownFonts.add(font);
             el.style.fontFamily = `'${font}', sans-serif`;
             // (a face whose sheet is not in yet counts as "nothing to load": asked only once every sheet is)
-            if (!document.fonts || (allFaces.done && document.fonts.check(face, sample))) return;
+            if (!document.fonts || (allFaces.done && document.fonts.check(face, words))) { el.classList.remove('is-waiting'); return; }
             el.classList.add('is-waiting');
-            Promise.race([allFaces().then(() => document.fonts.load(face, sample)), new Promise((r) => setTimeout(r, 3000))]).catch(() => {}).then(() => el.classList.remove('is-waiting'));
+            Promise.race([allFaces().then(() => document.fonts.load(face, words)), new Promise((r) => setTimeout(r, 3000))]).catch(() => {}).then(() => { if (words === sample) el.classList.remove('is-waiting'); });
           };
           const rows = [...fontList.querySelectorAll('.font-row')];
           if ('IntersectionObserver' in window) {
@@ -438,7 +441,24 @@
             }
             fontList.scrollTop = at.scroll;
           };
-          return { search: fontSearch, list: fontList, place };
+          const renew = (nowOn, words, picked) => {
+            at.kept.pick = picked;
+            if (nowOn !== current) {
+              rows.forEach((row) => {
+                const on = row.dataset.font === nowOn;
+                if (on === row.classList.contains('is-active')) return;
+                row.classList.toggle('is-active', on);
+                row.setAttribute('aria-pressed', String(on));
+              });
+              current = nowOn;
+            }
+            if (words !== sample) {
+              sample = words;
+              rows.forEach((row) => { row.lastChild.textContent = words; if (shownFonts.has(row.dataset.font)) showFont(row); });
+            }
+          };
+          at.kept = { search: fontSearch, list: fontList, place, pick, renew };
+          return at.kept;
         };
 
         /* ==========================================================
@@ -959,8 +979,14 @@
             btn.setAttribute('aria-pressed', String(pId === activePart && !lipTarget));
             if (dot) dot.style.background = getPartHex(pId);
           });
-          fitTopRow();
-          // a narrow stage makes the bar scroll: the chosen chip is brought into view, and a fade shows the cut edge
+          const row = [partQuickBar.style.display, sideBar.style.display, inColours].join();
+          if (row !== topRow) { topRow = row; fitTopRow(); }
+          cancelAnimationFrame(chipSeen);
+          chipSeen = requestAnimationFrame(seeChip); // as the frame is laid out: not once more within the press
+        }
+        let topRow = '', chipSeen = 0;
+        /** A narrow stage makes the bar scroll: the chosen chip is brought into view, and a fade shows the cut edge. */
+        function seeChip() {
           const bar = partQuickBar;
           if (!bar.dataset.edges) {
             bar.dataset.edges = '1';
@@ -1023,8 +1049,10 @@
           syncBoxStage();
           syncPartChips();
           render2DCanvas();
-          renderStepPanel();
+          const underPhotos = shownStep === 'shape' && shapesUp && lipstick; // the row still covers the panel: the lipstick sets off first
+          if (!underPhotos) renderStepPanel();
           syncShapes(lipstick);
+          if (underPhotos) requestAnimationFrame(() => requestAnimationFrame(() => { if (root.isConnected && shownStep === 'shape') renderStepPanel(); }));
           syncSizes(!lipstick);
           photosAhead(); // the other side may be on show now
         }
@@ -1465,7 +1493,7 @@
               CL.download(url, `coslab-box-${design.model}.svg`);
               setTimeout(() => URL.revokeObjectURL(url), 4000);
             },
-            bits: { colourLine, colourTip, savedBox, inks: TEXT_CODES, fontPicker: (...args) => fontPicker(fontsAt.box, ...args) },
+            bits: { colourLine, colourTip, savedBox, inks: TEXT_CODES, fontPicker: (...args) => fontPicker(fontsAt.box, ...args), later: (fn) => { placeFonts = fn; } },
           });
           if (step === 'box-back') stepBody.append(buildBoxSummary());
         }
@@ -2192,16 +2220,18 @@
           }
 
           // Pressing a layer selects it and starts moving it in the same gesture
-          svgEl.querySelectorAll('[data-layer]').forEach((el) => {
+          const layerEls = [...svgEl.querySelectorAll('[data-layer]')];
+          const inkBoxes = layerEls.map((el) => { try { return el.getBBox(); } catch (err) { return null; } }); // all of them before any is changed
+          layerEls.forEach((el, i) => {
             const lid = el.getAttribute('data-layer');
             // the whole text block can be grabbed, not only the thin strokes
-            try {
-              const bb = el.getBBox();
+            const bb = inkBoxes[i];
+            if (bb) {
               const hit = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
               ['x', 'y', 'width', 'height'].forEach((k) => hit.setAttribute(k, bb[k]));
               hit.setAttribute('fill', 'transparent');
               el.prepend(hit);
-            } catch (err) {}
+            }
             el.addEventListener('pointerdown', (e) => {
               if (isSpaceDown || e.button !== 0) return;
               if (!deselected && lid === selectedLayerId && targetLayer) return; // its own move handler runs
@@ -2293,6 +2323,7 @@
           });
         }
 
+        let placeFonts = null; // the step just built has a list of fonts to bring to its place
         function renderStepPanel() {
           const step = steps()[activeStepIdx];
           // no panel: the row of photos covers it (the shapes; the sizes of a box on its own)
@@ -2326,6 +2357,9 @@
           else if (step.id === 'text') buildTextStep();
           else if (step.id === 'graphics') buildLogoStep();
           else buildBoxStep();
+          // the switches change the panel: first. What only measures it comes after, so it is laid out once
+          CL.slidePills();
+          if (placeFonts) { placeFonts(); placeFonts = null; }
           stepBody.scrollTop = keepScroll;
           stepBody.classList.toggle('is-still', same || panelIn(uncovered ? 160 : 0)); // else its sections fade in (CSS)
           if (keepFocus) focusBack(keepFocus);
@@ -3969,7 +4003,7 @@
             styleBar,
             fillBar
           ));
-          fonts.place();
+          placeFonts = fonts.place;
         }
 
         /* ==========================================================

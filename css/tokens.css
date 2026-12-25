@@ -32,11 +32,9 @@
   --lit: 0.018em; /* the chosen word of a switch turns a little bolder by an outline of this width: its letters keep their place */
   --track: #e6e6e9; /* every switch: a grey bar, and a white pill on the chosen one */
   --surface-2: #f7f7f7;
-  --surface-3: #eeeeee;
 
   /* Subtle Hairline Borders */
   --border: #ebebeb;
-  --border-strong: #000000;
 
   /* Typography: Deep Contrast Black & Muted Fog Gray */
   --text: #000000;
@@ -57,13 +55,11 @@
   --r-xs: 4px;
   --r-sm: 8px;
   --r-md: 14px;
-  --r-lg: 20px;
   --r-xl: 32px;
   --r-pill: 9999px;
   --r-card: 16px; /* cards of the Archive, Saved and the owner's review */
 
   /* Shadows: Soft editorial glow */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.03);
   --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.08);
 
   /* Typography */
@@ -100,9 +96,7 @@
   --surface: #141414;
   --track: #2b2b2d;
   --surface-2: #1c1c1c;
-  --surface-3: #262626;
   --border: #262626;
-  --border-strong: #ffffff;
   --text: #f4f4f4;
   --text-2: #d6d6d6;
   --muted: #8f8f8f;

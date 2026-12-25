@@ -137,7 +137,7 @@
       row(t('ui.place'), places(), placed || tx.move ? null : tx.spot, set('spot')),
       tx.dir === 'h' ? null : row(t('box.edge'), [['off', t('box.edgeOff')], ['on', t('box.edgeOn')]], tx.wrap ? 'on' : 'off', (v) => edit((b) => { free(b); b.text.wrap = v === 'on'; }))),
     section(...inkPicker(ink, (p) => edit((b) => { b.text.color = p.screen; b.text.pantone = p.code; }), bits)));
-    fonts.place();
+    bits.later(fonts.place);
   }
 
   function logo(body, ctx) {

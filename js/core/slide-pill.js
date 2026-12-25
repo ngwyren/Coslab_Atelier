@@ -26,11 +26,21 @@
   // which group this is: its kind, its place among groups of that kind on the page, and its buttons' labels
   const signature = (g) => g._slideSel + '#' + [...document.querySelectorAll(g._slideSel)].indexOf(g) + '|' + [...g.children].filter((c) => c.matches(g._slideItem)).map((c) => c.textContent.trim()).join('|');
 
+  // a panel drawn again has new switches that look as the old ones did: each look is read once. What the
+  // stylesheet can tell apart is in the key: the classes from the button up to the page, and the theme.
+  const looks = new Map();
+  const lookKey = (g, own) => {
+    let key = own;
+    for (let el = g; el; el = el.parentElement) key += '|' + el.tagName + (el.id || '') + '.' + (el === g ? el.className.replace(/\bhas-slide\b/, '').trim() : el.className);
+    return key;
+  };
   /** The look of an active button as the stylesheet gives it: read from a hidden copy in a copy
    *  of the group without the slide styling (the real button is not touched, so nothing flickers). */
   function lookOf(g, btn) {
-    const key = btn.className + '|' + (document.documentElement.getAttribute('data-theme') || '');
-    if (g._slideLook && g._slideLook.key === key) return g._slideLook;
+    const own = btn.className + '|' + (document.documentElement.getAttribute('data-theme') || '');
+    if (g._slideLook && g._slideLook.own === own) return g._slideLook.look;
+    const key = lookKey(g, own), known = looks.get(key);
+    if (known) { g._slideLook = { own, look: known }; return known; }
     const box = document.createElement(g.tagName);
     box.className = g.className.replace(/\bhas-slide\b/, '');
     box.setAttribute('aria-hidden', 'true');
@@ -40,38 +50,52 @@
     box.append(copy);
     (g.parentNode || document.body).append(box);
     const cs = getComputedStyle(copy);
-    const look = { key, bg: cs.backgroundColor, bgi: cs.backgroundImage, shadow: cs.boxShadow, radius: cs.borderRadius };
+    const look = { bg: cs.backgroundColor, bgi: cs.backgroundImage, shadow: cs.boxShadow, radius: cs.borderRadius };
     box.remove();
-    g._slideLook = look;
+    g._slideLook = { own, look };
+    if (!booting) looks.set(key, look); // while the page loads its styles may still be on their way
     return look;
   }
 
   const paint = (pill, look) => {
+    if (pill._look === look) return;
+    pill._look = look;
     pill.style.background = look.bgi && look.bgi !== 'none' ? look.bgi : look.bg;
     pill.style.boxShadow = look.shadow;
     pill.style.borderRadius = look.radius;
   };
 
-  function place(g, animate) {
-    const pill = g._slidePill;
-    const items = itemsOf(g);
+  const spotOf = (b, look) => ({ x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight, look });
+  /** Where a group's pill belongs: at its active button (null: it has none on show). Only reads. */
+  function goalOf(g) {
+    const items = g.isConnected ? itemsOf(g) : [];
     const btn = items.find((b) => b.classList.contains('is-active'));
-    if (!btn || !g.isConnected) { pill.style.opacity = '0'; return; }
-    const look = lookOf(g, btn);
-    const sig = signature(g);
-    last.set(sig, items.indexOf(btn));
-    const x = btn.offsetLeft, y = btn.offsetTop, w = btn.offsetWidth, h = btn.offsetHeight;
-    const same = g._slideAt && g._slideAt.x === x && g._slideAt.y === y && g._slideAt.w === w && g._slideAt.h === h;
+    if (!btn) return null;
+    last.set(signature(g), items.indexOf(btn));
+    return spotOf(btn, lookOf(g, btn));
+  }
+  /** Puts it there. Only writes; true: it was put there without a slide, which the next one must not begin from (place). */
+  function put(g, to, animate) {
+    const pill = g._slidePill;
+    if (!to) { pill.style.opacity = '0'; return false; }
+    const { x, y, w, h, look } = to, at = g._slideAt;
+    const same = at && at.x === x && at.y === y && at.w === w && at.h === h;
     if (pill.style.opacity !== '1') pill.style.transition = 'none'; // a pill not shown yet takes its colour at once
     paint(pill, look);
-    if (same && pill.style.opacity === '1') return;
-    pill.style.transition = animate && !booting && !reduce() && g._slideAt ? '' : 'none';
+    if (same && pill.style.opacity === '1') return false;
+    pill.style.transition = animate && !booting && !reduce() && at && !g.closest('details:not([open])') ? '' : 'none'; // (folded away: in its place when it is opened)
     pill.style.width = w + 'px';
     pill.style.height = h + 'px';
     pill.style.transform = `translate(${x}px, ${y}px)`;
     pill.style.opacity = '1';
-    g._slideAt = { x, y, w, h };
-    if (pill.style.transition === 'none') { void pill.offsetWidth; pill.style.transition = ''; }
+    g._slideAt = to;
+    return pill.style.transition === 'none';
+  }
+  /** Every group in the list, all read before any is written: in turns, each one laid the page out again. */
+  function place(list, animate) {
+    const goals = list.map(goalOf), jumped = list.filter((g, i) => put(g, goals[i], animate(g)));
+    jumped.forEach((g) => void g.offsetWidth); // each one: what is folded away is not laid out with the rest
+    jumped.forEach((g) => { g._slidePill.style.transition = ''; });
   }
 
   /** Gives every new switch on the page its pill. All of them together, reading first and writing after:
@@ -102,7 +126,7 @@
     // a group drawn again (the panel was re-rendered): its pill starts on the button that was active before
     fresh.forEach((f) => {
       const items = itemsOf(f.g), b = items[last.get(signature(f.g))];
-      if (b) f.from = { x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight, look: lookOf(f.g, items.find((x) => x.classList.contains('is-active')) || b) };
+      if (b) f.from = spotOf(b, lookOf(f.g, items.find((x) => x.classList.contains('is-active')) || b));
     });
     fresh.forEach(({ g, btns, from }) => {
       btns.forEach((b) => { b.style.transition = ''; });
@@ -120,12 +144,12 @@
     // slide to the active button now. (Waiting a frame let the size watcher below place the pill
     // first, without sliding, whenever the group was drawn inside a frame callback: it then
     // jumped on some changes and slid on others.)
-    fresh.forEach(({ g, from }) => {
-      if (from) g._slidePill.style.transition = '';
-      place(g, !!from);
+    fresh.forEach(({ g, from }) => { if (from) g._slidePill.style.transition = ''; });
+    place(fresh.map((f) => f.g), (g) => !!g._slideAt);
+    fresh.forEach(({ g }) => {
       // its buttons change size (fonts arriving, the window or a panel resized): follow without sliding
       if (window.ResizeObserver) {
-        g._slideRO = new ResizeObserver(() => place(g, false));
+        g._slideRO = new ResizeObserver(() => place([g], () => false));
         g._slideRO.observe(g);
         itemsOf(g).forEach((b) => g._slideRO.observe(b));
       }
@@ -137,8 +161,10 @@
     queued = false;
     groups.forEach((g) => { if (!g.isConnected) { g._slideRO && g._slideRO.disconnect(); groups.delete(g); } });
     attachAll();
-    groups.forEach((g) => place(g, true));
+    place([...groups], () => true);
   }
+  /** For a panel just drawn: its switches get their pills now, before anything else in it is measured. */
+  CL.slidePills = attachAll;
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(scan); } };
 
   function start() {
@@ -156,7 +182,7 @@
       queue();
     }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     new MutationObserver(queue).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    window.addEventListener('resize', queue, { passive: true });
+    window.addEventListener('resize', () => { looks.clear(); queue(); }, { passive: true }); // another width can have other looks
     const settle = () => { queue(); setTimeout(() => { booting = false; }, 400); };
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(settle); else settle();
     queue();

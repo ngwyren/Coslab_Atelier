@@ -13,7 +13,8 @@ An online studio for designing Korean lip tint packaging (OEM / ODM): pick a con
 - **Add type and a logo** — set your brand name, or upload a PNG, SVG or JPG that fits itself to the print area.
 - **Check it in 2D and 3D** — flat print layout, a 3D view you can turn, and a high-quality studio render.
 - **Export** — PNG (transparent), JPG, editable SVG artwork, and a PDF production spec sheet.
-- **Start from the Archive** — 36 finished designs you can open and customise.
+- **Start from the Archive** — 134 finished lip tints and 12 paper boxes you can open and customise.
+- **Design the box too** — a paper box that fits the container, as a print-ready die-cut file.
 - **Save your work** — designs stay in your browser, with backup and restore.
 
 Available in Vietnamese, English, Korean, Japanese, Chinese, French and Spanish, with light and dark themes.
@@ -26,7 +27,7 @@ No install and no build step. Serve the folder with any static server:
 
 ```bash
 git clone https://github.com/ngwyren/Coslab_Atelier.git
-cd Coslab
+cd Coslab_Atelier
 python3 -m http.server 8000
 ```
 
@@ -40,14 +41,15 @@ Then open `http://localhost:8000`.
 | `css/` | Styles, including the dark theme |
 | `js/core/` | Helpers every page uses: elements, storage, toasts and dialogs, menu |
 | `js/pages/` | Home, Design, Studio editor, Archive, Saved |
-| `js/studio/` | Studio parts that stand on their own: number boxes, leave dialog, tour |
+| `js/components/` | Colour picker, the row of shapes, the glass rim |
+| `js/studio/` | Studio parts that stand on their own: the box, shape photos, number boxes, leave dialog, tour |
 | `js/render/` | 2D artwork, 3D preview, high-quality render, exports |
 | `js/data/` | Containers, templates, fonts, Pantone colours |
 | `js/i18n/` | The seven languages |
 | `assets/` | 3D models, lighting, Archive and home images |
-| `server/render-worker/` | Optional AI render service (see its README) |
-| `docs/` | How the site is built (`architecture.md`), the Archive render recipe, notes |
-| `tools/`, `tests/` | Code checks and browser checks (see `tests/README.md`) |
+| `server/` | Two optional services: the shared Archive and AI renders (see their READMEs) |
+| `docs/` | Start at `handoff.md`; how the site is built is in `architecture.md` |
+| `tools/`, `tests/` | Code checks, the Archive render kit, browser checks (see `tests/README.md`) |
 
 ## Contact
 
