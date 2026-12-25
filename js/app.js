@@ -100,13 +100,14 @@
     'js/studio/shape-photos.js?v=13',
     'js/studio/box-stage.js?v=10',
     'js/studio/box-panel.js?v=9',
-    'js/pages/editor.js?v=207',
+    'js/pages/editor.js?v=208',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
     if (!studioLoad) {
       // asked for together, run one by one in order
-      STUDIO.forEach((src) => document.head.append(CL.h('link', { rel: 'preload', as: 'script', href: src })));
+      // (the 3D library with them: the Studio makes its 3D view as it opens)
+      [...STUDIO, ...(CL.slowNet() ? [] : ['vendor/three.min.js'])].forEach((src) => document.head.append(CL.h('link', { rel: 'preload', as: 'script', href: src })));
       studioLoad = STUDIO.reduce((p, src) => p.then(() => CL.loadScript(src)), Promise.resolve())
         .catch((err) => { studioLoad = null; throw err; }); // a failed load may be tried again
     }
@@ -313,7 +314,7 @@
       CL.loadStudio().then(
         () => {
           if (location.hash !== want) return;
-          comeIn(() => render(opts));
+          comeIn(() => render(opts), () => document.body.classList.remove('route-entering')); // (the way in that began before the scripts were here ends with this one)
         },
         (err) => {
           console.error('[router] the Studio could not load', err);

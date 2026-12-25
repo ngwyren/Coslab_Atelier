@@ -12,6 +12,11 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 ## Đã xong (đã push lên main)
 
+- **Khung 3D dựng cùng lúc với trang Studio** (25/12). Trước đây 3D chỉ dựng khi chuột đứng yên một lúc, nên mở hay refresh
+  Studio rồi bấm Shape ngay thì cây son bay đi như tờ giấy phẳng; vào 3D một lần rồi mới đúng. Giờ `raise3D` (`editor.js`)
+  dựng khung 3D ngầm dưới hình 2D trước khi trang hiện ra (`CL.ahead`), three.js tải cùng các file Studio (`CL.loadStudio`),
+  máy chậm thì làm tiếp từng phần ngắn, không chờ chuột. Bấm Shape sớm hơn nữa thì chờ 3D tối đa 0,9 s rồi mới đi (`hurry3D`).
+  Mạng yếu hoặc tiết kiệm dữ liệu (`CL.slowNet`) thì không tải trước. Bấm 3D lúc son đang quay về 2D: giờ được nhớ (`rise`).
 - **CL-SC02 theo mẫu in: nắp 30 / thân 45 mm** (24/12, chủ dự án chọn). File Blender R14 là 31 / 44; trên web đường ráp, cổ và ren
   dời lên 1 mm, phần thành thẳng bù lại (`containers.js`, `assets/models/cl-sc02.bin`). **Xuất lại từ R14 sẽ mất chỗ sửa này**
   trừ khi file Blender cũng được đổi. Ảnh vỏ trống đã dựng lại; 13 ảnh Archive của dáng này và ảnh bộ Froggy
@@ -37,7 +42,7 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
   - Cuộn nhanh (`RUSH`) thì các thẻ kế tiếp có sẵn, không đợi hiện dần; cuộn chậm vẫn trồi lên như cũ.
   - Ảnh tan vào bằng `animate` thay cho CSS transition: transition bị `content-visibility` giữ lại, cuộn tới nơi mới chạy nên thấy ô màu trơn. Thẻ đã tới gần thì giữ nguyên hình (`is-drawn`).
   - Thẻ trồi lên cùng lúc với ảnh của nó (đợi tối đa 1,8 giây); nền chờ là màu giấy của ảnh `#eeebe6`, không còn ô hồng, ô xám.
-  - Liptint / Packaging / Concept và Archive / Community hòa thẳng vào nhau (`swap`): lưới cũ nằm dưới tới khi lưới mới che hết.
+  - Chuyển Liptint / Packaging / Concept, Archive / Community: lần nào các thẻ cũng trồi lên y như lúc refresh trang (`riseAgain`, chủ dự án chọn). Ảnh đầu của hai mục kia tải sẵn lúc rảnh.
 - **2D → Shape: hết khựng lúc bấm** (25/12, đo bằng chuột thật ngay sau khi đổi màu).
   - Khung 3D đang ẩn giữ nguyên cỡ (`_misfit` trong `preview3d.js`). Trước đây mỗi lần về 2D nó bị thu còn 300×300, lần bấm sau phải cấp lại bộ nhớ hình.
   - Chuột nằm trên nút Shape thì không chụp ảnh nào (`busy` của `photos` trong `editor.js`); trước đây lại chụp dồn đúng lúc bấm. Ảnh còn thiếu được chụp

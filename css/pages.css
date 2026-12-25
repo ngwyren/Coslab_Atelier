@@ -410,9 +410,6 @@
 .gallery-page > .page-head ~ div:not([hidden]) { animation: gallery-in 0.32s ease both; }
 @keyframes gallery-in { from { opacity: 0.004; transform: translateY(6px); } } /* 0.004: drawn before it is seen (base.css, faceWait) */
 @media (prefers-reduced-motion: reduce) { .gallery-page > .page-head ~ div { animation: none !important; } }
-/* one list melting in over another (js/pages/gallery.js, swap): it brings the page's own ground with it */
-.gallery-page { position: relative; }
-.gallery-page .is-over { position: relative; z-index: 1; min-height: 100vh; background: var(--bg); opacity: 0.004; }
 .gallery-empty { margin: 8px 0 40px; font-size: 14px; color: var(--muted); }
 .gallery-empty[hidden] { display: none; }
 /* the author of a community design, under its name */

@@ -45,47 +45,7 @@
         CL.h('h1.sr-only', { text: t('gallery.title') }),
         CL.h('div.gallery-heads', null,
           CL.h('div.gallery-tabs', { role: 'tablist', 'aria-label': t('gallery.title'), onkeydown: onTabKey }, ...tabs), kindBar));
-      // One list gives way to another: the new one melts in over the old, which stays where it stands until it is
-      // covered, so the page is never white between them. It begins once the pictures in sight are here (half a
-      // second at most). Pressed back meanwhile, it melts away again.
-      let turn = null; // { low, high, up: which of them stays, fade }
-      const settle = () => {
-        if (!turn) return;
-        const { low, high, up, fade } = turn;
-        turn = null;
-        high.classList.remove('is-over', 'is-awaited');
-        if (fade) { fade.onfinish = null; fade.cancel(); }
-        ['position', 'left', 'top', 'width'].forEach((k) => { low.style[k] = ''; });
-        low.inert = high.inert = false;
-        (up ? low : high).hidden = true;
-      };
-      const swap = (from, to, draw) => {
-        if (turn && ((turn.low === from && turn.high === to) || (turn.low === to && turn.high === from))) {
-          turn.up = to === turn.high;
-          turn.low.inert = turn.up;
-          turn.high.inert = !turn.up;
-          if (turn.fade) turn.fade.reverse(); else if (!turn.up) settle();
-          return;
-        }
-        settle();
-        to.style.animation = 'none'; // the page's own entrance (gallery-in) is for the first one only
-        if (still || !to.animate) { from.hidden = true; to.hidden = false; draw(); return; }
-        const { offsetLeft: x, offsetTop: y, offsetWidth: w } = from;
-        Object.assign(from.style, { position: 'absolute', left: x + 'px', top: y + 'px', width: w + 'px' });
-        from.inert = true;
-        to.hidden = false;
-        to.classList.add('is-over', 'is-awaited');
-        draw();
-        const me = turn = { low: from, high: to, up: true, fade: null };
-        const pics = [...to.querySelectorAll('.sc-tube > img')].slice(0, 24).filter((pic) => { const r = pic.closest('.sc-card').getBoundingClientRect(); return r.width && r.top < window.innerHeight; });
-        Promise.race([Promise.all(pics.map((pic) => pic.decode().catch(() => {}))), new Promise((late) => setTimeout(late, 500))]).then(() => {
-          if (turn !== me) return;
-          to.classList.remove('is-awaited');
-          me.fade = to.animate([{ opacity: 0.004 }, { opacity: 1 }], { duration: 360, easing: 'ease', fill: 'both' });
-          me.fade.onfinish = settle;
-        });
-      };
-      let tabAt = null, kindAt = -1;
+      let opened = false; // the page's first list is on show
       function show(id) {
         tabs.forEach((b) => {
           const on = b.dataset.id === id;
@@ -93,18 +53,18 @@
           b.setAttribute('aria-selected', String(on));
           b.tabIndex = on ? 0 : -1;
         });
-        const [from, to] = id === 'archive' ? [own, grid] : [grid, own];
-        if (tabAt === null) { from.hidden = true; to.hidden = false; } else if (tabAt !== id) swap(from, to, () => {});
-        tabAt = id;
-        kindBar.inert = to !== grid; // the three parts are the Archive's: faded out over Community
+        const to = id === 'archive' ? grid : own, other = to.hidden;
+        grid.hidden = to !== grid;
+        own.hidden = to !== own;
+        kindBar.inert = grid.hidden; // the three parts are the Archive's: faded out over Community
+        if (opened && other) riseAgain(to);
         try { sessionStorage.setItem('coslab.galleryTab', id); } catch (e) { /* private mode */ }
       }
       function showKind(i) {
         kindBtns.forEach((b, k) => { b.classList.toggle('is-active', k === i); b.setAttribute('aria-pressed', String(k === i)); });
-        if (i === kindAt) return;
-        const from = grids[kindAt], draw = () => { if (!grids[i].firstChild) renderCards(i, !!from); };
-        kindAt = i;
-        if (from) swap(from, grids[i], draw); else { grids[i].hidden = false; draw(); }
+        if (!grids[i].hidden) return;
+        grids.forEach((g, k) => { g.hidden = k !== i; });
+        if (!grids[i].firstChild) renderCards(i); else riseAgain(grids[i]);
         try { sessionStorage.setItem('coslab.galleryKind', KINDS[i]); } catch (e) { /* private mode */ }
       }
 
@@ -121,7 +81,7 @@
         entries.forEach((e) => {
           if (!e.isIntersecting) return;
           revealer.unobserve(e.target);
-          e.target.style.setProperty('--rd', `${Math.min(n++, 6) * 45}ms`);
+          e.target.style.setProperty('--rd', `${Math.min(n++, 6) * 70}ms`);
           // with its picture: risen before that was here (a first visit), the card was a plain sheet at first
           const pic = e.target.querySelector('.is-coming'), rise = () => { soon.unobserve(e.target); waiting.delete(e.target); e.target.classList.add('is-in'); };
           if (pic) Promise.race([pic._here, new Promise((late) => setTimeout(late, 1800))]).then(rise); else rise();
@@ -129,7 +89,7 @@
           // (one card after another: all those of a screen in one go made a frame of 0.15 s)
           if (e.target._near) setTimeout(() => whenIdle(e.target._near), 1200 + n * 110);
         });
-      }, { rootMargin: '0px 0px -2% 0px' }) : null;
+      }, { rootMargin: '0px 0px -6% 0px' }) : null;
       const waiting = new Set(); // cards yet to rise, in the next two screens
       const soon = revealer && new IntersectionObserver((entries) => entries.forEach((e) => {
         waiting[e.isIntersecting ? 'add' : 'delete'](e.target);
@@ -145,13 +105,16 @@
         root.querySelectorAll('.sc-rise.is-in').forEach((c) => c.classList.remove('sc-rise')); // those on their way too
       };
       if (revealer) window.addEventListener('scroll', onScroll, { passive: true });
-      const reveal = (box, there) => {
-        if (!revealer || ctx.rerender) return; // a language change redraws the cards in place: no rise again
-        const fresh = [...box.querySelectorAll('.sc-card:not(.sc-rise, .is-in)')];
-        // there: those in sight come with their list (swap), only the ones further down rise
-        const inSight = there ? fresh.filter((c) => c.getBoundingClientRect().top < window.innerHeight) : [];
-        inSight.forEach((c) => c.classList.add('is-in', 'is-drawn'));
-        fresh.filter((c) => !inSight.includes(c)).forEach((c) => { c.classList.add('sc-rise'); revealer.observe(c); soon.observe(c); });
+      const reveal = (box) => {
+        if (!revealer || (ctx.rerender && !opened)) return; // a language change redraws the cards in place: no rise again
+        box.querySelectorAll('.sc-card:not(.sc-rise, .is-in)').forEach((c) => { c.classList.add('sc-rise'); revealer.observe(c); soon.observe(c); });
+      };
+      // Another list comes on show: its cards in sight rise just as they do when the page is opened, each time
+      const riseAgain = (box) => {
+        if (!revealer) return;
+        [...box.querySelectorAll('.sc-card')].filter((c) => { const r = c.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < window.innerHeight; })
+          .forEach((c) => c.classList.remove('sc-rise', 'is-in'));
+        reveal(box);
       };
 
       const photo = (id) => `assets/archive/${id}.webp?v=44`, photo4k = (id) => `assets/archive/4k/${id}.webp?v=7`;
@@ -166,7 +129,7 @@
         const here = () => {
           arrived();
           pic.classList.remove('is-coming');
-          if (!still && pic.closest('.is-in') && !pic.closest('.is-awaited')) pic.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease' });
+          if (!still && pic.closest('.is-in') ) pic.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease' });
         };
         pic.addEventListener('load', () => (pic.decode ? pic.decode().then(here, here) : here()), { once: true });
         pic.addEventListener('error', here, { once: true });
@@ -245,7 +208,7 @@
       if (entry) mixSeeds.set(entry, seed);
       const END = ['', '-box', '-set']; // which of a design's pictures
 
-      function renderCards(kind, there) {
+      function renderCards(kind) {
         const box = grids[kind], boxed = kind > 0;
         // the first row or two at once and first in line; the rest are fetched while the page is idle,
         // so they are there before they are scrolled to (each is about 10 KB)
@@ -259,12 +222,12 @@
             part.appendChild(makeCard({ design, title: t('templates.' + tplId), img: photo(tplId + end), large: photo4k(tplId + end), first: from + k < 8, archiveId: tplId, boxed, shots: kind === 2 }));
           });
           box.appendChild(part);
-          reveal(box, there && !from);
+          reveal(box);
         };
         // The cards in sight are built with the page; the rest a few at a time, one batch a frame.
         // All 134 at once held the page's entrance about 50-75 ms (a fast desktop; far more on a phone).
         // (Come back to: every card at once, so the place scrolled to is there to restore.)
-        const FIRST = (back && !there) || ctx.rerender ? all.length : 16, STEP = 18;
+        const FIRST = !opened && (back || ctx.rerender) ? all.length : 16, STEP = 18;
         build(0, FIRST);
         let at = FIRST;
         // a screen and a half of them at once, whatever the screen: the rest come only after the entrance
@@ -540,9 +503,9 @@
       try { lastTab = sessionStorage.getItem('coslab.galleryTab'); lastKind = sessionStorage.getItem('coslab.galleryKind'); } catch (e) { /* storage blocked */ }
       showKind(Math.max(0, KINDS.indexOf(lastKind)));
       show(lastTab === 'community' ? 'community' : 'archive');
+      opened = true;
       // the first pictures of the other two parts, fetched at rest: the first press on their names finds them here
-      const net = navigator.connection;
-      if (!net || !(net.saveData || /2g$/.test(net.effectiveType || ''))) {
+      if (!CL.slowNet()) {
         CL.shown.then(() => setTimeout(() => whenIdle(() => {
           if (root.isConnected) KINDS.forEach((_, k) => { if (!grids[k].firstChild) CL.templates.mixedSamples(seed, k > 0).slice(0, 12).forEach(([id]) => { new Image().src = photo(id + END[k]); }); });
         }), 1800));

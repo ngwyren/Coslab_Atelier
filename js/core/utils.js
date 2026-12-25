@@ -31,6 +31,8 @@
     return scripts.get(src);
   };
   CL.loadThree = () => CL.loadScript('vendor/three.min.js');
+  /** A data saver or a very slow line: nothing is fetched ahead there. */
+  CL.slowNet = () => { const net = navigator.connection; return !!net && (net.saveData || /^(slow-2g|2g)$/.test(net.effectiveType || '')); };
   CL.loadPdf = () => CL.loadScript('vendor/jspdf.umd.min.js');
 
   CL.esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
