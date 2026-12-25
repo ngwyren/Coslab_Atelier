@@ -343,7 +343,7 @@
     const pose = ({ area: a, turn = 0 }) => ({ cx: a.x + a.w / 2, cy: a.y + a.h / 2, long: turn ? a.h : a.w, across: turn ? a.w : a.h, turn });
     /** The same on its way. */
     const poseOf = (m) => {
-      const k = 1 - Math.pow(1 - CL.clamp((performance.now() - m.t0) / GLIDE, 0, 1), 4), p = {};
+      const t = performance.now() - m.t0, k = m.shape ? CL.studio.turnPace(t) : 1 - Math.pow(1 - CL.clamp(t / GLIDE, 0, 1), 4), p = {};
       Object.keys(m.to).forEach((n) => { p[n] = mix(m.from[n], m.to[n], k); });
       return p;
     };
@@ -361,8 +361,9 @@
     }
 
     /* ---- a change of the lettering or the logo on the flat sheet ----
-       The sheet is drawn anew under it at once. What only went somewhere else, or got another size, glides there; another font,
-       word, colour or picture fades in where it belongs while the old one fades out, both on the same middle, as on the lipstick. */
+       The sheet is drawn anew under it at once. What only went somewhere else, or got another size, glides there; the letters of
+       another font or colour come out of the old ones (letter-morph.js, as on the lipstick); another word or picture fades in where
+       it belongs while the old one fades out. */
     /** One of them as it is drawn on a sheet, or null. */
     const drawnOn = (sheet, what) => {
       const n = sheet && sheet.querySelector(`[data-box-items] [data-box-${what}]`);
@@ -376,7 +377,8 @@
       lifts.append(s);
       return s;
     };
-    const SWAP = { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }; // the same as the lipstick's (editor.js render2DCanvas)
+    const SWAP = { duration: 260, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' };
+    const wordsOf = (n) => n && (n.querySelector('[data-box-text]') || n); // without the sides they are cut at
     const dim = (s, from, to, opts) => s.animate([{ opacity: from }, { opacity: to }], Object.assign({ easing: 'linear', fill: 'both' }, opts));
     /** They are where they go: drawn on the sheet itself again. */
     function land(what) {
@@ -384,6 +386,7 @@
         const m = moves[n];
         if (!m) return;
         delete moves[n];
+        if (m.shape) m.shape.stop();
         m.own.style.visibility = '';
         m.s.remove();
       });
@@ -393,7 +396,7 @@
       if (gone || !L || !W) return;
       Object.keys(moves).forEach((n) => {
         const m = moves[n], b = m.base;
-        if (performance.now() - m.t0 >= GLIDE) { land(n); return; }
+        if (!m.shape && performance.now() - m.t0 >= GLIDE) { land(n); return; }
         if (!m.glides) return;
         const p = poseOf(m);
         m.s.style.transform = `translate(${CL.round(((p.cx - b.cx) / L.W) * 100, 3)}%, ${CL.round(((p.cy - b.cy) / L.H) * 100, 3)}%) rotate(${CL.round(p.turn - b.turn, 2)}deg) scale(${CL.round(p.long / b.long, 4)})`;
@@ -408,6 +411,18 @@
       const seen = m ? +getComputedStyle(m.s).opacity : 1; // one still fading in goes on from there
       if (!m && same && from && to && Object.keys(to).every((n) => Math.abs(to[n] - from[n]) < 0.01)) return;
       delete moves[what];
+      if (m && m.shape) m.shape.stop();
+      const turns = !same && own && from && what === 'text' && before.looks.words === now.looks.words;
+      const shape = turns && CL.studio.reshape(m && m.shape ? m.shape.now() : CL.studio.letters(wordsOf(m ? m.s.firstElementChild : drawnOn(before.sheet, what))), CL.studio.letters(wordsOf(own)));
+      if (shape) {
+        const s = lift(own.cloneNode(true));
+        wordsOf(s.firstElementChild).replaceWith(shape.el);
+        own.style.visibility = 'hidden';
+        if (m) m.s.remove(); else old.style.visibility = 'hidden';
+        moves[what] = { s, own, base: to, from, to, shape, t0: performance.now() };
+        shape.play(() => { if (moves[what] && moves[what].shape === shape) { land(what); paintFrame(); } });
+        return;
+      }
       if (from && !(same && own)) {
         const s = m ? m.s : old && lift(old);
         if (s) dim(s, seen, 0, SWAP).finished.then(() => s.remove(), () => {});
@@ -423,7 +438,7 @@
       moves[what] = { s, own, base, from: from || to, to, glides, t0: performance.now() };
     }
     /** What they look like, wherever they stand. */
-    const lookOf = ({ text: x, logo: g }) => ({ text: x ? JSON.stringify([x.content, x.font, x.weight, x.italic, x.color]) : '', logo: g ? `${g.src}` : '' });
+    const lookOf = ({ text: x, logo: g }) => ({ text: x ? JSON.stringify([x.content, x.font, x.weight, x.italic, x.color]) : '', logo: g ? `${g.src}` : '', words: x ? x.content : '' });
     /** What a pointer is on: { what, corner }, the one in the frame first, then the lettering, the logo, the words on the back. */
     function under(e) {
       if (!byHand() || !L) return null;

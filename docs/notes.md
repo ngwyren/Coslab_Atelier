@@ -97,9 +97,11 @@ theo size cây son.
   hay đáy. `move` tính từ giữa mặt trước kèm mã son (`on`), nên đổi cỡ son thì chữ vẫn nằm đúng nếp gấp đó. `move` không có `on` là bản cũ, tính
   từ chỗ Size và Place đặt. Bấm Size thì bỏ `scale`, bấm Place chỉ lên xuống. Khung xanh và kéo thả ở `box-stage.js`, chỗ của từng món: `CL.box.marks`.
 - **Đổi font trên hộp mẫu** (`reface`): lần đầu đổi thì ghi lại chỗ chữ đang chiếm (`at.from`), font nào cũng lấp vừa chỗ đó và chung một tâm.
-- **Chữ đổi một mình, nền đứng yên** (`send` trong `box-stage.js`): chỉ đổi chỗ, cỡ, hướng thì lướt tới; đổi font, màu, nội dung thì chữ
-  cũ mờ đi trong lúc chữ mới hiện, cùng một tâm, 260 ms, y như bên son (`render2DCanvas`). Từng thử cho chữ cũ tắt hẳn rồi chữ mới mới hiện:
-  khách thấy kém mượt, đừng làm lại.
+- **Chữ đổi một mình, nền đứng yên** (`send` trong `box-stage.js`): chỉ đổi chỗ, cỡ, hướng thì lướt tới; đổi font hay màu chữ thì
+  nét cũ chảy thành nét mới, y như bên son (`turnWords` trong `editor.js`); đổi nội dung thì mờ chuyển 260 ms, cùng một tâm.
+- **Nét chữ chảy từ font này sang font kia** (`js/studio/letter-morph.js`): mờ chuyển kiểu nào khách cũng thấy là nhấp nháy, đừng quay lại.
+  Thông số của chữ cũ phải đọc khi nó còn trong trang (`getComputedStyle` thành rỗng sau khi gỡ: chữ từng bị bẹp). Bấm font liên tục thì chảy
+  tiếp từ hình đang dở. Không đổi hình được (khác số dòng, chữ lật) thì về mờ chuyển.
 - **`CL.box.marks` trả về bản riêng:** ảnh hàng Size vẽ hộp của cỡ khác cùng lúc, từng ghi đè chỗ của chữ và khung xanh nhảy ra ngoài.
 - **Đang kéo thì vẽ nhẹ** (`live`): ảnh hộp nhỏ hơn, thả tay 180 ms mới vẽ nét. Ở 2D, ảnh cho bản 3D đợi 0,7 giây sau lần đổi cuối; bấm 3D
   sớm hơn thì vẽ ngay rồi mới gập.
