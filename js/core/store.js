@@ -14,19 +14,13 @@
     catch (e) { console.warn('[store] write failed', e); return false; }
   }
 
-  function detectLang() {
-    const nav = (navigator.languages || [navigator.language || 'vi']).map((l) => l.slice(0, 2).toLowerCase());
-    const supported = I18N.LANGS.map((l) => l.code);
-    return nav.find((l) => supported.includes(l)) || 'vi';
-  }
-
   const designs = () => {
     const list = read(K.designs, []);
     return Array.isArray(list) ? list.map((d) => CL.safeDesign(d)).filter(Boolean) : [];
   };
 
   const defaults = () => ({
-    lang: detectLang(),
+    lang: I18N.guess(),
     theme: 'light',
     highQuality3D: true,
     exportDPI: 300,

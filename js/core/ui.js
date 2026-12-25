@@ -341,9 +341,10 @@
         return false;
       }
     }
-    const draw = (v, f) => {
-      const X = CL.exporter;
+    const draw = async (v, f) => {
       if (f === 'render') return loadPhoto().then((im) => [im]);
+      await CL.loadMaker();
+      const X = CL.exporter;
       if (v === 'box') return CL.loadStudio().then(() => CL.box.flatCanvas(CL.box.of(design), design.model, { px: 7, cut: true })).then((c) => [c]);
       if (f === 'pdf') return X.specPreview(design, v);
       if (f === 'svg') return X.renderCanvas(design, { scale: 1.5, dieline: (CL.store.settings || {}).outlineVector !== false }).then((c) => [c]);
@@ -391,7 +392,7 @@
         CL.store.saveSettings(fmt === 'render' ? { exportDPI: dpi } : { exportView: view, exportFormat: fmt, exportDPI: dpi });
         const ok = fmt === 'render' ? await savePhoto()
           : view === 'box' ? await CL.loadStudio().then(() => CL.box.save(design, fmt))
-            : await CL.exporter.exportDesign(design, fmt, view);
+            : await CL.loadMaker().then(() => CL.exporter.exportDesign(design, fmt, view));
         saveBtn.disabled = false;
         if (ok && open) close();
       },

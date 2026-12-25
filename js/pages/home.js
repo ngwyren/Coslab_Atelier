@@ -80,8 +80,8 @@
         CL.h('img', {
           loading: 'lazy', decoding: 'async', width: 2560, height: 1440, alt: t(w.altKey),
           sizes: full ? '100vw' : '(max-width: 760px) 100vw, 50vw',
-          // sharp on retina: 1280 / 2560 / 3840 wide (exported from the full-size originals)
-          srcset: [1280, 2560, 3840].filter((x) => x <= (w.max || 3840)).map((x) => `${w.src}-${x}.webp ${x}w`).join(', '),
+          // sharp on retina: 800 (phones) / 1280 / 2560 / 3840 wide (exported from the full-size originals)
+          srcset: [800, 1280, 2560, 3840].filter((x) => x <= (w.max || 3840)).map((x) => `${w.src}-${x}.webp ${x}w`).join(', '),
           src: `${w.src}-1280.webp`,
         }));
       const works = CL.h('section.lp-works#worksSection', { 'aria-label': t('home.worksLabel') },
@@ -106,15 +106,15 @@
       cta.addEventListener('pointermove', glint);
       cta.addEventListener('pointerdown', glint);
       // and light travels round its rim, the film behind bent through it as through a lens (js/components/glass-rim.js)
-      // Making it (a graphics context and its program) holds every frame up for 0.1-0.3 s in a browser that
-      // has not made one before. On a first page that happens while the page is not on show yet (js/app.js
-      // shows it once its frames come evenly); coming from another page, once this one has come in and is
-      // at rest. Until the drawn glass melts in, the CSS glass is on show.
+      // Making it (a graphics context and its program) holds the page for 0.1-0.5 s in a browser that has not
+      // made one before: so it waits until the page is on show and at rest. Made while the page was still unseen,
+      // it kept a first visit waiting that long. Until the drawn glass melts in, the CSS glass is on show, and
+      // it stays where there is no graphics card to draw it (html.is-lite).
       let rim = null, left = false;
       const makeRim = () => { if (!left) rim = CL.glassRim(cta, { backdrop: film }); };
-      if (!CL.glassRim) { /* the CSS glass alone */ }
-      else if (!document.documentElement.classList.contains('has-face')) makeRim();
-      else setTimeout(() => (window.requestIdleCallback || ((fn) => setTimeout(fn, 200)))(makeRim, { timeout: 1500 }), 1300);
+      if (CL.glassRim && !document.documentElement.classList.contains('is-lite')) {
+        CL.shown.then(() => setTimeout(() => (window.requestIdleCallback || ((fn) => setTimeout(fn, 200)))(makeRim, { timeout: 1500 }), 1000));
+      }
 
       root.append(hero, works);
       container.appendChild(root);

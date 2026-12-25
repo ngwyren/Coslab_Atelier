@@ -142,8 +142,10 @@
   }
 
   /** Number in the page language (decimal comma in FR/ES/VI, grouping for the MOQ). */
+  const formats = {}; // one for each language: making one costs far more than using it (three a card, 134 cards)
   function num(v) {
-    try { return new Intl.NumberFormat(I18N.meta.locale).format(v); } catch (e) { return String(v); }
+    const { locale } = I18N.meta;
+    try { return (formats[locale] || (formats[locale] = new Intl.NumberFormat(locale))).format(v); } catch (e) { return String(v); }
   }
 
   /** Width × height, e.g. "Ø26.7 × 60.5 mm" or "20 × 71 mm": every square shape and box is as deep as it is wide.

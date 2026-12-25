@@ -225,9 +225,10 @@
           reveal(box);
         };
         // The cards in sight are built with the page; the rest a few at a time, one batch a frame.
-        // All 134 at once held the page's entrance about 50-75 ms (a fast desktop; far more on a phone).
+        // All 134 at once held the page's entrance about 50-75 ms (a fast desktop; far more on a phone, where
+        // eight are more than its first screen).
         // (Come back to: every card at once, so the place scrolled to is there to restore.)
-        const FIRST = !opened && (back || ctx.rerender) ? all.length : 16, STEP = 18;
+        const FIRST = !opened && (back || ctx.rerender) ? all.length : window.innerWidth < 700 ? 8 : 16, STEP = 8;
         build(0, FIRST);
         let at = FIRST;
         // a screen and a half of them at once, whatever the screen: the rest come only after the entrance
@@ -243,7 +244,11 @@
           build(at, at + STEP);
           at += STEP;
           if (at < all.length) requestAnimationFrame(more);
-          else whenIdle(() => box.querySelectorAll('.sc-tube img[loading="lazy"]').forEach((im) => { im.loading = 'eager'; }));
+          else {
+            // a dozen a moment: all at once, 120 pictures asked for held a phone for 0.2 s
+            const ask = () => { const left = box.querySelectorAll('.sc-tube img[loading="lazy"]'); [...left].slice(0, 12).forEach((im) => { im.loading = 'eager'; }); if (left.length > 12) whenIdle(ask); };
+            whenIdle(ask);
+          }
         };
         if (at >= all.length) return;
         // The rest wait until the first cards have risen, or the visitor scrolls: built in the frames of

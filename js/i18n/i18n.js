@@ -4,6 +4,7 @@
    - Nested keys: t('nav.home')
    - Interpolation: t('x.y', { n: 3 }) replaces {n}
    - Falls back to English, then to the key itself.
+   - index.html brings Vietnamese and English; I18N.load(code) fetches another language when it is chosen.
    ========================================================== */
 (function (global) {
   const LANGS = [
@@ -16,7 +17,11 @@
     { code: 'es', name: 'Español', en: 'Spanish', dir: 'ltr', locale: 'es-ES' },
   ];
 
-  const dicts = {};
+  // The languages fetched when they are chosen: all seven at once were a sixth of what a first visit had to
+  // download before its page came. The number is the file's ?v= stamp (raise it when the file changes)
+  const FILES = { zh: 56, ko: 56, ja: 56, fr: 56, es: 56 };
+
+  const dicts = {}, asked = {};
   let current = 'vi';
   const listeners = new Set();
 
@@ -54,6 +59,28 @@
     });
   }
 
+  /** Resolves once a language can be shown (its words come, or could not be fetched: English then stands in). */
+  function load(code) {
+    if (dicts[code] || !FILES[code]) return Promise.resolve();
+    if (!asked[code]) {
+      asked[code] = new Promise((done) => {
+        const el = document.createElement('script');
+        el.src = `js/i18n/${code}.js?v=${FILES[code]}`;
+        el.onload = done;
+        el.onerror = () => { delete asked[code]; el.remove(); done(); }; // the next call tries again
+        document.head.append(el);
+      });
+    }
+    return asked[code];
+  }
+  /** The first of the browser's languages the site speaks. */
+  function guess() {
+    const nav = (navigator.languages || [navigator.language || 'vi']).map((l) => l.slice(0, 2).toLowerCase());
+    return nav.find((l) => LANGS.some((x) => x.code === l)) || 'vi';
+  }
+  /** Whether a language is here, so it can be shown at once. */
+  const has = (code) => !!dicts[code] || !FILES[code];
+
   function setLang(code) {
     const meta = LANGS.find((l) => l.code === code) || LANGS[0];
     current = meta.code;
@@ -66,6 +93,9 @@
   global.I18N = {
     LANGS,
     register(code, dict) { dicts[code] = dict; },
+    load,
+    has,
+    guess,
     t,
     apply,
     setLang,
@@ -74,4 +104,9 @@
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   };
   global.t = t;
+  // the language of the last visit, or the browser's own on a first one, is asked for at once, beside the
+  // page's scripts still on their way
+  let last;
+  try { last = JSON.parse(localStorage.getItem('coslab.settings') || '{}').lang; } catch (e) { /* no storage */ }
+  load(last || guess());
 })(window);

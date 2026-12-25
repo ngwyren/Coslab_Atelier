@@ -12,6 +12,13 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 ## Đã xong (đã push lên main)
 
+- **Vào web lần đầu nhanh hơn, không còn trang trắng** (25/12, khách báo vào bị lag). Nặng nhất: trang phải đợi file kiểu chữ của
+  Google rồi mới vẽ, nên mạng nào chậm hoặc chặn Google thì **trắng tinh**; giờ luật font nằm trong `css/tokens.css`, chữ đợi tối đa
+  1 giây. Nút kính ở trang chủ tạo sau khi trang đã hiện và đứng yên (trước đó giữ cả trang khoảng 0,5 giây), vẽ tối đa cỡ 60 hình/giây.
+  Trang đầu không tải `editor.css` trước, không tải 5 ngôn ngữ chưa dùng, không tải 3D và phần xuất file (`MAKER`, `CL.loadMaker`).
+  Ảnh trang chủ có bản 800 cho điện thoại. Archive: định dạng số tạo một lần, thẻ dựng 8 cái mỗi khung hình, ảnh còn lại xin 12 cái
+  mỗi lượt. Đo trên máy này, giả lập điện thoại yếu mạng 1,6 Mbps: hiện sau 2,4 giây (trước 3,4), tải 442 KB (trước 877). Chưa thử trên
+  điện thoại thật.
 - **Bấm Type lần đầu hết khựng** (25/12). Ba nhịp: ký hiệu ∠ và ↔ không có trong font của web (đi tìm font khác, 11 ms), nền số bước
   đổi màu, danh sách font bo góc hiện lên. Hai cái sau vẽ trước bằng bản sao không được, phải dùng chính phần tử thật: `faintNumber`
   và `faintFonts` trong `editor.js`. Muốn biết trình duyệt phải làm mới kiểu vẽ nào: ghi trace nhóm `gpu.dawn`, xem `label` của

@@ -174,7 +174,7 @@ void main() {
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const t0 = performance.now();
-    let raf = 0, onScreen = true, stopped = false, r = 1, rFor = 0, drawn = false, litAt = 0;
+    let raf = 0, onScreen = true, stopped = false, r = 1, rFor = 0, drawn = false, litAt = 0, last = 0;
 
     const frame = (now) => {
       raf = 0;
@@ -183,6 +183,9 @@ void main() {
         if (!gl.getProgramParameter(prog, par.COMPLETION_STATUS_KHR)) { raf = requestAnimationFrame(frame); return; }
         if (!make()) { stop(); host.classList.add('no-glass-rim'); canvas.remove(); return; }
       }
+      // about 60 a second: on a faster screen the rest were the same film frame drawn again (on a phone, a fifth of its time)
+      if (now - last < 12) { raf = requestAnimationFrame(frame); return; }
+      last = now;
       const w = host.clientWidth, h = host.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
       if (w && h) {
         const pw = Math.round(w * dpr), ph = Math.round(h * dpr);

@@ -12,7 +12,14 @@
   // stand-in face and then seen to change shape, as the top bar's names did on every first load.
   // At most a second: then they show anyway (the stylesheet lets them in by itself a little later).
   const html = document.documentElement, faces = document.fonts && document.fonts.load ? document.fonts : null;
-  const uiFace = (text) => (faces ? Promise.all(['400', '500', '600', '700'].map((w) => faces.load(w + ' 13px "Plus Jakarta Sans"', text))) : Promise.resolve());
+  const uiFace = (text) => (faces ? Promise.all(['400', '500', '600', '700'].map((w) => faces.load(w + ' 13px "Plus Jakarta Sans"', text))).catch(() => {
+    // its files are not where css/tokens.css says: Google's own stylesheet knows
+    if (!document.getElementById('uiFace')) document.head.append(CL.h('link#uiFace', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap' }));
+  }) : Promise.resolve());
+  // css/editor.css is in use (index.html). Only the home page can be drawn without it; any other waits.
+  const moreStyles = document.getElementById('moreStyles');
+  let dressed = !moreStyles || !!moreStyles.sheet;
+  const dress = dressed ? Promise.resolve() : new Promise((done) => ['load', 'error'].forEach((e) => moreStyles.addEventListener(e, () => { dressed = true; done(); }, { once: true })));
   let wordsIn = false, nowShown;
   // CL.shown: the page now being built is on show (a first page: below; one after another: comeIn).
   // What is meant to be seen from its start, or to wait until the entrance is over, waits for it.
@@ -84,6 +91,25 @@
     return history.state.id;
   }
 
+  // The 3D view and the export, for the Studio and for the pictures and files the other pages make
+  const MAKER = [
+    'js/render/parsers.js?v=1',
+    'js/render/preview3d.js?v=123',
+    'js/render/print-guide.js?v=1',
+    'js/render/exporter.js?v=30',
+  ];
+  // asked for together, run one by one in order
+  const fetchAhead = (list) => list.forEach((src) => { if (!document.querySelector(`link[href="${src}"]`)) document.head.append(CL.h('link', { rel: 'preload', as: 'script', href: src })); });
+  const runAll = (list, first) => list.reduce((p, src) => p.then(() => CL.loadScript(src)), first);
+  let makerLoad = null;
+  CL.loadMaker = () => {
+    if (!makerLoad) {
+      fetchAhead(MAKER);
+      makerLoad = runAll(MAKER, Promise.resolve()).catch((err) => { makerLoad = null; throw err; }); // a failed load may be tried again
+    }
+    return makerLoad;
+  };
+
   // The Studio's scripts, loaded in this order the first time the Studio opens (raise a file's ?v= here
   // when it changes, as for the scripts in index.html). Other pages do not pay for them: about 100 KB
   // compressed that every visit used to download and parse before the home page could start
@@ -106,10 +132,9 @@
   let studioLoad = null;
   CL.loadStudio = () => {
     if (!studioLoad) {
-      // asked for together, run one by one in order
       // (the 3D library with them: the Studio makes its 3D view as it opens)
-      [...STUDIO, ...(CL.slowNet() ? [] : ['vendor/three.min.js'])].forEach((src) => document.head.append(CL.h('link', { rel: 'preload', as: 'script', href: src })));
-      studioLoad = STUDIO.reduce((p, src) => p.then(() => CL.loadScript(src)), Promise.resolve())
+      fetchAhead([...MAKER, ...STUDIO, ...(CL.slowNet() ? [] : ['vendor/three.min.js'])]);
+      studioLoad = runAll(STUDIO, CL.loadMaker())
         .catch((err) => { studioLoad = null; throw err; }); // a failed load may be tried again
     }
     return studioLoad;
@@ -263,6 +288,7 @@
     const onEnd = (e) => { if (e.target === app && e.propertyName === 'opacity') swap(); };
     const swap = () => {
       if (swapped) return;
+      if (!dressed && nextRoute.page !== 'home') { dress.then(swap); return; } // its styles are nearly here
       swapped = true;
       clearTimeout(timer);
       app.removeEventListener('transitionend', onEnd);
@@ -300,6 +326,12 @@
       try { history.replaceState(history.state, '', location.pathname + location.search + '#/'); } catch (e) { /* the page still shows Home */ }
     }
     const route = ROUTES[r.key] || ROUTES[''];
+    if (!dressed && route.page !== 'home') { // its styles are still on their way: the page comes with them
+      const want = location.hash;
+      if (route.studio) CL.loadStudio().catch(() => {}); // (its scripts beside them)
+      dress.then(() => { if (location.hash === want) render(opts); });
+      return;
+    }
     const page = CL.pages[route.page];
     if (!page && route.studio) {
       // the Studio's scripts are not loaded yet: the old page goes, then the Studio comes once they are
@@ -312,8 +344,9 @@
       markNav(route);
       app.replaceChildren(CL.h('div.studio-wait', { role: 'status', 'aria-label': 'Studio' }));
       const want = location.hash, draft = CL.store.getDraft();
-      if (draft && draft.model && !CL.slowNet()) CL.Preview3D.preload(CL.models.getModel(draft.model).id); // its 3D file beside the scripts
-      CL.loadStudio().then(
+      const scripts = CL.loadStudio();
+      if (draft && draft.model && !CL.slowNet()) CL.loadMaker().then(() => CL.Preview3D.preload(CL.models.getModel(draft.model).id), () => {}); // its 3D file beside the rest of the scripts
+      scripts.then(
         () => {
           if (location.hash !== want) return;
           comeIn(() => render(opts), () => document.body.classList.remove('route-entering')); // (the way in that began before the scripts were here ends with this one)
@@ -424,6 +457,7 @@
     });
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (!CL.slowNet()) I18N.LANGS.forEach((l) => I18N.load(l.code)); // here by the time one is picked
       CL.menu(btn, I18N.LANGS.map((l) => ({
         label: l.name,
         code: l.code.toUpperCase(),
@@ -458,10 +492,13 @@
   // "Tiếng Việt" or the page turns Vietnamese, so neither is drawn twice
   const viLetters = () => { if (document.fonts && document.fonts.load) ['400', '500', '600', '700'].forEach((w) => document.fonts.load(w + ' 12px "Plus Jakarta Sans"', 'ếệ').catch(() => {})); };
 
+  let picked = '';
   CL.setLang = (code) => {
     const sheet = intlFonts(code);
     CL.store.saveSettings({ lang: code });
-    CL.smoothly(() => I18N.setLang(code), () => lettersIn(sheet));
+    picked = code;
+    const change = () => { if (picked === code) CL.smoothly(() => I18N.setLang(code), () => lettersIn(sheet)); }; // (not if another was picked while its words came)
+    if (I18N.has(code)) change(); else I18N.load(code).then(change);
   };
 
   function init() {
@@ -471,7 +508,9 @@
     // the first words wait for the letters of their language (Vietnamese marks are a file of their own)
     const sheet = intlFonts(I18N.lang);
     const letters = Promise.all([uiFace(I18N.lang === 'vi' ? 'Aế' : 'A'), sheet && lettersIn(sheet)]).catch(() => {});
-    Promise.all([Promise.race([letters, lettersBy]), calm(SETTLE)]).then(showWords, showWords);
+    // (a page other than Home is built once its styles are here: it is waited for too)
+    const settled = (ROUTES[parse().key] || ROUTES['']).page === 'home' ? calm(SETTLE) : dress.then(() => calm(SETTLE));
+    Promise.all([Promise.race([letters, lettersBy]), settled]).then(showWords, showWords);
     // scroll is restored per history entry by render(), after the page is rebuilt
     try { history.scrollRestoration = 'manual'; } catch (e) { /* older browsers keep their own */ }
     window.addEventListener('scroll', () => { if (curId) scrollPos.set(curId, window.scrollY); }, { passive: true });
@@ -543,7 +582,8 @@
     render();
   }
 
-  document.addEventListener('DOMContentLoaded', init);
+  // (another language than the site's first may still be on its way: js/i18n/i18n.js)
+  document.addEventListener('DOMContentLoaded', () => { const lang = CL.store.settings.lang; if (!lang || I18N.has(lang)) init(); else I18N.load(lang).then(init); });
 
   // Keeps the site's files on the device between visits (sw.js). Only on the real site: on a
   // computer running it locally, kept copies would hide the edits being made

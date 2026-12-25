@@ -105,7 +105,7 @@
             if (!mine() || !el.isConnected) return;
             if (!shot) {
               try {
-                await CL.loadThree();
+                await Promise.all([CL.loadThree(), CL.loadMaker()]);
                 await rest(id);
                 if (!mine()) return;
                 shot = await CL.exporter.openShotView({ pixelRatio: 0.6 });

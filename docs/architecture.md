@@ -75,10 +75,18 @@ the geometry of a layer (largest size that fits, Small/Medium/Large, Top/Middle/
   you change, or visitors keep the old copy. The Studio's own scripts (`js/pages/editor.js`,
   `js/studio/*`, `hq-render.js`, `logo-vector.js`, `pantone-picker.js`) are not in `index.html`:
   they load when the Studio first opens, and their list and stamps are `STUDIO` in `js/app.js`.
+  The 3D view and the export (`parsers.js`, `preview3d.js`, `print-guide.js`, `exporter.js`) come before the
+  first picture or file is made: `MAKER` there, and `await CL.loadMaker()` before using `CL.exporter` or
+  `CL.Preview3D` outside the Studio. The languages besides Vietnamese and English have theirs in
+  `js/i18n/i18n.js` (`FILES`).
   `sw.js` keeps every file with `?v=` on the visitor's device for good, so a changed file whose
   stamp was not raised stays old there.
 - **Scripts in `index.html` carry `defer`.** The CSP `<meta>` turns off the browser's look-ahead loading:
   without `defer` the scripts download one after another (a first visit showed an empty page for 6 to 8 s).
+- **The first screen waits for nobody else.** Nothing from another address may hold it up: a stylesheet of
+  Google's in `index.html` without `media="print" data-async-css` left the page empty wherever Google was
+  slow or blocked. The page's own face has its rules in `css/tokens.css`; `css/editor.css` comes beside the
+  page, and every page but Home waits for it (`dressed` in `js/app.js`).
 - **Text.** No words in code: every visible string is a key in `js/i18n/en.js`. A language that lacks
   a key shows the English one; `tools/check-i18n.js` lists what each language still lacks.
 - **Motion.** Transitions name the properties that change (never `transition: all`). A new
