@@ -41,8 +41,15 @@ async function keep(req, res) {
 /** The network, asked once more after a moment: one lost answer on a busy first visit left a picture blank. */
 const net = (req) => fetch(req.clone()).catch(() => new Promise((r) => setTimeout(r, 400)).then(() => fetch(req)));
 
-async function fromDevice(req, event) {
+/** The kept copy, if this request can read it: a stylesheet kept from a <link> is sealed (opaque) and fails a fetch() of the
+ *  same address (exporter.js fetchCSS: the 3D view had its lettering in a stand-in font). */
+async function kept(req) {
   const hit = await caches.match(req);
+  return hit && hit.type === 'opaque' && req.mode === 'cors' ? undefined : hit;
+}
+
+async function fromDevice(req, event) {
+  const hit = await kept(req);
   if (hit) return hit;
   const res = await net(req);
   event.waitUntil(keep(req, res.clone()));
@@ -50,7 +57,7 @@ async function fromDevice(req, event) {
 }
 
 async function refreshed(req, event) {
-  const hit = await caches.match(req);
+  const hit = await kept(req);
   const fresh = (hit ? fetch(req) : net(req)).then((res) => { event.waitUntil(keep(req, res.clone())); return res; });
   if (hit) { event.waitUntil(fresh.catch(() => {})); return hit; }
   return fresh;
