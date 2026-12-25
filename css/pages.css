@@ -170,7 +170,7 @@
   position: relative;
   aspect-ratio: 4 / 5;
   border-radius: var(--r-card);
-  background: var(--tint, var(--surface-2));
+  background: #eeebe6; /* the pictures' own paper: one still on its way comes without a change of colour */
   overflow: hidden;
   cursor: pointer;
 }

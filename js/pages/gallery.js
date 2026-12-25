@@ -121,10 +121,10 @@
         entries.forEach((e) => {
           if (!e.isIntersecting) return;
           revealer.unobserve(e.target);
-          soon.unobserve(e.target);
-          waiting.delete(e.target);
           e.target.style.setProperty('--rd', `${Math.min(n++, 6) * 45}ms`);
-          e.target.classList.add('is-in');
+          // with its picture: risen before that was here (a first visit), the card was a plain sheet at first
+          const pic = e.target.querySelector('.is-coming'), rise = () => { soon.unobserve(e.target); waiting.delete(e.target); e.target.classList.add('is-in'); };
+          if (pic) Promise.race([pic._here, new Promise((late) => setTimeout(late, 1800))]).then(rise); else rise();
           // a concept's other two pictures, once it has risen: the first press then does not wait for them
           // (one card after another: all those of a screen in one go made a frame of 0.15 s)
           if (e.target._near) setTimeout(() => whenIdle(e.target._near), 1200 + n * 110);
@@ -161,7 +161,10 @@
       const coming = (pic) => {
         if (pic.complete) return pic;
         pic.classList.add('is-coming');
+        let arrived;
+        pic._here = new Promise((r) => { arrived = r; });
         const here = () => {
+          arrived();
           pic.classList.remove('is-coming');
           if (!still && pic.closest('.is-in') && !pic.closest('.is-awaited')) pic.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease' });
         };
@@ -443,7 +446,6 @@
              the picture (which blurs behind it) and the details rise into it; the card keeps its size. */
           const card = CL.h('article.sc-card' + (isKept(savedAs, title, design.model) ? '.is-kept' : ''), null,
             CL.h('div.sc-media', {
-              style: { '--tint': CL.render.tintOf(design, 0.8) },
               onclick: () => setOpen(!card.classList.contains('is-open')),
             },
               CL.h('div.sc-tube', null, coming(

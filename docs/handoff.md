@@ -36,6 +36,7 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 - **Archive: hết nháy trắng** (25/12, `gallery.js`).
   - Cuộn nhanh (`RUSH`) thì các thẻ kế tiếp có sẵn, không đợi hiện dần; cuộn chậm vẫn trồi lên như cũ.
   - Ảnh tan vào bằng `animate` thay cho CSS transition: transition bị `content-visibility` giữ lại, cuộn tới nơi mới chạy nên thấy ô màu trơn. Thẻ đã tới gần thì giữ nguyên hình (`is-drawn`).
+  - Thẻ trồi lên cùng lúc với ảnh của nó (đợi tối đa 1,8 giây); nền chờ là màu giấy của ảnh `#eeebe6`, không còn ô hồng, ô xám.
   - Liptint / Packaging / Concept và Archive / Community hòa thẳng vào nhau (`swap`): lưới cũ nằm dưới tới khi lưới mới che hết.
 - **2D → Shape: hết khựng lúc bấm** (25/12, đo bằng chuột thật ngay sau khi đổi màu).
   - Khung 3D đang ẩn giữ nguyên cỡ (`_misfit` trong `preview3d.js`). Trước đây mỗi lần về 2D nó bị thu còn 300×300, lần bấm sau phải cấp lại bộ nhớ hình.
