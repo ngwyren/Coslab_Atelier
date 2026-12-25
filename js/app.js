@@ -116,7 +116,7 @@
   const STUDIO = [
     'js/render/box.js?v=16',
     'js/render/booth.js?v=2',
-    'js/render/hq-render.js?v=185',
+    'js/render/hq-render.js?v=186',
     'js/render/logo-vector.js?v=4',
     'js/components/pantone-picker.js?v=21',
     'js/studio/fields.js?v=1',

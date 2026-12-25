@@ -63,15 +63,13 @@
 
   /** Lighting looks: real photo-studio panoramas (HDRI, CC0 from Poly Haven). Each render uses one
    *  (opts.look, or the one that goes with the backdrop chosen for the product, see SETS), so a set of pictures does not repeat the same
-   *  highlights. Four studios with neutral light, and two more turned the other way round with
-   *  warm light and a cream backdrop (warm: true), all levelled to one brightness.
+   *  highlights. Two with neutral light, and two turned the other way round with warm light and a
+   *  cream backdrop (warm: true), all levelled to one brightness.
    *  turn: which part of the studio faces the camera (radians); level: fine trim of
    *  its brightness so every look gives the same tone. */
   const LOOKS = {
     studioA: { file: 'studio_small_05', turn: 0, level: 1 },
     studioB: { file: 'studio_small_06', turn: 0, level: 0.68 },
-    studioC: { file: 'studio_small_08', turn: 0, level: 1.08 },
-    studioD: { file: 'studio_small_09', turn: 0, level: 0.95 },
     studioE: { file: 'studio_small_05', turn: Math.PI, level: 1, warm: true },
     studioF: { file: 'studio_small_08', turn: Math.PI, level: 1.08, warm: true },
   };
@@ -723,7 +721,7 @@
 
   /**
    * Render a design. opts: { width, height, samples, camera ({position, quaternion, fov}),
-   * onProgress(samples, total, canvas), signal, look (a studio from LOOKS, else one at random),
+   * onProgress(samples, total, canvas), signal, look (a studio from LOOKS, else the backdrop's own),
    * onLook(id), backdrop (paper colour, else the look's own), fill (share of the frame
    * height the container takes), lift (raise it by this share of the frame), size (0..1: its
    * height as a share of the tallest container, for pictures that are compared side by side),
