@@ -89,7 +89,7 @@
   // compressed that every visit used to download and parse before the home page could start
   const STUDIO = [
     'js/render/box.js?v=16',
-    'js/render/booth.js?v=1',
+    'js/render/booth.js?v=2',
     'js/render/hq-render.js?v=185',
     'js/render/logo-vector.js?v=4',
     'js/components/pantone-picker.js?v=21',

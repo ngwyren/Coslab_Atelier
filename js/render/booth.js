@@ -82,6 +82,73 @@
     return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '');
   }
 
+  /** The picture just drawn (of any size, clear round the product) as a 2D canvas of W x H, for a camera that works beside
+   *  the page: made smaller and handed over behind the scenes. Read in the plain way (drawImage) the graphics card stood
+   *  still for a fiftieth of a second each time, and the lipstick on its way to the row with it. Null where that cannot be. */
+  async function fetchPicture(gl, W, H) {
+    if (typeof WebGL2RenderingContext === 'undefined' || !(gl instanceof WebGL2RenderingContext)) return null;
+    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, made = [];
+    const layer = (cw, ch) => {
+      const frame = gl.createFramebuffer(), store = gl.createRenderbuffer();
+      made.push(() => { gl.deleteFramebuffer(frame); gl.deleteRenderbuffer(store); });
+      gl.bindRenderbuffer(gl.RENDERBUFFER, store);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, cw, ch);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, frame);
+      gl.framebufferRenderbuffer(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, store);
+      return frame;
+    };
+    const cut = gl.isEnabled(gl.SCISSOR_TEST);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    const whole = layer(w, h); // its smooth edges are settled at its own size
+    gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, whole);
+    const small = layer(W, H);
+    gl.blitFramebuffer(0, 0, w, h, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.LINEAR);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, small);
+    const box = gl.createBuffer(), px = new Uint8Array(W * H * 4);
+    made.push(() => gl.deleteBuffer(box));
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, box);
+    gl.bufferData(gl.PIXEL_PACK_BUFFER, px.length, gl.STREAM_READ);
+    gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    [gl.READ_FRAMEBUFFER, gl.DRAW_FRAMEBUFFER].forEach((t) => gl.bindFramebuffer(t, null));
+    gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+    if (cut) gl.enable(gl.SCISSOR_TEST);
+    const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    let state = 0;
+    for (let i = 0; i < 500 && !gl.isContextLost(); i++) {
+      await new Promise((turn) => setTimeout(turn, 2));
+      state = gl.clientWaitSync(done, 0, 0);
+      if (state !== gl.TIMEOUT_EXPIRED) break;
+    }
+    const there = state === gl.ALREADY_SIGNALED || state === gl.CONDITION_SATISFIED;
+    if (there) {
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, box);
+      gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, px);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    }
+    gl.deleteSync(done);
+    made.forEach((free) => free());
+    if (!there || gl.getError()) return null;
+    // bottom row first, and its colours already dimmed by how clear they are: a 2D canvas wants neither
+    const out = document.createElement('canvas');
+    out.width = W; out.height = H;
+    const ctx = out.getContext('2d'), sheet = ctx.createImageData(W, H), to = sheet.data;
+    for (let y = 0; y < H; y++) {
+      let a = (H - 1 - y) * W * 4, b = y * W * 4;
+      for (const end = b + W * 4; b < end; a += 4, b += 4) {
+        const v = px[a + 3];
+        if (!v) continue;
+        const k = v === 255 ? 1 : 255 / v;
+        to[b] = px[a] * k; to[b + 1] = px[a + 1] * k; to[b + 2] = px[a + 2] * k; to[b + 3] = v;
+      }
+    }
+    ctx.putImageData(sheet, 0, 0);
+    return out;
+  }
+
   /** A camera for pictures of one size, in `host` (an element out of sight, W x H): { shoot(design, opts) → a 2D canvas,
    *  dispose() }. live: as the 3D view shows the product, its colours flat, and nothing on the floor; else lit like
    *  the studio render. weak: a device with little room (hq-render.js, weakDevice). patient: what the graphics card has to
@@ -117,6 +184,7 @@
         if (opts.signal && opts.signal.aborted) throw new DOMException('cancelled', 'AbortError');
       }
       r.render(view.scene, view.camera);
+      const seen = (patient && (await fetchPicture(gl, W, H))) || r.domElement;
       const out = document.createElement('canvas');
       out.width = W; out.height = H;
       const ctx = out.getContext('2d');
@@ -127,8 +195,8 @@
         // a smaller container (opts.size): the shot, scaled about the spot where it stands on the floor
         const foot = view.camera.position.clone().set(0, 0, 0).project(view.camera);
         const fx = ((foot.x + 1) / 2) * W, fy = ((1 - foot.y) / 2) * H;
-        ctx.drawImage(r.domElement, fx - fx * s, fy - fy * s, W * s, H * s);
-      } else ctx.drawImage(r.domElement, 0, 0, W, H);
+        ctx.drawImage(seen, fx - fx * s, fy - fy * s, W * s, H * s);
+      } else ctx.drawImage(seen, 0, 0, W, H);
       if (gl.isContextLost()) throw new Error('WebGL context lost');
       // the paper is painted first, so black there means the 3D picture itself came out black
       if (first && blankCanvas(out, [].concat(opts.backdrop)[0])) throw new Error('the 3D picture came out black');

@@ -12,6 +12,9 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 ## Đã xong (đã push lên main)
 
+- **Chụp ảnh hàng Shape không chặn card đồ họa** (25/12). Ảnh chụp trong worker giờ được thu nhỏ và lấy về phía sau
+  (`fetchPicture` trong `booth.js`: blit, PBO, fence), trước đây mỗi ảnh giữ card khoảng 20 ms đúng lúc cây son đang bay.
+  Ảnh ra giống hệt, mỗi dáng khoảng 80 ms thay vì 110 ms. Máy không có WebGL2 thì lấy theo cách cũ.
 - **Lăn hàng Shape hết bóng ma** (25/12). Ảnh nhòe làm sẵn rộng 120% nhưng luật chung `img { max-width: 100% }` (`base.css`)
   ép nó còn 100%, nên nằm lệch khỏi ảnh nét và thấy hai cây son chồng nhau lúc đổi. Đã cho `max-width: none` (`editor.css`).
   File 3D của mười hai dáng cũng tải ngay từ lúc mở Studio, bốn cái một lượt: lần đầu vào máy mới các dáng hai bên ra sớm hơn.
