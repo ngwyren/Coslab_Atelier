@@ -750,7 +750,7 @@
   stroke: #ffffff;
 } }
 
-.cl-transform-gizmo .gizmo-corner-wrap {
+.cl-transform-gizmo :is(.gizmo-corner-wrap, .gizmo-edge) {
   pointer-events: all;
 }
 .cl-transform-gizmo .gizmo-corner {
@@ -1836,8 +1836,6 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* on the flat sheet the lettering and the logo are taken by hand; the words on the back lead to their step */
 .box-stage.is-on-item, .box-stage.is-carrying { cursor: move; }
 .box-stage.is-on-note { cursor: pointer; }
-.box-stage [data-corner="nw"], .box-stage [data-corner="se"], .box-stage[data-corner="nw"], .box-stage[data-corner="se"] { cursor: nwse-resize; }
-.box-stage [data-corner="ne"], .box-stage [data-corner="sw"], .box-stage[data-corner="ne"], .box-stage[data-corner="sw"] { cursor: nesw-resize; }
 /* the lipstick and the box pass side by side (.is-passing); the wall behind them stays */
 .is-box .box-stage { opacity: 1; visibility: visible; translate: none; }
 .is-box :is(.canvas-viewport, .preview-3d-host) { opacity: 0; visibility: hidden; translate: var(--off) 0; }
@@ -1866,6 +1864,10 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .box-frame i[data-corner$="w"] { left: -6px; } .box-frame i[data-corner$="e"] { right: -6px; }
 .box-frame i[data-corner="nw"]::before { inset: -14px -4px -4px -14px; } .box-frame i[data-corner="ne"]::before { inset: -14px -14px -4px -4px; }
 .box-frame i[data-corner="sw"]::before { inset: -4px -4px -14px -14px; } .box-frame i[data-corner="se"]::before { inset: -4px -14px -14px -4px; }
+/* its edges scale it too: held from outside, so the middle of a small word still moves it */
+.box-frame b { position: absolute; inset: -12px; pointer-events: auto; }
+.box-frame b[data-corner="n"] { bottom: auto; height: 14px; } .box-frame b[data-corner="s"] { top: auto; height: 14px; }
+.box-frame b[data-corner="w"] { right: auto; width: 14px; } .box-frame b[data-corner="e"] { left: auto; width: 14px; }
 .box-guides.is-x, .box-guides.is-y { opacity: 1; visibility: visible; }
 .box-guides i { position: absolute; border: 0 solid #ff3b8b; opacity: 0; } /* unbroken: a fold is dashed itself */
 .box-guides i.is-x { left: 50%; top: 0; bottom: 0; border-left-width: 1.5px; margin-left: -0.75px; }

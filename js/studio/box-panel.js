@@ -7,7 +7,7 @@
                          artwork and the print template are under its logo
      edit(fn)            changes the box: one undo step, stage and panel drawn again
      edit(fn, { live })  while typing or dragging: the stage only; { still }: the panel stays as it is
-     bits                the Studio's own colour line, colour board, saved colours and font list
+     bits                the Studio's own colour line, colour board, saved colours, font list and folded box of exact numbers
    What each value means: js/render/box.js, at the top.
    ========================================================== */
 (function (CL) {
@@ -58,7 +58,7 @@
     if (ink) Object.assign(b.text, { color: ink.screen, pantone: ink.code });
   };
   /** The lettering leaves the place an Archive box has it in: it is laid out by size, direction and place from now on. */
-  const free = (b) => { if (b.art) b.art.at = null; Object.assign(b.text, { move: null, scale: null }); };
+  const free = (b) => { if (b.art) b.art.at = null; Object.assign(b.text, { move: null, scale: null, angle: null }); };
 
   /** The customer's own artwork for the box, and the print template to draw it on. brief: without the large
    *  field to drop it in (under the logo of a box on its own). */
@@ -269,6 +269,68 @@
     return [row(t('ui.size'), sizes(), now.size, put('size'), !now.sized), row(t('ui.place'), places(), now.spot, put('spot'), !now.stands)];
   }
 
+  const PT = 25.4 / 72; // mm
+  const bare = (key) => t(key).replace(/\s*\([^)]*\)$/, ''); // the lipstick's labels name their own units: "(%)", "(px)"
+  /** Exact numbers, folded away, as on the lipstick (editor.js, 14): where its middle is (mm from the middle of the front), its
+   *  angle, its size and, for the lettering, the space between its letters and its weight. */
+  function tune(what, { box, model, edit, bits }) {
+    const g = CL.box.marks(box, model)[what];
+    if (!g) return null;
+    const L = CL.box.layout(model), F = L.front, mx = F.x + F.w / 2, my = F.y + F.h / 2, words = what === 'text', it = box[what];
+    const now = { cx: g.area.x + g.area.w / 2, cy: g.area.y + g.area.h / 2, size: words ? g.em / PT : g.own.w }; // kept while the others change
+    const sizeOf = (m) => (words ? m.em / PT : m.own.w), half = (v) => CL.round(Math.round(v * 2) / 2, 1);
+    /** Changes it (put) and lays it out again at the place and the size it is to have. */
+    const lay = (put) => edit((b) => {
+      if (put) put(b[what]);
+      const m = CL.box.marks(box, model)[what];
+      if (m) Object.assign(b[what], CL.box.carry(box, model, what, { cx: now.cx, cy: now.cy, scale: (m.scale * now.size) / sizeOf(m) }));
+    }, { live: true });
+    const done = () => {
+      // what went too far was pulled back in
+      const m = CL.box.marks(box, model)[what];
+      Object.assign(now, { cx: m.area.x + m.area.w / 2, cy: m.area.y + m.area.h / 2, size: sizeOf(m) });
+      x.input.value = half(now.cx - mx); y.input.value = half(now.cy - my); size.input.value = half(now.size);
+      CL.studio.setRange(sizes_, half(now.size));
+      edit(() => {}, { still: true });
+    };
+    const field = (o) => CL.studio.scrubField(Object.assign({ step: 0.5, scrubScale: 0.25, onCommit: done }, o));
+    const slide = (label, unit, min, max, step, value, onInput) => {
+      const el = CL.h('input.fg-range', { type: 'range', 'aria-label': label, 'data-unit': unit, min, max, step, value, oninput: () => { CL.studio.setRange(el, +el.value); onInput(+el.value); }, onchange: done });
+      CL.studio.setRange(el, value);
+      return el;
+    };
+    const x = field({ prefix: 'X', title: bare('ui.hPos'), unit: 'mm', value: half(now.cx - mx), min: half(-2.5 * L.w), max: half(1.5 * L.w), onInput: (v) => { now.cx = mx + v; lay(); } });
+    const y = field({ prefix: 'Y', title: bare('ui.vPos'), unit: 'mm', value: half(now.cy - my), min: half(-L.h / 2), max: half(L.h / 2), onInput: (v) => { now.cy = my + v; lay(); } });
+    // the angle as it is read off the sheet: upright lettering stands at -90
+    const upright = g.turn || 0, short = (d) => ((((d + 180) % 360) + 360) % 360) - 180, all = Math.round(short(upright + g.angle)), PRESETS = [0, -90, 90, 180];
+    const setAngle = (d) => { const a = short(d - upright); return (one) => { one.angle = a || null; }; };
+    const light = (d) => presets.childNodes.forEach((b, i) => { const on = short(PRESETS[i] - d) === 0; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', String(on)); });
+    const turned = (d) => { angle.input.value = d; CL.studio.setRange(angles, d); light(d); lay(setAngle(d)); };
+    const angle = field({ prefix: '∠', title: bare('ui.rotationAngle'), unit: '°', value: all, min: -180, max: 180, step: 1, scrubScale: 0.7, onInput: turned });
+    const presets = CL.h('div.fg-seg.is-tight', { role: 'group', 'aria-label': t('ui.rotation') }, PRESETS.map((d) => CL.h('button.fg-seg-btn', { type: 'button', dir: 'ltr', text: `${d}°`, onclick: () => edit((b) => {
+      setAngle(d)(b[what]);
+      Object.assign(b[what], CL.box.carry(box, model, what, { cx: now.cx, cy: now.cy, scale: b[what].scale }));
+    }) })));
+    const angles = slide(t('ui.rotation'), '°', -180, 180, 1, all, turned);
+    light(all);
+    const least = Math.max(0.5, half((now.size / g.scale) * g.least)), most = half((now.size / g.scale) * g.most), name = t(words ? 'ui.fontSize' : 'ui.logoSize');
+    const sized = (v) => { now.size = v; size.input.value = v; CL.studio.setRange(sizes_, v); lay(); };
+    const size = field({ prefix: words ? 'Aa' : 'W', title: name, unit: words ? 'pt' : 'mm', value: half(now.size), min: least, max: most, showSteppers: words, onInput: sized });
+    const sizes_ = slide(name, words ? ' pt' : ' mm', least, most, 0.5, half(now.size), sized);
+    const pair = (...kids) => CL.h('div.fg-grid-2', null, ...kids);
+    if (!words) return bits.advancedBox(pair(x.el, y.el), pair(angle.el, presets), angles, size.el, sizes_);
+    const spacing = field({ prefix: '↔', title: bare('ui.letterSpacing'), unit: '%', value: Math.round(+it.spacing || 0), min: 0, max: 100, step: 1, onInput: (v) => lay((one) => { one.spacing = v || null; }) });
+    // only the weights the face really has
+    const weights = CL.fonts.weights(it.font), NAMES = { 400: t('ui.wRegular'), 600: t('ui.wSemiBold'), 700: t('ui.wBold') };
+    const bold = weights.length < 2 ? CL.h('span') : seg(t('ui.fonts'), weights.map((w) => [w, NAMES[w]]), CL.fonts.snapWeight(it.font, it.weight || 400), (w) => edit((b) => { b.text.weight = w; }));
+    bold.style.flex = '1';
+    const face = CL.h('div.fg-row', null, bold, CL.h('div.fg-seg', { style: { width: '46px', flex: 'none' } }, CL.h('button.fg-seg-btn' + (it.italic ? '.is-active' : ''), {
+      type: 'button', title: t('editor.text.italic'), 'aria-label': t('editor.text.italic'), 'aria-pressed': String(!!it.italic), style: { fontStyle: 'italic', fontFamily: 'serif', fontSize: '15px' }, text: 'I',
+      onclick: () => edit((b) => { b.text.italic = !b.text.italic; }),
+    })));
+    return bits.advancedBox(pair(x.el, y.el), pair(angle.el, presets), angles, pair(size.el, spacing.el), sizes_, face);
+  }
+
   function text(body, ctx) {
     const { box, edit, bits } = ctx, tx = box.text;
     const fonts = bits.fontPicker(tx.font, tx.content.split('\n')[0].trim().slice(0, 14) || 'Coslab', (font) => edit((b) => CL.box.reface(b, font)));
@@ -283,12 +345,14 @@
     body.append(section(
       area(tx.content, t('ui.text'), t('ui.textPlaceholder'), edit, (b, v) => { b.text.content = v; }),
       fonts.search, fonts.list,
-      row(t('ui.direction'), [['v', t('ui.vertical')], ['h', t('ui.horizontal')]], tx.dir, turn),
+      row(t('ui.direction'), [['v', t('ui.vertical')], ['h', t('ui.horizontal')]], tx.dir, turn, !!tx.angle),
       ...stand('text', ctx),
       tx.dir === 'h' ? null : row(t('box.edge'), [['off', t('box.edgeOff')], ['on', t('box.edgeOn')]], tx.wrap ? 'on' : 'off', (v) => edit((b) => { free(b); b.text.wrap = v === 'on'; }))),
     section(...inkPicker(ink, (p) => edit((b) => { b.text.color = p.screen; b.text.pantone = p.code; }), bits)));
     // words on the back: only a box that has them already, to change or clear them
     if (box.note && box.note.content) body.append(section(CL.h('span.easy-label', { text: t('box.back') }), area(box.note.content, t('box.back'), t('box.backHint'), edit, (b, v) => { b.note = Object.assign({}, b.note, { content: v, own: true }); })));
+    const exact = tx.content.trim() ? tune('text', ctx) : null;
+    if (exact) body.append(exact);
     bits.later(fonts.place);
   }
 
@@ -309,6 +373,8 @@
       lg ? CL.h('div.box-acts', null,
         button('upload', t('box.replace'), () => logoIn.click()),
         button('trash', t('common.delete'), () => edit((b) => { b.logo = null; }))) : null));
+    const exact = lg ? tune('logo', ctx) : null;
+    if (exact) body.append(exact);
     if (ctx.alone) body.append(artwork(ctx, true));
   }
 

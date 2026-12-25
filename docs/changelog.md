@@ -4,6 +4,8 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 21–25/12: hộp giấy, bước Shape, độ mượt
 
+- **25/12** Hộp có phần Chỉnh chi tiết cho chữ và logo: vị trí (mm), góc xoay, cỡ chữ (pt), khoảng cách chữ, độ đậm, nghiêng.
+- **25/12** Kéo cạnh khung cũng đổi cỡ, không chỉ bốn góc (son và hộp). Chữ trên hộp được phóng lớn hơn mặt hộp, phần thừa bị cắt ở mép.
 - **25/12** Hết chớp: đổi font thì thân chữ luôn đậm, son và hộp đi ngang qua nhau. Chữ đứng yên khi chuyển động xong.
 - **25/12** Ở 3D bấm vào chữ hay logo thì về 2D, chọn sẵn đúng thứ đó (son và hộp).
 - **25/12** Hết bóng ma: son và hộp thay phiên nhau, ảnh ở bước Shape không nhìn xuyên qua nhau, chữ cũ đi trước khi chữ mới hiện rõ

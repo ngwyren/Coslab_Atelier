@@ -1507,7 +1507,7 @@
               CL.download(url, `coslab-box-${design.model}.svg`);
               setTimeout(() => URL.revokeObjectURL(url), 4000);
             },
-            bits: { colourLine, colourBoard, savedBox, fontPicker: (...args) => fontPicker(fontsAt.box, ...args), later: (fn) => { placeFonts = fn; } },
+            bits: { colourLine, colourBoard, savedBox, advancedBox, fontPicker: (...args) => fontPicker(fontsAt.box, ...args), later: (fn) => { placeFonts = fn; } },
           });
           if (activeStepIdx === steps().length - 1) stepBody.append(buildBoxSummary());
         }
@@ -1942,12 +1942,10 @@
               gizmoG.setAttribute('data-gizmo-layer', targetLayer.id);
               gizmoG.setAttribute('transform', `translate(${CL.round(cx, 2)} ${CL.round(cy, 2)}) rotate(${CL.round(rot, 2)})`);
 
-              const corners = [
-                { id: 'nw', x: bx, y: by, cur: 'nwse-resize' },
-                { id: 'ne', x: bx + boxW, y: by, cur: 'nesw-resize' },
-                { id: 'sw', x: bx, y: by + boxH, cur: 'nesw-resize' },
-                { id: 'se', x: bx + boxW, y: by + boxH, cur: 'nwse-resize' },
-              ];
+              const corners = [['nw', bx, by], ['ne', bx + boxW, by], ['sw', bx, by + boxH], ['se', bx + boxW, by + boxH]];
+              // held from outside, so the middle of a small word still moves it: [side, x, y, width, height]
+              const edges = [['n', bx, by - 11, boxW, 14], ['e', bx + boxW - 3, by, 14, boxH], ['s', bx, by + boxH - 3, boxW, 14], ['w', bx - 11, by, 14, boxH]];
+              const pull = (side) => geom.pull(side, rot);
 
               gizmoG.innerHTML = `
                 <rect class="gizmo-hit" x="${bx}" y="${by}" width="${boxW}" height="${boxH}" fill="rgba(13,153,255,0.03)"/>
@@ -1955,10 +1953,11 @@
                 <rect class="gizmo-box-main" x="${bx}" y="${by}" width="${boxW}" height="${boxH}" rx="2" fill="none"/>
                 <line class="gizmo-stem-halo" x1="${offX}" y1="${by}" x2="${offX}" y2="${handleY}"/>
                 <line class="gizmo-stem-main" x1="${offX}" y1="${by}" x2="${offX}" y2="${handleY}"/>
-                ${corners.map((c) => `
-                  <g class="gizmo-corner-wrap" data-corner="${c.id}" style="cursor:${c.cur}">
-                    <circle cx="${c.x}" cy="${c.y}" r="10" fill="transparent"/>
-                    <rect class="gizmo-corner" x="${c.x - 4}" y="${c.y - 4}" width="8" height="8" rx="1.5"/>
+                ${edges.map(([side, x, y, w, h]) => `<rect class="gizmo-edge" data-side="${side}" x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent" style="cursor:${pull(side).cursor}"/>`).join('')}
+                ${corners.map(([side, x, y]) => `
+                  <g class="gizmo-corner-wrap" data-side="${side}" style="cursor:${pull(side).cursor}">
+                    <circle cx="${x}" cy="${y}" r="10" fill="transparent"/>
+                    <rect class="gizmo-corner" x="${x - 4}" y="${y - 4}" width="8" height="8" rx="1.5"/>
                   </g>
                 `).join('')}
                 <g class="gizmo-rot-handle" transform="translate(${offX} ${handleY})">
@@ -2142,8 +2141,8 @@
                 });
               }
 
-              // 3. Drag Corner Handles to Resize Text / Logo Directly on Surface!
-              gizmoG.querySelectorAll('.gizmo-corner-wrap').forEach((cornerEl) => {
+              // 3. A corner or an edge pulled: text and logo get larger or smaller about their middle
+              gizmoG.querySelectorAll('.gizmo-corner-wrap, .gizmo-edge').forEach((cornerEl) => {
                 cornerEl.addEventListener('pointerdown', (e) => {
                   if (targetLayer.locked) return;
                   e.stopPropagation();
@@ -2153,7 +2152,8 @@
 
                   const [screenCx, screenCy] = svgToScreen(cx, cy);
 
-                  const startDist = Math.max(12, Math.hypot(e.clientX - screenCx, e.clientY - screenCy));
+                  const { reach } = pull(cornerEl.dataset.side);
+                  const startDist = Math.max(12, reach(e.clientX - screenCx, e.clientY - screenCy));
                   const origSize = targetLayer.type === 'text'
                     ? (targetLayer.text.size || 12)
                     : targetLayer.type === 'image'
@@ -2164,7 +2164,7 @@
                     : 1;
 
                   const onScaleMove = (ev) => {
-                    const curDist = Math.max(8, Math.hypot(ev.clientX - screenCx, ev.clientY - screenCy));
+                    const curDist = Math.max(8, reach(ev.clientX - screenCx, ev.clientY - screenCy));
                     const factor = curDist / startDist;
                     let hudVal = null;
 

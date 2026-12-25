@@ -8,7 +8,7 @@
    '2d' opens it out (drag moves it). While it lies flat an SVG of the same sheet lies exactly over it,
    sharp at any zoom and drawn again at once while typing. The artwork and the die: js/render/box.js.
    On the flat sheet the lettering and the logo are taken by hand: a press picks one (onPick), a blue frame shows the one
-   in hand (hold), a drag moves it, a drag on a corner scales it (onPut). The same for the lipstick: editor.js, 9.
+   in hand (hold), a drag moves it, a drag on a corner or an edge scales it (onPut). The same for the lipstick: editor.js, 9.
    ========================================================== */
 (function (CL) {
   CL.studio = CL.studio || {};
@@ -202,7 +202,7 @@
     flat.append(print, lifts, creases);
     const shadow = CL.h('div.box-shadow');
     const guides = CL.h('div.box-guides', { 'aria-hidden': 'true' }, CL.h('i.is-x'), CL.h('i.is-y'));
-    const grip = CL.h('div.box-frame', { 'aria-hidden': 'true' }, ['nw', 'ne', 'sw', 'se'].map((c) => CL.h('i', { 'data-corner': c })));
+    const grip = CL.h('div.box-frame', { 'aria-hidden': 'true' }, ['n', 'e', 's', 'w'].map((c) => CL.h('b', { 'data-corner': c })), ['nw', 'ne', 'sw', 'se'].map((c) => CL.h('i', { 'data-corner': c })));
     const el = CL.h('div.box-stage.is-flat', { role: 'img', 'aria-label': label || '' }, shadow, canvas, flat, guides, grip);
     host.append(el);
 
@@ -350,7 +350,7 @@
     /** A place of the sheet (mm) on the stage, from its corner (px). */
     const spot = (x, y) => { const k = mm(); return [W / 2 + now.x + (x - L.W / 2) * k, H / 2 + now.y + (y - L.H / 2) * k]; };
     /** How one stands: its middle (mm), how long it is the way it runs and across that, and that way (degrees). */
-    const pose = ({ area: a, turn = 0 }) => ({ cx: a.x + a.w / 2, cy: a.y + a.h / 2, long: turn ? a.h : a.w, across: turn ? a.w : a.h, turn });
+    const pose = ({ area: a, own, turn = 0, angle }) => ({ cx: a.x + a.w / 2, cy: a.y + a.h / 2, long: turn ? own.h : own.w, across: turn ? own.w : own.h, turn: turn + angle });
     /** The same on its way. */
     const poseOf = (m) => {
       const k = 1 - Math.pow(1 - CL.clamp((performance.now() - m.t0) / GLIDE, 0, 1), 4), p = {};
@@ -361,13 +361,14 @@
       const g = held && byHand() ? marks[held] : null;
       grip.classList.toggle('is-on', !!g);
       if (!g) return;
-      const m = !carry && moves[held], p = m ? poseOf(m) : null, up = m && m.to.turn, wide = m && (up ? p.across : p.long), high = m && (up ? p.long : p.across);
-      const a = carry ? carry.at : m ? { x: p.cx - wide / 2, y: p.cy - high / 2, w: wide, h: high } : g.area;
-      const [x, y] = spot(a.x, a.y), k = mm(), turn = m ? CL.round(p.turn - m.to.turn, 2) : 0;
-      const w = Math.max(SMALL[0], a.w * k + 2 * FRAME), h = Math.max(SMALL[1], a.h * k + 2 * FRAME);
-      grip.style.transform = `translate3d(${CL.round(x + (a.w * k - w) / 2, 1)}px, ${CL.round(y + (a.h * k - h) / 2, 1)}px, 0)${turn ? ` rotate(${turn}deg)` : ''}`;
+      const p = !carry && moves[held] ? poseOf(moves[held]) : pose(g), s = carry ? carry.scale / g.scale : 1, a = carry && carry.at;
+      const wide = (g.turn ? p.across : p.long) * s, high = (g.turn ? p.long : p.across) * s, turn = CL.round(p.turn - (g.turn || 0), 2);
+      const [x, y] = a ? spot(a.x + a.w / 2, a.y + a.h / 2) : spot(p.cx, p.cy), k = mm();
+      const w = Math.max(SMALL[0], wide * k + 2 * FRAME), h = Math.max(SMALL[1], high * k + 2 * FRAME);
+      grip.style.transform = `translate3d(${CL.round(x - w / 2, 1)}px, ${CL.round(y - h / 2, 1)}px, 0)${turn ? ` rotate(${turn}deg)` : ''}`;
       grip.style.width = CL.round(w, 1) + 'px';
       grip.style.height = CL.round(h, 1) + 'px';
+      if (grip._angle !== g.angle) { grip._angle = g.angle; [...grip.children].forEach((n) => { n.style.cursor = CL.studio.fit.pull(n.dataset.corner, g.angle).cursor; }); }
     }
 
     /* ---- a change of the lettering or the logo on the flat sheet ----
@@ -403,7 +404,7 @@
     function put(s, b, p, full) {
       const long = CL.round(p.long / b.long, 4), across = full ? CL.round(p.across / b.across, 4) : long;
       s.style.transformOrigin = `${CL.round((b.cx / L.W) * 100, 3)}% ${CL.round((b.cy / L.H) * 100, 3)}%`;
-      s.style.transform = `translate(${CL.round(((p.cx - b.cx) / L.W) * 100, 3)}%, ${CL.round(((p.cy - b.cy) / L.H) * 100, 3)}%) rotate(${CL.round(p.turn - b.turn, 2)}deg) scale(${b.turn ? `${across}, ${long}` : `${long}, ${across}`})`;
+      s.style.transform = `translate(${CL.round(((p.cx - b.cx) / L.W) * 100, 3)}%, ${CL.round(((p.cy - b.cy) / L.H) * 100, 3)}%) rotate(${CL.round(p.turn, 2)}deg) scale(${long}, ${across}) rotate(${CL.round(-b.turn, 2)}deg)`;
     }
     function step() {
       const t = performance.now(), late = moveRaf && moveAt ? Math.max(0, t - moveAt - 34) : 0;
@@ -423,6 +424,7 @@
     function send(what, sheet, before, now) {
       const g = now.marks[what], own = drawnOn(sheet, what), m = moves[what], g0 = before.marks[what], old = m ? null : drawnOn(before.sheet, what);
       const same = before.looks[what] === now.looks[what], from = m ? poseOf(m) : g0 ? pose(g0) : null, to = g ? pose(g) : null;
+      if (from && to) to.turn -= Math.round((to.turn - from.turn) / 360) * 360; // the short way round
       if (!m && same && from && to && Object.keys(to).every((n) => Math.abs(to[n] - from[n]) < 0.01)) return;
       delete moves[what];
       const turns = !same && own && from && what === 'text' && before.looks.words === now.looks.words; // only its font is another
@@ -444,16 +446,19 @@
       if (glides) put(s, base, moves[what].from, turns); // before the next paint: it never shows at its end first
     }
     /** What they look like, wherever they stand. */
-    const lookOf = ({ text: x, logo: g }) => ({ text: x ? JSON.stringify([x.content, x.font, x.weight, x.italic, x.color]) : '', logo: g ? `${g.src}` : '', words: x ? `${x.content}|${x.color}` : '' });
+    const lookOf = ({ text: x, logo: g }) => ({ text: x ? JSON.stringify([x.content, x.font, x.weight, x.italic, x.spacing, x.color]) : '', logo: g ? `${g.src}` : '', words: x ? `${x.content}|${x.color}` : '' });
     /** … and where they stand: whether the lettering or the logo is another one, or elsewhere. */
-    const spots = (at, k) => JSON.stringify([k.text, k.logo, ...['text', 'logo'].map((n) => at && at[n] && at[n].area)]);
+    const spots = (at, k) => JSON.stringify([k.text, k.logo, ...['text', 'logo'].map((n) => at && at[n] && [at[n].area, at[n].angle])]);
     /** What a pointer is on: { what, corner }, the one in the frame first, then the lettering, the logo, the words on the back. */
     function under(e) {
       if (!byHand() || !L) return null;
       const corner = e.target.dataset && e.target.dataset.corner;
       if (corner && held && marks[held]) return { what: held, corner };
       const [px, py] = at(e.clientX, e.clientY), k = mm(), x = (px - now.x) / k + L.W / 2, y = (py - now.y) / k + L.H / 2;
-      const on = ({ area: a }) => Math.abs(x - a.x - a.w / 2) * k <= Math.max(SMALL[0] / 2, (a.w * k) / 2 + 7) && Math.abs(y - a.y - a.h / 2) * k <= Math.max(SMALL[1] / 2, (a.h * k) / 2 + 7);
+      const on = ({ area: a, own = a, angle = 0 }) => {
+        const r = (-angle * Math.PI) / 180, dx = x - a.x - a.w / 2, dy = y - a.y - a.h / 2;
+        return Math.abs(dx * Math.cos(r) - dy * Math.sin(r)) * k <= Math.max(SMALL[0] / 2, (own.w * k) / 2 + 7) && Math.abs(dx * Math.sin(r) + dy * Math.cos(r)) * k <= Math.max(SMALL[1] / 2, (own.h * k) / 2 + 7);
+      };
       const what = [held, 'text', 'logo', 'note'].find((n) => n && marks[n] && on(marks[n]));
       return what ? { what, corner: null } : null;
     }
@@ -466,26 +471,37 @@
         return { n, own, x: a.x + a.w / 2 - own.x.baseVal.value + vb.x, y: a.y + a.h / 2 - own.y.baseVal.value + vb.y };
       });
       carry = { id: e.pointerId, what, g, corner, els, x0: e.clientX, y0: e.clientY, k: mm(), mid: [box.left + cx, box.top + cy], at: a, scale: g.scale, moved: false };
-      carry.r0 = Math.hypot(e.clientX - carry.mid[0], e.clientY - carry.mid[1]) || 1;
+      if (corner) { carry.pull = CL.studio.fit.pull(corner, g.angle); carry.r0 = reach(e) || 1; }
       held = what;
       el.classList.add('is-carrying');
-      el.dataset.corner = corner || '';
+      el.style.cursor = corner ? carry.pull.cursor : '';
       paintFrame();
     }
+    const reach = (e) => carry.pull.reach(e.clientX - carry.mid[0], e.clientY - carry.mid[1]);
+    /** Lays the frame it is drawn in over another part of the sheet, [x, y, w, h]; gives back the one it had. */
+    const frameOn = (own, to) => {
+      const v = own.viewBox.baseVal, was = [v.x, v.y, v.width, v.height];
+      ['x', 'y', 'width', 'height'].forEach((n, i) => own.setAttribute(n, to[i]));
+      own.setAttribute('viewBox', to.join(' '));
+      return was;
+    };
     /** While it is carried only its own group is moved, by a transform; the sheet is drawn again once, when it is let go. */
     function drag(e) {
       const c = carry, { g } = c, a = g.area, dx = e.clientX - c.x0, dy = e.clientY - c.y0;
       if (!c.moved && Math.hypot(dx, dy) < 3) return;
-      if (!c.moved) c.els.forEach(({ own }) => { if (own.ownerSVGElement) own.style.overflow = 'visible'; }); // out of the side it was on
+      if (!c.moved) { // out of the side it was on, cut where the four sides end
+        const b = CL.box.band(L);
+        c.els.forEach((x) => { if (x.own.ownerSVGElement) x.was = frameOn(x.own, [b.x, b.y, b.w, b.h]); });
+      }
       c.moved = true;
       let s = 1, x = a.x + a.w / 2, y = a.y + a.h / 2, line = null, midY = false;
       if (c.corner) {
         // about its middle, as on the lipstick; what would pass the edge is pushed back in
-        c.scale = CL.clamp((g.scale * Math.hypot(e.clientX - c.mid[0], e.clientY - c.mid[1])) / c.r0, g.least, g.most);
+        c.scale = CL.clamp((g.scale * reach(e)) / c.r0, g.least, g.most);
         s = c.scale / g.scale;
-        const w = a.w * s, h = a.h * s, r = g.room;
-        if (w <= r.w) x = CL.clamp(x, r.x + w / 2, r.x + r.w - w / 2);
-        if (h <= r.h) y = CL.clamp(y, r.y + h / 2, r.y + r.h - h / 2);
+        const keep = (v, lo, size, half) => CL.clamp(v, Math.min(lo + half, lo + size - half), Math.max(lo + half, lo + size - half));
+        x = keep(x, g.room.x, g.room.w, (a.w * s) / 2);
+        y = keep(y, g.room.y, g.room.h, (a.h * s) / 2);
       } else {
         // drawn in by the middle of each side and by the three folds between them: every half side from the first middle on
         const fy = L.front.y + L.h / 2, near = Math.min(SNAP, (L.w * c.k) / 8), first = L.back.x + L.w / 2;
@@ -517,10 +533,10 @@
       carry = null;
       guide(null, false);
       el.classList.remove('is-carrying');
-      delete el.dataset.corner;
+      el.style.cursor = '';
       const kept = e.type === 'pointerup' && c.moved;
       if (kept) onPut(c.what, CL.box.carry(art.box, model, c.what, { cx: b.x + b.w / 2, cy: b.y + b.h / 2, scale: c.scale }));
-      else c.els.forEach(({ n, own }) => { n.style.translate = n.style.scale = own.style.overflow = ''; });
+      else c.els.forEach(({ n, own, was }) => { n.style.translate = n.style.scale = ''; if (was) frameOn(own, was); });
       paintFrame();
       if (e.type === 'pointerup' && onPick) onPick(c.what);
     }

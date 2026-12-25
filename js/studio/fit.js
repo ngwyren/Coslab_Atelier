@@ -91,6 +91,17 @@
     return across ? wide / 2 / rect.w : tall / 2 / rect.h;
   }
 
+  /** A corner ('nw' …) or an edge ('n' …) of the frame round something turned by `turn`, pulled to scale it about its middle:
+   *  its cursor, and how far from the middle a pointer dx, dy from there has it. */
+  const SIDES = { e: 0, se: 45, s: 90, sw: 135, w: 180, nw: 225, n: 270, ne: 315 }, PULLS = ['ew', 'nwse', 'ns', 'nesw'];
+  function pull(side, turn = 0) {
+    const a = SIDES[side] + turn, r = (a * Math.PI) / 180;
+    return {
+      cursor: `${PULLS[((Math.round(a / 45) % 4) + 4) % 4]}-resize`,
+      reach: (dx, dy) => (side.length === 2 ? Math.hypot(dx, dy) : Math.max(0, dx * Math.cos(r) + dy * Math.sin(r))),
+    };
+  }
+
   /** The layer whose lettering or picture is at this place of the lipstick, seen from the front (mm: from its middle, from its foot). */
   function under(design, { x, y }) {
     const L = CL.models.layout(design.model), px = L.scene.cx + x * L.scale, py = L.scene.ground - y * L.scale, NEAR = 9; // a finger's leeway
@@ -165,5 +176,5 @@
     return lyr;
   }
 
-  CL.studio.fit = { isVertical, maxFit, imgRatio, applyLevel, half, xRange, yRange, keepInside, applySpot, spotOf, under, refit };
+  CL.studio.fit = { isVertical, maxFit, imgRatio, applyLevel, half, xRange, yRange, keepInside, applySpot, spotOf, under, pull, refit };
 })(window.CL);
