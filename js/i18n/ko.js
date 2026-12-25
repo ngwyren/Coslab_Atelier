@@ -174,7 +174,6 @@
       midpoint: "그라데이션 중간점 (더블클릭 또는 Enter: 50%)",
       blendTopHint: "위 (더블클릭 또는 Enter: 100%)", blendBottomHint: "아래 (더블클릭 또는 Enter: 0%)",
       designName: "디자인 이름",
-      transparentLabel: "투명",
       transparent: "투명",
       deleteText: "텍스트 삭제",
       text: "텍스트",

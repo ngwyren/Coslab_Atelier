@@ -230,58 +230,7 @@
         const pantoneName = (fill) => { const s = CL.pantone.label(fill); return / C$/.test(s) ? `Pantone ${s}` : s; };
         // "no colour" (Transparent, or no lip colour): white with a red slash, like a 'no colour' swatch
         const NO_COLOUR = 'linear-gradient(135deg, transparent calc(50% - 1px), #e0352b calc(50% - 1px), #e0352b calc(50% + 1px), transparent calc(50% + 1px)), #fff';
-        /** Beside a colour's name: a button that copies its code and a bookmark that keeps it in the
-            saved colours (both in pantone-picker.js). Transparent has neither. */
-        const colourBtns = (p) => [CL.copyColourBtn(p), CL.saveColourBtn(p)];
 
-        /* ---- Colour tip: hovering a colour dot shows its code and name in a small dark pill (like the
-           toasts) with a copy button and a bookmark; the pill can be reached with the pointer to press them ---- */
-        // One pill per Studio render, so its listeners use this render's timers; removed on cleanup.
-        // While hidden it is inert, so its copy button can't take focus.
-        let tipShow = 0, tipHide = 0, tipNode = null;
-        const onTipScroll = () => hideColourTip(true); // the page moves under it: let it go
-        const tipEl = () => {
-          if (!tipNode) {
-            tipNode = CL.h('div.colour-tip');
-            tipNode.inert = true;
-            tipNode.addEventListener('pointerenter', () => clearTimeout(tipHide));
-            tipNode.addEventListener('pointerleave', () => hideColourTip());
-            document.body.append(tipNode);
-            window.addEventListener('scroll', onTipScroll, { capture: true, passive: true });
-          }
-          return tipNode;
-        };
-        const tipIsOn = () => !!tipNode && tipNode.classList.contains('is-on');
-        function hideColourTip(now) {
-          clearTimeout(tipShow); clearTimeout(tipHide);
-          const go = () => { if (tipNode) { tipNode.classList.remove('is-on'); tipNode.inert = true; } };
-          if (now) go(); else tipHide = setTimeout(go, 180);
-        }
-        function showColourTip(anchor, p) {
-          // a redraw or a page change removed the dot before the show timer ran
-          if (!anchor.isConnected) return;
-          clearTimeout(tipHide);
-          const el = tipEl();
-          // the name only when it says more than the label (Solid white is its own label)
-          const name = p.name && !p.material ? CL.pantone.name(p) : '';
-          el.replaceChildren(...[
-            // Transparent shows the same slashed swatch as its dot; `tipLabel` lets that dot say "No lip colour"
-            CL.h('i', { style: { background: p.code === 'Clear' ? NO_COLOUR : p.screen } }),
-            CL.h('strong', { text: p.tipLabel || CL.pantone.label(p) }),
-            name ? CL.h('span', { text: name }) : null,
-            ...colourBtns(p),
-          ].filter(Boolean));
-          const r = anchor.getBoundingClientRect();
-          const w = el.offsetWidth, h = el.offsetHeight;
-          const left = CL.clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8);
-          const below = r.top - h - 10 < 8;
-          el.classList.toggle('is-below', below);
-          el.style.left = left + 'px';
-          el.style.top = (below ? r.bottom + 10 : r.top - h - 10) + 'px';
-          el.style.setProperty('--ax', (r.left + r.width / 2 - left) + 'px');
-          el.inert = false;
-          el.classList.add('is-on');
-        }
         /* ---- Colour line: one fixed row above a panel's swatches (swatch, code, name, copy, bookmark).
            At rest it shows the chosen colour; a swatch under the pointer or the keyboard shows its own
            there instead, so nothing floats over the swatches around it. `prefix` starts the text
@@ -309,52 +258,66 @@
           line._show(rest);
           return line;
         };
-        const lineOf = (btn) => { const sec = btn.closest('.fg-section'); return sec && sec.querySelector('.colour-line'); };
-        const colourTip = (btn, p) => {
-          btn.addEventListener('pointerenter', (e) => {
-            if (e.pointerType === 'touch') return;
-            const line = lineOf(btn);
-            if (line) { line._show(p); return; }
-            clearTimeout(tipShow);
-            const on = tipIsOn();
-            tipShow = setTimeout(() => showColourTip(btn, p), on ? 0 : 220); // moving along the dots: no wait
-          });
-          btn.addEventListener('pointerleave', () => { const line = lineOf(btn); if (line) { line._back(); return; } clearTimeout(tipShow); hideColourTip(); });
-          btn.addEventListener('focus', () => { const line = lineOf(btn); if (line) { if (btn.matches(':focus-visible')) line._show(p); return; } if (btn.matches(':focus-visible')) showColourTip(btn, p); });
-          btn.addEventListener('blur', () => { const line = lineOf(btn); if (line) { line._back(); return; } hideColourTip(); });
-          btn.addEventListener('pointerdown', () => hideColourTip(true));
+        const lineOf = (btn) => { const sec = btn.closest('.fg-section'); return sec && sec.querySelector('.colour-line'); }; // none: the panel was drawn again meanwhile
+        /** The colour under the pointer or the keyboard shows in the line over it. */
+        const shownInLine = (btn, p) => {
+          btn.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') lineOf(btn)._show(p); });
+          btn.addEventListener('focus', () => { if (btn.matches(':focus-visible')) lineOf(btn)._show(p); });
+          ['pointerleave', 'blur'].forEach((ev) => btn.addEventListener(ev, () => { const line = lineOf(btn); if (line) line._back(); }));
           return btn;
         };
 
+        /* ---- One colour to pick: a tile of the board, or a kept one. `none` is the entry for no colour. ---- */
+        const tone = (p, current, pick) => {
+          const on = !!(current && current.code === p.code), none = p.code === 'Clear', name = p.tipLabel || CL.pantone.label(p);
+          return shownInLine(CL.h('button.tone' + (none ? '.is-none' : '') + (on ? '.is-active' : ''), {
+            type: 'button', 'data-code': p.code, 'aria-label': p.name && !p.special ? `${name} — ${CL.pantone.name(p)}` : name, 'aria-pressed': String(on),
+            style: { '--c': p.screen, '--k': CL.color.luminance(p.screen) > 0.55 ? '#101820' : '#fff' }, // k: the mark on it
+            onclick: () => pick(p),
+          }), p);
+        };
+
+        /* ---- Colour board: the colours laid out by family, light above and deep below (CL.pantone.BOARDS).
+           One stop for the Tab key; the arrows go from tile to tile.
+           pick(p): use it · none: the entry for no colour, where there is one ---- */
+        const ACROSS = 9;
+        const colourBoard = (kind, current, pick, none) => {
+          const tones = CL.pantone.BOARDS[kind].map((code) => tone(code === 'Clear' ? none : CL.pantone.byCode.get(code), current, pick));
+          const stop = (at) => tones.forEach((el) => { el.tabIndex = el === at ? 0 : -1; });
+          const board = CL.h('div.board', { role: 'group', 'aria-label': t('landing.step2'), onkeydown: (e) => {
+            const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -ACROSS, ArrowDown: ACROSS }[e.key], to = by && tones[tones.indexOf(e.target) + by];
+            if (!by) return;
+            e.preventDefault(); e.stopPropagation();
+            if (to) { stop(to); to.focus(); }
+          } }, tones);
+          /** Marks the chosen colour without drawing the board again. */
+          board._mark = (code) => {
+            tones.forEach((el) => { const on = el.dataset.code === code; el.classList.toggle('is-active', on); el.setAttribute('aria-pressed', String(on)); });
+            stop(tones.find((el) => el.dataset.code === code) || tones[0]);
+          };
+          stop(tones.find((el) => el.classList.contains('is-active')) || tones[0]);
+          return board;
+        };
+
         /* ---- Saved colours: the bookmark beside a colour's code keeps it (store.js: at most 8, a ninth
-           pushes out the oldest). Each colour panel shows them in a box under its swatches, oldest
-           first, an empty place as a dashed ring; a tap uses one like any swatch.
+           pushes out the oldest). Each colour panel shows them in one row under its board, in the board's
+           columns: the bookmark, then eight places, oldest first; with none kept, a line that says how.
            usable(p): may it be used in this panel · pick(p): use it ---- */
         const savedBox = (current, usable, pick) => {
-          const row = CL.h('div.dots');
-          const box = CL.h('div.saved-colours', { role: 'group', 'aria-label': t('ui.savedColours') },
-            CL.h('div.saved-head', { html: CL.icon('bookmark') + `<span>${CL.esc(t('ui.savedColours'))}</span>` }),
-            CL.h('p', { text: t('ui.savedColoursHint') }),
-            row);
+          const row = CL.h('div.saved-colours', { role: 'group', 'aria-label': t('ui.savedColours') });
           // called again whenever a colour is kept or let go (pantone-picker.js); `change` says which
-          box._sync = (change) => {
+          row._sync = (change) => {
             const list = CL.store.savedColours().map((code) => CL.pantone.byCode.get(code)).filter(usable);
-            box.classList.toggle('is-empty', !list.length);
-            row.replaceChildren(
-              ...list.map((p) => {
-                const on = !!(current && current.code === p.code);
-                const dot = colourTip(CL.h('button.dot' + (on ? '.is-active' : ''), {
-                  type: 'button', 'aria-label': CL.pantone.label(p), 'aria-pressed': String(on),
-                  style: { '--c': p.screen },
-                  onclick: () => pick(p),
-                }), p);
-                if (change && change.saved && change.code === p.code) dot.classList.add('is-new'); // pops in
-                return dot;
-              }),
-              ...Array.from({ length: Math.max(0, CL.store.SAVED_MAX - list.length) }, () => CL.h('i.dot-empty', { 'aria-hidden': 'true' })));
+            row.replaceChildren(CL.h('i.saved-mark', { html: CL.icon('bookmark'), title: t('ui.savedColours'), 'aria-hidden': 'true' }),
+              ...(list.length ? list.map((p) => {
+                const el = tone(p, current, pick);
+                if (change && change.saved && change.code === p.code) el.classList.add('is-new'); // fades into its place
+                return el;
+              }) : [CL.h('p', { text: t('ui.savedColoursHint') })]),
+              ...Array.from({ length: list.length ? Math.max(0, CL.store.SAVED_MAX - list.length) : 0 }, () => CL.h('i.tone-empty', { 'aria-hidden': 'true' })));
           };
-          box._sync();
-          return box;
+          row._sync();
+          return row;
         };
 
         /* ---- Font list: a search field and every font, its name on the left and `sample` in it on the right.
@@ -1493,7 +1456,7 @@
               CL.download(url, `coslab-box-${design.model}.svg`);
               setTimeout(() => URL.revokeObjectURL(url), 4000);
             },
-            bits: { colourLine, colourTip, savedBox, inks: TEXT_CODES, fontPicker: (...args) => fontPicker(fontsAt.box, ...args), later: (fn) => { placeFonts = fn; } },
+            bits: { colourLine, colourBoard, savedBox, fontPicker: (...args) => fontPicker(fontsAt.box, ...args), later: (fn) => { placeFonts = fn; } },
           });
           if (step === 'box-back') stepBody.append(buildBoxSummary());
         }
@@ -1643,8 +1606,6 @@
         // An uploaded logo is a data URL of up to a few MB: written into every redraw of the stage it
         // made each tap cost ~100 ms. The stage points at one blob: URL per logo instead (revoked on leave).
         const logoURLs = new Map();
-        // print inks offered first for type and logos
-        const TEXT_CODES = ['Opaque White', 'Black 6 C', '871 C', '877 C', 'Cool Gray 1 C', '4685 C', '7430 C', '7427 C'];
         const tracedFrom = new Map(); // layer id -> the picture a logo was traced from (this visit only: "Detail" draws it again)
         const logoURL = (src) => {
           if (!src || !src.startsWith('data:') || src.length < 4096) return src;
@@ -2309,8 +2270,6 @@
           const step = steps()[activeStepIdx];
           // no panel: the row of photos covers it (the shapes; the sizes of a box on its own)
           if (step.id === 'shape' || (step.id === 'box-size' && boxFirst())) { shownStep = 'shape'; return; }
-          // the dots are about to be replaced: their tip (and a pending show) goes with them
-          hideColourTip(true);
           // a glide cut short by a step / part switch lands home and is kept as one undo step
           // (after Undo/Redo the knob's part is no longer in the design, so nothing is written)
           if (settleGlide) { const settle = settleGlide; settleGlide = null; if (settle()) pushHistory(); }
@@ -2859,7 +2818,7 @@
           return true;
         }
 
-        /** A step's panel comes in: its rows rise one after the other, and the colour dots pop in as a wave. Only
+        /** A step's panel comes in: its rows rise one after the other, and the colours come up as a wave. Only
          *  transform and opacity move. `wait`: ms before the first (the row of photos is still fading off it). */
         function panelIn(wait) {
           if (matchMedia('(prefers-reduced-motion: reduce)').matches || !stepBody.animate) return false;
@@ -2867,8 +2826,8 @@
           let n = 0;
           stepBody.querySelectorAll('.fg-section > *').forEach((row) => {
             const at = wait + n++ * 34;
-            if (!row.classList.contains('dots')) { row.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: at, easing: ease, fill: 'backwards' }); return; }
-            [...row.children].forEach((dot, i) => dot.animate([{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: at + ((i % 8) + Math.floor(i / 8) * 1.5) * 16, easing: ease, fill: 'backwards' }));
+            if (!row.classList.contains('board')) { row.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: at, easing: ease, fill: 'backwards' }); return; }
+            [...row.children].forEach((el, i) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, delay: at + ((i % ACROSS) + Math.floor(i / ACROSS) * 1.5) * 18, easing: ease, fill: 'backwards' }));
             n += 2;
           });
           return true;
@@ -3221,7 +3180,6 @@
             f.stops[0].o = CL.round(1 - b, 2);
             f.stops[1].o = CL.round(1 - a, 2);
             const stood = blendSnap(), keepScroll = stepBody.scrollTop;
-            hideColourTip(true); // the kept colours are drawn again: a tip over one goes with it
             curPart.fill = f;
             colours.reverse();
             pushHistory(); syncPartChips(); fadeNext = true; render2DCanvas();
@@ -3269,7 +3227,6 @@
             onInput: (p) => { setColour(p); syncPartChips(); render2DCanvas(); },
             onCommit: commit,
           });
-          const label = (p) => `${CL.pantone.label(p)}${p.name && !p.material ? ' — ' + CL.pantone.name(p) : ''}`;
           // "No colour" = clear plastic: on a solid part it makes the part clear,
           // on a gradient it makes that end fade into clear
           const CLEAR = CL.pantone.byCode.get('Clear');
@@ -3282,43 +3239,25 @@
             curPart.fill = toLinear(CLEAR, CLEAR);
             curPart.surface = 'clear-gradient';
           };
-          // the same dark tip as its neighbours (not a native title), with no copy button
-          const noneEntry = Object.assign({}, CL.pantone.byCode.get('Clear'), { tipLabel: productMode ? t('ui.lipNone') : t('ui.transparentLabel') });
-          const makePalette = (cur) => {
-            const noneOn = !!(cur && cur.code === 'Clear');
-            const noneDot = colourTip(CL.h('button.dot.dot-none' + (noneOn ? '.is-active' : ''), {
-              type: 'button',
-              'data-code': 'Clear',
-              'aria-label': productMode ? t('ui.lipNone') : t('ui.transparent'),
-              'aria-pressed': String(noneOn),
-              onclick: () => {
-                settle();
-                if (productMode) {
-                  delete curPart.product; // empty body: the wand shows
-                } else if (twoColour) {
-                  const next = [colours[0], colours[1]];
-                  next[colorSlot] = CLEAR;
-                  curPart.fill = toLinear(next[0], next[1]);
-                  curPart.surface = 'clear-gradient';
-                } else if (activePart === 'base') {
-                  makeBodyClear();
-                } else {
-                  curPart.fill = toLinear(CLEAR, CLEAR);
-                  curPart.surface = 'clear-gradient';
-                }
-                commit();
-              },
-            }), noneEntry);
-            return CL.h('div.dots', null, noneDot,
-              CL.pantone.LIST.filter((p) => (p.group === 'tint' || p.group === 'pack') && p.code !== 'Clear' && !(productMode && p.material)).map((p) => {
-                const on = !!(cur && cur.code === p.code);
-                return colourTip(CL.h('button.dot' + (on ? '.is-active' : ''), {
-                  type: 'button', 'data-code': p.code, 'aria-label': label(p), 'aria-pressed': String(on),
-                  style: { '--c': p.screen },
-                  onclick: () => pick(p),
-                }), p);
-              }));
+          const noneEntry = Object.assign({}, CLEAR, { tipLabel: productMode ? t('ui.lipNone') : t('ui.transparent') });
+          const pickNone = () => {
+            settle();
+            if (productMode) {
+              delete curPart.product; // empty body: the wand shows
+            } else if (twoColour) {
+              const next = [colours[0], colours[1]];
+              next[colorSlot] = CLEAR;
+              curPart.fill = toLinear(next[0], next[1]);
+              curPart.surface = 'clear-gradient';
+            } else if (activePart === 'base') {
+              makeBodyClear();
+            } else {
+              curPart.fill = toLinear(CLEAR, CLEAR);
+              curPart.surface = 'clear-gradient';
+            }
+            commit();
           };
+          const makePalette = (cur) => colourBoard(productMode ? 'lip' : 'part', cur, (p) => (p.code === 'Clear' ? pickNone() : pick(p)), noneEntry);
 
           // the colours kept with the bookmark: used like any swatch (a gradient takes one for its chosen end)
           const makeSaved = (cur) => savedBox(cur, (p) => CL.PantonePicker.usable(p, false, !productMode), pick);
@@ -3339,17 +3278,12 @@
           const showTools = (cur) => {
             const ln = stepBody.querySelector('.colour-line');
             if (ln) ln._rest(cur);
-            tools.palette.querySelectorAll('.dot').forEach((d) => {
-              const on = d.dataset.code === cur.code;
-              d.classList.toggle('is-active', on);
-              d.setAttribute('aria-pressed', String(on));
-            });
+            tools.palette._mark(cur.code);
             const next = { saved: makeSaved(cur), picker: makePicker(cur) };
             Object.keys(next).forEach((k) => { next[k].dataset.flip = k; tools[k].replaceWith(next[k]); tools[k] = next[k]; });
           };
           const chooseSlot = (i) => {
             if (i === colorSlot) return;
-            hideColourTip(true); // the kept colours are drawn again: a tip over one goes with it
             const keepScroll = stepBody.scrollTop;
             colorSlot = i;
             slotSwitch.querySelectorAll('[data-slot]').forEach((el) => {
@@ -3393,7 +3327,7 @@
               comboRow
             ),
             productMode
-              // the lip colour: its name, then the palette (first dot: no lip colour, an empty tube)
+              // the lip colour: its name, then the board (first tile: no lip colour, an empty tube)
               ? CL.h('div.fg-section', null,
                   lipHint,
                   colourLine(product, `${t('ui.lip')} · `),
@@ -3932,16 +3866,6 @@
             render2DCanvas();
             renderStepPanel();
           };
-          const txtColorRow = CL.h('div.dots', null,
-            TEXT_CODES.map((code) => CL.pantone.byCode.get(code)).filter(Boolean).map((p) =>
-              colourTip(CL.h('button.dot' + (curTxt.code === p.code ? '.is-active' : ''), {
-                type: 'button',
-                'aria-label': CL.pantone.label(p),
-                'aria-pressed': String(curTxt.code === p.code),
-                style: { '--c': p.screen },
-                onclick: () => setTextColour(p),
-              }), p))
-          );
           // the colours kept with the bookmark, those that can be printed
           const txtSaved = savedBox(curTxt, (p) => CL.PantonePicker.usable(p, true, false), setTextColour);
 
@@ -3959,7 +3883,7 @@
 
           const fillSection = CL.h('div.fg-section', null,
             colourLine(curTxt),
-            txtColorRow,
+            colourBoard('ink', curTxt, setTextColour),
             txtSaved,
             textPicker
           );
@@ -4219,19 +4143,13 @@
                 })));
               let inkBits = [];
               if (oneInk) {
-                const inkRow = CL.h('div.dots', null,
-                  TEXT_CODES.map((code) => CL.pantone.byCode.get(code)).filter(Boolean).map((p) =>
-                    colourTip(CL.h('button.dot' + (curInk.code === p.code ? '.is-active' : ''), {
-                      type: 'button', 'aria-label': CL.pantone.label(p), 'aria-pressed': String(curInk.code === p.code),
-                      style: { '--c': p.screen }, onclick: () => setLogoInk(p),
-                    }), p)));
                 const inkSaved = savedBox(curInk, (p) => CL.PantonePicker.usable(p, true, false), setLogoInk);
                 const inkPicker = CL.PantonePicker({
                   value: curInk, ink: true,
                   onInput: (p) => { paintInk(p); render2DCanvas(); },
                   onCommit: () => { pushHistory(); renderStepPanel(); },
                 });
-                inkBits = [colourLine(curInk), inkRow, inkSaved, inkPicker];
+                inkBits = [colourLine(curInk), colourBoard('ink', curInk, setLogoInk), inkSaved, inkPicker];
               }
               inkSection = CL.h('div.fg-section.logo-ink', null,
                 CL.h('div.fg-section-head', null, CL.h('span.fg-section-title', { text: t('ui.logoColour') })),
@@ -4462,7 +4380,6 @@
         // Figma Workspace Keyboard Shortcuts (Undo/Redo, Zoom +/-/0, Space Pan, Arrow Nudge)
         let nudgePending = false;
         const onKeyDown = (e) => {
-          if (e.key === 'Escape' && tipIsOn()) hideColourTip(true); // dismissable without moving (WCAG 1.4.13)
           const ae = document.activeElement;
           const isEditingInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(ae?.tagName) || !!ae?.isContentEditable;
 
@@ -4552,7 +4469,7 @@
           }
 
           // Arrow nudge active layer (not in the colour step: no layer is shown selected there, so the
-          // arrows belong to the panel's dots, radios and knobs)
+          // arrows belong to the panel's colours, radios and knobs)
           if (boxShown() && onStage && e.key.startsWith('Arrow')) {
             boxStage.nudge({ ArrowLeft: -30, ArrowRight: 30 }[e.key] || 0, { ArrowUp: -30, ArrowDown: 30 }[e.key] || 0);
             e.preventDefault();
@@ -4594,21 +4511,13 @@
         window.addEventListener('keydown', onKeyDown);
         window.addEventListener('keyup', onKeyUp);
 
-        // the pill lives on body: hide it with the old page instead of through the leave fade
-        const onTipRoute = () => hideColourTip(true);
-        window.addEventListener('hashchange', onTipRoute);
-
         return () => {
           window.removeEventListener('keydown', onKeyDown);
           window.removeEventListener('keyup', onKeyUp);
-          window.removeEventListener('hashchange', onTipRoute);
           window.removeEventListener('beforeunload', onUnload);
           window.removeEventListener('pagehide', onHide);
           clearTimeout(typingSave);
           if (CL.leaveGuard === leaveGuard) CL.leaveGuard = null;
-          hideColourTip(true);
-          window.removeEventListener('scroll', onTipScroll, true);
-          if (tipNode) { tipNode.remove(); tipNode = null; }
           topFit.disconnect();
           shapes.dispose();
           photos.dispose();

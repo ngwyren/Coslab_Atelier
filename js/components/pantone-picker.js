@@ -351,7 +351,7 @@
     liveCopied = onCopied;
     window.addEventListener('cl:colour-copied', onCopied);
 
-    const summary = CL.h('summary', null, CL.h('i', { 'aria-hidden': 'true' }), CL.h('span', { text: t('ui.dragOwnColour') }));
+    const summary = CL.h('summary', { 'aria-label': t('ui.dragOwnColour'), title: t('ui.dragOwnColour') }, CL.h('i', { 'aria-hidden': 'true' }));
     const body = CL.h('div.pp-body', null,
       CL.h('div.pp-inner', null,
         area, hue,

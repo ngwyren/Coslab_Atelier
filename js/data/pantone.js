@@ -94,6 +94,23 @@
 
   const byCode = new Map(LIST.map((p) => [p.code, p]));
 
+  /** The colours the Studio lays out (editor.js, colourBoard), nine across: white to black along the top, then one
+   *  family a column, light above and deep below. Every other code is typed or found with the colour wheel. */
+  const GREYS = ['7541 C', 'Cool Gray 1 C', '7527 C', 'Cool Gray 5 C', '877 C', 'Cool Gray 11 C', 'Black 6 C'];
+  const FAMILIES = [
+    // nude  yellow   orange    red       pink      mauve     violet    blue     green
+    '4685 C', '7506 C', '162 C', '7416 C', '7430 C', '705 C', '263 C', '290 C', '351 C',
+    '7521 C', '109 C', '1585 C', '186 C', '701 C', '4995 C', '2577 C', '279 C', '557 C',
+    '7525 C', '130 C', '7625 C', '1945 C', '7418 C', '4985 C', '2587 C', '300 C', '348 C',
+    '4695 C', '871 C', '7526 C', '7622 C', '7427 C', '5125 C', '2685 C', '289 C', '350 C',
+  ];
+  const BOARDS = {
+    part: ['Clear', 'White', ...GREYS, ...FAMILIES],
+    lip: ['Clear', '7541 C', 'Cool Gray 1 C', '7527 C', 'Cool Gray 3 C', ...GREYS.slice(3), ...FAMILIES],
+    paper: ['Opaque White', '7541 C', 'Cool Gray 1 C', '7527 C', 'Cool Gray 3 C', ...GREYS.slice(3), ...FAMILIES],
+    ink: ['Opaque White', 'Cool Gray 1 C', '877 C', 'Black 6 C', '4685 C', '871 C', '186 C', '7430 C', '7427 C'], // lettering and logos: one row
+  };
+
   function dist(A, B) {
     // weighted RGB distance — good enough to snap legacy colours to the palette
     const rm = (A.r + B.r) / 2;
@@ -242,5 +259,5 @@
   const oneColour = (f) => !!(f && f.stops && f.stops.every((s) => s.c === f.stops[0].c));
   const surfaceKey = (part) => part && part.surface === 'clear-gradient' && oneColour(part.fill) ? 'surface.clearSolid' : SURFACE_KEYS[(part && part.surface) || "solid"] || "surface.solid";
 
-  CL.pantone = { LIST, byCode, nearest, closest, of, own, name, label, describeFill, fillFor, normalizeDesign, surfaceKey };
+  CL.pantone = { LIST, BOARDS, byCode, nearest, closest, of, own, name, label, describeFill, fillFor, normalizeDesign, surfaceKey };
 })(window.CL);

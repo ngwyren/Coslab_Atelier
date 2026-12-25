@@ -1055,17 +1055,14 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .cl-layer, .cl-transform-gizmo { touch-action: none; }
 
 /* ---------- Drag a colour → closest Pantone ---------- */
-.pp { border: 1px solid var(--fg-border); border-radius: 22px; } /* round: a pill while folded (44px tall) */
-.pp > summary { position: relative; z-index: 0; display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 12px; font-size: 13.5px; font-weight: 600; cursor: pointer; list-style: none; border-radius: 21px; }
-/* no grey fill behind the header at all (the owner asked for none) */
-.pp > summary::before { display: none; }
+.pp > summary { position: absolute; z-index: 1; top: 4px; inset-inline-end: 4px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; list-style: none; }
 .pp > summary::-webkit-details-marker { display: none; }
-.pp > summary i { width: 22px; height: 22px; border-radius: 50%; background: conic-gradient(#e4002b, #ffcd00, #00b140, #00a3e0, #753bbd, #e4002b); transition: transform 0.62s cubic-bezier(0.4, 0, 0.2, 1); }
-.pp > summary:focus-visible:not(.by-pointer) { outline: 2px solid var(--fg-text); outline-offset: -2px; border-radius: 22px; }
+.pp > summary i { width: 24px; height: 24px; border-radius: 50%; background: conic-gradient(#e4002b, #ffcd00, #00b140, #00a3e0, #753bbd, #e4002b); transition: transform 0.62s cubic-bezier(0.4, 0, 0.2, 1); }
+.pp > summary:focus-visible:not(.by-pointer) { outline: 2px solid var(--fg-focus); outline-offset: -2px; }
 .pp[open]:not(.is-closing) > summary i { transform: rotate(180deg); }
 .pp-body { overflow: hidden; }
-/* the field sits 16px under its header (the drag ring stays inside the field, pantone-picker.js RING) */
-.pp-inner { display: grid; gap: 12px; padding: 16px 12px 12px; }
+/* (the drag ring stays inside the field, pantone-picker.js RING) */
+.pp-inner { display: grid; gap: 12px; padding: 6px 12px 14px; }
 .pp-inner > * { margin: 0; }
 /* the parts rise in one after another while the panel opens (0.62s), each done before it is open:
    the class goes when the slide ends, and a rise still running then would jump to its end */
@@ -1074,13 +1071,14 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .pp.is-opening .pp-inner > :nth-child(3) { animation-delay: 0.1s; }
 .pp.is-opening .pp-inner > :nth-child(4) { animation-delay: 0.15s; }
 @keyframes pp-rise { from { opacity: 0; transform: translateY(8px); filter: blur(2px); } }
-.pp-wrap { display: grid; gap: 10px; }
+/* one grey field: a line to type a colour in, the colour wheel at its end, and the panel it opens */
+.pp-wrap { position: relative; border-radius: 22px; background: var(--fg-field); }
 /* type a colour: a Pantone code or a HEX */
-.pp-type-row { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; border: 1px solid var(--fg-border); border-radius: 999px; cursor: text; transition: border-color 0.2s, box-shadow 0.2s; }
-/* typing: no dark frame, only a soft halo round the same light border */
+.pp-type-row { display: flex; align-items: center; gap: 10px; height: 44px; padding-inline: 11px 48px; border-radius: 22px; cursor: text; transition: box-shadow 0.2s; }
+/* typing: no dark frame, only a soft halo */
 .pp-type-row:focus-within { box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.05); }
 [data-theme="dark"] .pp-type-row:focus-within { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08); }
-.pp-type-dot { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--fg-field); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); transition: background-color 0.25s, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.pp-type-dot { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--fg-bg); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); transition: background-color 0.25s, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .pp-type-dot[style*="background"] { transform: scale(1.08); }
 .pp-type { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--fg-text); text-overflow: ellipsis; } /* a long placeholder beside the paste button ends in … */
 .pp-type::placeholder { font-size: var(--pp-hint, inherit); font-weight: 500; color: var(--fg-text-2); }
@@ -1089,28 +1087,6 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
    whole page again each time anything was added to it or taken away, on every page.) */
 .pp-type-row:has(.pp-paste:not([hidden])) { --pp-hint: 12.5px; }
 .pp-type.is-wrong { animation: pp-shake 0.36s ease; color: #e0352b; }
-/* colour tip over the colour dots: a dark pill like the toasts, with the code, the name and a copy button */
-.colour-tip { position: fixed; z-index: 210; display: flex; min-height: 34px; box-sizing: border-box; align-items: center; gap: 8px; padding-block: 4px; padding-inline: 10px 4px; border-radius: 999px; background: var(--text); color: var(--on-accent); font-size: 12px; line-height: 1; white-space: nowrap; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); opacity: 0; transform: translateY(4px) scale(0.96); pointer-events: none; transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
-.colour-tip.is-below { transform: translateY(-4px) scale(0.96); }
-/* the same height with or without the copy button; without it the pill closes evenly round the text */
-.colour-tip:not(:has(.copy-colour)) { padding-inline: 10px 14px; }
-.colour-tip.is-on { opacity: 1; transform: none; pointer-events: auto; }
-.colour-tip::after { content: ''; position: absolute; top: 100%; left: var(--ax, 50%); margin-left: -5px; border: 5px solid transparent; border-top-color: var(--text); }
-.colour-tip.is-below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--text); }
-.colour-tip i { flex: none; width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); }
-.colour-tip strong { font-weight: 600; letter-spacing: 0.01em; }
-.colour-tip span { opacity: 0.65; font-weight: 500; }
-.colour-tip .icon-btn:is(.copy-colour, .save-colour) { width: 26px; height: 26px; margin-inline-start: 2px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); color: inherit; }
-.colour-tip .icon-btn:is(.copy-colour, .save-colour):hover { background: rgba(255, 255, 255, 0.24); color: inherit; transform: none; }
-.colour-tip .icon-btn:is(.copy-colour, .save-colour) svg { width: 13px; height: 13px; }
-.colour-tip .icon-btn.copy-colour.is-copied { color: #4ade80; }
-.colour-tip .icon-btn.save-colour { margin-inline-start: -4px; } /* 4px from the copy button */
-.colour-tip .icon-btn.save-colour.is-saved { color: inherit; }
-[data-theme="dark"] .colour-tip i { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15); }
-[data-theme="dark"] .colour-tip .icon-btn:is(.copy-colour, .save-colour) { background: rgba(0, 0, 0, 0.08); }
-[data-theme="dark"] .colour-tip .icon-btn:is(.copy-colour, .save-colour):hover { background: rgba(0, 0, 0, 0.16); }
-[data-theme="dark"] .colour-tip .icon-btn.copy-colour.is-copied { color: #0a7a3c; }
-@media (prefers-reduced-motion: reduce) { .colour-tip { transition: opacity 0.1s; transform: none !important; } }
 
 /* paste a code copied in the Studio: its swatch + a clipboard */
 .pp-paste { flex: none; display: inline-flex; align-items: center; gap: 2px; height: 30px; margin-inline-end: -6px; padding-block: 0; padding-inline: 5px 2px; /* the clipboard glyph has ~3px of air at its end: the swatch and its ink sit 5px in */ border-radius: 999px; background: var(--fg-field); color: var(--fg-text); cursor: pointer; transition: background 0.15s ease, transform 0.15s ease; }
@@ -1138,7 +1114,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .pp-near { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .pp-near button { display: grid; align-content: start; gap: 4px; padding: 3px; border: 1.5px solid transparent; border-radius: 9px; container-type: inline-size; transition: border-color 0.18s ease, background-color 0.18s ease, opacity 0.12s ease; }
 /* hover takes the whole chip (swatch and code); the chosen one is framed in its own colour */
-@media (hover: hover) { .pp-near button:hover { background: var(--fg-field); border-color: var(--c, var(--fg-text)); } }
+@media (hover: hover) { .pp-near button:hover { background: var(--fg-field-hover); border-color: var(--c, var(--fg-text)); } }
 .pp-near button.is-active { border-color: var(--c, var(--fg-text)); }
 .pp-near i { height: 30px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); transition: background-color 0.18s ease; }
 /* One line per label so the swatches stay level. A name wider than its chip (Rubine Red C) is set smaller, down to
@@ -1161,11 +1137,22 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* ---------- Colour step, short version ---------- */
 .combo-grid .surface-card { padding: 6px 0; border-radius: 10px; }
 .combo-grid .surface-thumb { height: 56px; }
-.dots { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px; } /* same pitch across and down */
-.dot { position: relative; aspect-ratio: 1; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); transition: box-shadow 0.2s ease; }
-/* the chosen swatch: a ring in its own colour around a thin gap (a faint edge keeps a white ring seen) */
-.dot.is-active { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 0 0 2px var(--fg-bg), 0 0 0 4px var(--c, var(--fg-text)), 0 0 0 4.5px rgba(0, 0, 0, 0.1); }
-.dot:focus-visible { outline: 2px solid var(--fg-focus); outline-offset: 4px; }
+/* The colour board (editor.js, colourBoard): white to black along the top, then one family a column, light above and
+   deep below, tile against tile like a colour card. The chosen tile and the one under the pointer show a ring
+   inside (--k: dark on a light colour, white on a deep one); nothing moves. */
+.board, .saved-colours { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); }
+.board { position: relative; border-radius: 14px; overflow: hidden; }
+.board::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); pointer-events: none; }
+.tone { position: relative; height: 36px; background: var(--c); }
+.tone::after { content: ''; position: absolute; inset: 5px; border-radius: 8px; border: 2px solid var(--k); opacity: 0; transition: opacity 0.18s ease; }
+@media (hover: hover) { .tone:hover::after { opacity: 0.4; } }
+.tone.is-active::after { opacity: 1; }
+.tone:focus-visible { outline: none; }
+.tone:focus-visible::after { opacity: 1; border-color: var(--fg-focus); }
+/* the name, the board, the kept colours and the field belong together: closer than the panel's other rows */
+.fg-section > :is(.board, .saved-colours, .pp-wrap) { margin-top: -10px; }
+/* no colour: clear, with a thin red slash */
+.tone.is-none { background: linear-gradient(to top left, transparent calc(50% - 1px), #e0352b calc(50% - 1px), #e0352b calc(50% + 1px), transparent calc(50% + 1px)), #fff; }
 .blend .colour-slot { padding: 6px 10px; }
 .blend .colour-slot.is-active { border-color: var(--c, var(--fg-text)); }
 
@@ -1208,8 +1195,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .colour-line.is-clear :is(.copy-colour, .save-colour) { visibility: hidden; }
 .fg-section-head:empty { display: none; }
 
-/* "No colour" swatch: clear, with a thin red slash */
-.dot-none { background: linear-gradient(135deg, transparent calc(50% - 1px), #e0352b calc(50% - 1px), #e0352b calc(50% + 1px), transparent calc(50% + 1px)), #fff; }
+
 
 /* Gradient slider: the blend bar with two handles */
 .blend-handle { position: absolute; left: -4px; right: -4px; height: 10px; margin-bottom: -5px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 2px 6px rgba(0, 0, 0, 0.18); cursor: ns-resize; transition: transform 0.15s ease; }
@@ -1350,7 +1336,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 
 /* side panel on phones: a little less air */
 .fg-section .color-note-mini { margin-top: 2px; }
-@media (max-width: 760px) { .fg-section { padding: 20px 16px; gap: 18px; } .dots { gap: 10px; } }
+@media (max-width: 760px) { .fg-section { padding: 20px 16px; gap: 18px; } }
 
 /* Render running in a corner card while people keep working */
 .hq-dock {
@@ -1451,7 +1437,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* ---------- Hover: controls change colour only, they do not move or grow ----------
    (pictures and cards keep their own hover) */
 @media (hover: hover) { .btn:hover, .btn:hover svg, [dir="rtl"] .btn:hover svg,
-.icon-btn:hover, .dot:hover{ transform: none; } }
+.icon-btn:hover { transform: none; } }
 /* a mouse press is also a hover: the icon button's squeeze is restated after the reset so it still shows
    (a button with words does not squeeze: "Press" below) */
 .icon-btn:active:not(:disabled){ transform: scale(0.94); }
@@ -1626,21 +1612,18 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .save-colour svg { fill: transparent; transition: fill 0.2s ease; }
 .save-colour.is-saved { color: var(--fg-text); }
 .save-colour.is-saved svg { fill: currentColor; }
-/* Saved colours (editor.js savedBox): a box under the swatches with the colours kept by the bookmark,
-   oldest first, in eight places; an empty place is a dashed ring. Empty, the box says how to fill it.
-   The rings around a swatch (chosen, hover) take the box's own background as their gap. */
-.saved-colours { --fg-bg: var(--fg-field); --surface: var(--fg-field); display: grid; gap: 10px; padding: 12px 14px 14px; border-radius: 16px; background: var(--fg-field); }
-.saved-head { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--fg-text-2); }
-.saved-head svg { flex: none; width: 14px; height: 14px; }
-.saved-colours p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--fg-text-2); text-wrap: pretty; }
-.saved-colours .dots { gap: 10px; }
-.saved-colours.is-empty .dots, .saved-colours:not(.is-empty) p { display: none; }
-.dot-empty { aspect-ratio: 1; border-radius: 50%; border: 1.5px dashed rgba(0, 0, 0, 0.2); }
-[data-theme="dark"] .dot-empty { border-color: rgba(255, 255, 255, 0.24); }
-/* a colour just kept pops into its place */
-.saved-colours .dot.is-new { animation: saved-in 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
-@keyframes saved-in { from { opacity: 0; scale: 0.4; } }
-@media (prefers-reduced-motion: reduce) { .saved-colours .dot.is-new { animation: none; } }
+/* Saved colours (editor.js, savedBox): one row under the board, in its columns: the bookmark, then the eight places */
+.saved-colours { column-gap: 4px; align-items: center; }
+.saved-mark { display: grid; place-items: center; color: var(--fg-text-2); }
+.saved-mark svg { width: 16px; height: 16px; }
+.saved-colours p { grid-column: 2 / -1; margin: 0; font-size: 12.5px; line-height: 36px; color: var(--fg-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.saved-colours :is(.tone, .tone-empty) { height: 36px; border-radius: 10px; }
+.saved-colours .tone { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); }
+.saved-colours .tone::after { inset: 4px; border-radius: 7px; }
+.tone-empty { background: var(--fg-field); }
+.saved-colours .tone.is-new { animation: saved-in 0.3s ease backwards; }
+@keyframes saved-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .saved-colours .tone.is-new { animation: none; } }
 /* the drag panel: copy the closest code, or keep it, at the end of its line */
 .pp-acts { display: flex; flex: none; }
 
@@ -1679,7 +1662,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 
 /* RTL: Pantone codes and numbers ("186 C", "-90") are left-to-right tokens; plaintext isolates each
    one and takes its direction from its own first letter, so an Arabic material name stays RTL */
-[dir="rtl"] :is(.colour-tip strong, .colour-slot strong, [data-flip] strong, .pt-selected-code, .pp-text strong, .pp-near span) { unicode-bidi: plaintext; }
+[dir="rtl"] :is(.colour-slot strong, [data-flip] strong, .pt-selected-code, .pp-text strong, .pp-near span) { unicode-bidi: plaintext; }
 [dir="rtl"] .fg-num-input { direction: ltr; text-align: end; }
 
 /* RTL: back and undo/redo arrows point the reading way; after the hover reset above so hover keeps the flip */
@@ -1729,13 +1712,10 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* ---------- Motion pass (2/12): ease every change, give under every press ----------
    Hover rings on swatches start from the swatch's own inset rim: shadow lists only blend when their
    inset shadows line up, otherwise the ring snaps in (light and dark). */
-/* colour dots have no colour of their own to change: a ring shows the one under the pointer */
-@media (hover: hover) { .dot:not(.is-active):hover { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 0 0 2px var(--surface, #fff), 0 0 0 3.5px rgba(0, 0, 0, 0.28); } }
-@media (hover: hover) { [data-theme="dark"] .dot:not(.is-active):hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 0 0 2px #1c1c1e, 0 0 0 3.5px rgba(255, 255, 255, 0.45); } }
 /* Press. A control that carries words never shrinks: its letters were seen to shift as it squeezed and
    came back (the step pills, 2D / 3D, Body / Cap, the rows of choices, every button). It dims a shade
    instead and its words stay where they are. Never give one a scale or a transform on :active again.
-   Colours stand still too, pressed or chosen (dots, box inks, the Top / Bottom cards): only their ring changes.
+   Colours stand still too, pressed or chosen (the board, the Top / Bottom cards): only their ring changes.
    Two wordless round buttons still give a small squeeze, with the `scale` property so it adds to
    whatever transform they already have. */
 :is(.btn, .segmented button, .studio-back-link, .studio-step-pill, .canvas-part-chip, .fg-seg-btn, .pp-near button, .hud-reset, .surface-card, .colour-slot, .studio-upload-dropzone):active:not(:disabled) { opacity: 0.72; }
@@ -1870,11 +1850,10 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .box-dims strong { font-size: 21px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--fg-text); }
 .box-dims span { font-size: 12.5px; color: var(--fg-text-2); }
 .box-covered { margin: 0; padding: 14px 0; text-align: center; text-wrap: balance; font-size: 14px; color: var(--fg-text-2); }
-/* the colours of an Archive box's drawing, one strip of even swatches; the chosen one is ringed */
-.box-inks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
-.box-ink { height: 40px; border-radius: 12px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); transition: box-shadow 0.2s ease; }
-.box-ink.is-active { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 0 0 2px var(--fg-bg), 0 0 0 4px var(--fg-text); }
-.box-ink:focus-visible { outline: 2px solid var(--fg-focus); outline-offset: 5px; }
+/* a switch between colours: each one's swatch, before its words or alone */
+.seg-colour { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14); }
+.seg-colour:only-child { width: 24px; height: 24px; }
+.fg-seg-btn:has(> .seg-colour) { opacity: 1; } /* the colours show as they are, chosen or not */
 .box-logo { display: grid; place-items: center; height: 116px; padding: 16px; border-radius: 12px; background: repeating-conic-gradient(rgba(128, 128, 128, 0.16) 0 25%, transparent 0 50%) 0 0 / 16px 16px, var(--fg-field); }
 .box-logo img { max-width: 100%; max-height: 84px; object-fit: contain; }
 .box-own { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 12px; background: var(--fg-field); }

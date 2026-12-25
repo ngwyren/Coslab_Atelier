@@ -174,7 +174,6 @@
       midpoint: "Điểm giữa của dải màu (nhấp đúp hoặc Enter: 50%)",
       blendTopHint: "Trên (nhấp đúp hoặc Enter: 100%)", blendBottomHint: "Dưới (nhấp đúp hoặc Enter: 0%)",
       designName: "Tên thiết kế",
-      transparentLabel: "Trong suốt (Transparent)",
       transparent: "Trong suốt",
       deleteText: "Xóa chữ",
       text: "Nội dung chữ",

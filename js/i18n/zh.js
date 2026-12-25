@@ -174,7 +174,6 @@
       midpoint: "渐变中点（双击或按 Enter：50%）",
       blendTopHint: "顶部（双击或按 Enter：100%）", blendBottomHint: "底部（双击或按 Enter：0%）",
       designName: "设计名称",
-      transparentLabel: "透明",
       transparent: "透明",
       deleteText: "删除文字",
       text: "文字",

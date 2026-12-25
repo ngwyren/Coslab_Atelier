@@ -174,7 +174,6 @@
       midpoint: "Punto medio del degradado (doble clic o Intro: 50 %)",
       blendTopHint: "Arriba (doble clic o Intro: 100 %)", blendBottomHint: "Abajo (doble clic o Intro: 0 %)",
       designName: "Nombre del diseño",
-      transparentLabel: "Transparente",
       transparent: "Transparente",
       deleteText: "Eliminar texto",
       text: "Texto",

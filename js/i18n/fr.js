@@ -174,7 +174,6 @@
       midpoint: "Milieu du dégradé (double-clic ou Entrée : 50 %)",
       blendTopHint: "Haut (double-clic ou Entrée : 100 %)", blendBottomHint: "Bas (double-clic ou Entrée : 0 %)",
       designName: "Nom du design",
-      transparentLabel: "Transparent",
       transparent: "Transparent",
       deleteText: "Supprimer le texte",
       text: "Texte",

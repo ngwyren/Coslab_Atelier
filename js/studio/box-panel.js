@@ -7,21 +7,20 @@
                          artwork and the print template are under its logo
      edit(fn)            changes the box: one undo step, stage and panel drawn again
      edit(fn, { live })  while typing or dragging: the stage only; { still }: the panel stays as it is
-     bits                the Studio's own colour line, colour dots, saved colours and font list
+     bits                the Studio's own colour line, colour board, saved colours and font list
    What each value means: js/render/box.js, at the top.
    ========================================================== */
 (function (CL) {
   CL.studio = CL.studio || {};
 
-  const PAPERS = ['Opaque White', '7541 C', 'Cool Gray 1 C', '7527 C', '7506 C', '4685 C', '7521 C', '871 C',
-    '7430 C', '7418 C', '186 C', '7427 C', '4985 C', '5125 C', 'Cool Gray 11 C', 'Black 6 C'];
-  let colourOf = 'box'; // which paper the swatches colour: 'box' | 'lid' (kept while the panel is drawn again)
+  let colourOf = 'box'; // which paper the board colours: 'box' | 'lid' (kept while the panel is drawn again)
   let colourAt = 0; // … and which colour of an Archive box's drawing
 
   const section = (...kids) => CL.h('div.fg-section', null, ...kids);
-  const seg = (label, options, current, onPick) => CL.h('div.fg-seg', { role: 'group', 'aria-label': label }, options.map(([id, text]) => CL.h('button.fg-seg-btn' + (current === id ? '.is-active' : ''), {
-    type: 'button', 'aria-pressed': String(current === id), text, onclick: () => { if (current !== id) onPick(id); },
-  })));
+  /** A switch: [id, its words, its colour]. With a colour, a swatch stands before the words, or alone (then `name` is what it is called). */
+  const seg = (label, options, current, onPick) => CL.h('div.fg-seg', { role: 'group', 'aria-label': label }, options.map(([id, text, colour, name]) => CL.h('button.fg-seg-btn' + (current === id ? '.is-active' : ''), {
+    type: 'button', 'aria-pressed': String(current === id), 'aria-label': name, style: colour ? { '--c': colour } : null, onclick: () => { if (current !== id) onPick(id); },
+  }, colour ? CL.h('i.seg-colour', { 'aria-hidden': 'true' }) : null, text)));
   const row = (label, options, current, onPick) => CL.h('div.easy-row', null, CL.h('span.easy-label', { text: label }), seg(label, options, current, onPick));
   const sizes = () => [['s', t('ui.small')], ['m', t('ui.medium')], ['l', t('ui.large')]];
   const places = () => [['top', t('ui.posTop')], ['mid', t('ui.posMiddle')], ['bottom', t('ui.posBottom')]];
@@ -36,17 +35,14 @@
     } });
     return input;
   };
-  const dots = (codes, current, pick, { colourTip }) => CL.h('div.dots', null, codes.map((c) => CL.pantone.byCode.get(c)).filter(Boolean).map((p) => colourTip(CL.h('button.dot' + (current.code === p.code ? '.is-active' : ''), {
-    type: 'button', 'aria-label': CL.pantone.label(p), 'aria-pressed': String(current.code === p.code), style: { '--c': p.screen }, onclick: () => pick(p),
-  }), p)));
   /** The lettering's ink: its Pantone when it is drawn in that Pantone's colour, else the colour itself
       (an Archive box's lettering has the drawing's own colour, saved with the nearest code). */
   const inkOf = (tx) => {
     const p = tx.pantone && CL.pantone.byCode.get(tx.pantone);
     return p && p.screen.toLowerCase() === String(tx.color).toLowerCase() ? p : CL.pantone.own(tx.color, { ink: true });
   };
-  /** Ink colours for lettering: the line with the chosen one, the dots, the saved ones. */
-  const inkPicker = (ink, pick, bits) => [bits.colourLine(ink), dots(bits.inks, ink, pick, bits), bits.savedBox(ink, (p) => CL.PantonePicker.usable(p, true, false), pick)];
+  /** Ink colours for lettering: the line with the chosen one, the board, the saved ones. */
+  const inkPicker = (ink, pick, bits) => [bits.colourLine(ink), bits.colourBoard('ink', ink, pick), bits.savedBox(ink, (p) => CL.PantonePicker.usable(p, true, false), pick)];
   const area = (value, label, placeholder, edit, put) => {
     const grow = () => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 3}px`; };
     const el = CL.h('textarea.fg-text-input', { rows: 1, 'aria-label': label, placeholder, text: value, maxlength: '600',
@@ -101,9 +97,7 @@
       // as it is: a colour of the drawing is no Pantone until one is picked for it (pantone.js, own)
       paper = CL.pantone.own(drawn[at], { ink: true });
       paint = (p) => (b) => { b.art.colors[at] = p.screen; };
-      pick = CL.h('div.box-inks', { role: 'group', 'aria-label': t('landing.step2') }, drawn.map((c, i) => CL.h('button.box-ink' + (i === at ? '.is-active' : ''), {
-        type: 'button', 'aria-label': `${i + 1} · ${CL.pantone.label(CL.pantone.own(c, { ink: true }))}`, 'aria-pressed': String(i === at), style: { '--c': c }, onclick: () => { if (i !== at) { colourAt = i; edit(null); } },
-      })));
+      pick = seg(t('landing.step2'), drawn.map((c, i) => [i, null, c, `${i + 1} · ${CL.pantone.label(CL.pantone.own(c, { ink: true }))}`]), at, (i) => { colourAt = i; edit(null); });
     } else {
       const lid = colourOf === 'lid', part = lid ? box.lid || box : box;
       paper = CL.pantone.of({ color: part.color, pantone: part.pantone });
@@ -112,15 +106,14 @@
         at.color = p.screen; at.pantone = p.code;
         if (!lid) keepReadable(b, p.screen);
       };
-      pick = seg(t('landing.step2'), [['box', t('box.sides')], ['lid', t('box.lid')]], colourOf, (id) => { colourOf = id; edit(null); });
+      pick = seg(t('landing.step2'), [['box', t('box.sides'), box.color], ['lid', t('box.lid'), (box.lid || box).color]], colourOf, (id) => { colourOf = id; edit(null); });
     }
     const set = (p) => edit(paint(p));
     const picker = CL.PantonePicker({ value: paper, materials: false, onInput: (p) => {
       edit(paint(p), { live: true });
-      const on = drawn && pick.querySelector('.is-active');
-      if (on) on.style.setProperty('--c', p.screen);
+      pick.querySelector('.is-active').style.setProperty('--c', p.screen);
     }, onCommit: () => edit(() => {}) });
-    body.append(section(pick, bits.colourLine(paper), dots(PAPERS, paper, set, bits), bits.savedBox(paper, (p) => CL.PantonePicker.usable(p, false, false), set), picker));
+    body.append(section(pick, bits.colourLine(paper), bits.colourBoard('paper', paper, set), bits.savedBox(paper, (p) => CL.PantonePicker.usable(p, false, false), set), picker));
   }
 
   function text(body, { box, edit, bits }) {

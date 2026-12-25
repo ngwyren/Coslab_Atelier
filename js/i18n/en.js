@@ -224,7 +224,6 @@
       midpoint: "Blend midpoint (double-click or Enter: 50%)",
       blendTopHint: "Top (double-click or Enter: 100%)", blendBottomHint: "Bottom (double-click or Enter: 0%)",
       designName: "Design name",
-      transparentLabel: "Transparent",
       transparent: "Transparent",
       deleteText: "Delete text",
       text: "Text",

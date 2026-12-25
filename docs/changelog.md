@@ -4,6 +4,8 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 21–25/12: hộp giấy, bước Shape, độ mượt
 
+- **25/12** Bảng màu mới, chung cho son và hộp: trắng đến đen ở trên, dưới là 9 tông, mỗi cột nhạt đến đậm. Màu đã lưu nằm một hàng,
+  ô gõ mã và vòng màu gộp làm một.
 - **25/12** Chọn màu thì các ô đứng yên: bỏ kiểu nhún nhẹ ở ô Top / Bottom, chấm màu và mọi ô vừa được chọn.
   Zoom hộp ở 2D nét ngay trong lúc zoom.
 - **25/12** Bấm trong Studio nhẹ hơn: bảng bên phải dàn trang một lần, danh sách font được giữ lại, từ Shape về Color không còn dồn việc.

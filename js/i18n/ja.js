@@ -174,7 +174,6 @@
       midpoint: "グラデーションの中間点（ダブルクリックまたはEnterで50%）",
       blendTopHint: "上（ダブルクリックまたはEnterで100%）", blendBottomHint: "下（ダブルクリックまたはEnterで0%）",
       designName: "デザイン名",
-      transparentLabel: "透明",
       transparent: "透明",
       deleteText: "テキストを削除",
       text: "テキスト",
