@@ -13,15 +13,15 @@
 (function (CL) {
   CL.studio = CL.studio || {};
 
-  let colourOf = 'box'; // which paper the board colours: 'box' | 'lid' (kept while the panel is drawn again)
-  let colourAt = 0; // … and which colour of an Archive box's drawing
+  let colourOf = ''; // what the board colours: 'sides' | 'lid' | a number in the gradient | 'd' + one in the drawing (kept while the panel is drawn again)
 
   const section = (...kids) => CL.h('div.fg-section', null, ...kids);
-  /** A switch: [id, its words, its colour]. With a colour, a swatch stands before the words, or alone (then `name` is what it is called). */
-  const seg = (label, options, current, onPick) => CL.h('div.fg-seg', { role: 'group', 'aria-label': label }, options.map(([id, text, colour, name]) => CL.h('button.fg-seg-btn' + (current === id ? '.is-active' : ''), {
-    type: 'button', 'aria-pressed': String(current === id), 'aria-label': name, style: colour ? { '--c': colour } : null, onclick: () => { if (current !== id) onPick(id); },
+  /** A switch: [id, its words, its colour]. With a colour, a swatch stands before the words, or alone (then `name` is what it is called).
+   *  about: the lit one is only the nearest, pressed it still does something. */
+  const seg = (label, options, current, onPick, about) => CL.h('div.fg-seg', { role: 'group', 'aria-label': label }, options.map(([id, text, colour, name]) => CL.h('button.fg-seg-btn' + (current === id ? '.is-active' : ''), {
+    type: 'button', 'aria-pressed': String(current === id), 'aria-label': name, style: colour ? { '--c': colour } : null, onclick: () => { if (about || current !== id) onPick(id); },
   }, colour ? CL.h('i.seg-colour', { 'aria-hidden': 'true' }) : null, text)));
-  const row = (label, options, current, onPick) => CL.h('div.easy-row', null, CL.h('span.easy-label', { text: label }), seg(label, options, current, onPick));
+  const row = (label, options, current, onPick, about) => CL.h('div.easy-row', null, CL.h('span.easy-label', { text: label }), seg(label, options, current, onPick, about));
   const sizes = () => [['s', t('ui.small')], ['m', t('ui.medium')], ['l', t('ui.large')]];
   const places = () => [['top', t('ui.posTop')], ['mid', t('ui.posMiddle')], ['bottom', t('ui.posBottom')]];
   const button = (icon, text, onclick) => CL.h('button.btn.btn-second.btn-sm', { type: 'button', html: CL.icon(icon) + `<span>${CL.esc(text)}</span>`, onclick });
@@ -58,7 +58,7 @@
     if (ink) Object.assign(b.text, { color: ink.screen, pantone: ink.code });
   };
   /** The lettering leaves the place an Archive box has it in: it is laid out by size, direction and place from now on. */
-  const free = (b) => { if (b.art) b.art.at = null; };
+  const free = (b) => { if (b.art) b.art.at = null; Object.assign(b.text, { move: null, scale: null }); };
 
   /** The customer's own artwork for the box, and the print template to draw it on. brief: without the large
    *  field to drop it in (under the logo of a box on its own). */
@@ -88,46 +88,157 @@
       artwork(ctx));
   }
 
-  function color(body, { box, edit, bits }) {
-    const { art } = box, drawn = art && art.print ? art.colors : null;
-    let paper, paint, pick;
-    if (drawn) {
-      // an Archive box: the colours of its drawing, side by side, from the top of the box down
-      const at = colourAt = Math.min(colourAt, drawn.length - 1);
-      // as it is: a colour of the drawing is no Pantone until one is picked for it (pantone.js, own)
-      paper = CL.pantone.own(drawn[at], { ink: true });
-      paint = (p) => (b) => { b.art.colors[at] = p.screen; };
-      pick = seg(t('landing.step2'), drawn.map((c, i) => [i, null, c, `${i + 1} · ${CL.pantone.label(CL.pantone.own(c, { ink: true }))}`]), at, (i) => { colourAt = i; edit(null); });
-    } else {
-      const lid = colourOf === 'lid', part = lid ? box.lid || box : box;
-      paper = CL.pantone.of({ color: part.color, pantone: part.pantone });
-      paint = (p) => (b) => {
-        const at = lid ? (b.lid = b.lid || {}) : b;
-        at.color = p.screen; at.pantone = p.code;
-        if (!lid) keepReadable(b, p.screen);
+  /* ---- the box's colour: one for the sides and one for the lid, or a gradient from the lid down ---- */
+  const MOST = 6; // colours in a gradient
+  const gradientCSS = (stops) => `linear-gradient(90deg, ${stops.map((s) => `${s.c} calc(var(--end) + (100% - 2 * var(--end)) * ${s.o})`).join(', ')})`;
+  /** The gradient as a band, its lid end first, with a handle for each colour: a tap chooses it, a drag moves it.
+   *  live(stops): while dragged; done(stops, k): put there; pick(k): chosen; add(), less(). */
+  function band(stops, at, { live, done, pick, add, less }) {
+    stops = stops.map((s) => Object.assign({}, s));
+    const bar = CL.h('div.fade-bar', { role: 'group', 'aria-label': t('ui.gradient'), dir: 'ltr' });
+    const name = (s, i) => `${i + 1} · ${CL.pantone.label(stopInk(s))}`;
+    const put = (k, o) => {
+      // it stays between its neighbours
+      const lo = k ? stops[k - 1].o + 0.03 : 0, hi = k < stops.length - 1 ? stops[k + 1].o - 0.03 : 1;
+      stops[k].o = CL.round(CL.clamp(o, Math.min(lo, hi), Math.max(lo, hi)), 3);
+      grips[k].style.setProperty('--o', stops[k].o);
+      grips[k].setAttribute('aria-valuenow', Math.round(stops[k].o * 100));
+      bar.style.backgroundImage = gradientCSS(stops);
+      live(stops);
+    };
+    let keyed = false;
+    const grips = stops.map((s, i) => CL.h('button.fade-grip' + (i === at ? '.is-active' : ''), {
+      type: 'button', role: 'slider', 'aria-label': name(s, i), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(s.o * 100), style: { '--c': s.c, '--o': s.o },
+      onkeydown: (e) => {
+        const way = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+        if (way) { put(i, stops[i].o + way * (e.shiftKey ? 0.05 : 0.01)); keyed = true; } else if (e.key === 'Enter' || e.key === ' ') pick(i); else return;
+        e.preventDefault();
+        e.stopPropagation();
+      },
+      // held keys are one undo step
+      onkeyup: () => { if (keyed) { keyed = false; done(stops, i, true); } },
+    }));
+    bar.append(...grips);
+    bar.style.backgroundImage = gradientCSS(stops);
+    bar.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      e.preventDefault();
+      const r = bar.getBoundingClientRect(), end = parseFloat(getComputedStyle(bar).getPropertyValue('--end')), o = (x) => (x - r.left - end) / (r.width - 2 * end);
+      // a press beside a handle takes the nearest one
+      const from = o(e.clientX), hit = grips.indexOf(e.target.closest('.fade-grip')), k = hit >= 0 ? hit : stops.reduce((b, s, i) => (Math.abs(s.o - from) < Math.abs(stops[b].o - from) ? i : b), 0);
+      const home = stops[k].o;
+      let moved = false;
+      bar.setPointerCapture(e.pointerId);
+      const move = (ev) => {
+        if (ev.pointerId !== e.pointerId || (!moved && Math.abs(ev.clientX - e.clientX) < 3)) return;
+        if (!moved) { moved = true; grips.forEach((g, i) => g.classList.toggle('is-active', i === k)); grips[k].classList.add('is-drag'); }
+        put(k, home + o(ev.clientX) - from);
       };
-      pick = seg(t('landing.step2'), [['box', t('box.sides'), box.color], ['lid', t('box.lid'), (box.lid || box).color]], colourOf, (id) => { colourOf = id; edit(null); });
-    }
-    const set = (p) => edit(paint(p));
-    const picker = CL.PantonePicker({ value: paper, materials: false, onInput: (p) => {
-      edit(paint(p), { live: true });
-      pick.querySelector('.is-active').style.setProperty('--c', p.screen);
-    }, onCommit: () => edit(() => {}) });
-    body.append(section(pick, bits.colourLine(paper), bits.colourBoard('paper', paper, set), bits.savedBox(paper, (p) => CL.PantonePicker.usable(p, false, false), set), picker));
+      const up = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
+        ['pointermove', 'pointerup', 'pointercancel'].forEach((n) => bar.removeEventListener(n, n === 'pointermove' ? move : up));
+        grips[k].classList.remove('is-drag');
+        if (moved) done(stops, k); else pick(k);
+      };
+      bar.addEventListener('pointermove', move);
+      bar.addEventListener('pointerup', up);
+      bar.addEventListener('pointercancel', up);
+    });
+    const count = (icon, label, off, onclick) => CL.h('button.text-count', { type: 'button', title: label, 'aria-label': label, disabled: off, html: CL.icon(icon), onclick });
+    return CL.h('div.fade-row', null, bar, count('minus', t('common.delete'), stops.length < 3, less), count('plus', t('box.addColour'), stops.length >= MOST, add));
+  }
+  /** A gradient's colour as the board and the colour line have it: its Pantone, or itself (as an Archive box was drawn). */
+  const stopInk = (s) => (s.pantone && CL.pantone.byCode.get(s.pantone)) || CL.pantone.own(s.c, { ink: true });
+  const near = (c) => CL.pantone.of({ color: c }, { ink: true });
+  /** The first gradient of a box in one colour: soft, from its lid's colour, or a pale one of its own, down to it. */
+  function firstFade({ sides, lid }, ink) {
+    const light = (c) => { const { r, g, b } = CL.color.hexToRgb(c); return 0.299 * r + 0.587 * g + 0.114 * b > 225; };
+    const pale = (c) => near(CL.color.mix(c, '#ffffff', 0.62)).screen;
+    const two = lid.color !== sides.color ? [lid.color, sides.color] : light(sides.color) ? [sides.color, pale(ink)] : [pale(sides.color), sides.color];
+    return two.map((c, i) => ({ o: i, c, pantone: near(c).code }));
   }
 
-  function text(body, { box, edit, bits }) {
-    const tx = box.text, placed = !!(box.art && box.art.at); // as the Archive box has it: no size or place of these is the chosen one
+  function color(body, { box, edit, bits }) {
+    const C = CL.box.colours(box), { stops } = C, drawn = !!(box.art && box.art.print);
+    // what the board colours: a colour of the gradient, the sides or the lid, or a figure of an Archive box's drawing
+    const figure = colourOf[0] === 'd' && C.rest.includes(+colourOf.slice(1)) ? +colourOf.slice(1) : -1;
+    if (figure < 0) colourOf = C.on ? String(Math.min(+colourOf || 0, stops.length - 1)) : colourOf === 'lid' ? 'lid' : 'sides';
+    const at = colourOf, choose = (id) => { colourOf = String(id); edit(null); };
+    /** The ground is the box's own from now on, as it is seen now (an Archive box has it in its drawing until then). */
+    const own = (b, on = C.on, list = stops) => {
+      if (drawn && !b.fade && C.on) {
+        // its one colour, for when it is asked for: the one in the middle, where the lettering was made to read
+        const mid = near(stops.reduce((a, s) => (Math.abs(s.o - 0.5) < Math.abs(a.o - 0.5) ? s : a)).c);
+        C.sides = C.lid = { color: mid.screen, pantone: mid.code };
+        Object.assign(b, C.sides, { lid: Object.assign({}, C.lid) });
+      }
+      if (drawn || on || b.fade) b.fade = { on, stops: list ? list.map((s) => Object.assign({}, s)) : null };
+      if (!on) { b.color = C.sides.color; b.pantone = C.sides.pantone || near(b.color).code; b.lid = { color: C.lid.color, pantone: C.lid.pantone || near(C.lid.color).code }; }
+    };
+
+    /** The lettering stays readable, unless it stands on a figure of the drawing (the star of Pop!): then the paper is not under it. */
+    const onPaper = (b) => { if (!C.rest.length) keepReadable(b, b.color); };
+
+    const part = figure >= 0 ? { color: box.art.colors[figure] } : at === 'lid' ? C.lid : C.sides;
+    const paper = figure < 0 && C.on ? stopInk(stops[+at]) : part.pantone ? CL.pantone.of(part) : CL.pantone.own(part.color, { ink: true });
+    const paint = (p) => (b) => {
+      if (figure >= 0) { b.art.colors[figure] = p.screen; return; }
+      own(b);
+      if (C.on) Object.assign(b.fade.stops[+at], { c: p.screen, pantone: p.code });
+      else if (at === 'lid') b.lid = { color: p.screen, pantone: p.code };
+      else { b.color = p.screen; b.pantone = p.code; onPaper(b); }
+    };
+    const set = (p) => edit(paint(p));
+
+    const mode = seg(t('ui.colourStyle'), [['solid', t('ui.solid')], ['fade', t('ui.gradient')]], C.on ? 'fade' : 'solid', (id) => {
+      colourOf = '';
+      edit((b) => {
+        if (id === 'fade') { own(b, true, stops || firstFade(C, box.text.color)); return; }
+        own(b, false);
+        onPaper(b);
+      });
+    });
+    const ground = C.on
+      ? band(stops, figure < 0 ? +at : -1, {
+        live: (list) => edit((b) => own(b, true, list), { live: true }),
+        done: (list, k, keys) => { colourOf = String(k); edit((b) => own(b, true, list), { still: keys }); },
+        pick: choose,
+        // between the chosen colour and the next one
+        add: () => {
+          const i = Math.min(+at || 0, stops.length - 2), a = stops[i], z = stops[i + 1], p = near(CL.color.mix(a.c, z.c, 0.5));
+          colourOf = String(i + 1);
+          edit((b) => own(b, true, [...stops.slice(0, i + 1), { o: CL.round((a.o + z.o) / 2, 3), c: p.screen, pantone: p.code }, ...stops.slice(i + 1)]));
+        },
+        less: () => { const i = +at || 0; colourOf = String(Math.max(0, i - 1)); edit((b) => own(b, true, stops.filter((_, k) => k !== i))); },
+      })
+      : seg(t('landing.step2'), [['sides', t('box.sides'), C.sides.color], ['lid', t('box.lid'), C.lid.color]], figure < 0 ? at : null, choose);
+    const figures = C.rest.length ? row(t('box.figures'), C.rest.map((i) => [`d${i}`, null, box.art.colors[i], CL.pantone.label(CL.pantone.own(box.art.colors[i], { ink: true }))]), at, choose) : null;
+
+    const picker = CL.PantonePicker({ value: paper, materials: false, onInput: (p) => {
+      edit(paint(p), { live: true });
+      // the swatch it is about follows
+      const mark = (figure < 0 ? ground : figures).querySelector('.is-active'), bar = mark.closest('.fade-bar');
+      mark.style.setProperty('--c', p.screen);
+      if (bar) bar.style.backgroundImage = gradientCSS(stops.map((s, i) => (i === +at ? Object.assign({}, s, { c: p.screen }) : s)));
+    }, onCommit: () => edit(() => {}) });
+    body.append(section(mode, ground, figures, bits.colourLine(paper), bits.colourBoard('paper', paper, set), bits.savedBox(paper, (p) => CL.PantonePicker.usable(p, false, false), set), picker));
+  }
+
+  /** The rows of sizes and places of the lettering or the logo: the one it has now is lit, after a drag by hand the nearest. */
+  function stand(what, { box, model, edit }) {
+    const now = CL.box.like(box, model, what), put = (key) => (v) => edit((b) => Object.assign(b[what], CL.box.choose(box, model, what, key, v)));
+    return [row(t('ui.size'), sizes(), now.size, put('size'), !now.sized), row(t('ui.place'), places(), now.spot, put('spot'), !now.stands)];
+  }
+
+  function text(body, ctx) {
+    const { box, edit, bits } = ctx, tx = box.text;
     const fonts = bits.fontPicker(tx.font, tx.content.split('\n')[0].trim().slice(0, 14) || 'Coslab', (font) => edit((b) => { b.text.font = font; b.text.weight = CL.fonts.snapWeight(font, b.text.weight || 400); }));
     const ink = inkOf(tx);
-    // a place chosen here puts the lettering there: a move made by hand is let go
-    const set = (key) => (v) => edit((b) => { free(b); if (key === 'spot') b.text.move = null; b.text[key] = v; });
     body.append(section(
       area(tx.content, t('ui.text'), t('ui.textPlaceholder'), edit, (b, v) => { b.text.content = v; }),
       fonts.search, fonts.list,
       row(t('ui.direction'), [['v', t('ui.vertical')], ['h', t('ui.horizontal')]], tx.dir, (v) => edit((b) => { free(b); b.text.dir = v; })),
-      row(t('ui.size'), sizes(), placed ? null : tx.size, set('size')),
-      row(t('ui.place'), places(), placed || tx.move ? null : tx.spot, set('spot')),
+      ...stand('text', ctx),
       tx.dir === 'h' ? null : row(t('box.edge'), [['off', t('box.edgeOff')], ['on', t('box.edgeOn')]], tx.wrap ? 'on' : 'off', (v) => edit((b) => { free(b); b.text.wrap = v === 'on'; }))),
     section(...inkPicker(ink, (p) => edit((b) => { b.text.color = p.screen; b.text.pantone = p.code; }), bits)));
     bits.later(fonts.place);
@@ -146,8 +257,7 @@
     body.append(section(
       logoIn,
       lg ? CL.h('div.box-logo', null, CL.h('img', { src: lg.src, alt: '' })) : dropzone(t('ui.uploadLogo'), t('ui.uploadHint'), () => logoIn.click()),
-      lg ? row(t('ui.size'), sizes(), lg.size, (v) => edit((b) => { b.logo.size = v; })) : null,
-      lg ? row(t('ui.place'), places(), lg.spot, (v) => edit((b) => { b.logo.spot = v; })) : null,
+      ...(lg ? stand('logo', ctx) : []),
       lg ? CL.h('div.box-acts', null,
         button('upload', t('box.replace'), () => logoIn.click()),
         button('trash', t('common.delete'), () => edit((b) => { b.logo = null; }))) : null));

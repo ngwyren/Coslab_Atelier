@@ -1144,8 +1144,14 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .board { position: relative; border-radius: 14px; overflow: hidden; }
 .board::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); pointer-events: none; }
 .tone { position: relative; height: 36px; background: var(--c); }
-.tone::after { content: ''; position: absolute; inset: 5px; border-radius: 8px; border: 2px solid var(--k); opacity: 0; transition: opacity 0.18s ease; }
-@media (hover: hover) { .tone:hover::after { opacity: 0.4; } }
+/* the chosen one: a white edge round the tile itself, with a hairline so it shows on pale colours; the tiles in the
+   board's corners are as round as the board */
+.tone::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2); opacity: 0; transition: opacity 0.18s ease; }
+.board .tone:first-of-type { border-top-left-radius: 14px; }
+.board .tone:nth-of-type(9) { border-top-right-radius: 14px; }
+.board .tone:nth-last-of-type(9) { border-bottom-left-radius: 14px; }
+.board .tone:last-of-type { border-bottom-right-radius: 14px; }
+@media (hover: hover) { .tone:hover::after { opacity: 0.5; } }
 .tone.is-active::after { opacity: 1; }
 .tone:focus-visible { outline: none; }
 .tone:focus-visible::after { opacity: 1; border-color: var(--fg-focus); }
@@ -1619,7 +1625,6 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .saved-colours p { grid-column: 2 / -1; margin: 0; font-size: 12.5px; line-height: 36px; color: var(--fg-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .saved-colours :is(.tone, .tone-empty) { height: 36px; border-radius: 10px; }
 .saved-colours .tone { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); }
-.saved-colours .tone::after { inset: 4px; border-radius: 7px; }
 .tone-empty { background: var(--fg-field); }
 .saved-colours .tone.is-new { animation: saved-in 0.3s ease backwards; }
 @keyframes saved-in { from { opacity: 0; } }
@@ -1812,9 +1817,11 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   opacity: 0; visibility: hidden; transition: opacity 0.2s ease, visibility 0s 0.2s;
 }
 .box-stage.is-held { cursor: grabbing; }
-/* the lettering on the flat sheet can be carried */
-.box-stage.is-on-text { cursor: move; }
-.box-stage.is-carrying { cursor: grabbing; }
+/* on the flat sheet the lettering and the logo are taken by hand; the words on the back lead to their step */
+.box-stage.is-on-item, .box-stage.is-carrying { cursor: move; }
+.box-stage.is-on-note { cursor: pointer; }
+.box-stage [data-corner="nw"], .box-stage [data-corner="se"], .box-stage[data-corner="nw"], .box-stage[data-corner="se"] { cursor: nwse-resize; }
+.box-stage [data-corner="ne"], .box-stage [data-corner="sw"], .box-stage[data-corner="ne"], .box-stage[data-corner="sw"] { cursor: nesw-resize; }
 .box-stage::before {
   content: ''; position: absolute; inset: 0; transition: opacity 0.6s ease;
   background: radial-gradient(circle at 50% 40%, #ffffff 0%, #ebebea 100%);
@@ -1828,6 +1835,25 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .box-stage.is-flat .box-sheet { opacity: 1; visibility: visible; transition: opacity 0.12s linear; }
 .box-stage.is-moving .box-sheet { will-change: transform; }
 .box-art, .box-creases, .box-sheet svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+/* the frame on the one in hand: the lipstick's (.cl-transform-gizmo). Its corners reach outwards, so a small word keeps
+   its middle to be moved by */
+.box-frame, .box-guides { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; visibility: hidden; }
+.box-frame { border: 1.5px solid #0d99ff; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.72), inset 0 0 0 1px rgba(255, 255, 255, 0.72); }
+.box-frame.is-on { opacity: 1; visibility: visible; transition: opacity 0.18s ease; }
+.box-frame i { position: absolute; width: 11px; height: 11px; border: 1.5px solid #0d99ff; border-radius: 2px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); pointer-events: auto; }
+.box-frame i::before { content: ''; position: absolute; }
+.box-frame i[data-corner^="n"] { top: -6px; } .box-frame i[data-corner^="s"] { bottom: -6px; }
+.box-frame i[data-corner$="w"] { left: -6px; } .box-frame i[data-corner$="e"] { right: -6px; }
+.box-frame i[data-corner="nw"]::before { inset: -14px -4px -4px -14px; } .box-frame i[data-corner="ne"]::before { inset: -14px -14px -4px -4px; }
+.box-frame i[data-corner="sw"]::before { inset: -4px -4px -14px -14px; } .box-frame i[data-corner="se"]::before { inset: -4px -14px -14px -4px; }
+.box-guides.is-x, .box-guides.is-y { opacity: 1; visibility: visible; }
+.box-guides i { position: absolute; border: 0 dashed #ff3b8b; opacity: 0; }
+.box-guides i.is-x { left: 50%; top: 0; bottom: 0; border-left-width: 1.5px; margin-left: -0.75px; }
+.box-guides i.is-y { top: 50%; left: 0; right: 0; border-top-width: 1.5px; margin-top: -0.75px; }
+.box-guides.is-x i.is-x, .box-guides.is-y i.is-y { opacity: 1; }
+/* letters on the stage are drawn from their outlines: with the browser's rounding of their size and places they shook
+   while they glided or were scaled */
+:is(.canvas-svg-root, .box-art) text { text-rendering: geometricPrecision; }
 .box-shadow {
   position: absolute; left: 50%; top: 50%; width: 100px; height: 100px; margin: -50px 0 0 -50px; pointer-events: none;
   background: radial-gradient(closest-side, rgba(0, 0, 0, 0.34), rgba(0, 0, 0, 0.16) 52%, rgba(0, 0, 0, 0) 100%);
@@ -1854,6 +1880,14 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .seg-colour { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14); }
 .seg-colour:only-child { width: 24px; height: 24px; }
 .fg-seg-btn:has(> .seg-colour) { opacity: 1; } /* the colours show as they are, chosen or not */
+/* the box's gradient as a band: a handle for each colour, − and + beside it */
+.fade-row { display: flex; align-items: center; gap: 2px; }
+.fade-bar { --end: 20px; position: relative; flex: 1; min-width: 0; height: 40px; margin-inline-end: 4px; border-radius: 999px; touch-action: none; cursor: pointer; }
+.fade-bar::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); pointer-events: none; }
+.fade-grip { position: absolute; z-index: 1; top: 7px; left: calc(var(--end) + (100% - 2 * var(--end)) * var(--o)); width: 26px; height: 26px; margin-left: -13px; border: 3px solid #fff; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18), 0 1px 4px rgba(0, 0, 0, 0.25); cursor: ew-resize; transition: box-shadow 0.18s ease; }
+.fade-grip::before { content: ''; position: absolute; inset: -10px -4px; }
+.fade-grip.is-active { z-index: 2; box-shadow: 0 0 0 3px var(--fg-accent), 0 1px 5px rgba(0, 0, 0, 0.3); }
+.fade-grip:focus-visible { outline: 2px solid var(--fg-focus); outline-offset: 4px; }
 .box-logo { display: grid; place-items: center; height: 116px; padding: 16px; border-radius: 12px; background: repeating-conic-gradient(rgba(128, 128, 128, 0.16) 0 25%, transparent 0 50%) 0 0 / 16px 16px, var(--fg-field); }
 .box-logo img { max-width: 100%; max-height: 84px; object-fit: contain; }
 .box-own { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 12px; background: var(--fg-field); }

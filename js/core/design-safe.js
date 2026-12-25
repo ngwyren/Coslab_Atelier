@@ -63,6 +63,9 @@
     if (!isObj(b.note)) b.note = { content: '' };
     if (b.note.content === 'Lip tint' && !b.note.own) b.note.content = ''; // boxes used to start with these words on the back
     if (!isObj(b.logo)) b.logo = null;
+    const stops = isObj(b.fade) && Array.isArray(b.fade.stops) ? b.fade.stops.filter((s) => isObj(s) && HEX.test(s.c || '') && Number.isFinite(s.o)).slice(0, 8) : [];
+    if (isObj(b.fade)) b.fade = stops.length > 1 ? { on: !!b.fade.on, stops } : { on: false };
+    else delete b.fade;
     if (!isObj(b.art) || (typeof b.art.src !== 'string' && typeof b.art.print !== 'string')) b.art = null;
     else if (b.art.print && !Array.isArray(b.art.colors)) b.art.colors = [];
     return b;

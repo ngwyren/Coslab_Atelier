@@ -72,11 +72,16 @@ file nào làm gì nằm ở `architecture.md`.
 - **Màu nhạt dần vào Transparent** ngả về trắng như file `gradient test.ai`, không về xám (`CLEAR_INK`, `fadeColour` trong
   `lipstick-svg.js`). Thanh màu, 2D, 3D và render phải khớp nhau.
 - Màu trong hộp mẫu không thuộc bảng Pantone thì hiện mã của chính nó (`CL.pantone.own`), không gọi bằng mã gần nhất.
+- Một bảng màu cho mọi nơi (`BOARDS`, `colourBoard` trong `editor.js`): xếp theo tông, hộp và son dùng chung. Ô đang chọn chỉ thêm viền
+  trắng (`.tone::after`), không đổi cỡ.
 - Khách lưu tối đa 8 màu, chỉ lưu mã (`coslab.savedColours`).
 
 ## Chữ và logo
 
 - Chữ được đo khi font của nó đã tải xong (`CL.exporter.fontCSS`); đo bằng font thay thế thì chữ bị cắt ở mép vùng an toàn.
+- **Đổi font, độ đậm, nghiêng thì vẽ đúng một lần** (`newFace` trong `editor.js`): đợi font tới rồi mới vẽ, lâu nhất 1,5 giây. Chữ đó mờ
+  đổi tại chỗ, không trượt từ khung cũ sang khung mới. Chữ trên khung vẽ dùng `geometricPrecision`, không thì nó run khi trượt.
+- Ảnh hàng Shape chụp lại sau khi tay nghỉ 0,8 giây (`AGAIN` trong `shape-photos.js`): chụp sớm hơn thì khựng đúng lúc đang thử font.
 - Mỗi chữ một ô, tối đa 4 chữ mỗi phần (`textRow`, `addText`).
 - Vùng in nắp nằm giữa nắp ở cả 12 mã (`artCap` trong `containers.js`).
 - Logo SVG đổi được thành một màu mực, ảnh PNG / JPG vẽ lại được thành nét (`logo-vector.js`). Ảnh chụp hoặc quá nhiều chi tiết thì từ chối.
@@ -84,7 +89,13 @@ file nào làm gì nằm ở `architecture.md`.
 ## Hộp giấy
 
 Cách làm và thêm mẫu: `packaging.md`. Hộp riêng (`focus: 'box'`) có bước 01 Size là hàng 12 ảnh hộp như bước Shape; hộp đi kèm cây son thì
-theo size cây son. Chữ trên hộp kéo được ngay ở bản trải phẳng (`carry` trong `box-stage.js`, lưu ở `box.text.move`).
+theo size cây son.
+
+- **Màu nền:** `box.fade` (`on`, `stops`) là dải của khách, `box.color` và `box.lid` là một màu. Hộp mẫu chưa có `fade` thì vẽ y như file
+  mẫu; khách đổi màu nền lần đầu thì nền mẫu được chép ra `fade`. Đọc màu đang có: `CL.box.colours`.
+- **Kéo và phóng tay:** `move`, `scale` trong `box.text` và `box.logo`, luôn bị giữ trong mặt trước (`byHand` trong `box.js`). Bấm Size thì
+  bỏ `scale`. Khung xanh và kéo thả ở `box-stage.js`, chỗ của từng món: `CL.box.marks`.
+- **Đang kéo thì vẽ nhẹ** (`live`): ảnh hộp nhỏ hơn, thả tay 180 ms mới vẽ nét.
 
 ## Render
 

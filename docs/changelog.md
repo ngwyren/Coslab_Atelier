@@ -4,6 +4,9 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 21–25/12: hộp giấy, bước Shape, độ mượt
 
+- **25/12** Thiết kế trên hộp làm lại. Bước Color: một màu (thân, nắp) hoặc dải chuyển màu, chạm nút để chọn, kéo để dời, − + để bớt
+  hoặc thêm màu. Bước Type và Logo: khung xanh trên hộp phẳng, kéo để dời, kéo góc để phóng. Size và Place luôn sáng ô đang dùng.
+- **25/12** Đổi font thì chữ đứng yên, chữ cũ mờ đi còn chữ mới hiện ngay chỗ của nó. Ô màu đang chọn có viền trắng quanh cả ô.
 - **25/12** Bảng màu mới, chung cho son và hộp: trắng đến đen ở trên, dưới là 9 tông, mỗi cột nhạt đến đậm. Màu đã lưu nằm một hàng,
   ô gõ mã và vòng màu gộp làm một.
 - **25/12** Chọn màu thì các ô đứng yên: bỏ kiểu nhún nhẹ ở ô Top / Bottom, chấm màu và mọi ô vừa được chọn.

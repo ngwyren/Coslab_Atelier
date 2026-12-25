@@ -44,6 +44,7 @@
     { id: 'box-logo', num: '04', key: 'landing.step4' },
     { id: 'box-back', num: '05', key: 'box.back' },
   ];
+  const BOX_ITEM = { text: 'box-text', logo: 'box-logo', note: 'box-back' }; // what is pressed on its flat sheet, and the step that is about it
   const BOX_AT = STEPS.length - 1; // the lipstick's step that leads to them
   const COLOUR_AT = STEPS.findIndex((s) => s.id === 'colors'); // where the Studio opens: the shape is chosen by then
 
@@ -272,7 +273,7 @@
           const on = !!(current && current.code === p.code), none = p.code === 'Clear', name = p.tipLabel || CL.pantone.label(p);
           return shownInLine(CL.h('button.tone' + (none ? '.is-none' : '') + (on ? '.is-active' : ''), {
             type: 'button', 'data-code': p.code, 'aria-label': p.name && !p.special ? `${name} — ${CL.pantone.name(p)}` : name, 'aria-pressed': String(on),
-            style: { '--c': p.screen, '--k': CL.color.luminance(p.screen) > 0.55 ? '#101820' : '#fff' }, // k: the mark on it
+            style: { '--c': p.screen },
             onclick: () => pick(p),
           }), p);
         };
@@ -1138,7 +1139,7 @@
             if (!boxSide && activeView === '2d' && CL.photoBooth.away) { await syncPhotos(); await rest(); if (here()) await shapes.warm(); }
             // never in step 01, whose row is about to be turned again: there the rest goes on without it
             let painted = false;
-            paint = CL.studio.firstPaint(async () => { do await rest(); while (here() && shapes.still() !== null); }, here, [faint3D, faintNumber, faintFonts])
+            paint = CL.studio.firstPaint(async () => { do await rest(700); while (here() && shapes.still() !== null); }, here, [faint3D, faintNumber, faintFonts])
               .catch((e) => console.warn('[first paint]', e)).then(() => { painted = true; });
             while (!painted && here() && shapes.still() === null) await new Promise((r) => setTimeout(r, 100));
             if (!here()) return;
@@ -1366,16 +1367,20 @@
         function makeBoxStage() {
           boxStage = boxStage || CL.studio.boxStage(canvasContainer, {
             label: t('box.step'), onZoom: (z) => { if (boxShown()) document.getElementById('zoomLevelText').textContent = z; },
-            // the lettering dragged on the flat sheet: kept as a move from its place (box.js, text.move)
-            onMoveText: (move) => {
-              if (!design.box || !design.box.text) return;
-              design.box.text.move = move.x || move.y ? move : null;
+            // the lettering or the logo moved or scaled by hand on the flat sheet
+            onPut: (what, put) => {
+              if (!design.box || !design.box[what]) return;
+              Object.assign(design.box[what], put);
               pushHistory();
               drawBox(false);
-              if (stepId() === 'box-text') renderStepPanel(); // its row of places shows none chosen
+              if (stepId() === BOX_ITEM[what]) renderStepPanel(); // its rows of sizes and places light the nearest
             },
+            // pressed there: its own step
+            onPick: (what) => { if (stepId() !== BOX_ITEM[what]) goToStep(BOX_STEPS.findIndex((s) => s.id === BOX_ITEM[what])); },
           });
         }
+        /** The frame on the flat sheet goes on what the step is about. */
+        const holdItem = () => { if (boxStage) boxStage.hold(stepId() === BOX_ITEM.text ? 'text' : stepId() === BOX_ITEM.logo ? 'logo' : null); };
         /** The lipstick makes room for the box, or comes back. */
         function syncBoxStage() {
           const on = boxShown();
@@ -1385,22 +1390,30 @@
               ? CL.box.sampleBox(design.templateId).catch((e) => { console.warn(e); return null; }) : Promise.resolve(null);
           }
           if (boxStage) boxStage.back(stepId() === 'box-back'); // the step of the box's back shows it
+          holdItem();
           if (canvasContainer.classList.contains('is-box') === on) return;
           canvasContainer.classList.toggle('is-box', on);
           if (preview3DInstance) preview3DInstance.paused = on || activeView !== '3d'; // no drawing while covered
           if (on) {
             makeBoxStage();
+            holdItem();
             boxStage.view(boxView); // the first time it folds up from the flat sheet
             boxStage.zoomLabel();
           } else document.getElementById('zoomLevelText').textContent = `${Math.round(zoomLevel * 100)}%`;
           syncViewToggle();
         }
-        /** Draws the box again; `fade`: the old print melts into the new one. */
-        function drawBox(fade) {
-          const box = CL.box.of(design);
-          boxStage.set(box, design.model, { href: logoURL, fade });
-          // lettering is sized by its letters: drawn again once its own face is here
-          CL.box.faces(box).filter((tx) => !faceReady.has(faceKey(tx))).forEach((tx) => waitFace(tx).then(() => { if (root.isConnected && boxShown()) drawBox(true); }));
+        /** Draws the box again; `fade`: the old print melts into the new one. Lettering is sized by its letters: with a face that
+         *  is not here yet the box stays as it was until it is, a second and a half at most (`now`: it is not waited for). `live`: something is being dragged, more of these come. */
+        let boxDraw = 0, boxDrawn = false;
+        function drawBox(fade, { now, live } = {}) {
+          const box = CL.box.of(design), late = CL.box.faces(box).filter((tx) => !faceReady.has(faceKey(tx))), run = ++boxDraw;
+          if (late.length) {
+            const again = (last) => { if (run === boxDraw && root.isConnected && boxShown()) drawBox(true, { now: last }); };
+            Promise.all(late.map(waitFace)).then(() => again(false));
+            if (boxDrawn && !now) { setTimeout(() => { if (late.some((tx) => !faceReady.has(faceKey(tx)))) again(true); }, 1500); return; }
+          }
+          boxDrawn = true;
+          boxStage.set(box, design.model, { href: logoURL, fade, live });
         }
         /** Keeps the steps on show with the design (undo and redo add and remove the box too): step 05 of a design
          *  with a box is the box's own first step. */
@@ -1437,7 +1450,7 @@
           const edit = (fn, { live, still } = {}) => {
             if (fn) fn(design.box);
             if (live) {
-              drawBox(false);
+              drawBox(false, { live });
               clearTimeout(typingSave);
               typingSave = setTimeout(() => { if (root.isConnected) persistDraft(); }, 400);
               return;
@@ -1633,8 +1646,8 @@
         // layer twice for half a second. render2DCanvas() tells such a redraw by placeKey() (the design
         // without each layer's place, turn and size), reads where the layers and the blue frame stand
         // in the old picture (layerPlaces) and lets the new ones run from there (glideLayers).
-        // A text layer that only changed its face (font, weight, italic, letter spacing) glides too, and
-        // its old letters fade out on top of it (lookOf, render2DCanvas): only that word changes.
+        // A text layer that only changed its face (font, weight, italic, letter spacing) does not move: its
+        // new letters fade in where they belong while the old ones fade out (lookOf, render2DCanvas).
         let drawnKey = ''; // placeKey() of the design as it was last drawn
         let drawnLooks = new Map(); // layer id -> lookOf() as last drawn
         const LOOK = ['font', 'weight', 'italic', 'spacing'];
@@ -1757,6 +1770,8 @@
           // the old letters of words whose face changed, to fade out over the new ones
           const oldWords = stood ? [...looks].filter(([id, lk]) => drawnLooks.has(id) && drawnLooks.get(id) !== lk)
             .map(([id]) => oldRoot.querySelector(`[data-layer="${id}"]`)).filter(Boolean).map((el) => el.cloneNode(true)) : [];
+          // such a word fades where it stands: stretched over the old one and let go, its letters swayed
+          oldWords.forEach((w) => stood.layers.delete(w.getAttribute('data-layer')));
           drawnKey = key; drawnLooks = looks;
           glideRun++; glideHome = null; // a glide in flight ends with the picture it ran in
           const oldSvg = stood ? null : blend;
@@ -3405,20 +3420,23 @@
             else keepInside(lyr);
           }
 
-          /** A new face for the layer (font, weight, italic): if it is not here yet, size the layer again
-           *  once it is (a size level is a size for the real letters) and draw the tube with them. Called
-           *  before the tube is drawn, so the drawing does not wait for the face as well. */
-          function refitWhenReady(lyr) {
+          /** A new face for the layer (font, weight, italic), one undo step. It is drawn once, sized by its real letters: until
+           *  they are here the word stays as it was (on a slow line a second and a half at most, then a stand-in shows). Drawn
+           *  before they came, the word stood in another face for a moment and then moved to its size. */
+          function newFace(lyr) {
             const key = faceKey(lyr.text);
-            if (faceReady.has(key)) return; // measured with the real letters already
-            waitFace(lyr.text).then(() => whenFree(() => {
+            const draw = () => {
               if (faceKey(lyr.text) !== key || !design.layers.includes(lyr)) return;
-              refit(lyr);
+              refit(lyr); // a bolder, wider or slanted face: its size level is a new size
               history[historyIdx] = CL.clone(design);
               persistDraft();
-              fadeNext = true; // the real letters came: the word glides to its measured size, no jump
+              fadeNext = true; // the old letters fade into the new ones
               render2DCanvas();
-            }));
+            };
+            pushHistory();
+            if (faceReady.has(key)) { draw(); return; }
+            waitFace(lyr.text).then(() => whenFree(draw));
+            setTimeout(() => { if (root.isConnected && !faceReady.has(key)) draw(); }, 1500);
           }
 
           // --- SECTION 1: CONTENT ---
@@ -3679,11 +3697,7 @@
             const lyr = ensureTextLayer(typed());
             lyr.text.font = font;
             lyr.text.weight = CL.fonts.snapWeight(font, lyr.text.weight || 400); // a weight the new face has
-            refit(lyr);
-            fadeNext = true; // a one-tap change: the tube blends into it
-            pushHistory();
-            refitWhenReady(lyr); // measure again once the real letter shapes are there
-            render2DCanvas();
+            newFace(lyr);
             renderStepPanel();
             const row = stepBody.querySelector('.font-row.is-active');
             if (row) row.focus({ preventScroll: true });
@@ -3774,11 +3788,7 @@
                   onclick: () => {
                     const lyr = ensureTextLayer(typed());
                     lyr.text.weight = wt.w;
-                    refit(lyr); // a bolder face is wider: its size level is a new size
-                    fadeNext = true; // a one-tap change: the tube blends into it
-                    pushHistory();
-                    refitWhenReady(lyr);
-                    render2DCanvas();
+                    newFace(lyr);
                     renderStepPanel();
                   },
                 })
@@ -3795,11 +3805,7 @@
                 onclick: () => {
                   const lyr = ensureTextLayer(typed());
                   lyr.text.italic = !lyr.text.italic;
-                  refit(lyr); // a slanted face swings further: its size level is a new size
-                  fadeNext = true; // a one-tap change: the tube blends into it
-                  pushHistory();
-                  refitWhenReady(lyr);
-                  render2DCanvas();
+                  newFace(lyr);
                   renderStepPanel();
                 },
               })
@@ -4318,9 +4324,9 @@
 
         /** The same for the box, on its last step: size, paper (or artwork) and ink. */
         function buildBoxSummary() {
-          const box = CL.box.of(design), L = CL.box.layout(design.model), art = box.art;
+          const box = CL.box.of(design), L = CL.box.layout(design.model), art = box.art, C = CL.box.colours(box);
           const code = (c) => CL.pantone.label(CL.pantone.of(c, { ink: true }));
-          const papers = art ? (art.print ? art.colors.map((c) => ({ color: c })) : []) : [box, box.lid || box];
+          const papers = art && art.src ? [] : [...(C.on ? C.stops.map((s) => ({ color: s.c, pantone: s.pantone })) : [C.sides, C.lid]), ...C.rest.map((i) => ({ color: art.colors[i] }))];
           const row = (label, value) => CL.h('div.flow-summary-row', null, CL.h('span', { text: label }), CL.h('strong', null, CL.h('bdi', { dir: 'ltr', text: value })));
           return CL.h('div.fg-section', null,
             CL.h('div.flow-summary', null,
@@ -4471,7 +4477,8 @@
           // Arrow nudge active layer (not in the colour step: no layer is shown selected there, so the
           // arrows belong to the panel's colours, radios and knobs)
           if (boxShown() && onStage && e.key.startsWith('Arrow')) {
-            boxStage.nudge({ ArrowLeft: -30, ArrowRight: 30 }[e.key] || 0, { ArrowUp: -30, ArrowDown: 30 }[e.key] || 0);
+            const to = boxStage.nudge({ ArrowLeft: -1, ArrowRight: 1 }[e.key] || 0, { ArrowUp: -1, ArrowDown: 1 }[e.key] || 0, e.shiftKey);
+            if (to) { Object.assign(design.box[to.what], to.put); nudgePending = true; drawBox(false); }
             e.preventDefault();
             return;
           }

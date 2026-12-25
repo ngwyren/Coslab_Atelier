@@ -41,6 +41,7 @@
   // ms without a press, a key or the wheel before a photo is taken beforehand: of the shape the lipstick has, of
   // that shape in a kind of surface new to the camera, of the other shapes; and how long the pointer has rested
   const SOON = 350, SLOW = 600, REST = 1000, PAUSE = 150;
+  const AGAIN = 800; // … before photos are taken again of a lipstick that has one: fonts and colours are tried one after another
   const BREATH = 90; // ms between two photos the page takes in the step
   const HANDS = ['pointerdown', 'pointermove', 'wheel', 'keydown'];
   const PAPER = ['#ffffff', '#ebebea']; // the wall of the 3D stage, the middle and the corners (css: .studio-wall, .shape-step.is-own)
@@ -156,7 +157,7 @@
         pending = fn;
         const look = () => {
           if (gone) return;
-          const left = SOON - (performance.now() - held);
+          const now = performance.now(), left = urls[order()[0]] ? Math.max(AGAIN - now + held, PAUSE - now + touched) : SOON - now + held;
           if (left > 0) timer = setTimeout(look, left + 20); else { pending = null; fn(); }
         };
         timer = setTimeout(look, SOON);
