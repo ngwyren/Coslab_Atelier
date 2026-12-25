@@ -5,7 +5,7 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 ## 21–25/12: hộp giấy, bước Shape, độ mượt
 
 - **25/12** Bấm trong Studio nhẹ hơn: bảng bên phải dàn trang một lần, danh sách font được giữ lại, từ Shape về Color không còn dồn việc.
-  Sắp xếp lại ghi chú.
+  Sắp xếp lại ghi chú, bỏ 3 ảnh campaign cũ không trang nào dùng.
 - **25/12** Vào web lần đầu nhanh hơn, không còn trang trắng. Lần bấm đầu trên máy mới (Shape, 3D, Type, Gradient, Export) hết đứng hình.
   3D dựng cùng lúc với Studio. Archive hết nháy trắng, thẻ hiện cùng ảnh và đúng thứ tự, chuyển mục thì trồi lên như lúc refresh.
 - **24/12** 2D / 3D ⇄ Shape liền một nhịp, không bóng ma. PDF có trang Print Guideline 1:1. Mọi thanh chọn một kiểu, nút xanh, Don't save đỏ.
