@@ -1162,7 +1162,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .combo-grid .surface-card { padding: 6px 0; border-radius: 10px; }
 .combo-grid .surface-thumb { height: 56px; }
 .dots { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px; } /* same pitch across and down */
-.dot { position: relative; aspect-ratio: 1; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); transition: box-shadow 0.2s ease, scale 0.25s var(--ease-ps5); }
+.dot { position: relative; aspect-ratio: 1; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); transition: box-shadow 0.2s ease; }
 /* the chosen swatch: a ring in its own colour around a thin gap (a faint edge keeps a white ring seen) */
 .dot.is-active { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 0 0 2px var(--fg-bg), 0 0 0 4px var(--c, var(--fg-text)), 0 0 0 4.5px rgba(0, 0, 0, 0.1); }
 .dot:focus-visible { outline: 2px solid var(--fg-focus); outline-offset: 4px; }
@@ -1646,7 +1646,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 
 /* Lip colour (what is inside the body): its row on the body's panel, and the note shown when the
    body is solid plastic and so hides it */
-.lip-slot { width: 100%; border-radius: 16px; cursor: pointer; transition: border-color 0.18s ease, background-color 0.18s ease, scale 0.25s var(--ease-ps5); }
+.lip-slot { width: 100%; border-radius: 16px; cursor: pointer; transition: border-color 0.18s ease, background-color 0.18s ease; }
 @media (hover: hover) { .lip-slot:hover { border-color: var(--fg-text); background: var(--fg-field); } }
 .lip-slot i { border-radius: 50%; }
 .lip-hint { display: grid; gap: 10px; padding: 12px 14px; border-radius: 16px; background: var(--fg-field); font-size: 12.5px; line-height: 1.5; color: var(--fg-text-2); }
@@ -1735,10 +1735,11 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* Press. A control that carries words never shrinks: its letters were seen to shift as it squeezed and
    came back (the step pills, 2D / 3D, Body / Cap, the rows of choices, every button). It dims a shade
    instead and its words stay where they are. Never give one a scale or a transform on :active again.
-   Only wordless round controls still give a small squeeze, with the `scale` property so it adds to
+   Colours stand still too, pressed or chosen (dots, box inks, the Top / Bottom cards): only their ring changes.
+   Two wordless round buttons still give a small squeeze, with the `scale` property so it adds to
    whatever transform they already have. */
 :is(.btn, .segmented button, .studio-back-link, .studio-step-pill, .canvas-part-chip, .fg-seg-btn, .pp-near button, .hud-reset, .surface-card, .colour-slot, .studio-upload-dropzone):active:not(:disabled) { opacity: 0.72; }
-:is(.theme-btn, .sc-toggle, .dot):active:not(:disabled) { scale: 0.92; }
+:is(.theme-btn, .sc-toggle):active:not(:disabled) { scale: 0.92; }
 /* The Studio's own theme switch stands in its top bar as one of the small round buttons
    (.icon-btn.sm.theme-btn): it gives with the theme button's squeeze, not the icon button's on top of it. */
 .icon-btn.theme-btn:active:not(:disabled) { transform: none; }
@@ -1871,10 +1872,9 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .box-covered { margin: 0; padding: 14px 0; text-align: center; text-wrap: balance; font-size: 14px; color: var(--fg-text-2); }
 /* the colours of an Archive box's drawing, one strip of even swatches; the chosen one is ringed */
 .box-inks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
-.box-ink { height: 40px; border-radius: 12px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); transition: box-shadow 0.2s ease, scale 0.25s var(--ease-ps5); }
+.box-ink { height: 40px; border-radius: 12px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); transition: box-shadow 0.2s ease; }
 .box-ink.is-active { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 0 0 2px var(--fg-bg), 0 0 0 4px var(--fg-text); }
 .box-ink:focus-visible { outline: 2px solid var(--fg-focus); outline-offset: 5px; }
-.box-ink:active { scale: 0.96; }
 .box-logo { display: grid; place-items: center; height: 116px; padding: 16px; border-radius: 12px; background: repeating-conic-gradient(rgba(128, 128, 128, 0.16) 0 25%, transparent 0 50%) 0 0 / 16px 16px, var(--fg-field); }
 .box-logo img { max-width: 100%; max-height: 84px; object-fit: contain; }
 .box-own { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 12px; background: var(--fg-field); }

@@ -198,16 +198,31 @@
     let mode = '3d', meltAt = 0, behind = false;
     const home = () => ({ rx: HOME.rx, ry: HOME.ry + (behind ? 180 : 0) }); // the side the step on show is about
     const now = { rx: HOME.rx, ry: HOME.ry - 50, z: 1, x: 0, y: 0 }, to = { rx: HOME.rx, ry: HOME.ry, z: 1, x: 0, y: 0 };
-    let raf = 0, last = 0, restTimer = 0;
+    const EPS = { rx: 0.04, ry: 0.04, z: 0.002, x: 0.25, y: 0.25 }; // so near its goal, it is there (degrees, times, px)
+    let raf = 0, last = 0, restTimer = 0, zooming = false;
 
     /** Pixels per mm on screen that fit the box / the sheet into the stage at 100%. */
     const fits = () => [Math.min((H * 0.6) / L.h, (W * 0.42) / L.w), Math.min((H * 0.74) / L.H, (W * 0.8) / L.W)];
+
+    /* The flat sheet is laid out at a zoom of its own (`laid`), a scale brings it to the one on show. Standing still the
+       two are the same: drawn at its real size, sharp. To zoom in it is laid out once, as large as it can get, and only
+       shrunk from there, so it is sharp all the way too (laid out small, the graphics card stretched it until the zoom
+       had come to rest). The lipstick's drawing does the same: editor.js placeDrawing. */
+    let laid = 1;
+    function lay(z) {
+      laid = z;
+      const k = fits()[1] * z;
+      Object.assign(flat.style, { width: L.W * k + 'px', height: L.H * k + 'px', margin: `${(-L.H * k) / 2}px 0 0 ${(-L.W * k) / 2}px` });
+    }
+    /** The most zoom it is laid out at: all there is, less on a screen with many pixels to a point (16 million pixels). */
+    const largest = () => CL.clamp(4000 / (fits()[1] * (window.devicePixelRatio || 1) * Math.sqrt(L.W * L.H)), 1, ZOOM[1]);
 
     /* ---- the picture of the print on the folding sheet: as fine as it is looked at ---- */
     let art = null, drawn = '', busy = false; // art: { box, fade } to picture; drawn: what the picture in use shows
     const fine = () => {
       const most = matchMedia('(pointer: coarse)').matches ? 4096 : 6144;
-      const need = fits()[0] * to.z * 2 * L.H;
+      // the flat sheet shows the SVG, and folds from 100%: its zoom asks nothing of this picture
+      const need = fits()[0] * (mode === '3d' ? to.z : 1) * 2 * L.H;
       return Math.min(most, gl.gl.capabilities.maxTextureSize, need > 4096 ? 6144 : need > 2048 ? 4096 : 2048);
     };
     async function picture() {
@@ -233,7 +248,7 @@
       const t = CL.ease(fold), [box3, sheet2] = fits();
       const rx = now.rx * t, ry = now.ry * t;
       if (gl && gl.ready) gl.draw(fold, t, mix(sheet2, box3, t), rx, ry, now.z, now.x, now.y);
-      flat.style.transform = `translate3d(${CL.round(now.x, 2)}px, ${CL.round(now.y, 2)}px, 0) scale(${CL.round(now.z, 4)})`;
+      flat.style.transform = `translate3d(${CL.round(now.x, 2)}px, ${CL.round(now.y, 2)}px, 0) scale(${CL.round(now.z / laid, 4)})`;
       el.classList.toggle('is-flat', fold === 0);
       // the shadow on the floor belongs to the standing box: it goes as the box is seen from above or below, or unfolds
       const a = (ry * Math.PI) / 180, foot = (L.h / 2) * box3 * now.z * Math.cos((rx * Math.PI) / 180);
@@ -255,20 +270,26 @@
         if (fold !== run.to) going = true; else foldRun = null;
       }
       if (gl && gl.melting) { const m = CL.clamp((ts - meltAt) / MELT_MS, 0, 1); gl.melt(m); if (m < 1) going = true; }
-      const k = 1 - Math.pow(1 - 0.17, dt / 16.7);
+      // a zoom is as quick as the lipstick's; the last bit no eye sees is not waited for: the sharp picture comes after it
+      const k = 1 - Math.pow(1 - (zooming ? 0.25 : 0.17), dt / 16.7);
       for (const key in to) {
-        const d = to[key] - now[key], eps = key === 'z' ? 0.0008 : 0.04;
+        const d = to[key] - now[key], eps = EPS[key];
         if (Math.abs(d) < eps) now[key] = to[key]; else { now[key] += d * k; going = true; }
       }
       paint();
-      if (going) raf = requestAnimationFrame(frame); else { last = 0; rest(); }
+      if (going) raf = requestAnimationFrame(frame); else { last = 0; zooming = false; rest(); }
     }
     /** Standing still: the flat sheet is drawn again at its true size (a layer kept for moving is not), the box's picture as fine as the zoom needs. */
     function rest() {
       clearTimeout(restTimer);
-      restTimer = setTimeout(() => { el.classList.remove('is-moving'); picture(); }, 90);
+      restTimer = setTimeout(() => {
+        el.classList.remove('is-moving');
+        if (L && W && fold === 0 && laid !== now.z) { lay(now.z); paint(); }
+        picture();
+      }, 90);
     }
     const go = () => {
+      if (L && W && mode === '2d' && to.z > laid * 1.001) lay(Math.max(to.z, largest()));
       if (still() && gl && gl.ready) {
         if (foldRun) { fold = foldRun.to; foldRun = null; }
         Object.assign(now, to);
@@ -288,6 +309,7 @@
       const z = CL.clamp(to.z * f, ...ZOOM), r = z / to.z;
       to.x = px - (px - to.x) * r; to.y = py - (py - to.y) * r; to.z = z;
       if (z <= 1 && mode === '3d') { to.x *= 0.5; to.y *= 0.5; }
+      zooming = true;
       tellZoom();
       go();
     }
@@ -394,8 +416,7 @@
     const size = () => {
       W = el.clientWidth; H = el.clientHeight;
       if (!L || !W) return;
-      const k = fits()[1];
-      Object.assign(flat.style, { width: L.W * k + 'px', height: L.H * k + 'px', margin: `${(-L.H * k) / 2}px 0 0 ${(-L.W * k) / 2}px` });
+      lay(laid);
       if (gl) gl.size(W, H);
       paint();
       picture();

@@ -42,7 +42,7 @@ file nào làm gì nằm ở `architecture.md`.
 
 ## Studio, khung 2D và 3D
 
-- **Zoom 2D nét:** zoom là cỡ thật của hình (`--z`), không phải `scale`; lúc đang trượt thì card đồ họa phóng, đứng lại thì vẽ nét.
+- **Zoom 2D nét:** zoom là cỡ thật của hình (`--z`), không phải `scale`; lúc đang trượt thì card đồ họa phóng, đứng lại thì vẽ nét. Hộp cũng vậy (`laid` trong `box-stage.js`): bắt đầu phóng to thì vẽ một lần ở cỡ lớn nhất rồi chỉ thu nhỏ, đừng để card đồ họa kéo giãn hình nhỏ.
   Kéo chỉ dời `#canvasViewport`.
 - **3D dựng cùng lúc với trang** (`raise3D`): ngầm dưới hình 2D, trước khi trang hiện. Khung 3D đang ẩn giữ nguyên cỡ (`_misfit`), không
   thì mỗi lần bấm lại phải cấp bộ nhớ hình.

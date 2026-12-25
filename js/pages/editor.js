@@ -2304,25 +2304,6 @@
           else el.setSelectionRange(el.value.length, el.value.length);
         }
 
-        // The chosen swatch, card or slot of a redrawn panel is a new element, so it would just appear
-        // chosen. The one that was not chosen before settles in with a light pop instead (the
-        // switches need none: their highlight slides, js/core/slide-pill.js).
-        const ON_SEL = '.is-active, [aria-pressed="true"], [aria-checked="true"]';
-        const SLIDES = '.fg-seg-btn, .segmented button, .canvas-part-chip, .studio-step-pill';
-        const onKey = (el) => (el.getAttribute('class') || '').replace(/\bis-active\b/g, '').trim() + '|' + (el.getAttribute('aria-label') || el.textContent.trim().slice(0, 40));
-        const onKeys = () => new Set([...stepBody.querySelectorAll(ON_SEL)].map(onKey));
-        function popPicked(was) {
-          if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-          const fresh = [...stepBody.querySelectorAll(ON_SEL)].filter((el) => !was.has(onKey(el)) && !el.matches(SLIDES) && el.animate);
-          // Every control gives by the same few pixels: a small swatch visibly, a wide card only a
-          // touch (one share for all, 88%, made the wide colour cards jump). Eased out with no
-          // spring, so it settles in one move instead of swinging past its size and back.
-          fresh.map((el) => el.getBoundingClientRect()).forEach((r, i) => {
-            const from = 1 - Math.min(0.1, 5 / Math.max(r.width, r.height, 1));
-            fresh[i].animate([{ scale: from }, { scale: 1 }], { duration: 340, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
-          });
-        }
-
         let placeFonts = null; // the step just built has a list of fonts to bring to its place
         function renderStepPanel() {
           const step = steps()[activeStepIdx];
@@ -2350,7 +2331,6 @@
           const keepScroll = same ? stepBody.scrollTop : 0;
           shownStep = step.id;
           const keepFocus = same ? focusMark() : null;
-          const wasOn = same ? onKeys() : null;
           const wasBlend = same && step.id === 'colors' ? blendSnap() : null;
           stepBody.innerHTML = '';
           if (step.id === 'colors') buildColorStep();
@@ -2363,9 +2343,7 @@
           stepBody.scrollTop = keepScroll;
           stepBody.classList.toggle('is-still', same || panelIn(uncovered ? 160 : 0)); // else its sections fade in (CSS)
           if (keepFocus) focusBack(keepFocus);
-          // Undo / Redo of a swap: the two colours travel back; the chosen end is the same one, so it does not pop
-          if (blendPlay(wasBlend)) stepBody.querySelectorAll('.colour-slot.is-active').forEach((el) => wasOn.add(onKey(el)));
-          if (wasOn) popPicked(wasOn);
+          blendPlay(wasBlend); // Undo / Redo of a swap: the two colours travel back
 
           // Clean Footer Navigation
           stepFooter.innerHTML = '';
@@ -3242,16 +3220,13 @@
             const f = toLinear(colours[1], colours[0], 1 - CL.render.midOf(curPart.fill));
             f.stops[0].o = CL.round(1 - b, 2);
             f.stops[1].o = CL.round(1 - a, 2);
-            const stood = blendSnap(), was = onKeys(), keepScroll = stepBody.scrollTop;
+            const stood = blendSnap(), keepScroll = stepBody.scrollTop;
             hideColourTip(true); // the kept colours are drawn again: a tip over one goes with it
             curPart.fill = f;
             colours.reverse();
             pushHistory(); syncPartChips(); fadeNext = true; render2DCanvas();
             syncEnds(); blendBar._paint(); syncCombos(); showTools(colours[colorSlot]);
             stepBody.scrollTop = keepScroll;
-            // the chosen end is still the chosen end: its new colour arrives, the card does not pop
-            was.add(onKey(slotSwitch.querySelector('.colour-slot.is-active')));
-            popPicked(was);
             blendPlay(stood, true);
             // the icon flips half a turn top to bottom and stays flipped (its style keeps the side it
             // shows, so it never snaps back). Pressed again while flipping, it goes on from where it is.
@@ -3375,7 +3350,7 @@
           const chooseSlot = (i) => {
             if (i === colorSlot) return;
             hideColourTip(true); // the kept colours are drawn again: a tip over one goes with it
-            const was = onKeys(), keepScroll = stepBody.scrollTop;
+            const keepScroll = stepBody.scrollTop;
             colorSlot = i;
             slotSwitch.querySelectorAll('[data-slot]').forEach((el) => {
               const on = Number(el.dataset.slot) === i;
@@ -3384,7 +3359,6 @@
             });
             showTools(colours[i]);
             stepBody.scrollTop = keepScroll;
-            popPicked(was);
           };
 
           // One quiet line; the full text opens on tap (the last step folds it the same way, the PDF prints it in full)

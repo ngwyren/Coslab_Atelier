@@ -4,6 +4,8 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 21–25/12: hộp giấy, bước Shape, độ mượt
 
+- **25/12** Chọn màu thì các ô đứng yên: bỏ kiểu nhún nhẹ ở ô Top / Bottom, chấm màu và mọi ô vừa được chọn.
+  Zoom hộp ở 2D nét ngay trong lúc zoom.
 - **25/12** Bấm trong Studio nhẹ hơn: bảng bên phải dàn trang một lần, danh sách font được giữ lại, từ Shape về Color không còn dồn việc.
   Sắp xếp lại ghi chú, bỏ 3 ảnh campaign cũ và một file ánh sáng render không nơi nào dùng.
 - **25/12** Vào web lần đầu nhanh hơn, không còn trang trắng. Lần bấm đầu trên máy mới (Shape, 3D, Type, Gradient, Export) hết đứng hình.

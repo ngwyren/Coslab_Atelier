@@ -125,9 +125,9 @@
     'js/studio/fit.js?v=3',
     'js/studio/first-paint.js?v=2',
     'js/studio/shape-photos.js?v=13',
-    'js/studio/box-stage.js?v=10',
+    'js/studio/box-stage.js?v=11',
     'js/studio/box-panel.js?v=10',
-    'js/pages/editor.js?v=212',
+    'js/pages/editor.js?v=213',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
