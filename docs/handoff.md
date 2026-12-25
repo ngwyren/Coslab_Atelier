@@ -12,6 +12,11 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 
 ## Đã xong (đã push lên main)
 
+- **Lần bấm đầu trên máy mới bớt khựng** (25/12). Trình duyệt mới đứng lại mỗi khi gặp một kiểu vẽ lần đầu. `js/studio/first-paint.js`
+  vẽ trước từng kiểu (thanh màu Gradient, cửa sổ Export, khung chọn chữ, ô tải logo, tường nền 3D), gần như trong suốt, lúc không ai
+  chạm vào trang. Gradient 240 → 60 ms, Export 240 → 25 ms, 3D 130 → 0, Logo 90 → 0. Mảnh vẽ phải dùng đúng class thật, và phải
+  để đủ lâu (120 ms) mới có tác dụng. Không vẽ khi đang ở bước Shape: ở đó làm khựng hàng son lúc lăn chuột (100–240 ms). File 3D của cây son đang mở tải cùng lúc với script Studio (`app.js`), ảnh hàng Shape chụp
+  ngay khi có chữ: ở máy mới các dáng hai bên ra sớm hơn khoảng 0,7 s.
 - **Chụp ảnh hàng Shape không chặn card đồ họa** (25/12). Ảnh chụp trong worker giờ được thu nhỏ và lấy về phía sau
   (`fetchPicture` trong `booth.js`: blit, PBO, fence), trước đây mỗi ảnh giữ card khoảng 20 ms đúng lúc cây son đang bay.
   Ảnh ra giống hệt, mỗi dáng khoảng 80 ms thay vì 110 ms. Máy không có WebGL2 thì lấy theo cách cũ.

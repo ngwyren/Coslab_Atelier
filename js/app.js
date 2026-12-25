@@ -97,10 +97,11 @@
     'js/studio/leave-dialog.js?v=7',
     'js/studio/tour.js?v=4',
     'js/studio/fit.js?v=3',
+    'js/studio/first-paint.js?v=1',
     'js/studio/shape-photos.js?v=13',
     'js/studio/box-stage.js?v=10',
     'js/studio/box-panel.js?v=9',
-    'js/pages/editor.js?v=209',
+    'js/pages/editor.js?v=210',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
@@ -310,7 +311,8 @@
       document.body.classList.toggle('app-mode', !!route.appMode);
       markNav(route);
       app.replaceChildren(CL.h('div.studio-wait', { role: 'status', 'aria-label': 'Studio' }));
-      const want = location.hash;
+      const want = location.hash, draft = CL.store.getDraft();
+      if (draft && draft.model && !CL.slowNet()) CL.Preview3D.preload(CL.models.getModel(draft.model).id); // its 3D file beside the scripts
       CL.loadStudio().then(
         () => {
           if (location.hash !== want) return;

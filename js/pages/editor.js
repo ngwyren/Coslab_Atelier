@@ -1103,6 +1103,8 @@
             for (let i = 0; i < others.length && here3D(); i += 4) await Promise.all(others.slice(i, i + 4).map((id) => CL.Preview3D.preload(id)));
           });
           await CL.loadThree();
+          // the photos of step 01 are taken off the page: at once, when the letters are there to measure
+          if (!boxSide && CL.photoBooth.away) (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { if (here3D()) syncPhotos(); });
           await pause();
           if (!here3D() || preview3DInstance || activeView === '3d') return; // the switch got there first, and makes it itself
           make3D(warmHost);
@@ -1123,13 +1125,13 @@
         function warm3D() {
           const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 4000 }) : setTimeout(r, 300)));
           const here = here3D;
-          let touched = performance.now(), onRender = false;
+          let touched = performance.now(), onRender = false, paint = null;
           const touch = (e) => { touched = performance.now(); onRender = !!(e.target.closest && e.target.closest('.hud-render')); };
           const hands = ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'];
           hands.forEach((e) => window.addEventListener(e, touch, { capture: true, passive: true }));
           // (nor while the tour is on show: its ring would stand still, and its buttons answer late)
           const rest = async (ms = 300) => {
-            const early = () => here() && (document.hidden || endTour || performance.now() - touched < ms || stageBusy() || moving());
+            const early = () => here() && (document.hidden || endTour || performance.now() - touched < ms || stageBusy() || shapes.still() === false || moving());
             do {
               do await new Promise((r) => setTimeout(r, 100)); while (early());
               await idle();
@@ -1137,13 +1139,16 @@
           };
           (async () => {
             await warmed3D;
-            if (!slow && here() && !boxSide && CL.photoBooth.away) syncPhotos(); // off the page: they need not wait for a rest
             await rest();
             if (!here()) return;
             allFaces(); // the list of fonts will not wait for them
-            if (slow) return;
-            await rest();
-            if (!here() || !window.THREE) return;
+            if (slow || !window.THREE) return;
+            // never in step 01, whose row is about to be turned again: there the rest goes on without it
+            let painted = false;
+            paint = CL.studio.firstPaint(async () => { do await rest(); while (here() && shapes.still() !== null); }, here, [faint3D])
+              .catch((e) => console.warn('[first paint]', e)).then(() => { painted = true; });
+            while (!painted && here() && shapes.still() === null) await new Promise((r) => setTimeout(r, 100));
+            if (!here()) return;
             if (activeView === '3d') {
               // 3D is asked for, and the switch may be making the view itself, at its own pace. What is made ahead
               // after the view (the photos of step 01 first) waits until that one stands
@@ -1166,9 +1171,21 @@
             while (here() && !onRender && performance.now() - touched < 9000) await new Promise((r) => setTimeout(r, 200));
             await idle();
             if (here() && CL.warmRender) CL.warmRender(async () => { do await new Promise((r) => setTimeout(r, 16)); while (here() && stageBusy()); });
-          })().catch((e) => console.warn('[3D ahead]', e)).then(() => {
+          })().catch((e) => console.warn('[3D ahead]', e)).then(() => paint).then(() => {
             hands.forEach((e) => window.removeEventListener(e, touch, { capture: true }));
           });
+        }
+        let unfaint = null; // faint3D under way: a press ends it at once (switchView, syncShapes)
+        /** The 3D view and its wall as they come up over the drawing, but not to be seen (CL.studio.firstPaint). */
+        function faint3D() {
+          const view = preview3DInstance;
+          if (!view || !view.ok || activeView !== '2d' || boxShown() || warmHost.style.display !== 'none') return null;
+          const { style } = view.renderer.domElement, was = style.opacity, wall = document.getElementById('studioWall').style;
+          unfaint = () => { unfaint = null; warmHost.style.display = 'none'; style.opacity = was; wall.opacity = wall.transition = ''; };
+          wall.transition = 'none'; // else it is still waiting to come up when it is put away again
+          style.opacity = wall.opacity = CL.studio.firstPaint.FAINT;
+          warmHost.style.display = 'block';
+          return () => { if (unfaint) unfaint(); };
         }
         (CL.shown || Promise.resolve()).then(warm3D);
 
@@ -1193,6 +1210,7 @@
          *  wall behind both comes up; all of it follows the turn, frame by frame.
          *  row: on the way back from the row of step 01 (syncShapes): a quicker turn. */
         async function switchView(view, row) {
+          if (unfaint) unfaint();
           if (boxShown()) { boxView = view; boxStage.view(view); syncViewToggle(); return; }
           if (wasFlat && !covered) rise = view === '3d'; // pressed while the lipstick is on its way back into the drawing
           if (view === activeView) return;
@@ -2354,6 +2372,7 @@
         const stands = () => { const v = preview3DInstance; return activeView === '3d' && !boxShown() && !!v && v.ok && !!v._tube && !v._building && v.stood === 1 && !v._turn && !canvasContainer.classList.contains('is-turning'); };
         async function syncShapes(carry) {
           const on = stepId() === 'shape';
+          if (unfaint) unfaint();
           underRow();
           if (on) syncPhotos();
           if (on === covered) { if (on && shapesUp) shapes.open(design.model); return; }
