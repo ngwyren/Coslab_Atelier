@@ -412,7 +412,8 @@
 .fg-text-input {
   display: block;
   width: 100%;
-  min-height: 44px; /* a textarea: grows a line at a time (height set in editor.js) */
+  min-height: 44px; /* a textarea: grows a line at a time (where the browser cannot, editor.js sets the height) */
+  field-sizing: content;
   padding: 10px 14px;
   line-height: 1.4;
   resize: none;

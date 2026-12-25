@@ -469,12 +469,12 @@
   }
 
   /** Artwork for cap and base, clipped to the safe zone like the live view. */
-  async function artTextures(T, design, L) {
+  async function artTextures(T, design, L, calm) {
     const fonts = await CL.exporter.fontCSS(design).catch(() => '');
     const tex = {};
     for (const p of ['cap', 'base']) {
       if (!(design.layers || []).some((l) => l.part === p && l.visible !== false)) continue;
-      const c = await CL.exporter.renderArtCanvas(design, p, { scale: 6, fonts });
+      const c = await CL.exporter.renderArtCanvas(design, p, { scale: 6, fonts, calm });
       const t = new T.CanvasTexture(c);
       t.colorSpace = T.SRGBColorSpace;
       tex[p] = t;
@@ -482,12 +482,12 @@
     return tex;
   }
 
-  async function buildScene(T, design, backdrop, facing = 0, light = { rgb: [1, 1, 1], wall: 0 }, size = 1, box = null, shot = 'set') {
+  async function buildScene(T, design, backdrop, facing = 0, light = { rgb: [1, 1, 1], wall: 0 }, size = 1, box = null, shot = 'set', calm) {
     const I = CL.Preview3D.internals;
     const L = CL.models.layout(design.model);
     const m = L.model;
     const raw = await I.loadModel(m.id);
-    const tex = await artTextures(T, design, L);
+    const tex = await artTextures(T, design, L, calm);
     const P = design.parts;
     const scene = new T.Scene();
     const tube = new T.Group();
@@ -800,7 +800,7 @@
     const backdrop = opts.backdrop || set.paper;
     env = await studioEnv(T, look, facing);
     await breathe();
-    ({ scene, textures } = await buildScene(T, design, backdrop, facing, env.userData.floor, opts.size || 1, opts.box, opts.shot));
+    ({ scene, textures } = await buildScene(T, design, backdrop, facing, env.userData.floor, opts.size || 1, opts.box, opts.shot, breathe));
     await breathe();
     if (opts.dress) opts.dress(scene, T, facing); // something of the caller's own in the set (tools/render/render.js)
     scene.environment = env;

@@ -115,9 +115,11 @@
   }
 
   /** plain: drawn by the processor. The first flat picture of a visit that the graphics card draws makes it (and the page
-   *  with it) stand still for over 0.1 s, and one that becomes a 3D texture has to come back from there anyway. */
-  async function rasterize(svg, w, h, background, plain) {
+   *  with it) stand still for over 0.1 s, and one that becomes a 3D texture has to come back from there anyway.
+   *  calm: waited for before the drawing itself, a long piece of work for a phone (hq-render.js; it throws when called off). */
+  async function rasterize(svg, w, h, background, plain, calm) {
     const img = await svgToImage(svg);
+    if (calm) await calm();
     const c = document.createElement('canvas');
     c.width = Math.round(w);
     c.height = Math.round(h);
@@ -137,16 +139,16 @@
     return rasterize(svg, S.w * scale, S.h * scale, background);
   }
 
-  async function renderFlatCanvas(design, part, { scale = 4, fonts, layersOnly = false } = {}) {
+  async function renderFlatCanvas(design, part, { scale = 4, fonts, layersOnly = false, calm } = {}) {
     const css = fonts !== undefined ? fonts : await fontCSS(design);
     const f = CL.render.renderPartFlat(design, part, { scale, fontCSS: css, layersOnly });
-    return { canvas: await rasterize(f.svg, f.w, f.h, null, layersOnly), rect: f.rect };
+    return { canvas: await rasterize(f.svg, f.w, f.h, null, layersOnly, calm), rect: f.rect };
   }
 
   /** Artwork of one part for the 3D views, cut at the safe zone like the 2D view. */
-  async function renderArtCanvas(design, part, { scale = 4, fonts } = {}) {
+  async function renderArtCanvas(design, part, { scale = 4, fonts, calm } = {}) {
     const r = CL.models.layout(design.model)[part];
-    const c = (await renderFlatCanvas(design, part, { scale, fonts, layersOnly: true })).canvas;
+    const c = (await renderFlatCanvas(design, part, { scale, fonts, layersOnly: true, calm })).canvas;
     const k = c.width / r.w, ctx = c.getContext('2d');
     ctx.globalCompositeOperation = 'destination-in';
     ctx.fillRect((r.safe.x - r.x) * k, (r.safe.y - r.y) * k, r.safe.w * k, r.safe.h * k);

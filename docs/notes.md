@@ -14,6 +14,9 @@ file nào làm gì nằm ở `architecture.md`.
 - **Trình duyệt mới đứng lại khi gặp một kiểu vẽ lần đầu.** `js/studio/first-paint.js` vẽ trước từng kiểu, gần như trong suốt, lúc không
   ai chạm vào trang. Mảnh vẽ phải dùng đúng class thật và để đủ 120 ms. Có thứ phải dùng chính phần tử thật (`faintNumber`, `faintFonts`
   trong `editor.js`). Tìm kiểu vẽ nào còn thiếu: ghi trace nhóm `gpu.dawn`, xem `label` của `CreatePipelineAsyncEvent::InitializeImpl`.
+- **Bấm một bước thì chia ra ba khung hình** (`pressStep`, `goToStep` trong `editor.js`): nút trước, cây son sau, bảng cuối. Dồn vào một lúc thì
+  điện thoại đứng hình tới nửa giây. Nút mới dẫn tới một bước thì gọi `pressStep`; `goToStep` chỉ khi cần có ngay (kéo chữ trên cây son).
+  Ô màu ngoài màn hình không chạy hiệu ứng (`panelIn`). Hộp được vẽ sẵn lúc rảnh, bấm Box là chỉ hiện ra.
 - **Việc nặng chỉ chạy lúc nghỉ**, mỗi lần một phần: `rest()` trong `editor.js` và `my-designs.js`, `quiet()` trong `shape-photos.js`.
   Render cũng vậy: hình mồi (`warmRender`) chờ 9 giây không ai chạm, từng phần của nó chờ tay nghỉ 0,7 giây; dọn card đồ họa sau khi render
   (`leave` trong `hq-render.js`) chờ tay nghỉ 0,9 giây. Đừng cho chạy khi chuột tới nút Render: hộp thoại mở ra bị giật.

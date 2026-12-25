@@ -108,7 +108,7 @@
             fadeNext = true; // the tube blends back instead of jumping (layers that only moved glide: glideLayers)
             design = CL.clone(history[historyIdx]);
             persistDraft();
-            refreshAll();
+            refreshAll(true);
             updateUndoRedoUI();
           }
         }
@@ -119,7 +119,7 @@
             fadeNext = true;
             design = CL.clone(history[historyIdx]);
             persistDraft();
-            refreshAll();
+            refreshAll(true);
             updateUndoRedoUI();
           }
         }
@@ -187,22 +187,23 @@
             type: 'button',
             'data-step-idx': idx,
             html: `<span class="step-num">${s.num}</span><span class="step-name">${stepLabel(s)}</span>`,
-            onclick: () => goToStep(idx),
+            onclick: () => pressStep(idx),
           })));
         const tubePills = stepPills(STEPS);
         const boxPills = stepPills(BOX_STEPS);
         ['pointerenter', 'focus'].forEach((e) => boxPills.firstElementChild.addEventListener(e, () => { if (boxFirst() && stepId() !== 'box-size') boxPhotos.hurry(); }));
         const stepperBar = CL.h('div.studio-steppers', null, tubePills, boxPills);
-        function syncStepper() {
+        /** The pills show this step (as now when left out). */
+        function syncStepper(box = boxSide, at = activeStepIdx) {
           [tubePills, boxPills].forEach((nav) => {
-            const on = nav === (boxSide ? boxPills : tubePills);
+            const on = nav === (box ? boxPills : tubePills);
             nav.classList.toggle('is-off', !on);
             nav.inert = !on;
             if (!on) return;
             nav.querySelectorAll('[data-step-idx]').forEach((b, i) => {
-              b.classList.toggle('is-active', i === activeStepIdx);
-              b.classList.toggle('is-done', i < activeStepIdx);
-              if (i === activeStepIdx) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+              b.classList.toggle('is-active', i === at);
+              b.classList.toggle('is-done', i < at);
+              if (i === at) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
             });
           });
         }
@@ -578,7 +579,7 @@
 
         // while the box is on show, in the chips' place: back to the lipstick it is made for
         const sideBar = CL.h('div.canvas-part-Quickbar.is-side', { role: 'group', 'aria-label': t('box.step'), style: { display: 'none' } },
-          CL.h('button.canvas-part-chip', { type: 'button', 'aria-pressed': 'false', text: t('gallery.shotTube'), onclick: () => goToStep(tubeStep, false) }),
+          CL.h('button.canvas-part-chip', { type: 'button', 'aria-pressed': 'false', text: t('gallery.shotTube'), onclick: () => pressStep(tubeStep, false) }),
           CL.h('button.canvas-part-chip.is-active', { type: 'button', 'aria-pressed': 'true', text: t('gallery.shotBox') }));
 
         const canvasViewport = CL.h('div.canvas-viewport#canvasViewport', null,
@@ -998,8 +999,18 @@
         /* ==========================================================
            8. Steps and the first-visit tour (js/studio/tour.js)
            ========================================================== */
-        /** box: to a step of the box's own, or of the lipstick's (as now when left out). */
-        function goToStep(idx, box = boxSide) {
+        const afterFrame = (fn) => requestAnimationFrame(() => setTimeout(fn)); // once the frame to come is on the screen
+        let pressed = 0;
+        /** A step pressed: its pill sets off at once, then what stands on the stage changes, then the panel, each in a frame of its
+         *  own. All in one, a phone stood still for a quarter of a second before anything answered. */
+        function pressStep(idx, box = boxSide) {
+          const run = ++pressed;
+          syncStepper(...sideOf(box, idx));
+          afterFrame(() => { if (run === pressed && root.isConnected) goToStep(idx, box, true); });
+        }
+        /** box: to a step of the box's own, or of the lipstick's (as now when left out). soft: its panel comes a frame later. */
+        function goToStep(idx, box = boxSide, soft = false) {
+          const run = ++pressed;
           const lipstick = !boxShown(); // it stands on the stage now
           if (!boxSide && activeStepIdx < BOX_AT) tubeStep = activeStepIdx;
           shapes.land(); // step 01 left while the row still glides: the shape it is going to
@@ -1012,10 +1023,11 @@
           syncBoxStage();
           syncPartChips();
           render2DCanvas();
-          const underPhotos = shownStep === 'shape' && shapesUp && lipstick; // the row still covers the panel: the lipstick sets off first
-          if (!underPhotos) renderStepPanel();
+          // the row of photos still covers the panel: the lipstick sets off first
+          const later = !noPanel() && (soft || (shownStep === 'shape' && shapesUp && lipstick));
+          if (!later) renderStepPanel();
           syncShapes(lipstick);
-          if (underPhotos) requestAnimationFrame(() => requestAnimationFrame(() => { if (root.isConnected && shownStep === 'shape') renderStepPanel(); }));
+          if (later) afterFrame(() => { if (run === pressed && root.isConnected) renderStepPanel(); });
           syncSizes(!lipstick);
           photosAhead(); // the other side may be on show now
         }
@@ -1155,6 +1167,8 @@
             // made: its row shows nothing but them
             if (!boxSide) { await syncPhotos(); await shapes.warm(); await rest(500); }
             if (here()) makeBoxStage();
+            await rest();
+            if (here() && design.box && !boxShown()) drawBox(false, { now: true }); // drawn before it is asked for: the first press only shows it
             await rest();
             if (!here()) return;
             if (boxSide && boxFirst()) { await syncBoxPhotos(); await sizes.warm(); }
@@ -1419,10 +1433,8 @@
         }
         /** Keeps the steps on show with the design (undo and redo add and remove the box too): step 05 of a design
          *  with a box is the box's own first step. */
-        function matchSide() {
-          if (boxSide && !design.box) { boxSide = false; activeStepIdx = BOX_AT; }
-          else if (!boxSide && design.box && activeStepIdx === BOX_AT) { boxSide = true; activeStepIdx = 0; }
-        }
+        const sideOf = (box, at) => (box && !design.box ? [false, BOX_AT] : !box && design.box && at === BOX_AT ? [true, 0] : [box, at]);
+        const matchSide = () => { [boxSide, activeStepIdx] = sideOf(boxSide, activeStepIdx); };
         /** The switch at the top of the panel: with a box, or the lipstick alone. */
         async function switchBox(on) {
           if (on) {
@@ -2282,10 +2294,11 @@
         }
 
         let placeFonts = null; // the step just built has a list of fonts to bring to its place
+        /** The row of photos covers it (the shapes; the sizes of a box on its own). */
+        const noPanel = () => stepId() === 'shape' || (stepId() === 'box-size' && boxFirst());
         function renderStepPanel() {
           const step = steps()[activeStepIdx];
-          // no panel: the row of photos covers it (the shapes; the sizes of a box on its own)
-          if (step.id === 'shape' || (step.id === 'box-size' && boxFirst())) { shownStep = 'shape'; return; }
+          if (noPanel()) { shownStep = 'shape'; return; }
           // a glide cut short by a step / part switch lands home and is kept as one undo step
           // (after Undo/Redo the knob's part is no longer in the design, so nothing is written)
           if (settleGlide) { const settle = settleGlide; settleGlide = null; if (settle()) pushHistory(); }
@@ -2315,7 +2328,7 @@
           // the switches change the panel: first. What only measures it comes after, so it is laid out once
           CL.slidePills();
           if (placeFonts) { placeFonts(); placeFonts = null; }
-          stepBody.scrollTop = keepScroll;
+          if (keepScroll || stepBody.scrollTop) stepBody.scrollTop = keepScroll;
           stepBody.classList.toggle('is-still', same || panelIn(uncovered ? 160 : 0)); // else its sections fade in (CSS)
           if (keepFocus) focusBack(keepFocus);
           blendPlay(wasBlend); // Undo / Redo of a swap: the two colours travel back
@@ -2328,14 +2341,14 @@
           const backBtn = CL.h('button.btn.btn-second', {
             html: CL.icon('arrowLeft'),
             'aria-label': t('common.back'),
-            onclick: () => (activeStepIdx > 0 ? goToStep(activeStepIdx - 1) : before()),
+            onclick: () => (activeStepIdx > 0 ? pressStep(activeStepIdx - 1) : before()),
           });
 
           let nextBtn;
           if (activeStepIdx < steps().length - 1) {
             nextBtn = CL.h('button.btn.btn-second.studio-next-btn', {
               html: `<span>${t('common.next')}</span>`,
-              onclick: () => goToStep(activeStepIdx + 1),
+              onclick: () => pressStep(activeStepIdx + 1),
             });
           } else {
             nextBtn = CL.h('button.btn.btn-second.studio-next-btn', {
@@ -2838,12 +2851,14 @@
          *  transform and opacity move. `wait`: ms before the first (the row of photos is still fading off it). */
         function panelIn(wait) {
           if (matchMedia('(prefers-reduced-motion: reduce)').matches || !stepBody.animate) return false;
-          const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+          const ease = 'cubic-bezier(0.22, 1, 0.36, 1)', rows = [...stepBody.querySelectorAll('.fg-section > *')];
+          // a board's colours further down than the screen are simply there: 140 motions at once held a phone up
+          const foot = innerHeight, seen = rows.map((row) => (row.classList.contains('board') ? [...row.children].filter((el) => el.getBoundingClientRect().top < foot) : []));
           let n = 0;
-          stepBody.querySelectorAll('.fg-section > *').forEach((row) => {
+          rows.forEach((row, r) => {
             const at = wait + n++ * 34;
             if (!row.classList.contains('board')) { row.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: at, easing: ease, fill: 'backwards' }); return; }
-            [...row.children].forEach((el, i) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, delay: at + ((i % ACROSS) + Math.floor(i / ACROSS) * 1.5) * 18, easing: ease, fill: 'backwards' }));
+            seen[r].forEach((el, i) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, delay: at + ((i % ACROSS) + Math.floor(i / ACROSS) * 1.5) * 18, easing: ease, fill: 'backwards' }));
             n += 2;
           });
           return true;
@@ -3488,13 +3503,14 @@
             if (stepBody.matches(':active') || pressedInPanel) window.addEventListener('pointerup', redraw, { once: true });
             else redraw();
           }
+          const ownSize = window.CSS && CSS.supports('field-sizing', 'content'); // the fields grow by themselves (editor.css)
           /** One text of this part: its field, with − (takes it off) and + (one more) inside. `own`: null while there is none. */
           function textRow(own) {
             // An emptied field takes the layer off the tube but keeps it here: typing again brings back
             // the same layer (font, colour, place, size) instead of a fresh default one.
             let parked = null;
             // grows with its lines, so a two-line name shows both
-            const autosize = () => { textInput.style.height = 'auto'; textInput.style.height = `${textInput.scrollHeight + textInput.offsetHeight - textInput.clientHeight}px`; };
+            const autosize = () => { if (ownSize) return; textInput.style.height = 'auto'; textInput.style.height = `${textInput.scrollHeight + textInput.offsetHeight - textInput.clientHeight}px`; };
             // a textarea: Archive names hold line breaks ('cherry\njelly'), which a one-line field drops
             const textInput = CL.h('textarea.fg-text-input', {
               rows: 1,
@@ -4341,7 +4357,8 @@
             colourNote());
         }
 
-        function refreshAll() {
+        let redrawn = 0;
+        function refreshAll(soft = false) {
           // undo/redo swap the design: keep the name field in step
           titleInput.value = design.name || t('editor.untitled');
           matchSide();
@@ -4349,7 +4366,10 @@
           syncBoxStage();
           syncPartChips();
           render2DCanvas();
-          renderStepPanel();
+          // soft (undo, redo): the panel comes a frame after what stands on the stage, once for several pressed quickly
+          const run = ++redrawn;
+          if (!soft || noPanel()) renderStepPanel();
+          else afterFrame(() => { if (run === redrawn && root.isConnected) renderStepPanel(); });
           syncShapes();
           syncSizes();
         }
