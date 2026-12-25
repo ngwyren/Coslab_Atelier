@@ -96,7 +96,7 @@
     'js/render/parsers.js?v=1',
     'js/render/preview3d.js?v=124',
     'js/render/print-guide.js?v=1',
-    'js/render/exporter.js?v=30',
+    'js/render/exporter.js?v=31',
   ];
   // asked for together, run one by one in order
   const fetchAhead = (list) => list.forEach((src) => { if (!document.querySelector(`link[href="${src}"]`)) document.head.append(CL.h('link', { rel: 'preload', as: 'script', href: src })); });
@@ -116,7 +116,7 @@
   const STUDIO = [
     'js/render/box.js?v=20',
     'js/render/booth.js?v=2',
-    'js/render/hq-render.js?v=187',
+    'js/render/hq-render.js?v=188',
     'js/render/logo-vector.js?v=4',
     'js/components/pantone-picker.js?v=23',
     'js/studio/fields.js?v=1',
@@ -127,7 +127,7 @@
     'js/studio/shape-photos.js?v=14',
     'js/studio/box-stage.js?v=19',
     'js/studio/box-panel.js?v=15',
-    'js/pages/editor.js?v=221',
+    'js/pages/editor.js?v=222',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
