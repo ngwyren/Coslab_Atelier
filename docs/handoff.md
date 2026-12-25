@@ -20,7 +20,7 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
   `--second` như các nút phụ; Don't save và nút xóa dùng đỏ `#d42a37` ở cả hai nền.
   **Mọi thanh chọn một kiểu** (menu trên cùng, các bước, Body / Cap, 2D / 3D, Solid / Gradient, chất lượng...): nền xám `--track`,
   viên trắng trượt tới phần đang chọn, phần khác mờ 0.6; chữ đang chọn đậm lên bằng nét viền `--lit` nên không xê dịch. Luật chung ở `base.css` ("One look for every switch"); thanh mới không cần tô màu riêng.
-- **Hộp Export: xem trước PDF nằm trọn** (24/12). Hai trang rộng bằng nhau, luôn thấy hết, không phải cuộn (`.ex-preview` trong `base.css`).
+- **Hộp Export: xem trước PDF nằm trọn** (24/12). Hai trang rộng bằng nhau, luôn thấy hết, không phải cuộn (`.ex-preview` trong `base.css`). Nền xám cao theo cột lựa chọn bên cạnh, luôn phủ tới đáy hộp; hộp cao như nhau ở mọi định dạng (chỗ của "Chất lượng PDF" luôn được giữ).
 - **2D / 3D ↔ Shape: một cây son duy nhất, không bóng** (24/12). Ảnh trong hàng Shape chụp đúng như 3D bên Color: màu phẳng, không
   bóng dưới chân (`quickBooth(…, live)`), nên lúc ảnh thay chỗ cây son thì không đổi màu. Bóng ở 3D nhạt dần khi son rời sàn
   (`shade`). Nền thẻ là nền sáng giữa của sân 3D (`layPaper`, `assets/models/shape-wall.png`), để nắp trắng không chìm. Việc chạy nền (dựng 3D, chuẩn bị Render) đợi hiệu ứng xong (`stageBusy`). Các thẻ bên chỉ hiện khi thẻ giữa đã đục.
