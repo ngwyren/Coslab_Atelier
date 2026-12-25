@@ -1196,6 +1196,8 @@
           const p3d = document.getElementById('preview3dHost');
           const here = () => seq === viewSeq && p3d.isConnected;
           if (view === '3d') {
+            // the tube is not seen before the turn begins (step, below)
+            if (preview3DInstance && preview3DInstance.ok && !canvasContainer.classList.contains('is-turning')) preview3DInstance.renderer.domElement.style.opacity = 0;
             p3d.style.display = 'block';
             p3d.classList.toggle('is-loading', !window.THREE);
             try {
@@ -1242,6 +1244,7 @@
           void fc.offsetWidth;
           fc.classList.toggle('is-dim', view === '3d');
           p3d.classList.toggle('is-flat', view === '2d');
+          vp.style.translate = vp.style.scale = ''; // turned round half way: measured where it rests, not where the turn has it (the two were seen apart)
           const wall = document.getElementById('studioWall'), flat = standing ? flatPlace(p3d) : null;
           // the point the drawing is scaled about, from the view's middle
           const ox = vp.offsetLeft + vp.offsetWidth / 2 - p3d.offsetWidth / 2, oy = vp.offsetTop + vp.offsetHeight / 2 - p3d.offsetHeight / 2;
@@ -2408,6 +2411,7 @@
           canvasContainer.classList.add('is-3d');
           host.classList.remove('is-flat');
           host.style.display = 'block';
+          view.renderer.domElement.style.opacity = ''; // unseen since it last turned into the drawing (switchView)
           view.shotLies(shotPose());
         }
         /** Hides the stage's own lipstick, or shows it, in one step (their fades are for the box). */

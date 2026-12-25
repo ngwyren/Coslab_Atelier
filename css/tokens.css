@@ -9,7 +9,7 @@
   --bg: #ffffff;
   --bg-soft: #fafafa;
   --surface: #ffffff;
-  --lit: 0.04em; /* the chosen word of a switch turns bold by an outline of this width: its letters keep their place */
+  --lit: 0.018em; /* the chosen word of a switch turns a little bolder by an outline of this width: its letters keep their place */
   --track: #e6e6e9; /* every switch: a grey bar, and a white pill on the chosen one */
   --surface-2: #f7f7f7;
   --surface-3: #eeeeee;

@@ -23,8 +23,11 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 - **Hộp Export: xem trước PDF nằm trọn** (24/12). Hai trang rộng bằng nhau, luôn thấy hết, không phải cuộn (`.ex-preview` trong `base.css`).
 - **2D / 3D ↔ Shape: một cây son duy nhất, không bóng** (24/12). Ảnh trong hàng Shape chụp đúng như 3D bên Color: màu phẳng, không
   bóng dưới chân (`quickBooth(…, live)`), nên lúc ảnh thay chỗ cây son thì không đổi màu. Bóng ở 3D nhạt dần khi son rời sàn
-  (`shade`). Việc chạy nền (dựng 3D, chuẩn bị Render) đợi hiệu ứng xong (`stageBusy`). Các thẻ bên chỉ hiện khi thẻ giữa đã đục.
+  (`shade`). Nền thẻ là nền sáng giữa của sân 3D (`layPaper`, `assets/models/shape-wall.png`), để nắp trắng không chìm. Việc chạy nền (dựng 3D, chuẩn bị Render) đợi hiệu ứng xong (`stageBusy`). Các thẻ bên chỉ hiện khi thẻ giữa đã đục.
   3D chưa sẵn sàng thì hình 2D tự bay (`drawn()` trong `editor.js`), không dựng 3D trên sân trước nữa.
+- **Bấm nhanh 2D ⇄ 3D: hết bóng ma** (24/12). Quay lại giữa chừng thì đo chỗ hình 2D sau khi bỏ phần đang phóng (`switchView`); ảnh mờ
+  của màu cũ (`p3d-ghost`) tắt ngay khi cây son bắt đầu quay hoặc bay (`_endFades`).
+  Đã qua 3D rồi về 2D thì vào Shape cây son từng tàng hình suốt đường bay (khung 3D còn `opacity: 0`); `lift` trả lại.
 - **2D → Shape một nhịp, menu ngôn ngữ** (24/12).
   - **2D → Shape:** không dựng 3D trên sân trước nữa. Khung 3D nằm phẳng đúng dưới hình 2D (`lift` trong `editor.js`,
     `shotLies` trong `preview3d.js`), rồi vừa bay về thẻ vừa xoay ra. Bản đang phóng to hoặc kéo lệch cũng vậy

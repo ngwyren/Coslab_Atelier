@@ -763,6 +763,7 @@
       this._shot = { yaw: pose.yaw + Math.round((this.rotY - pose.yaw) / turn) * turn, rotX: Math.atan2(up, pose.far), dist: Math.hypot(pose.far, up), home: this._home() };
       this._free = null;
       this._dirty = true;
+      this._endFades();
     }
     /** Free again, eased: from where it stands there, in the start framing. */
     shotFree() {
@@ -807,6 +808,7 @@
       const still = this._reduceMQ && this._reduceMQ.matches;
       if (this.container.clientWidth !== this._w || this.container.clientHeight !== this._h) this._resize();
       this._flat = flat;
+      this._endFades();
       if (to && !this.stood) {
         // from the front straight into turning by itself (spinNow): no stop in between
         this._front = 0;
@@ -1079,6 +1081,7 @@
      *  instead of popping (a new colour, another container). */
     _fadeFromNow() {
       const src = this.renderer.domElement;
+      if (this._turn || this.stood < 1 || this.shotK) return; // on its way: a still picture would stay behind it, a second lipstick
       if (!this._tube || this.paused || Preview3D.hold || !src.width || !this.container.isConnected) return;
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       // drawn again and copied in the same moment: the picture is still there to copy
@@ -1100,9 +1103,18 @@
       // the fade starts once the new tube has been drawn: a first look at a new kind of plastic
       // takes the GPU a moment, and that moment would otherwise eat the start of the fade
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (!c.isConnected) return;
+        if (!c.isConnected || c.ending) return;
         c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }).onfinish = () => c.remove();
       }));
+    }
+
+    /** The view is about to move: the pictures still fading over it are gone before it has. */
+    _endFades() {
+      this.container.querySelectorAll('.p3d-ghost').forEach((c) => {
+        if (c.ending) return;
+        c.ending = true;
+        c.animate([{ opacity: getComputedStyle(c).opacity }, { opacity: 0 }], { duration: 80, fill: 'forwards' }).onfinish = () => c.remove();
+      });
     }
 
     async setDesign(design, opts = {}) {

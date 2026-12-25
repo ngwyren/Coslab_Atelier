@@ -974,8 +974,9 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* a row that shows a photo or nothing (a box's sizes; the lipstick's own, which never shows the empty containers):
    a card whose photo is still to come is not there, unless the thing itself is on it or on its way to it */
 .shape-step.is-bare .shape-photo.is-blank:not(.is-held) .shape-pics { background: none; }
-/* … the lipstick's own row keeps the paper of the one in the middle: the row is never empty */
-.shape-step.is-own .shape-photo.is-blank.is-mid .shape-pics { background: #f5f4f2; }
+/* … the lipstick's own row keeps the paper of the one in the middle: the row is never empty. It is the 3D stage's wall,
+   as a picture: drawn as a gradient, the first time on its way it held the page up for a fifth of a second */
+.shape-step.is-own .shape-photo:is(.is-mid, .is-held) .shape-pics { background: #f5f4f2 url(../assets/models/shape-wall.png) 0 0 / 100% 100%; }
 /* a photo beside the middle one stands at 0.52 of its size, and so does its blur: 2.5px and 7.5px on screen */
 .shape-look.is-grey img { filter: grayscale(1) brightness(0.92); }
 .shape-look.is-soft img { filter: grayscale(1) brightness(0.92) blur(5px); }

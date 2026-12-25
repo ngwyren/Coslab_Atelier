@@ -43,7 +43,7 @@
   const SOON = 350, SLOW = 600, REST = 1000, PAUSE = 150;
   const HURRY = 1500; // ms a pointer on the step's button counts for
   const HANDS = ['pointerdown', 'pointermove', 'wheel', 'keydown'];
-  const PAPER = '#f5f4f2'; // of the empty containers' photos too (tools/render/render.js)
+  const PAPER = ['#ffffff', '#ebebea']; // the wall of the 3D stage, the middle and the corners (css: .studio-wall, .shape-step.is-own)
   const MIDDLE = 0.6627 / 2; // half the tallest one's height in the photo, as a share of the photo's (shape-carousel.js)
 
   CL.studio.shapePhotos = ({ wear, show, order, still, busy = () => false, camera, kind, stock = CL.models.photo, keep, eager, format = 'image/webp' }) => {

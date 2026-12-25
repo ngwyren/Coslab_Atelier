@@ -1058,6 +1058,15 @@
     const booth = await quickBooth(opts.width || 1080, opts.height || 1350);
     try { return await booth.shoot(design, opts); } finally { booth.dispose(); }
   }
+  /** The backdrop of a quick picture: a colour, or [the middle, the corners], light round the product like the wall of
+   *  the Studio's 3D stage (.studio-wall). */
+  function layPaper(ctx, design, { backdrop }, W, H) {
+    if (Array.isArray(backdrop)) {
+      ctx.fillStyle = ctx.createRadialGradient(W / 2, H * 0.4, 0, W / 2, H * 0.4, Math.hypot(W / 2, H * 0.6));
+      backdrop.forEach((c, i) => ctx.fillStyle.addColorStop(i, c));
+    } else ctx.fillStyle = backdrop || setOf(design).paper;
+    ctx.fillRect(0, 0, W, H);
+  }
   /** The same for several pictures of one size, without setting everything up again for each:
    *  { shoot(design, opts) → a 2D canvas, dispose() }. live: as the 3D view shows it, its colours flat, and nothing
    *  on the floor; else lit like the studio render. */
@@ -1103,8 +1112,7 @@
       const out = document.createElement('canvas');
       out.width = W; out.height = H;
       const ctx = out.getContext('2d');
-      ctx.fillStyle = opts.backdrop || setOf(design).paper;
-      ctx.fillRect(0, 0, W, H);
+      layPaper(ctx, design, opts, W, H);
       ctx.imageSmoothingQuality = 'high';
       const s = opts.size || 1;
       if (s < 0.999) {
@@ -1115,7 +1123,7 @@
       } else ctx.drawImage(r.domElement, 0, 0, W, H);
       if (gl.isContextLost()) throw new Error('WebGL context lost');
       // the paper is painted first, so black there means the 3D picture itself came out black
-      if (first && blankCanvas(out, opts.backdrop || setOf(design).paper)) throw new Error('the 3D picture came out black');
+      if (first && blankCanvas(out, [].concat(opts.backdrop || setOf(design).paper)[0])) throw new Error('the 3D picture came out black');
       first = false;
       if (opts.onProgress) opts.onProgress(1, 1, out);
       return out;
@@ -1139,8 +1147,7 @@
     const out = document.createElement('canvas');
     out.width = W; out.height = H;
     const ctx = out.getContext('2d');
-    ctx.fillStyle = opts.backdrop || setOf(design).paper;
-    ctx.fillRect(0, 0, W, H);
+    layPaper(ctx, design, opts, W, H);
     // where a full-size container would stand: a smaller one (opts.size) stands on the same line
     const floor = H / 2 + (tube * k1) / 2 - (opts.lift || 0) * H;
     ctx.drawImage(img, Math.round((W - w) / 2), Math.round(floor - tube * k - 10 * k));
