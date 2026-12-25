@@ -222,7 +222,9 @@
     const largest = () => CL.clamp(4000 / (fits()[1] * (window.devicePixelRatio || 1) * Math.sqrt(L.W * L.H)), 1, ZOOM[1]);
 
     /* ---- the picture of the print on the folding sheet: as fine as it is looked at ---- */
-    let hasty = 0; // a timer while something is dragged: coarser pictures of the box, and none of the flat sheet
+    // a timer: something is being dragged (coarser pictures of the box), or a change was just made on the flat sheet, which
+    // needs no picture until it folds: making one held up the letters fading into others
+    let hasty = 0;
     let art = null, drawn = '', busy = false; // art: { box, fade } to picture; drawn: what the picture in use shows
     const fine = () => {
       const most = matchMedia('(pointer: coarse)').matches ? 4096 : 6144;
@@ -230,6 +232,7 @@
       const need = fits()[0] * (mode === '3d' ? to.z : 1) * 2 * L.H;
       return Math.min(hasty ? 1536 : most, gl.gl.capabilities.maxTextureSize, need > 4096 ? 6144 : need > 2048 ? 4096 : 2048);
     };
+    const fresh = () => !!art && drawn.slice(drawn.indexOf('|') + 1) === art.key;
     async function picture() {
       if (busy || !gl || !art || !L || !W || (hasty && mode === '2d')) return;
       const { box, key, fade } = art, tall = fine(), was = drawn.split('|')[0], want = `${tall}|${key}`;
@@ -267,7 +270,7 @@
       const dt = Math.min(34, last ? ts - last : 16.7); // a late frame (a busy graphics card) slows it, it never jumps
       last = ts;
       let going = false;
-      if (foldRun && !(gl && gl.ready)) going = true; // lies flat until its picture is there
+      if (foldRun && !(gl && gl.ready && (fold > 0 || fresh()))) going = true; // lies flat until its picture is there
       else if (foldRun) {
         // pressed again on the way, it slows down and comes back
         const run = foldRun;
@@ -325,11 +328,13 @@
     let pinch = 0, track = [];
     const at = (x, y) => { const r = el.getBoundingClientRect(); return [x - r.left - r.width / 2, y - r.top - r.height / 2]; };
     /* ---- the lettering and the logo in hand, on the flat sheet ---- */
-    const FRAME = 5, SNAP = 6; // px: air between the frame and what it holds; how near the middle of the front draws it in
+    const FRAME = 5, SNAP = 6; // px: air between the frame and what it holds; how near the middle of a side, or a fold, draws it in
+    const GLIDE = 340; // ms the frame takes to words of another size, as on the lipstick (editor.js glideLayers)
     const SMALL = [44, 34]; // px: the frame is never smaller, or its corners would cover a small word
     let held = null; // which one the frame is on: 'text' | 'logo' | null
     let marks = {}; // what there is to press, in mm (CL.box.marks)
     let carry = null; // a drag under way: { id, what, g, corner, els, x0, y0, k, r0, at }
+    let gliding = null, glideRaf = 0, framed = null; // the frame on its way: { from, t0 }; framed: what it was last drawn round
     const byHand = () => mode === '2d' && fold === 0 && !!onPut;
     const mm = () => fits()[1] * now.z; // px to the mm of the flat sheet as it is seen
     /** A place of the sheet (mm) on the stage, from its corner (px). */
@@ -338,7 +343,16 @@
       const g = held && byHand() ? marks[held] : null;
       grip.classList.toggle('is-on', !!g);
       if (!g) return;
-      const a = carry ? carry.at : g.area, [x, y] = spot(a.x, a.y), k = mm();
+      let a = carry ? carry.at : g.area;
+      if (carry) gliding = null;
+      if (gliding) {
+        const k = 1 - Math.pow(1 - CL.clamp((performance.now() - gliding.t0) / GLIDE, 0, 1), 4), f = gliding.from;
+        if (k >= 1) gliding = null;
+        else if (!glideRaf) glideRaf = requestAnimationFrame(() => { glideRaf = 0; if (!gone && L && W) paintFrame(); });
+        a = { x: mix(f.x, a.x, k), y: mix(f.y, a.y, k), w: mix(f.w, a.w, k), h: mix(f.h, a.h, k) };
+      }
+      framed = a;
+      const [x, y] = spot(a.x, a.y), k = mm();
       const w = Math.max(SMALL[0], a.w * k + 2 * FRAME), h = Math.max(SMALL[1], a.h * k + 2 * FRAME);
       grip.style.transform = `translate3d(${CL.round(x + (a.w * k - w) / 2, 1)}px, ${CL.round(y + (a.h * k - h) / 2, 1)}px, 0)`;
       grip.style.width = CL.round(w, 1) + 'px';
@@ -356,10 +370,10 @@
     }
     function take(e, { what, corner }) {
       const g = marks[what], a = g.area, [cx, cy] = spot(a.x + a.w / 2, a.y + a.h / 2), box = el.getBoundingClientRect();
-      // each copy of it (lettering round the edge is there twice), with its middle in the measure it is drawn in
+      // with its middle in the measure it is drawn in
       const els = [...print.firstElementChild.querySelectorAll(`[data-box-${what}]`)].map((n) => {
         const own = n.ownerSVGElement, vb = own.viewBox.baseVal;
-        return { n, x: a.x + a.w / 2 - own.x.baseVal.value + vb.x, y: a.y + a.h / 2 - own.y.baseVal.value + vb.y };
+        return { n, own, x: a.x + a.w / 2 - own.x.baseVal.value + vb.x, y: a.y + a.h / 2 - own.y.baseVal.value + vb.y };
       });
       carry = { id: e.pointerId, what, g, corner, els, x0: e.clientX, y0: e.clientY, k: mm(), mid: [box.left + cx, box.top + cy], at: a, scale: g.scale, moved: false };
       carry.r0 = Math.hypot(e.clientX - carry.mid[0], e.clientY - carry.mid[1]) || 1;
@@ -372,8 +386,9 @@
     function drag(e) {
       const c = carry, { g } = c, a = g.area, dx = e.clientX - c.x0, dy = e.clientY - c.y0;
       if (!c.moved && Math.hypot(dx, dy) < 3) return;
+      if (!c.moved) c.els.forEach(({ own }) => { if (own.ownerSVGElement) own.style.overflow = 'visible'; }); // out of the side it was on
       c.moved = true;
-      let s = 1, x = a.x + a.w / 2, y = a.y + a.h / 2, midX = false, midY = false;
+      let s = 1, x = a.x + a.w / 2, y = a.y + a.h / 2, line = null, midY = false;
       if (c.corner) {
         // about its middle, as on the lipstick; what would pass the edge is pushed back in
         c.scale = CL.clamp((g.scale * Math.hypot(e.clientX - c.mid[0], e.clientY - c.mid[1])) / c.r0, g.least, g.most);
@@ -382,36 +397,40 @@
         if (w <= r.w) x = CL.clamp(x, r.x + w / 2, r.x + r.w - w / 2);
         if (h <= r.h) y = CL.clamp(y, r.y + h / 2, r.y + r.h - h / 2);
       } else {
-        const fx = L.front.x + L.w / 2, fy = L.front.y + L.h / 2;
+        // drawn in by the middle of each side and by the three folds between them: every half side from the first middle on
+        const fy = L.front.y + L.h / 2, near = Math.min(SNAP, (L.w * c.k) / 8), first = L.back.x + L.w / 2;
         let nx = x + dx / c.k, ny = y + dy / c.k;
-        midX = Math.abs(nx - fx) * c.k < SNAP; midY = Math.abs(ny - fy) * c.k < SNAP;
-        if (midX) nx = fx;
+        const at = first + (CL.clamp(Math.round((nx - first) / (L.w / 2)), 0, 6) * L.w) / 2;
+        if (Math.abs(nx - at) * c.k < near) nx = at;
+        midY = Math.abs(ny - fy) * c.k < near;
         if (midY) ny = fy;
         x += CL.clamp(nx - x, g.lox - g.x, g.hix - g.x); y += CL.clamp(ny - y, g.loy - g.y, g.hiy - g.y);
+        if (Math.abs(x - at) < 0.005) line = at;
       }
       const ox = x - a.x - a.w / 2, oy = y - a.y - a.h / 2;
       c.at = { x: x - (a.w * s) / 2, y: y - (a.h * s) / 2, w: a.w * s, h: a.h * s };
       c.els.forEach(({ n, x: px, y: py }) => { n.style.translate = `${CL.round(ox + px * (1 - s), 3)}px ${CL.round(oy + py * (1 - s), 3)}px`; n.style.scale = CL.round(s, 4); });
       paintFrame();
-      guide(midX, midY);
+      guide(line, midY, x);
     }
-    /** Lines through the middle of the front, while what is carried stands on them. */
-    function guide(x, y) {
-      guides.classList.toggle('is-x', x);
+    /** Lines while what is carried stands on them: x, the one down the sheet (mm: the middle of a side, or a fold), and y, the one
+     *  across half its height, as wide as a side, about `mid`. */
+    function guide(x, y, mid) {
+      guides.classList.toggle('is-x', x !== null);
       guides.classList.toggle('is-y', y);
-      if (!x && !y) return;
-      const [l, top] = spot(L.front.x, L.front.y), k = mm();
+      if (x === null && !y) return;
+      const [l, top] = spot((x === null ? mid : x) - L.w / 2, L.front.y), k = mm();
       Object.assign(guides.style, { transform: `translate3d(${CL.round(l, 1)}px, ${CL.round(top, 1)}px, 0)`, width: CL.round(L.w * k, 1) + 'px', height: CL.round(L.h * k, 1) + 'px' });
     }
     function letGo(e) {
       const c = carry, b = c.at;
       carry = null;
-      guide(false, false);
+      guide(null, false);
       el.classList.remove('is-carrying');
       delete el.dataset.corner;
       const kept = e.type === 'pointerup' && c.moved;
       if (kept) onPut(c.what, CL.box.carry(art.box, model, c.what, { cx: b.x + b.w / 2, cy: b.y + b.h / 2, scale: c.scale }));
-      else c.els.forEach(({ n }) => { n.style.translate = n.style.scale = ''; });
+      else c.els.forEach(({ n, own }) => { n.style.translate = n.style.scale = own.style.overflow = ''; });
       paintFrame();
       if (e.type === 'pointerup' && onPick) onPick(c.what);
     }
@@ -521,7 +540,8 @@
       /** Shows this box. fade: the old print melts into the new one. live: more of these come, something is being dragged. */
       set(design, modelId, { href, fade = false, live = false } = {}) {
         clearTimeout(hasty);
-        hasty = live ? setTimeout(() => { hasty = 0; picture(); }, 180) : 0;
+        const wait = live ? 180 : fade && mode === '2d' && fold === 0 ? 700 : 0;
+        hasty = wait ? setTimeout(() => { hasty = 0; picture(); }, wait) : 0;
         if (modelId !== model) {
           model = modelId;
           L = CL.box.layout(modelId);
@@ -542,14 +562,17 @@
         };
         put(print, CL.box.sheetSVG(design, modelId, href));
         art = { box: JSON.parse(JSON.stringify(design)), key: JSON.stringify(design), fade };
-        if (carry) { carry = null; guide(false, false); el.classList.remove('is-carrying'); } // drawn anew under the hand (undo): let go
+        if (carry) { carry = null; guide(null, false); el.classList.remove('is-carrying'); } // drawn anew under the hand (undo): let go
+        const was = fade && !still() && held && byHand() && marks[held];
         marks = CL.box.marks(art.box, model);
+        gliding = was && marks[held] && L ? { from: gliding ? framed : was.area, t0: performance.now() } : null;
         paintFrame();
         picture();
       },
       /** '3d': the box. '2d': the sheet it is folded from. */
       view(v) {
         if (el.dataset.view === v) return;
+        if (hasty && v === '3d') { clearTimeout(hasty); hasty = 0; }
         mode = v;
         el.dataset.view = v;
         now.ry -= Math.round((now.ry - home().ry) / 360) * 360;
@@ -557,6 +580,7 @@
         tellZoom();
         const end = v === '3d' ? 1 : 0, way = end ? 1 : -1;
         foldRun = { to: end, way, pace: foldRun ? foldRun.pace : way }; // pace: -1 to 1 of full speed
+        picture();
         go();
       },
       reset,
@@ -574,7 +598,7 @@
       },
       zoomLabel: tellZoom,
       /** The print on show is the one last set (not one still being drawn). */
-      get fresh() { return !!(gl && gl.ready && art && drawn.slice(drawn.indexOf('|') + 1) === art.key); },
+      get fresh() { return !!(gl && gl.ready && fresh()); },
       /** It stands there as a box, folded, seen from where it is always first seen, and whole. */
       get standing() { return !!stands(); },
       /** The box as it stands there, to carry it elsewhere: { node, x, y, h }: a copy of the picture with its shadow,

@@ -232,12 +232,19 @@
 
   function text(body, ctx) {
     const { box, edit, bits } = ctx, tx = box.text;
-    const fonts = bits.fontPicker(tx.font, tx.content.split('\n')[0].trim().slice(0, 14) || 'Coslab', (font) => edit((b) => { b.text.font = font; b.text.weight = CL.fonts.snapWeight(font, b.text.weight || 400); }));
-    const ink = inkOf(tx);
+    const fonts = bits.fontPicker(tx.font, tx.content.split('\n')[0].trim().slice(0, 14) || 'Coslab', (font) => edit((b) => CL.box.reface(b, font)));
+    const ink = inkOf(tx), { model } = ctx;
+    /** Turned, it stays where it was moved to by hand. */
+    const turn = (v) => edit((b) => {
+      const g = CL.box.marks(box, model).text;
+      free(b);
+      b.text.dir = v;
+      if (g && (g.x || g.y)) b.text.move = CL.box.carry(CL.box.of({ box: b, model, layers: [] }), model, 'text', { cx: g.area.x + g.area.w / 2, cy: g.area.y + g.area.h / 2 }).move;
+    });
     body.append(section(
       area(tx.content, t('ui.text'), t('ui.textPlaceholder'), edit, (b, v) => { b.text.content = v; }),
       fonts.search, fonts.list,
-      row(t('ui.direction'), [['v', t('ui.vertical')], ['h', t('ui.horizontal')]], tx.dir, (v) => edit((b) => { free(b); b.text.dir = v; })),
+      row(t('ui.direction'), [['v', t('ui.vertical')], ['h', t('ui.horizontal')]], tx.dir, turn),
       ...stand('text', ctx),
       tx.dir === 'h' ? null : row(t('box.edge'), [['off', t('box.edgeOff')], ['on', t('box.edgeOn')]], tx.wrap ? 'on' : 'off', (v) => edit((b) => { free(b); b.text.wrap = v === 'on'; }))),
     section(...inkPicker(ink, (p) => edit((b) => { b.text.color = p.screen; b.text.pantone = p.code; }), bits)));

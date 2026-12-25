@@ -9,13 +9,14 @@
          fade: { on, stops: [{ o, c, pantone }] }, note: { content, color, own }, art }
        fade: a gradient from the lid down (o: 0-1) instead of the one colour; kept with on: false for coming back to it.
        An Archive box has the ground of its drawing until it has a fade (on or off): then only the drawing's figures are left.
-       move, scale: by hand on the flat sheet, from where size and place put it ({ x, y } in mm, times).
+       move, scale: by hand on the flat sheet, on any of the four sides and over their folds. move: { x, y, on }: where its middle is,
+         from the middle of the front (mm), on that container's box; without on (older ones): from where size and place put it.
        note: what the customer writes on the back (own: they typed it).
        a logo without a picture is the lipstick's own. art is one of two things, for one container (model):
          { src, name, model }: the customer's own flat artwork, instead of all the rest;
          { print, colors, at, name, model }: an Archive box's drawing under the lettering and the logo. print is SVG
          markup with {0}, {1} … where colors[0], colors[1] … go; at: where that box has its lettering, until
-         another size, direction or place is picked. On another container's box it is laid out anew (refit);
+         another direction is picked (at.from: { content, cx, cy, w, h }, what those words filled there, for a font picked since). On another container's box it is laid out anew (refit);
          the customer's own artwork is one picture for one size, and is left off there.
        A design without a box has no design.box; of(design) gives the box ready to draw.
      - an Archive design's box (BOXES in js/data/templates.js): { art: 'assets/boxes/….svg', fonts }
@@ -385,10 +386,11 @@ ${inside}
       if (refits.size > 60) refits.clear();
       refits.set(key, refitPrint(art.print, A, B));
     }
-    const M = bands(A, B), s = Math.min(M.sx, M.sy), at = art.at;
+    const M = bands(A, B), s = Math.min(M.sx, M.sy), at = art.at, was = at && at.from;
     return Object.assign({}, art, {
       model: to, print: refits.get(key),
-      at: at ? Object.assign({}, at, { x: n2(M.x(+at.x || 0)), y: n2(M.y(+at.y || 0)), size: n2((+at.size || 5) * s) }, at.lead ? { lead: n2(at.lead * s) } : null, at.track ? { track: n2(at.track * s) } : null) : at,
+      at: at ? Object.assign({}, at, { x: n2(M.x(+at.x || 0)), y: n2(M.y(+at.y || 0)), size: n2((+at.size || 5) * s) }, at.lead ? { lead: n2(at.lead * s) } : null, at.track ? { track: n2(at.track * s) } : null,
+        was ? { from: { content: was.content, cx: n2(M.x(was.cx)), cy: n2(M.y(was.cy)), w: n2(was.w * s), h: n2(was.h * s) } } : null) : at,
     });
   }
 
@@ -397,107 +399,134 @@ ${inside}
   const LEAST = 0.3; // the smallest they are scaled to
   const SIZES = { s: 0.75, m: 1, l: 1.35 }; // an Archive box's lettering at each size, from the size that box has it in
   let found = {}; // the lettering and the logo last laid out (marks reads it)
-  /** An item as it stands once moved and scaled by hand (it.move, it.scale). area: where its size and place put it; it grows
-   *  about its middle and stays whole in the room, where it stands without a move is always allowed. fit: the most it may fill.
-   *  { x, y: its move, lox, hix, loy, hiy: how far that may go, scale, least, most, area, room } (mm) */
-  function byHand(area, room, it, fit = room) {
-    const most = Math.max(1, Math.min(fit.w / area.w, fit.h / area.h)), scale = CL.clamp(+it.scale || 1, LEAST, most), mv = it.move || {};
+  /** The four sides in a row, as cut: where what is moved by hand may stand. */
+  const band = (L) => ({ x: L.back.x, y: L.front.y, w: 4 * L.w - TRIM * L.k, h: L.h });
+  /** An item as it stands once moved and scaled by hand (it.move, it.scale). area: where its size and place put it, on the sheet; it
+   *  grows about its middle and stays whole on the four sides, where it stands without a move is always allowed.
+   *  { x, y: its move from there, lox, hix, loy, hiy: how far that may go, scale, least, most, area, room, hand: it was moved or scaled } (mm) */
+  function byHand(area, it, L) {
+    const B = band(L), room = { x: B.x + NEAR, y: B.y + NEAR, w: B.w - 2 * NEAR, h: B.h - 2 * NEAR }, F = L.front;
+    const most = Math.max(1, Math.min(room.w / area.w, room.h / area.h)), scale = CL.clamp(+it.scale || 1, LEAST, most), mv = it.move || {};
     const w = area.w * scale, h = area.h * scale, x0 = area.x + (area.w - w) / 2, y0 = area.y + (area.h - h) / 2;
     const way = (lo, hi) => (scale === 1 ? [Math.min(0, lo), Math.max(0, hi)] : [Math.min(lo, hi), Math.max(lo, hi)]);
     const [lox, hix] = way(room.x - x0, room.x + room.w - x0 - w), [loy, hiy] = way(room.y - y0, room.y + room.h - y0 - h);
-    const x = n2(CL.clamp(+mv.x || 0, lox, hix)), y = n2(CL.clamp(+mv.y || 0, loy, hiy));
-    return { x, y, lox, hix, loy, hiy, scale, least: LEAST, most, area: { x: x0 + x, y: y0 + y, w, h }, room };
+    let mx = +mv.x || 0, my = +mv.y || 0;
+    if (mv.on) { // on another container's box it goes with the sides
+      const from = layout(mv.on);
+      mx = F.x + F.w / 2 + (mx * L.w) / from.w - area.x - area.w / 2;
+      my = F.y + F.h / 2 + (my * L.h) / from.h - area.y - area.h / 2;
+    }
+    const x = n2(CL.clamp(mx, lox, hix)), y = n2(CL.clamp(my, loy, hiy));
+    return { x, y, lox, hix, loy, hiy, scale, least: LEAST, most, area: { x: x0 + x, y: y0 + y, w, h }, room, hand: !!(x || y) || scale !== 1 };
   }
-  /** Keeps an item for marks(), on the sheet instead of on the front. */
-  const keep = (what, g, F) => {
-    const on = (r) => ({ x: r.x + F.x, y: r.y + F.y, w: r.w, h: r.h });
-    found[what] = Object.assign({}, g, { area: on(g.area), room: on(g.room) });
+  /** Part of the sheet in its own frame: nothing in it shows outside. */
+  const framed = (x, y, w, h, s) => `<svg x="${n2(x)}" y="${n2(y)}" width="${n2(w)}" height="${n2(h)}" viewBox="${n2(x)} ${n2(y)} ${n2(w)} ${n2(h)}">${s}</svg>`;
+  /** Lettering on the sides it belongs to: the front, with the left side when it goes round their edge (round); all four by hand. */
+  const onSides = (L, g, round, s) => {
+    const B = g.hand ? band(L) : { x: round ? L.left.x : L.front.x, y: L.front.y, w: (round ? 2 : 1) * L.w, h: L.h };
+    return framed(B.x, B.y, B.w, B.h, s);
   };
-  /** The logo on the front, or null: as byHand has it, home: its place before it was moved or scaled. */
+  /** The logo, or null: as byHand has it, home: its place on the front before it was moved or scaled. */
   function logoAt(box, L) {
     const lg = box.logo && box.logo.src ? box.logo : null;
     if (!lg) return null;
-    const { w, h } = L, ratio = +lg.ratio || 1, lw = Math.min(w * ({ s: 0.36, l: 0.78 }[lg.size] || 0.56), (h * 0.42) / ratio), lh = lw * ratio;
-    const home = { x: (w - lw) / 2, y: lg.spot === 'top' ? EDGE : lg.spot === 'bottom' ? h - EDGE - lh : (h - lh) / 2, w: lw, h: lh };
-    return Object.assign(byHand(home, { x: NEAR, y: NEAR, w: w - 2 * NEAR, h: h - 2 * NEAR }, lg), { home });
+    const { w, h } = L, F = L.front, ratio = +lg.ratio || 1, lw = Math.min(w * ({ s: 0.36, l: 0.78 }[lg.size] || 0.56), (h * 0.42) / ratio), lh = lw * ratio;
+    const home = { x: F.x + (w - lw) / 2, y: F.y + (lg.spot === 'top' ? EDGE : lg.spot === 'bottom' ? h - EDGE - lh : (h - lh) / 2), w: lw, h: lh };
+    return Object.assign(byHand(home, lg, L), { home });
+  }
+  /** The ink of lines set from at.x, at.y as an Archive box has them. area: on the sheet; ends, over, under: along a line from its
+   *  start, above the first line and below it; long: the longest line. All at the size at has. */
+  function inkAt(at, tx, rows) {
+    const { x, y, size, lead, track, up, anchor } = at;
+    const g = ruler(`${tx.italic ? 'italic ' : ''}${tx.weight || 400} 100px '${tx.font}', 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', sans-serif`);
+    const m = rows.map((r) => g.measureText(r)), long = Math.max(...rows.map((r, i) => (m[i].width * size) / 100 + r.length * track));
+    const e = size / 100, ends = rows.map((r, i) => {
+      const go = (m[i].width * e + r.length * track) * { start: 0, middle: -0.5, end: -1 }[anchor];
+      return [go - m[i].actualBoundingBoxLeft * e, go + m[i].actualBoundingBoxRight * e + (r.length - 1) * track];
+    });
+    const a = Math.min(...ends.map((p) => p[0])), b = Math.max(...ends.map((p) => p[1]), a + 0.1);
+    const over = m[0].actualBoundingBoxAscent * e, under = Math.max(0.1 - over, (rows.length - 1) * lead + m[m.length - 1].actualBoundingBoxDescent * e);
+    return { long, area: up ? { x: x - over, y: y - b, w: over + under, h: b - a } : { x: x + a, y: y - over, w: b - a, h: over + under } };
+  }
+  const rowsOf = (content) => String(content || '').split('\n').map((r) => r.trim()).filter(Boolean);
+  /** The place an Archive box gives its lettering, in full; with a font picked since, its words fill what they filled before. */
+  function placeOf(at, tx) {
+    const size = +at.size || 5, p = { x: +at.x || 0, y: +at.y || 0, size, lead: +at.lead || size, track: +at.track || 0, up: at.turn === -90, anchor: ['start', 'end'].includes(at.anchor) ? at.anchor : 'middle' };
+    const was = at.from && rowsOf(at.from.content), a = was && was.length ? inkAt(p, tx, was).area : null;
+    if (!a) return p;
+    const k = Math.min(at.from.w / a.w, at.from.h / a.h), cx = a.x + a.w / 2, cy = a.y + a.h / 2;
+    if (!(k > 0) || !Number.isFinite(k)) return p;
+    return Object.assign(p, { x: at.from.cx + (p.x - cx) * k, y: at.from.cy + (p.y - cy) * k, size: size * k, lead: p.lead * k, track: p.track * k });
+  }
+  /** The lettering of a design's box takes another font: the middle and the measure of the words stay, whatever its letters are like. */
+  function reface(box, font) {
+    const tx = box.text, at = box.art && box.art.at, rows = rowsOf(tx.content);
+    if (at && !at.from && rows.length) {
+      const a = inkAt(placeOf(at, tx), tx, rows).area;
+      at.from = { content: rows.join('\n'), cx: n2(a.x + a.w / 2), cy: n2(a.y + a.h / 2), w: n2(a.w), h: n2(a.h) };
+    }
+    tx.font = font;
+    tx.weight = CL.fonts.snapWeight(font, tx.weight || 400);
   }
   /** Lettering where an Archive box has it (art.at), on the whole sheet; a longer word is drawn smaller, to stay on
    *  the front. Null when it has no such place, or the logo's place is there. */
   function placed(box, L) {
-    const at = box.art && box.art.print && box.art.at, tx = box.text || {}, F = L.front;
-    const rows = at ? String(tx.content || '').split('\n').map((r) => r.trim()).filter(Boolean) : [];
+    const tx = box.text || {}, F = L.front, rows = box.art && box.art.print && box.art.at ? rowsOf(tx.content) : [];
     if (!rows.length) return null;
-    const x = +at.x || 0, y = +at.y || 0, size = +at.size || 5, lead = +at.lead || size, track = +at.track || 0, up = at.turn === -90;
-    const anchor = ['start', 'end'].includes(at.anchor) ? at.anchor : 'middle';
-    const g = ruler(`${tx.italic ? 'italic ' : ''}${tx.weight || 400} 100px '${tx.font}', 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', sans-serif`);
-    const m = rows.map((r) => g.measureText(r)), long = Math.max(...rows.map((r, i) => (m[i].width * size) / 100 + r.length * track));
+    const p = placeOf(box.art.at, tx), { x, y, up, anchor } = p, { long } = inkAt(p, tx, rows);
     // the room there is along the word and across its lines; upright, a word runs up and its lines go to the right
     const lo = (up ? F.y : F.x) + 1, hi = (up ? F.y + L.h : F.x + L.w) - 1, from = up ? y : x;
     const before = from - lo, after = hi - from, ahead = up ? before : after, behind = up ? after : before;
     const room = anchor === 'middle' ? 2 * Math.min(before, after) : anchor === 'start' ? ahead : behind;
     const across = (up ? F.x + L.w : F.y + L.h) - 1 - (up ? x : y);
-    const k = Math.max(0.1, Math.min(1, room / long, rows.length > 1 ? across / ((rows.length - 1) * lead) : 1));
-    // its ink: along the word from a to b, across it from `over` above the first line to `under` below it
-    const e = (size * k) / 100, ends = rows.map((r, i) => {
-      const go = (m[i].width * e + r.length * track * k) * { start: 0, middle: -0.5, end: -1 }[anchor];
-      return [go - m[i].actualBoundingBoxLeft * e, go + m[i].actualBoundingBoxRight * e + (r.length - 1) * track * k];
-    });
-    const a = Math.min(...ends.map((p) => p[0])), b = Math.max(...ends.map((p) => p[1]), a + 0.1);
-    const over = m[0].actualBoundingBoxAscent * e, under = Math.max(0.1 - over, (rows.length - 1) * lead * k + m[m.length - 1].actualBoundingBoxDescent * e);
-    const area = up ? { x: x - over, y: y - b, w: over + under, h: b - a } : { x: x + a, y: y - over, w: b - a, h: over + under };
+    const k = Math.max(0.1, Math.min(1, room / long, rows.length > 1 ? across / ((rows.length - 1) * p.lead) : 1));
+    const [size, lead, track] = [p.size * k, p.lead * k, p.track * k], { area } = inkAt(Object.assign({}, p, { size, lead, track }), tx, rows);
     const lg = logoAt(box, L), hm = lg && lg.home;
-    if (hm && area.x < F.x + hm.x + hm.w && area.x + area.w > F.x + hm.x && area.y < F.y + hm.y + hm.h && area.y + area.h > F.y + hm.y) return null;
-    // by hand: on the front or round its left edge
-    const two = { x: L.left.x + NEAR, y: F.y + NEAR, w: 2 * (L.w - NEAR), h: L.h - 2 * NEAR };
-    const hand = byHand(area, two, tx, up ? two : { w: L.w - 2 * NEAR, h: two.h }), s = hand.scale;
-    keep('text', Object.assign(hand, { placed: true }), { x: 0, y: 0 });
+    if (hm && area.x < hm.x + hm.w && area.x + area.w > hm.x && area.y < hm.y + hm.h && area.y + area.h > hm.y) return null;
+    const g = byHand(area, tx, L), s = g.scale;
+    // snug: the largest that stays on the front, upright on the front and the left side
+    found.text = Object.assign(g, { placed: true, snug: Math.max(1, Math.min(((up ? 2 : 1) * (L.w - NEAR) - (up ? 0 : NEAR)) / area.w, (L.h - 2 * NEAR) / area.h)) });
     const cx = area.x + area.w / 2, cy = area.y + area.h / 2, x1 = cx + (x - cx) * s, y1 = cy + (y - cy) * s;
     const words = rows.map((r, i) => {
-      const go = i * lead * k * s;
+      const go = i * lead * s;
       return `<text ${up ? `transform="translate(${n2(x1 + go)} ${n2(y1)}) rotate(-90)"` : `x="${n2(x1)}" y="${n2(y1 + go)}"`}>${CL.esc(r)}</text>`;
     }).join('');
-    // on the front and round its left edge; never on the right side, the lid or the base
-    const x0 = L.left.x, y0 = F.y;
-    return `<svg x="${n2(x0)}" y="${n2(y0)}" width="${n2(2 * L.w)}" height="${L.h}" viewBox="${n2(x0)} ${n2(y0)} ${n2(2 * L.w)} ${L.h}"><g data-box-text=""${hand.x || hand.y ? ` transform="translate(${hand.x} ${hand.y})"` : ''} text-anchor="${anchor}" font-family="'${CL.esc(tx.font)}', 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', sans-serif" font-weight="${+tx.weight || 400}"${tx.italic ? ' font-style="italic"' : ''} font-size="${n2(size * k * s)}"${track ? ` letter-spacing="${n2(track * k * s)}"` : ''} fill="${hex(tx.color, '#111111')}">${words}</g></svg>`;
+    // where the box has it: on the front and round its left edge, never on the right side, the lid or the base
+    return onSides(L, g, true, `<g data-box-text=""${g.x || g.y ? ` transform="translate(${g.x} ${g.y})"` : ''} text-anchor="${anchor}" font-family="'${CL.esc(tx.font)}', 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', sans-serif" font-weight="${+tx.weight || 400}"${tx.italic ? ' font-style="italic"' : ''} font-size="${n2(size * s)}"${track ? ` letter-spacing="${n2(track * s)}"` : ''} fill="${hex(tx.color, '#111111')}">${words}</g>`);
   }
 
-  /** What is printed on the front: the logo, and the lettering in the room the logo's place leaves.
-   *  `dx`: moved sideways (lettering that goes round the edge is drawn again on the left side). */
-  function front(box, L, href, dx = 0) {
-    const { w, h } = L, out = [];
-    let top = EDGE, foot = h - EDGE;
-    const lg = logoAt(box, L), tx = box.text || {};
+  /** What is printed on the sides besides the ground and the words on the back: the logo, and the lettering in the room the
+   *  logo's place leaves on the front. */
+  function onBoard(box, L, href) {
+    const { w, h } = L, F = L.front, lg = logoAt(box, L), tx = box.text || {};
+    let out = '', top = F.y + EDGE, foot = F.y + h - EDGE;
     if (lg) {
       const a = lg.area;
-      if (!dx) out.push(`<image data-box-logo="" href="${CL.esc(href(box.logo.src))}" x="${n2(a.x)}" y="${n2(a.y)}" width="${n2(a.w)}" height="${n2(a.h)}"/>`);
-      keep('logo', lg, L.front);
+      out = `<image data-box-logo="" href="${CL.esc(href(box.logo.src))}" x="${n2(a.x)}" y="${n2(a.y)}" width="${n2(a.w)}" height="${n2(a.h)}"/>`;
+      found.logo = lg;
       // the lettering starts beside the logo: it gets the side of it that it is meant for, or the larger one
       const above = box.logo.spot === 'bottom' || (box.logo.spot !== 'top' && tx.spot === 'top');
       if (above) foot = lg.home.y - EDGE; else top = lg.home.y + lg.home.h + EDGE;
     }
-    if (placed(box, L)) return out.join('');
+    const own = placed(box, L);
+    if (own) return out + own;
     const v = tx.dir !== 'h', room = Math.max(4, foot - top), step = tx.size === 's' ? 0.5 : tx.size === 'l' ? 1 : 0.74;
     const wrap = v && !!tx.wrap;
     let mark = v ? lettering(tx, room * step, w * (wrap ? 1.2 : 0.7) * (0.4 + 0.6 * step)) : lettering(tx, (w - 2 * EDGE) * (0.3 + 0.7 * step), room * 0.6);
-    if (mark) {
-      const tall = v ? mark.long : mark.thick, wide = v ? mark.thick : mark.long;
-      const y = tx.spot === 'top' ? top + tall / 2 : tx.spot === 'bottom' ? foot - tall / 2 : (top + foot) / 2;
-      // round the edge: the tops of the letters lie on the left side, about a third of them
-      const x = wrap ? mark.thick * 0.16 : w / 2, round = wrap ? w : 0;
-      // by hand: anywhere on the front, and on the left side too when it goes round the edge
-      const g = byHand({ x: x - wide / 2, y: y - tall / 2, w: wide, h: tall }, { x: NEAR - round, y: NEAR, w: w + round - 2 * NEAR, h: h - 2 * NEAR }, tx);
-      if (g.scale !== 1) mark = lettering(tx, mark.long * g.scale, mark.thick * g.scale);
-      keep('text', g, L.front);
-      if (!dx || wrap) out.push(`<g data-box-text="" transform="translate(${n2(x + g.x + dx)} ${n2(y + g.y)})${v ? ' rotate(-90)' : ''}">${mark.svg}</g>`);
-    }
-    return out.join('');
+    if (!mark) return out;
+    const tall = v ? mark.long : mark.thick, wide = v ? mark.thick : mark.long;
+    const y = tx.spot === 'top' ? top + tall / 2 : tx.spot === 'bottom' ? foot - tall / 2 : (top + foot) / 2;
+    // round the edge: the tops of the letters lie on the left side, about a third of them
+    const x = F.x + (wrap ? mark.thick * 0.16 : w / 2), g = found.text = byHand({ x: x - wide / 2, y: y - tall / 2, w: wide, h: tall }, tx, L);
+    if (g.scale !== 1) mark = lettering(tx, mark.long * g.scale, mark.thick * g.scale);
+    return out + onSides(L, g, wrap, `<g data-box-text="" transform="translate(${n2(x + g.x)} ${n2(y + g.y)})${v ? ' rotate(-90)' : ''}">${mark.svg}</g>`);
   }
 
   /** What there is to press on the flat sheet: { text, logo, note }, each { area } on it (mm); text and logo as byHand has them,
    *  placed: lettering where an Archive box has it. */
   function marks(box, modelId) {
     found = {};
-    if (!(box.art && box.art.src)) { const L = layout(modelId); front(box, L, (s) => s); printOn(box, L, 'back'); }
+    if (!(box.art && box.art.src)) { const L = layout(modelId); onBoard(box, L, (s) => s); onBack(box, L); }
     return found;
   }
   const other = (box, what, put) => Object.assign({}, box, { [what]: Object.assign({}, box[what], put) });
@@ -505,11 +534,14 @@ ${inside}
   function carry(box, modelId, what, { cx, cy, scale }) {
     const g = marks(other(box, what, { scale, move: null }), modelId)[what];
     if (!g) return { move: null, scale: null };
-    const x = n2(CL.clamp(g.x + cx - g.area.x - g.area.w / 2, g.lox, g.hix)), y = n2(CL.clamp(g.y + cy - g.area.y - g.area.h / 2, g.loy, g.hiy));
-    return { move: x || y ? { x, y } : null, scale: Math.abs(g.scale - 1) < 0.005 ? null : CL.round(g.scale, 3) };
+    const L = layout(modelId), F = L.front, hx = g.area.x + g.area.w / 2, hy = g.area.y + g.area.h / 2;
+    const x = CL.clamp(cx - hx, g.lox, g.hix), y = CL.clamp(cy - hy, g.loy, g.hiy);
+    return { move: Math.abs(x) > 0.005 || Math.abs(y) > 0.005 ? { x: n2(hx + x - F.x - F.w / 2), y: n2(hy + y - F.y - F.h / 2), on: L.model.id } : null, scale: Math.abs(g.scale - 1) < 0.005 ? null : CL.round(g.scale, 3) };
   }
   /** Where the middle of something this tall stands at each place. */
   const spots = (L, h) => ({ top: L.front.y + EDGE + h / 2, mid: L.front.y + L.h / 2, bottom: L.front.y + L.h - EDGE - h / 2 });
+  /** The same for something laid out by its place: beside the logo, when there is one. */
+  const middle = (box, modelId, what, s) => { const { area } = marks(other(box, what, { spot: s, move: null }), modelId)[what]; return area.y + area.h / 2; };
   /** The size and the place nearest to how it stands, for the panel: { size, spot }, and whether it is exactly that: { sized, stands }. */
   function like(box, modelId, what) {
     const g = marks(box, modelId)[what], it = box[what] || {}, all = ['s', 'm', 'l'];
@@ -525,8 +557,8 @@ ${inside}
       r.sized = false;
     }
     if (g.placed || g.x || g.y) {
-      const y = spots(layout(modelId), g.area.h), cy = g.area.y + g.area.h / 2;
-      r.spot = near(Object.keys(y), (s) => Math.abs(y[s] - cy));
+      const cy = g.area.y + g.area.h / 2, y = g.placed ? spots(layout(modelId), g.area.h) : Object.fromEntries(['top', 'mid', 'bottom'].map((s) => [s, middle(box, modelId, what, s)]));
+      r.spot = Math.abs(y[r.spot] - cy) < 0.05 ? r.spot : near(Object.keys(y), (s) => Math.abs(y[s] - cy));
       r.stands = Math.abs(y[r.spot] - cy) < 0.05;
     }
     return r;
@@ -535,18 +567,20 @@ ${inside}
    *  it grows where it stands, and goes up or down. */
   function choose(box, modelId, what, key, v) {
     const g = marks(box, modelId)[what], a = g && g.area;
-    if (key === 'spot') return g && g.placed ? carry(box, modelId, what, { cx: a.x + a.w / 2, cy: spots(layout(modelId), a.h)[v], scale: g.scale }) : { spot: v, move: null };
-    const put = g && g.placed ? { scale: SIZES[v] } : { size: v, scale: null };
+    if (key === 'spot') {
+      if (g && g.placed) return carry(box, modelId, what, { cx: a.x + a.w / 2, cy: spots(layout(modelId), a.h)[v], scale: g.scale });
+      if (!g || !g.x) return { spot: v, move: null };
+      // on another side or over a fold it goes up or down there
+      return Object.assign({ spot: v }, carry(other(box, what, { spot: v }), modelId, what, { cx: a.x + a.w / 2, cy: middle(box, modelId, what, v), scale: g.scale }));
+    }
+    const put = g && g.placed ? { scale: Math.min(SIZES[v], g.snug) } : { size: v, scale: null };
     if (!g || !(g.x || g.y)) return put;
     return Object.assign(put, carry(other(box, what, put), modelId, what, { cx: a.x + a.w / 2, cy: a.y + a.h / 2, scale: put.scale }));
   }
 
-  /** What is printed on one side, drawn from its own top left corner. href: what a picture's data URL is written
-   *  as (the Studio puts a short blob: address there). */
-  function printOn(box, L, key, href) {
-    if (key === 'front') return front(box, L, href);
-    if (key === 'left') return front(box, L, href, L.w);
-    if (key !== 'back' || !box.note || !box.note.content) return '';
+  /** The words on the back, drawn from its own top left corner. */
+  function onBack(box, L) {
+    if (!box.note || !box.note.content) return '';
     const rows = String(box.note.content).split('\n').slice(0, 24);
     const g = ruler(`${NOTE_FONT.weight} 100px '${NOTE_FONT.font}'`);
     const wide = Math.max(1, ...rows.map((r) => g.measureText(r).width)) / 100;
@@ -557,13 +591,11 @@ ${inside}
 
   /** Everything printed on the sheet, bleed included. */
   function ground(box, modelId, href = (s) => s) {
-    const L = layout(modelId), art = box.art, white = `<rect width="${n2(L.W)}" height="${n2(L.H)}" fill="#ffffff"/>`;
+    // href: what a picture's data URL is written as (the Studio puts a short blob: address there)
+    const L = layout(modelId), art = box.art, note = onBack(box, L), white = `<rect width="${n2(L.W)}" height="${n2(L.H)}" fill="#ffffff"/>`;
     if (art && art.src) return `${white}<image href="${CL.esc(href(art.src))}" width="${n2(L.W)}" height="${n2(L.H)}" preserveAspectRatio="none"/>`;
-    // nested <svg>s keep each side's print on it
     return (art && !box.fade ? white + drawing(art) : paperSVG(box, L) + (art ? drawing(art, true) : ''))
-      + ['back', 'left', 'front'].map((key) => [key, printOn(box, L, key, href)]).filter(([, s]) => s)
-        .map(([key, s]) => `<svg x="${n2(L[key].x)}" y="${n2(L[key].y)}" width="${L.w}" height="${L.h}" viewBox="0 0 ${L.w} ${L.h}">${s}</svg>`).join('')
-      + (placed(box, L) || '');
+      + (note ? `<svg x="${n2(L.back.x)}" y="${n2(L.back.y)}" width="${L.w}" height="${L.h}" viewBox="0 0 ${L.w} ${L.h}">${note}</svg>` : '') + onBoard(box, L, href);
   }
 
   /** The box standing, seen a little from its left and from above, as SVG (its card in Saved). */
@@ -782,5 +814,5 @@ ${inside}
     return Math.min(1, (0.8 * wide) / (((L.model.w + GAP + L.w * 1.24) / L.model.h) * fill));
   }
 
-  CL.box = { layout, pieces, cutPath, dieline, fromDesign, readable, sheetSVG, creaseSVG, flatSVG, flatCanvas, save, mesh, place, fitShot, of, faces, readArt, sampleBox, standSVG, colours, marks, carry, like, choose };
+  CL.box = { layout, pieces, cutPath, dieline, fromDesign, readable, sheetSVG, creaseSVG, flatSVG, flatCanvas, save, mesh, place, fitShot, of, faces, readArt, sampleBox, standSVG, colours, marks, carry, like, choose, reface };
 })(window.CL);

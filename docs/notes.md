@@ -93,9 +93,12 @@ theo size cây son.
 
 - **Màu nền:** `box.fade` (`on`, `stops`) là dải của khách, `box.color` và `box.lid` là một màu. Hộp mẫu chưa có `fade` thì vẽ y như file
   mẫu; khách đổi màu nền lần đầu thì nền mẫu được chép ra `fade`. Đọc màu đang có: `CL.box.colours`.
-- **Kéo và phóng tay:** `move`, `scale` trong `box.text` và `box.logo`, luôn bị giữ trong mặt trước (`byHand` trong `box.js`). Bấm Size thì
-  bỏ `scale`. Khung xanh và kéo thả ở `box-stage.js`, chỗ của từng món: `CL.box.marks`.
-- **Đang kéo thì vẽ nhẹ** (`live`): ảnh hộp nhỏ hơn, thả tay 180 ms mới vẽ nét.
+- **Kéo và phóng tay:** `move`, `scale` trong `box.text` và `box.logo`, đi được khắp 4 mặt (`band`, `byHand` trong `box.js`), không lên nắp
+  hay đáy. `move` tính từ giữa mặt trước kèm mã son (`on`), nên đổi cỡ son thì chữ vẫn nằm đúng nếp gấp đó. `move` không có `on` là bản cũ, tính
+  từ chỗ Size và Place đặt. Bấm Size thì bỏ `scale`, bấm Place chỉ lên xuống. Khung xanh và kéo thả ở `box-stage.js`, chỗ của từng món: `CL.box.marks`.
+- **Đổi font trên hộp mẫu** (`reface`): lần đầu đổi thì ghi lại chỗ chữ đang chiếm (`at.from`), font nào cũng lấp vừa chỗ đó và chung một tâm.
+- **Đang kéo thì vẽ nhẹ** (`live`): ảnh hộp nhỏ hơn, thả tay 180 ms mới vẽ nét. Ở 2D, ảnh cho bản 3D đợi 0,7 giây sau lần đổi cuối; bấm 3D
+  sớm hơn thì vẽ ngay rồi mới gập.
 
 ## Render
 

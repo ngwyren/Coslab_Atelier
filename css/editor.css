@@ -1834,7 +1834,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .box-sheet { position: absolute; left: 50%; top: 50%; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.12s linear, visibility 0s 0.12s; }
 .box-stage.is-flat .box-sheet { opacity: 1; visibility: visible; transition: opacity 0.12s linear; }
 .box-stage.is-moving .box-sheet { will-change: transform; }
-.box-art, .box-creases, .box-sheet svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.box-art, .box-creases, .box-art > svg, .box-creases > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
 /* the frame on the one in hand: the lipstick's (.cl-transform-gizmo). Its corners reach outwards, so a small word keeps
    its middle to be moved by */
 .box-frame, .box-guides { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; visibility: hidden; }
@@ -1847,7 +1847,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .box-frame i[data-corner="nw"]::before { inset: -14px -4px -4px -14px; } .box-frame i[data-corner="ne"]::before { inset: -14px -14px -4px -4px; }
 .box-frame i[data-corner="sw"]::before { inset: -4px -4px -14px -14px; } .box-frame i[data-corner="se"]::before { inset: -4px -14px -14px -4px; }
 .box-guides.is-x, .box-guides.is-y { opacity: 1; visibility: visible; }
-.box-guides i { position: absolute; border: 0 dashed #ff3b8b; opacity: 0; }
+.box-guides i { position: absolute; border: 0 solid #ff3b8b; opacity: 0; } /* unbroken: a fold is dashed itself */
 .box-guides i.is-x { left: 50%; top: 0; bottom: 0; border-left-width: 1.5px; margin-left: -0.75px; }
 .box-guides i.is-y { top: 50%; left: 0; right: 0; border-top-width: 1.5px; margin-top: -0.75px; }
 .box-guides.is-x i.is-x, .box-guides.is-y i.is-y { opacity: 1; }
