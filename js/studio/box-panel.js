@@ -42,8 +42,12 @@
     const p = tx.pantone && CL.pantone.byCode.get(tx.pantone);
     return p && p.screen.toLowerCase() === String(tx.color).toLowerCase() ? p : CL.pantone.own(tx.color, { ink: true });
   };
-  /** Ink colours for lettering: the line with the chosen one, the board, the saved ones. */
-  const inkPicker = (ink, pick, bits) => [bits.colourLine(ink), bits.colourBoard('print', ink, pick), bits.savedBox(ink, (p) => CL.PantonePicker.usable(p, true, false), pick)];
+  /** Ink colours for lettering: the line with the chosen one, the board, the saved ones, and a code typed or found on the wheel (as on the lipstick). */
+  const inkPicker = (ink, put, edit, bits) => {
+    const pick = (p) => put(p);
+    return [bits.colourLine(ink), bits.colourBoard('print', ink, pick), bits.savedBox(ink, (p) => CL.PantonePicker.usable(p, true, false), pick),
+      CL.PantonePicker({ value: ink, ink: true, materials: false, onInput: (p) => put(p, { live: true }), onCommit: () => edit(() => {}), onPick: pick })];
+  };
   const area = (value, label, placeholder, edit, put, onfocus) => {
     const grow = () => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`; };
     const el = CL.h('textarea.fg-text-input', { rows: 1, 'aria-label': label, placeholder, text: value, maxlength: '600', onfocus,
@@ -366,9 +370,8 @@
       wordRows(body, ctx),
       fonts.search, fonts.list,
       row(t('ui.direction'), [['v', t('ui.vertical')], ['h', t('ui.horizontal')]], tx.dir, turn, !!tx.angle),
-      ...stand(word, ctx),
-      tx.dir === 'h' ? null : row(t('box.edge'), [['off', t('box.edgeOff')], ['on', t('box.edgeOn')]], tx.wrap ? 'on' : 'off', (v) => edit((b) => { free(b, one(b)); one(b).wrap = v === 'on'; }))),
-    section(...inkPicker(ink, (p) => edit((b) => Object.assign(one(b), { color: p.screen, pantone: p.code })), bits)));
+      ...stand(word, ctx)),
+    section(...inkPicker(ink, (p, o) => edit((b) => Object.assign(one(b), { color: p.screen, pantone: p.code }), o), edit, bits)));
     // words on the back: only a box that has them already, to change or clear them
     if (box.note && box.note.content) body.append(section(CL.h('span.easy-label', { text: t('box.back') }), area(box.note.content, t('box.back'), t('box.backHint'), edit, (b, v) => { b.note = Object.assign({}, b.note, { content: v, own: true }); })));
     const exact = tx.content.trim() ? tune(word, ctx) : null;

@@ -1942,8 +1942,9 @@
               const boxW = CL.round(bW + pad * 2, 1);
               const boxH = CL.round(bH + pad * 2, 1);
               const bx = CL.round(offX - boxW / 2, 2), by = CL.round(offY - boxH / 2, 2);
-              const stemLen = 22;
-              const handleY = by - stemLen;
+              // its handles keep their size on a phone, where the drawing is small (u: how much larger they are drawn)
+              const seen = svgEl.getScreenCTM(), u = CL.round(CL.clamp(zoomLevel / ((seen && seen.a) || 1), 1, 2.6), 2);
+              const handleY = by - 22 * u;
 
               // Smart Center Guides (Figma Pink)
               const guideG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -1965,10 +1966,12 @@
 
               const corners = [['nw', bx, by], ['ne', bx + boxW, by], ['sw', bx, by + boxH], ['se', bx + boxW, by + boxH]];
               // held from outside, so the middle of a small word still moves it: [side, x, y, width, height]
-              const edges = [['n', bx, by - 11, boxW, 14], ['e', bx + boxW - 3, by, 14, boxH], ['s', bx, by + boxH - 3, boxW, 14], ['w', bx - 11, by, 14, boxH]];
+              const edges = [['n', bx, by - 11 * u, boxW, 14 * u], ['e', bx + boxW - 3 * u, by, 14 * u, boxH], ['s', bx, by + boxH - 3 * u, boxW, 14 * u], ['w', bx - 11 * u, by, 14 * u, boxH]];
               const pull = (side) => geom.pull(side, rot);
 
+              const TURN = 24 * u, HOLD = 13; // how far outside a corner it still turns the layer; under all the rest; HOLD: how much of a corner sizes it, most of that outwards
               gizmoG.innerHTML = `
+                ${corners.map(([side, x, y]) => `<rect class="gizmo-turn" data-side="${side}" x="${side[1] === 'w' ? x - TURN : x}" y="${side[0] === 'n' ? y - TURN : y}" width="${TURN}" height="${TURN}" fill="transparent" style="cursor:${geom.spin(side, rot).replace(/"/g, "'")}"/>`).join('')}
                 <rect class="gizmo-hit" x="${bx}" y="${by}" width="${boxW}" height="${boxH}" fill="rgba(13,153,255,0.03)"/>
                 <rect class="gizmo-box-halo" x="${bx}" y="${by}" width="${boxW}" height="${boxH}" rx="2" fill="none"/>
                 <rect class="gizmo-box-main" x="${bx}" y="${by}" width="${boxW}" height="${boxH}" rx="2" fill="none"/>
@@ -1976,17 +1979,17 @@
                 <line class="gizmo-stem-main" x1="${offX}" y1="${by}" x2="${offX}" y2="${handleY}"/>
                 ${edges.map(([side, x, y, w, h]) => `<rect class="gizmo-edge" data-side="${side}" x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent" style="cursor:${pull(side).cursor}"/>`).join('')}
                 ${corners.map(([side, x, y]) => `
-                  <g class="gizmo-corner-wrap" data-side="${side}" style="cursor:${pull(side).cursor}">
-                    <circle cx="${x}" cy="${y}" r="10" fill="transparent"/>
-                    <rect class="gizmo-corner" x="${x - 4}" y="${y - 4}" width="8" height="8" rx="1.5"/>
+                  <g class="gizmo-corner-wrap" data-side="${side}" transform="translate(${x} ${y}) scale(${u})" style="cursor:${pull(side).cursor}">
+                    <rect x="${side[1] === 'w' ? -HOLD : -5}" y="${side[0] === 'n' ? -HOLD : -5}" width="${HOLD + 5}" height="${HOLD + 5}" fill="transparent"/>
+                    <rect class="gizmo-corner" x="-4" y="-4" width="8" height="8" rx="1.5"/>
                   </g>
                 `).join('')}
-                <g class="gizmo-rot-handle" transform="translate(${offX} ${handleY})">
+                <g class="gizmo-rot-handle" transform="translate(${offX} ${handleY}) scale(${u})">
                   <circle class="gizmo-rot-hit" r="15" fill="transparent"/>
                   <circle class="gizmo-rot-bg" r="9"/>
                   <path class="gizmo-rot-icon" d="M -3.2 -1.2 A 3.8 3.8 0 1 1 -1 3.4 M -4.8 -2.8 L -3.3 -1 L -1.6 -2.5" fill="none" stroke="#0d99ff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
                 </g>
-                <g class="gizmo-hud-pill" style="display: none;" transform="translate(${offX} ${by + boxH + 18})">
+                <g class="gizmo-hud-pill" style="display: none;" transform="translate(${offX} ${by + boxH + 18 * u}) scale(${u})">
                   <rect x="-24" y="-10" width="48" height="20"/>
                   <text x="0" y="0.5">${Math.round(rot)}°</text>
                 </g>
@@ -2091,76 +2094,65 @@
               if (hitRect) bindMove(hitRect);
               if (domLyr) bindMove(domLyr);
 
-              // 2. Drag to Rotate Handle
-              const rotHandle = gizmoG.querySelector('.gizmo-rot-handle');
-              if (rotHandle) {
-                rotHandle.addEventListener('pointerdown', (e) => {
-                  if (targetLayer.locked) return;
-                  e.stopPropagation();
-                  e.preventDefault();
-                  releasePanelField();
-                  selectedLayerId = targetLayer.id;
+              // 2. Turned about its middle: by the handle, from just outside a corner, or by a corner pulled round it
+              /** Pressed there, it turns with the pointer. side: of the corner it is held by; by: how much of the way counts (geom.pulled). */
+              const turnFrom = (e, side, by = geom.pulled(e.clientX, e.clientY, 3)) => {
+                selectedLayerId = targetLayer.id;
+                const [screenCx, screenCy] = svgToScreen(cx, cy);
+                const way = (x, y) => geom.way(x - screenCx, y - screenCy);
+                const startRot = Math.round(targetLayer.rotation || 0), startWay = way(e.clientX, e.clientY);
+                const point = (deg) => { document.body.style.cursor = gizmoG.style.cursor = side ? geom.spin(side, deg) : 'grabbing'; };
+                gizmoG.classList.add('is-turning');
+                point(startRot);
 
-                  rotHandle.style.cursor = 'grabbing';
-                  document.body.style.cursor = 'grabbing';
+                const onRotMove = (ev) => {
+                  const at = by(ev);
+                  if (!at) return;
+                  const deg = geom.turned(startRot, startWay, way(at.x, at.y), ev.shiftKey ? 9 : 4);
+                  targetLayer.rotation = deg;
+                  gizmoG.setAttribute('transform', `translate(${CL.round(cx, 2)} ${CL.round(cy, 2)}) rotate(${deg})`);
+                  if (domLyr) {
+                    domLyr.setAttribute('transform', CL.render.layerTransform(targetLayer, partRect));
+                  }
+                  point(deg);
+                  showHud(`${deg}°`);
 
-                  const curCenterCx = cx;
-                  const curCenterCy = cy;
-                  const [screenCx, screenCy] = svgToScreen(cx, cy);
-                  const startRot = Math.round(targetLayer.rotation || 0);
+                  const rotInput = document.getElementById('fgInputRot');
+                  const rotSlider = document.getElementById('studioLayerRotSlider');
+                  if (rotInput) rotInput.value = String(deg);
+                  if (rotSlider) setRange(rotSlider, deg);
+                  document.querySelectorAll('[data-preset-deg]').forEach((btn) => {
+                    btn.classList.toggle('is-active', parseInt(btn.dataset.presetDeg, 10) === deg);
+                  });
+                };
 
-                  const onRotMove = (ev) => {
-                    const dx = ev.clientX - screenCx;
-                    const dy = ev.clientY - screenCy;
-                    let deg = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
-                    deg = ((deg % 360) + 540) % 360 - 180;
+                const onRotUp = () => {
+                  window.removeEventListener('pointermove', onRotMove);
+                  window.removeEventListener('pointerup', onRotUp);
+                  window.removeEventListener('pointercancel', onRotUp);
+                  hideHud();
+                  gizmoG.classList.remove('is-turning');
+                  document.body.style.cursor = gizmoG.style.cursor = '';
+                  if (Math.round(targetLayer.rotation || 0) === startRot) return; // a plain click changes nothing
+                  pushHistory();
+                  render2DCanvas();
+                  renderStepPanel();
+                };
 
-                    const snapAngles = [0, 45, 90, -90, 180, -180, -45, 135, -135];
-                    for (const snap of snapAngles) {
-                      if (Math.abs(deg - snap) < (ev.shiftKey ? 9 : 4)) {
-                        deg = snap;
-                        break;
-                      }
-                    }
-                    const rounded = Math.round(deg);
-                    targetLayer.rotation = rounded;
-
-                    gizmoG.setAttribute('transform', `translate(${CL.round(curCenterCx, 2)} ${CL.round(curCenterCy, 2)}) rotate(${rounded})`);
-                    if (domLyr) {
-                      domLyr.setAttribute('transform', CL.render.layerTransform(targetLayer, partRect));
-                    }
-
-                    showHud(`${rounded}°`);
-
-                    const rotInput = document.getElementById('fgInputRot');
-                    const rotSlider = document.getElementById('studioLayerRotSlider');
-                    if (rotInput) rotInput.value = String(rounded);
-                    if (rotSlider) setRange(rotSlider, rounded);
-
-                    document.querySelectorAll('[data-preset-deg]').forEach((btn) => {
-                      const pDeg = parseInt(btn.dataset.presetDeg, 10);
-                      btn.classList.toggle('is-active', pDeg === rounded);
-                    });
-                  };
-
-                  const onRotUp = () => {
-                    window.removeEventListener('pointermove', onRotMove);
-                    window.removeEventListener('pointerup', onRotUp);
-                    window.removeEventListener('pointercancel', onRotUp);
-                    hideHud();
-                    rotHandle.style.cursor = 'grab';
-                    document.body.style.cursor = '';
-                    if (Math.round(targetLayer.rotation || 0) === startRot) return; // a plain click changes nothing
-                    pushHistory();
-                    render2DCanvas();
-                    renderStepPanel();
-                  };
-
-                  window.addEventListener('pointermove', onRotMove);
-                  window.addEventListener('pointerup', onRotUp);
-                  window.addEventListener('pointercancel', onRotUp);
-                });
-              }
+                window.addEventListener('pointermove', onRotMove);
+                window.addEventListener('pointerup', onRotUp);
+                window.addEventListener('pointercancel', onRotUp);
+              };
+              gizmoG.querySelectorAll('.gizmo-rot-handle, .gizmo-turn').forEach((el) => el.addEventListener('pointerdown', (e) => {
+                if (targetLayer.locked || isSpaceDown || e.button === 1) return;
+                e.stopPropagation();
+                e.preventDefault();
+                // another layer under it, outside this one's frame: that one is meant
+                const next = el.dataset.side && document.elementsFromPoint(e.clientX, e.clientY).map((n) => n.closest('[data-layer]')).find((n) => n && n !== domLyr);
+                if (next) { next.dispatchEvent(new PointerEvent('pointerdown', e)); return; }
+                releasePanelField();
+                turnFrom(e, el.dataset.side);
+              }));
 
               // 3. A corner or an edge pulled: text and logo get larger or smaller about their middle
               gizmoG.querySelectorAll('.gizmo-corner-wrap, .gizmo-edge').forEach((cornerEl) => {
@@ -2173,8 +2165,9 @@
 
                   const [screenCx, screenCy] = svgToScreen(cx, cy);
 
-                  const { reach } = pull(cornerEl.dataset.side);
-                  const startDist = Math.max(12, reach(e.clientX - screenCx, e.clientY - screenCy));
+                  const { side } = cornerEl.dataset, { reach } = pull(side);
+                  const startDist = Math.max(12, reach(e.clientX - screenCx, e.clientY - screenCy)), by = geom.pulled(e.clientX, e.clientY, 5);
+                  let open = side.length === 2; // the first px tell if a corner sizes or turns
                   const origSize = targetLayer.type === 'text'
                     ? (targetLayer.text.size || 12)
                     : targetLayer.type === 'image'
@@ -2185,7 +2178,11 @@
                     : 1;
 
                   const onScaleMove = (ev) => {
-                    const curDist = Math.max(8, reach(ev.clientX - screenCx, ev.clientY - screenCy));
+                    const at = by(ev);
+                    if (!at) return;
+                    if (open && geom.turns(e.clientX - screenCx, e.clientY - screenCy, at.dx, at.dy)) { release(); turnFrom(e, side, by); return; }
+                    open = false;
+                    const curDist = Math.max(8, reach(at.x - screenCx, at.y - screenCy));
                     const factor = curDist / startDist;
                     let hudVal = null;
 
@@ -2244,10 +2241,13 @@
 
                   const sizeNow = () => JSON.stringify(targetLayer[targetLayer.type]);
                   const startSize = sizeNow();
-                  const onScaleUp = () => {
+                  const release = () => {
                     window.removeEventListener('pointermove', onScaleMove);
                     window.removeEventListener('pointerup', onScaleUp);
                     window.removeEventListener('pointercancel', onScaleUp);
+                  };
+                  const onScaleUp = () => {
+                    release();
                     if (sizeNow() === startSize) { render2DCanvas(); return; } // a plain click changes nothing
                     pushHistory();
                     render2DCanvas();

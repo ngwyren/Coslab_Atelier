@@ -4,6 +4,9 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 28/12: chỗ nối backend, độ mượt lần đầu vào
 
+- **28/12** Góc khung chọn xoay được (son và hộp): kéo góc vòng quanh thì xoay, kéo ra vào thì đổi cỡ, bấm ngay ngoài góc cũng xoay. Tự hút vào mỗi 45°.
+- **28/12** Điện thoại: kéo chữ, kéo khung nhìn ở 2D không còn bị ngắt sau vài px. Ô góc của khung son to lại vừa ngón tay.
+- **28/12** Chữ trên hộp: bỏ mục Wrap, thêm ô gõ mã màu và vòng màu như bên son.
 - **28/12** Màu son về đúng Pantone: 18 mã trong bảng ghi sai giá trị đã sửa, 26 thẻ Archive đổi sang đúng mã. Màu riêng của hộp giấy ghi bằng CMYK.
 - **28/12** Hàng Shape hiện màu thật của son ở mọi dáng, không còn xám hai bên. Đổi màu xong bấm Shape ngay cũng không thấy màu cũ.
 - **28/12** Hộp thêm được tới 4 dòng chữ bằng nút − và + như bên son. Mỗi chữ có font, màu, cỡ, chỗ riêng, kéo riêng trên hộp phẳng.

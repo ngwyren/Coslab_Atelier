@@ -28,6 +28,9 @@ file nào làm gì nằm ở `architecture.md`.
   `box-stage.js`. Kéo quá 6 px là xoay, không phải bấm.
 - **Khung quanh chữ xoay được:** `CL.box.marks` trả `area` (chỗ nó chiếm trên tờ in, đã xoay) và `own` (dài rộng trước khi xoay), `angle` cộng
   thêm vào `turn`. Tính chỗ đứng thì dùng `area`, vẽ khung thì dùng `own`. Kéo góc hay cạnh: `CL.studio.fit.pull`, dùng chung cho son và hộp.
+  Góc còn để xoay: `turns` xem mấy px đầu đi vòng hay đi ra vào, `turned` ra góc mới (hút mỗi 45°), `pulled` bỏ mấy px đầu rồi bù dần để
+  không giật mà góc vẫn nằm dưới con trỏ. Sân khấu có `touch-action: pinch-zoom`: thiếu nó thì điện thoại tưởng là cuộn trang và ngắt thao tác
+  (đặt trên `<g>` của SVG thì trình duyệt không nghe).
 - **Chỉnh khoảng cách chữ thì giữ cỡ chữ** (`tune` trong `box-panel.js`): khung chữ tự co cho vừa mặt hộp nên phải đặt lại `scale` theo cỡ đang có.
 - **Bấm một bước thì chia ra ba khung hình** (`pressStep`, `goToStep` trong `editor.js`): nút trước, cây son sau, bảng cuối. Dồn vào một lúc thì
   điện thoại đứng hình tới nửa giây. Nút mới dẫn tới một bước thì gọi `pressStep`; `goToStep` chỉ khi cần có ngay (kéo chữ trên cây son).

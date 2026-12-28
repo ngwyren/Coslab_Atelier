@@ -8,7 +8,7 @@
    '2d' opens it out (drag moves it). While it lies flat an SVG of the same sheet lies exactly over it,
    sharp at any zoom and drawn again at once while typing. The artwork and the die: js/render/box.js.
    On the flat sheet the lettering and the logo are taken by hand: a press picks one (onPick), a blue frame shows the one
-   in hand (hold), a drag moves it, a drag on a corner or an edge scales it (onPut). The same for the lipstick: editor.js, 9.
+   in hand (hold), a drag moves it, a drag on a corner or an edge scales it, a corner pulled round its middle turns it (onPut). The same for the lipstick: editor.js, 9.
    ========================================================== */
 (function (CL) {
   CL.studio = CL.studio || {};
@@ -202,7 +202,7 @@
     flat.append(print, lifts, creases);
     const shadow = CL.h('div.box-shadow');
     const guides = CL.h('div.box-guides', { 'aria-hidden': 'true' }, CL.h('i.is-x'), CL.h('i.is-y'));
-    const grip = CL.h('div.box-frame', { 'aria-hidden': 'true' }, ['n', 'e', 's', 'w'].map((c) => CL.h('b', { 'data-corner': c })), ['nw', 'ne', 'sw', 'se'].map((c) => CL.h('i', { 'data-corner': c })));
+    const grip = CL.h('div.box-frame', { 'aria-hidden': 'true' }, ['n', 'e', 's', 'w'].map((c) => CL.h('b', { 'data-corner': c })), ['nw', 'ne', 'sw', 'se'].map((c) => CL.h('u', { 'data-turn': c })), ['nw', 'ne', 'sw', 'se'].map((c) => CL.h('i', { 'data-corner': c })));
     const el = CL.h('div.box-stage.is-flat', { role: 'img', 'aria-label': label || '' }, shadow, canvas, flat, guides, grip);
     host.append(el);
 
@@ -338,10 +338,11 @@
     /* ---- the lettering and the logo in hand, on the flat sheet ---- */
     const FRAME = 5, SNAP = 6; // px: air between the frame and what it holds; how near the middle of a side, or a fold, draws it in
     const GLIDE = 340; // ms the lettering and the logo take to another size or place, as on the lipstick (editor.js glideLayers)
+    const fit = CL.studio.fit;
     const SMALL = [44, 34]; // px: the frame is never smaller, or its corners would cover a small word
     let held = null; // which one the frame is on, by its name (CL.box.item), or null
     let marks = {}, looks = {}; // what there is to press, in mm (CL.box.marks), and what it looks like (lookOf)
-    let carry = null; // a drag under way: { id, what, g, corner, els, x0, y0, k, r0, at }
+    let carry = null; // a drag under way: { id, what, g, corner, spins, els, x0, y0, k, r0, at, angle }
     const moves = {}; // the letterings and the logo on their way, by name (send)
     let moveRaf = 0, moveAt = 0;
     const byHand = () => mode === '2d' && fold === 0 && !!onPut;
@@ -361,13 +362,13 @@
       grip.classList.toggle('is-on', !!g);
       if (!g) return;
       const p = !carry && moves[held] ? poseOf(moves[held]) : pose(g), s = carry ? carry.scale / g.scale : 1, a = carry && carry.at;
-      const wide = (g.turn ? p.across : p.long) * s, high = (g.turn ? p.long : p.across) * s, turn = CL.round(p.turn - (g.turn || 0), 2);
+      const wide = (g.turn ? p.across : p.long) * s, high = (g.turn ? p.long : p.across) * s, turn = CL.round(carry ? carry.angle : p.turn - (g.turn || 0), 2);
       const [x, y] = a ? spot(a.x + a.w / 2, a.y + a.h / 2) : spot(p.cx, p.cy), k = mm();
       const w = Math.max(SMALL[0], wide * k + 2 * FRAME), h = Math.max(SMALL[1], high * k + 2 * FRAME);
       grip.style.transform = `translate3d(${CL.round(x - w / 2, 1)}px, ${CL.round(y - h / 2, 1)}px, 0)${turn ? ` rotate(${turn}deg)` : ''}`;
       grip.style.width = CL.round(w, 1) + 'px';
       grip.style.height = CL.round(h, 1) + 'px';
-      if (grip._angle !== g.angle) { grip._angle = g.angle; [...grip.children].forEach((n) => { n.style.cursor = CL.studio.fit.pull(n.dataset.corner, g.angle).cursor; }); }
+      if (grip._angle !== g.angle) { grip._angle = g.angle; [...grip.children].forEach((n) => { const { corner, turn: from } = n.dataset; n.style.cursor = from ? fit.spin(from, g.angle) : fit.pull(corner, g.angle).cursor; }); }
     }
 
     /* ---- a change of the lettering or the logo on the flat sheet ----
@@ -450,10 +451,10 @@
     const other = (at, k) => Object.keys(marks).some((n) => n !== 'note' && at[n] && JSON.stringify([k[n], at[n].area, at[n].angle]) !== JSON.stringify([looks[n], marks[n].area, marks[n].angle]));
     /** What there is, from the top down: the letterings, the last one first, the logo, the words on the back. */
     const names = () => [...Object.keys(marks).filter(CL.box.isText).reverse(), 'logo', 'note'];
-    /** What a pointer is on: { what, corner }, the one in the frame first. */
+    /** What a pointer is on: { what, corner, spins }, the one in the frame first. spins: from outside a corner, which only turns it. */
     function under(e) {
       if (!byHand() || !L) return null;
-      const corner = e.target.dataset && e.target.dataset.corner;
+      const { corner, turn: from } = e.target.dataset || {};
       const [px, py] = at(e.clientX, e.clientY), k = mm(), x = (px - now.x) / k + L.W / 2, y = (py - now.y) / k + L.H / 2;
       /** On one of them, or this near it (px); never less than that wide and high. */
       const on = ({ area: a, own = a, angle = 0 }, near, [wide, high]) => {
@@ -463,11 +464,11 @@
       const all = names().filter((n) => marks[n]), mine = held && marks[held];
       // right on another one, outside the frame: that one, though a finger may take the frame from there
       const next = !(mine && on(mine, FRAME + 4, SMALL.map((v) => v + 8))) && all.find((n) => n !== held && on(marks[n], 0, [0, 0]));
-      if (corner && mine && !next) return { what: held, corner };
+      if ((corner || from) && mine && !next) return { what: held, corner: corner || from, spins: !!from };
       const what = next || (mine && on(mine, 7, SMALL) ? held : all.find((n) => on(marks[n], 7, SMALL)));
       return what ? { what, corner: null } : null;
     }
-    function take(e, { what, corner }) {
+    function take(e, { what, corner, spins }) {
       land();
       const g = marks[what], a = g.area, [cx, cy] = spot(a.x + a.w / 2, a.y + a.h / 2), box = el.getBoundingClientRect();
       // with its middle in the measure it is drawn in
@@ -475,14 +476,25 @@
         const own = n.ownerSVGElement, vb = own.viewBox.baseVal;
         return { n, own, x: a.x + a.w / 2 - own.x.baseVal.value + vb.x, y: a.y + a.h / 2 - own.y.baseVal.value + vb.y };
       });
-      carry = { id: e.pointerId, what, g, corner, els, x0: e.clientX, y0: e.clientY, k: mm(), mid: [box.left + cx, box.top + cy], at: a, scale: g.scale, moved: false };
-      if (corner) { carry.pull = CL.studio.fit.pull(corner, g.angle); carry.r0 = reach(e) || 1; }
+      carry = { id: e.pointerId, what, g, corner, els, x0: e.clientX, y0: e.clientY, k: mm(), mid: [box.left + cx, box.top + cy], at: a, scale: g.scale, angle: g.angle, moved: false };
+      if (corner) {
+        const pull = fit.pull(corner, g.angle), from = off(e.clientX, e.clientY);
+        Object.assign(carry, { pull, from, r0: pull.reach(...from) || 1, by: fit.pulled(e.clientX, e.clientY, 5), spins: spins || (corner.length === 2 ? null : false) }); // null: the first px tell
+        el.style.cursor = spins ? fit.spin(corner, g.angle) : pull.cursor;
+      }
       held = what;
       el.classList.add('is-carrying');
-      el.style.cursor = corner ? carry.pull.cursor : '';
       paintFrame();
     }
-    const reach = (e) => carry.pull.reach(e.clientX - carry.mid[0], e.clientY - carry.mid[1]);
+    const off = (x, y) => [x - carry.mid[0], y - carry.mid[1]]; // from the middle of what is carried
+    /** Nothing is carried any more. */
+    function rest() {
+      carry = null;
+      guide(null, false);
+      el.classList.remove('is-carrying');
+      el.style.cursor = '';
+      delete grip.dataset.angle;
+    }
     /** Lays the frame it is drawn in over another part of the sheet, [x, y, w, h]; gives back the one it had. */
     const frameOn = (own, to) => {
       const v = own.viewBox.baseVal, was = [v.x, v.y, v.width, v.height];
@@ -492,35 +504,51 @@
     };
     /** While it is carried only its own group is moved, by a transform; the sheet is drawn again once, when it is let go. */
     function drag(e) {
-      const c = carry, { g } = c, a = g.area, dx = e.clientX - c.x0, dy = e.clientY - c.y0;
-      if (!c.moved && Math.hypot(dx, dy) < 3) return;
+      const c = carry, { g } = c, a = g.area, dx = e.clientX - c.x0, dy = e.clientY - c.y0, by = c.corner && c.by(e);
+      if (c.corner ? !by : !c.moved && Math.hypot(dx, dy) < 3) return;
+      if (c.spins === null) c.spins = fit.turns(...c.from, dx, dy);
+      const at = by && off(by.x, by.y);
       if (!c.moved) { // out of the side it was on, cut where the four sides end
         const b = CL.box.band(L);
         c.els.forEach((x) => { if (x.own.ownerSVGElement) x.was = frameOn(x.own, [b.x, b.y, b.w, b.h]); });
       }
       c.moved = true;
       let s = 1, x = a.x + a.w / 2, y = a.y + a.h / 2, line = null, midY = false;
+      let { w, h } = a;
       if (c.corner) {
         // about its middle, as on the lipstick; what would pass the edge is pushed back in
-        c.scale = CL.clamp((g.scale * reach(e)) / c.r0, g.least, g.most);
+        if (c.spins) {
+          const from = g.turn || 0, all = fit.turned(from + g.angle, fit.way(...c.from), fit.way(...at), e.shiftKey ? 9 : 4);
+          c.angle = fit.turned(all, from, 0, 0);
+          ({ scale: c.scale, w, h } = CL.box.turnedTo(g, c.angle));
+          grip.dataset.angle = `${all}°`;
+          el.style.cursor = fit.spin(c.corner, c.angle);
+        } else {
+          c.scale = CL.clamp((g.scale * c.pull.reach(...at)) / c.r0, g.least, g.most);
+          w *= c.scale / g.scale; h *= c.scale / g.scale;
+        }
         s = c.scale / g.scale;
         const keep = (v, lo, size, half) => CL.clamp(v, Math.min(lo + half, lo + size - half), Math.max(lo + half, lo + size - half));
-        x = keep(x, g.room.x, g.room.w, (a.w * s) / 2);
-        y = keep(y, g.room.y, g.room.h, (a.h * s) / 2);
+        x = keep(x, g.room.x, g.room.w, w / 2);
+        y = keep(y, g.room.y, g.room.h, h / 2);
       } else {
         // drawn in by the middle of each side and by the three folds between them: every half side from the first middle on
         const fy = L.front.y + L.h / 2, near = Math.min(SNAP, (L.w * c.k) / 8), first = L.back.x + L.w / 2;
         let nx = x + dx / c.k, ny = y + dy / c.k;
-        const at = first + (CL.clamp(Math.round((nx - first) / (L.w / 2)), 0, 6) * L.w) / 2;
-        if (Math.abs(nx - at) * c.k < near) nx = at;
+        const half = first + (CL.clamp(Math.round((nx - first) / (L.w / 2)), 0, 6) * L.w) / 2;
+        if (Math.abs(nx - half) * c.k < near) nx = half;
         midY = Math.abs(ny - fy) * c.k < near;
         if (midY) ny = fy;
         x += CL.clamp(nx - x, g.lox - g.x, g.hix - g.x); y += CL.clamp(ny - y, g.loy - g.y, g.hiy - g.y);
-        if (Math.abs(x - at) < 0.005) line = at;
+        if (Math.abs(x - half) < 0.005) line = half;
       }
-      const ox = x - a.x - a.w / 2, oy = y - a.y - a.h / 2;
-      c.at = { x: x - (a.w * s) / 2, y: y - (a.h * s) / 2, w: a.w * s, h: a.h * s };
-      c.els.forEach(({ n, x: px, y: py }) => { n.style.translate = `${CL.round(ox + px * (1 - s), 3)}px ${CL.round(oy + py * (1 - s), 3)}px`; n.style.scale = CL.round(s, 4); });
+      const ox = x - a.x - a.w / 2, oy = y - a.y - a.h / 2, turn = c.angle - g.angle, cos = s * Math.cos((turn * Math.PI) / 180), sin = s * Math.sin((turn * Math.PI) / 180);
+      c.at = { x: x - w / 2, y: y - h / 2, w, h };
+      c.els.forEach(({ n, x: px, y: py }) => {
+        n.style.translate = `${CL.round(ox + px - px * cos + py * sin, 3)}px ${CL.round(oy + py - px * sin - py * cos, 3)}px`;
+        n.style.rotate = `${turn}deg`;
+        n.style.scale = CL.round(s, 4);
+      });
       paintFrame();
       guide(line, midY, x);
     }
@@ -535,13 +563,10 @@
     }
     function letGo(e) {
       const c = carry, b = c.at;
-      carry = null;
-      guide(null, false);
-      el.classList.remove('is-carrying');
-      el.style.cursor = '';
-      const kept = e.type === 'pointerup' && c.moved;
-      if (kept) onPut(c.what, CL.box.carry(art.box, model, c.what, { cx: b.x + b.w / 2, cy: b.y + b.h / 2, scale: c.scale }));
-      else c.els.forEach(({ n, own, was }) => { n.style.translate = n.style.scale = ''; if (was) frameOn(own, was); });
+      rest();
+      const kept = e.type === 'pointerup' && c.moved && !(c.spins && c.angle === c.g.angle);
+      if (kept) onPut(c.what, CL.box.carry(art.box, model, c.what, { cx: b.x + b.w / 2, cy: b.y + b.h / 2, scale: c.scale, angle: c.angle }));
+      else c.els.forEach(({ n, own, was }) => { n.style.translate = n.style.rotate = n.style.scale = ''; if (was) frameOn(own, was); });
       paintFrame();
       if (e.type === 'pointerup' && onPick) onPick(c.what);
     }
@@ -678,7 +703,7 @@
         const before = { sheet: old, marks, looks }, next = CL.box.marks(design, modelId), ground = html.slice(0, html.indexOf(CL.box.ITEMS));
         const look = lookOf(design), swap = other(next, look), ink = Object.keys(look.ink).every((n) => !looks.ink || !(n in looks.ink) || look.ink[n] === looks.ink[n]);
         art = { box: JSON.parse(JSON.stringify(design)), key: JSON.stringify(design), fade: fade && !swap }; // (what is another one is not to be seen through the old)
-        if (carry) { carry = null; guide(null, false); el.classList.remove('is-carrying'); } // drawn anew under the hand (undo): let go
+        if (carry) rest(); // drawn anew under the hand (undo): let go
         if (print._html !== html) {
           // only the lettering or the logo changed, and the sheet lies there to be seen: they go by themselves
           const alone = soft && mode === '2d' && fold === 0 && print._ground === ground && (swap || ink);

@@ -5,7 +5,7 @@
    A box is one of two things:
      - design.box, made in the Studio (js/studio/box-panel.js):
        { color, pantone, text: { content, font, weight, italic, color, pantone,
-         dir: 'v' | 'h', size: 's' | 'm' | 'l', spot: 'top' | 'mid' | 'bottom', wrap, move, scale, angle, spacing }, more: [{ id, … }], logo: { src, ratio, size, spot, move, scale, angle },
+         dir: 'v' | 'h', size: 's' | 'm' | 'l', spot: 'top' | 'mid' | 'bottom', move, scale, angle, spacing }, more: [{ id, … }], logo: { src, ratio, size, spot, move, scale, angle },
          fade: { on, stops: [{ o, c, pantone }] }, note: { content, color, own }, art }
        more: the letterings added to the first, up to TEXTS in all, each as text is and with an id. An item goes by its name: 'text', 'text-' + id, 'logo' (item).
        fade: a gradient from the lid down (o: 0-1) instead of the one colour the whole box has; kept with on: false for coming back to it.
@@ -169,7 +169,7 @@ ${inside}
       color: body.screen, pantone: body.code,
       text: {
         content: tx ? tx.text.content : '', font: tx ? tx.text.font : NOTE_FONT.font, weight: tx ? tx.text.weight || 400 : 600, italic: !!(tx && tx.text.italic),
-        color: ink.screen, pantone: ink.code, dir: upright ? 'v' : 'h', size: 'm', spot: 'mid', wrap: false,
+        color: ink.screen, pantone: ink.code, dir: upright ? 'v' : 'h', size: 'm', spot: 'mid',
       },
       logo: im ? { size: 'm', spot: tx ? 'top' : 'mid' } : null,
       note: { content: '' },
@@ -428,19 +428,27 @@ ${inside}
   let found = {}; // the lettering and the logo last laid out (marks reads it)
   /** The four sides in a row, as cut: where what is moved by hand may stand. */
   const band = (L) => ({ x: L.back.x, y: L.front.y, w: 4 * L.w - TRIM * L.k, h: L.h });
+  /** The room w x h takes once it is turned (degrees). */
+  const spread = (w, h, deg) => { const r = (deg * Math.PI) / 180, c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r)); return [w * c + h * s, w * s + h * c]; };
+  const mostIn = (room, w, h, over) => Math.max(1, Math.min(room.w / w, room.h / h)) * over;
+  /** One of the marks turned to another angle about its middle: { scale, w, h }, smaller where the sides have not the room. */
+  function turnedTo(g, deg) {
+    const [w, h] = spread(g.own.w / g.scale, g.own.h / g.scale, deg), scale = CL.clamp(g.scale, LEAST, mostIn(g.room, w, h, g.over));
+    return { scale, w: w * scale, h: h * scale };
+  }
   /** An item as it stands once moved and scaled by hand (it.move, it.scale). area: where its size and place put it, on the sheet; it
    *  grows about its middle and stays whole on the four sides (over: larger than they are, it covers them), where it stands
    *  without a move is always allowed.
    *  { x, y: its move from there, lox, hix, loy, hiy: how far that may go, scale, least, most, area, own: { w, h } before it is turned by
-   *  angle, room, hand: it was moved, scaled or turned } (mm) */
+   *  angle, room, over, hand: it was moved, scaled or turned } (mm) */
   function byHand(area, it, L, over = 1) {
     const angle = +it.angle || 0, own = area;
     if (angle) { // the room it takes, turned
-      const r = (angle * Math.PI) / 180, c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r)), aw = own.w * c + own.h * s, ah = own.w * s + own.h * c;
+      const [aw, ah] = spread(own.w, own.h, angle);
       area = { x: own.x + (own.w - aw) / 2, y: own.y + (own.h - ah) / 2, w: aw, h: ah };
     }
     const B = band(L), room = { x: B.x + NEAR, y: B.y + NEAR, w: B.w - 2 * NEAR, h: B.h - 2 * NEAR }, F = L.front;
-    const most = Math.max(1, Math.min(room.w / area.w, room.h / area.h)) * over, scale = CL.clamp(+it.scale || 1, LEAST, most), mv = it.move || {};
+    const most = mostIn(room, area.w, area.h, over), scale = CL.clamp(+it.scale || 1, LEAST, most), mv = it.move || {};
     const w = area.w * scale, h = area.h * scale, x0 = area.x + (area.w - w) / 2, y0 = area.y + (area.h - h) / 2;
     const way = (lo, hi) => (scale === 1 ? [Math.min(0, lo), Math.max(0, hi)] : [Math.min(lo, hi), Math.max(lo, hi)]);
     const [lox, hix] = way(room.x - x0, room.x + room.w - x0 - w), [loy, hiy] = way(room.y - y0, room.y + room.h - y0 - h);
@@ -451,7 +459,7 @@ ${inside}
       my = F.y + F.h / 2 + (my * L.h) / from.h - area.y - area.h / 2;
     }
     const x = n2(CL.clamp(mx, lox, hix)), y = n2(CL.clamp(my, loy, hiy));
-    return { x, y, lox, hix, loy, hiy, scale, least: LEAST, most, area: { x: x0 + x, y: y0 + y, w, h }, own: { w: own.w * scale, h: own.h * scale }, angle, room, hand: !!(x || y || angle) || scale !== 1 };
+    return { x, y, lox, hix, loy, hiy, scale, least: LEAST, most, area: { x: x0 + x, y: y0 + y, w, h }, own: { w: own.w * scale, h: own.h * scale }, angle, room, over, hand: !!(x || y || angle) || scale !== 1 };
   }
   /** Part of the sheet in its own frame: nothing in it shows outside. */
   const framed = (x, y, w, h, s) => `<svg x="${n2(x)}" y="${n2(y)}" width="${n2(w)}" height="${n2(h)}" viewBox="${n2(x)} ${n2(y)} ${n2(w)} ${n2(h)}">${s}</svg>`;
@@ -527,8 +535,9 @@ ${inside}
     const lg = logoAt(box, L), hm = lg && lg.home;
     if (hm && area.x < hm.x + hm.w && area.x + area.w > hm.x && area.y < hm.y + hm.h && area.y + area.h > hm.y) return null;
     const g = byHand(area, tx, L, OVER), s = g.scale;
-    // snug: the largest that stays on the front, upright on the front and the left side
-    found[name] = Object.assign(g, { placed: true, turn: up ? -90 : 0, em: size * s, snug: Math.max(1, Math.min(((up ? 2 : 1) * (L.w - NEAR) - (up ? 0 : NEAR)) / area.w, (L.h - 2 * NEAR) / area.h)) });
+    const round = up && area.x < L.front.x; // drawn round the edge
+    // snug: the largest that stays on the front, or on it and the left side for one that is on both
+    found[name] = Object.assign(g, { placed: true, turn: up ? -90 : 0, em: size * s, snug: Math.max(1, Math.min(((round ? 2 : 1) * (L.w - NEAR) - (round ? 0 : NEAR)) / area.w, (L.h - 2 * NEAR) / area.h)) });
     const cx = area.x + area.w / 2, cy = area.y + area.h / 2, x1 = cx + (x - cx) * s, y1 = cy + (y - cy) * s;
     const words = rows.map((r, i) => {
       const go = i * lead * s;
@@ -560,17 +569,15 @@ ${inside}
       if (spot === 'bottom' || (spot !== 'top' && tx.spot === 'top')) foot = home.y - EDGE; else top = home.y + home.h + EDGE;
     }
     const v = tx.dir !== 'h', room = Math.max(4, foot - top), step = tx.size === 's' ? 0.5 : tx.size === 'l' ? 1 : 0.74;
-    const wrap = v && !!tx.wrap;
-    let mark = v ? lettering(tx, room * step, w * (wrap ? 1.2 : 0.7) * (0.4 + 0.6 * step)) : lettering(tx, (w - 2 * EDGE) * (0.3 + 0.7 * step), room * 0.6);
+    let mark = v ? lettering(tx, room * step, w * 0.7 * (0.4 + 0.6 * step)) : lettering(tx, (w - 2 * EDGE) * (0.3 + 0.7 * step), room * 0.6);
     if (!mark) return '';
     const tall = v ? mark.long : mark.thick, wide = v ? mark.thick : mark.long;
     const y = tx.spot === 'top' ? top + tall / 2 : tx.spot === 'bottom' ? foot - tall / 2 : (top + foot) / 2;
-    // round the edge: the tops of the letters lie on the left side, about a third of them
-    const x = F.x + (wrap ? mark.thick * 0.16 : w / 2), g = found[name] = Object.assign(byHand({ x: x - wide / 2, y: y - tall / 2, w: wide, h: tall }, tx, L, OVER), { turn: v ? -90 : 0 });
+    const x = F.x + w / 2, g = found[name] = Object.assign(byHand({ x: x - wide / 2, y: y - tall / 2, w: wide, h: tall }, tx, L, OVER), { turn: v ? -90 : 0 });
     if (g.scale !== 1) mark = lettering(tx, mark.long * g.scale, mark.thick * g.scale);
     g.em = mark.em;
     const turn = g.turn + g.angle;
-    return onSides(L, g, wrap, `<g data-box-text="${name.slice(5)}" transform="translate(${n2(x + g.x)} ${n2(y + g.y)})${turn ? ` rotate(${turn})` : ''}">${mark.svg}</g>`);
+    return onSides(L, g, false, `<g data-box-text="${name.slice(5)}" transform="translate(${n2(x + g.x)} ${n2(y + g.y)})${turn ? ` rotate(${turn})` : ''}">${mark.svg}</g>`);
   }
 
   /** What there is to press on the flat sheet, by name (item): each { area } on it (mm); the letterings and the logo as byHand has them,
@@ -587,13 +594,13 @@ ${inside}
     if (!isText(what)) return Object.assign({}, box, { [what]: it });
     return Object.assign({}, box, was === box.text ? { text: it } : { more: box.more.map((tx) => (tx === was ? it : tx)) });
   };
-  /** The { move, scale } that put the lettering or the logo there: its middle at cx, cy on the sheet (mm). */
-  function carry(box, modelId, what, { cx, cy, scale }) {
-    const g = marks(other(box, what, { scale, move: null }), modelId)[what];
-    if (!g) return { move: null, scale: null };
+  /** The { move, scale } that put the lettering or the logo there: its middle at cx, cy on the sheet (mm). With an angle, turned to it: { …, angle }. */
+  function carry(box, modelId, what, { cx, cy, scale, angle }) {
+    const turn = angle === undefined ? {} : { angle: angle || null }, g = marks(other(box, what, Object.assign({ scale, move: null }, turn)), modelId)[what];
+    if (!g) return Object.assign({ move: null, scale: null }, turn);
     const L = layout(modelId), F = L.front, hx = g.area.x + g.area.w / 2, hy = g.area.y + g.area.h / 2;
     const x = CL.clamp(cx - hx, g.lox, g.hix), y = CL.clamp(cy - hy, g.loy, g.hiy);
-    return { move: Math.abs(x) > 0.005 || Math.abs(y) > 0.005 ? { x: n2(hx + x - F.x - F.w / 2), y: n2(hy + y - F.y - F.h / 2), on: L.model.id } : null, scale: Math.abs(g.scale - 1) < 0.005 ? null : CL.round(g.scale, 3) };
+    return Object.assign({ move: Math.abs(x) > 0.005 || Math.abs(y) > 0.005 ? { x: n2(hx + x - F.x - F.w / 2), y: n2(hy + y - F.y - F.h / 2), on: L.model.id } : null, scale: Math.abs(g.scale - 1) < 0.005 ? null : CL.round(g.scale, 3) }, turn);
   }
   /** Where the middle of something this tall stands at each place. */
   const spots = (L, h) => ({ top: L.front.y + EDGE + h / 2, mid: L.front.y + L.h / 2, bottom: L.front.y + L.h - EDGE - h / 2 });
@@ -639,7 +646,7 @@ ${inside}
   function addText(box, modelId, like, content) {
     if (texts(box).length >= TEXTS) return '';
     const from = item(box, like) || box.text, L = layout(modelId), id = CL.uid('t').replace(/\W/g, ''), name = `text-${id}`;
-    const tx = { id, content, font: from.font, weight: from.weight, italic: !!from.italic, color: from.color, pantone: from.pantone, dir: 'h', size: 's', spot: 'bottom', wrap: false };
+    const tx = { id, content, font: from.font, weight: from.weight, italic: !!from.italic, color: from.color, pantone: from.pantone, dir: 'h', size: 's', spot: 'bottom' };
     const there = Object.entries(marks(box, modelId)).filter(([n]) => n !== 'note').map(([, g]) => g.area);
     box.more = [...(Array.isArray(box.more) ? box.more : []), tx];
     const over = (a) => there.reduce((sum, b) => sum + Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)), 0);
@@ -822,7 +829,7 @@ ${inside}
       text: {
         content: rows.map((el) => el.textContent.trim()).join('\n'), font: first ? say(first, 'font-family') : NOTE_FONT.font, weight: first ? +say(first, 'font-weight') || 400 : 600, italic: false,
         color: ink, pantone: P.of({ color: ink }, { ink: true }).code,
-        dir: turn ? 'v' : 'h', size: turn ? 'm' : 's', spot: turn ? 'mid' : mid < 0.35 ? 'top' : mid > 0.65 ? 'bottom' : 'mid', wrap: !!turn && x - L.front.x < L.w * 0.65 && size > L.w,
+        dir: turn ? 'v' : 'h', size: turn ? 'm' : 's', spot: turn ? 'mid' : mid < 0.35 ? 'top' : mid > 0.65 ? 'bottom' : 'mid',
       },
       logo: null,
       note: { content: note.map((el) => el.textContent.trim()).join('\n'), color: note[0] ? say(note[0], 'fill') : ink },
@@ -901,5 +908,5 @@ ${inside}
     return Math.min(1, (0.8 * wide) / (((L.model.w + GAP + L.w * 1.24) / L.model.h) * fill));
   }
 
-  CL.box = { layout, band, pieces, cutPath, dieline, fromDesign, readable, sheetSVG, creaseSVG, flatCanvas, save, mesh, place, fitShot, of, faces, readArt, sampleBox, standSVG, colours, marks, carry, like, choose, reface, texts, isText, item, itemOn, addText, dropText, TEXTS, ITEMS };
+  CL.box = { layout, band, pieces, cutPath, dieline, fromDesign, readable, sheetSVG, creaseSVG, flatCanvas, save, mesh, place, fitShot, of, faces, readArt, sampleBox, standSVG, colours, marks, carry, turnedTo, like, choose, reface, texts, isText, item, itemOn, addText, dropText, TEXTS, ITEMS };
 })(window.CL);

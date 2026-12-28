@@ -178,6 +178,7 @@
   place-items: center;
   background: #f4f4f5;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  touch-action: pinch-zoom; /* one finger moves what is on the stage: taken for a scroll, the browser let go of it after a few px */
 }
 /* the stage takes keyboard focus (arrows move, Delete removes the selected layer): its ring sits inside,
    where overflow: hidden cannot cut it off; a click (mouse focus) draws none */
@@ -750,9 +751,10 @@
   stroke: #ffffff;
 } }
 
-.cl-transform-gizmo :is(.gizmo-corner-wrap, .gizmo-edge) {
+.cl-transform-gizmo :is(.gizmo-corner-wrap, .gizmo-edge, .gizmo-turn) {
   pointer-events: all;
 }
+.cl-transform-gizmo.is-turning * { cursor: inherit !important; }
 .cl-transform-gizmo .gizmo-corner {
   fill: #ffffff;
   stroke: #0d99ff;
@@ -1064,8 +1066,6 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* on layers of their own at all times: a row's letters are drawn the same way while it comes in and when it stands */
 .studio-step-body, .studio-step-footer { will-change: opacity; }
 .studio-step-body.is-still > * { animation: none; } /* drawn again in place, or its rows come in one by one (editor.js panelIn) */
-
-.cl-layer, .cl-transform-gizmo { touch-action: none; }
 
 /* ---------- Drag a colour → closest Pantone ---------- */
 .pp > summary { position: absolute; z-index: 1; top: 4px; inset-inline-end: 4px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; list-style: none; }
@@ -1869,6 +1869,16 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .box-frame i[data-corner$="w"] { left: -6px; } .box-frame i[data-corner$="e"] { right: -6px; }
 .box-frame i[data-corner="nw"]::before { inset: -14px -4px -4px -14px; } .box-frame i[data-corner="ne"]::before { inset: -14px -14px -4px -4px; }
 .box-frame i[data-corner="sw"]::before { inset: -4px -4px -14px -14px; } .box-frame i[data-corner="se"]::before { inset: -4px -14px -14px -4px; }
+@media (hover: hover) and (pointer: fine) { .box-frame i[data-corner]::before { inset: -4px; } }
+/* just outside a corner it turns; a corner pulled round the middle does too */
+.box-frame u { position: absolute; width: 32px; height: 32px; pointer-events: auto; }
+.box-frame u[data-turn^="n"] { bottom: 100%; } .box-frame u[data-turn^="s"] { top: 100%; }
+.box-frame u[data-turn$="w"] { right: 100%; } .box-frame u[data-turn$="e"] { left: 100%; }
+/* the angle meanwhile, under it (as .gizmo-hud-pill) */
+.box-frame[data-angle]::after {
+  content: attr(data-angle); position: absolute; left: 50%; top: calc(100% + 10px); width: 48px; margin-left: -24px; border-radius: 5px; background: #0d99ff; color: #fff;
+  font: 600 11px/20px var(--font-sans); font-variant-numeric: tabular-nums; text-align: center;
+}
 /* its edges scale it too: held from outside, so the middle of a small word still moves it */
 .box-frame b { position: absolute; inset: -12px; pointer-events: auto; }
 .box-frame b[data-corner="n"] { bottom: auto; height: 14px; } .box-frame b[data-corner="s"] { top: auto; height: 14px; }

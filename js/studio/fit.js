@@ -102,6 +102,33 @@
     };
   }
 
+  /* The same corners turn it: pulled round its middle instead of out or in, or from just outside them. */
+  /** Whether a drag that has gone dx, dy so far, from a corner x, y from the middle, goes round it. */
+  const turns = (x, y, dx, dy) => Math.abs(x * dy - y * dx) > 1.5 * Math.abs(x * dx + y * dy);
+  /** A corner pressed at x, y: what of the way since then counts, for each later place { dx, dy }. Nothing before `still` px (null),
+   *  and that is made up for on the next ones: it never jumps, and is under the pointer again. */
+  const pulled = (x, y, still) => {
+    let open = false;
+    return (e) => {
+      const dx = e.clientX - x, dy = e.clientY - y, far = Math.hypot(dx, dy);
+      open = open || far >= still;
+      if (!open) return null;
+      const k = 1 - (still * CL.clamp(1 - (far - still) / (3 * still), 0, 1)) / Math.max(far, still);
+      return { dx, dy, x: x + dx * k, y: y + dy * k };
+    };
+  };
+  /** Which way a pointer dx, dy from the middle is (degrees). */
+  const way = (dx, dy) => (Math.atan2(dy, dx) * 180) / Math.PI;
+  const short = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
+  /** The angle something at `was` has once the pointer went from one way to another: whole degrees, drawn in by every 45 (`near`: from how far). */
+  const turned = (was, from, to, near) => { const d = short(was + to - from), at = Math.round(d / 45) * 45; return short(Math.round(Math.abs(d - at) < near ? at : d)); };
+  /** The cursor for that: an arrow bent round the corner. */
+  function spin(side, turn = 0) {
+    const d = 'M6 7c6.1 0 11 4.9 11 11M9 4 6 7l3 3M14 15l3 3 3-3', line = (ink, w) => `<path d="${d}" stroke="${ink}" stroke-width="${w}"/>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(${Math.round(SIDES[side] + turn - 315)} 12 12)">${line('#fff', 4.6)}${line('#111', 1.8)}</g></svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 12 12, grab`;
+  }
+
   /** The layer whose lettering or picture is at this place of the lipstick, seen from the front (mm: from its middle, from its foot). */
   function under(design, { x, y }) {
     const L = CL.models.layout(design.model), px = L.scene.cx + x * L.scale, py = L.scene.ground - y * L.scale, NEAR = 9; // a finger's leeway
@@ -176,5 +203,5 @@
     return lyr;
   }
 
-  CL.studio.fit = { isVertical, maxFit, imgRatio, applyLevel, half, xRange, yRange, keepInside, applySpot, spotOf, under, pull, refit };
+  CL.studio.fit = { isVertical, maxFit, imgRatio, applyLevel, half, xRange, yRange, keepInside, applySpot, spotOf, under, pull, pulled, turns, way, turned, spin, refit };
 })(window.CL);
