@@ -1,6 +1,6 @@
 /* ==========================================================
    COSLAB — reading the 3D files: the containers (assets/models/*.bin) and the studio light
-   (assets/hdri/*.hdr). Plain functions, run in a worker (js/render/parse-worker.js) so the
+   (assets/hdri/*.hdr; made ready for the render by js/render/light.js). Plain functions, run in a worker (js/render/parse-worker.js) so the
    page never waits on them: on the page each took 90-110 ms in one go (a fast desktop; far
    more on a phone), and the Studio stuttered while it got its 3D view and render ready.
    On the page: CL.parseFile(kind, url, meta) fetches and reads in the worker, or here if a
@@ -88,7 +88,7 @@
     return out;
   }
 
-  const read = (kind, buf, meta) => (kind === 'hdr' ? hdr(buf) : model(buf, meta));
+  const read = (kind, buf, meta) => (kind === 'light' ? scope.CL.light.studio(hdr(buf), meta) : model(buf, meta));
   // the buffers a result holds, handed over rather than copied
   const buffers = (res) => [...new Set(Object.values(res).flatMap((v) => (v && v.buffer ? [v.buffer] : v && typeof v === 'object' ? Object.values(v).filter((a) => a && a.buffer).map((a) => a.buffer) : [])))];
 
@@ -106,7 +106,7 @@
   function getWorker() {
     if (worker || broken) return worker;
     try {
-      worker = new Worker(new URL('js/render/parse-worker.js?v=1', document.baseURI).href);
+      worker = new Worker(new URL('js/render/parse-worker.js?v=2', document.baseURI).href);
     } catch (e) { broken = true; return null; }
     worker.onmessage = ({ data }) => {
       const job = waiting.get(data.id);
@@ -120,7 +120,7 @@
     return worker;
   }
 
-  /** Fetch and read one file off the page. kind: 'hdr' | 'model'. */
+  /** Fetch and read one file off the page. kind: 'model' | 'light'. */
   CL.parseFile = (kind, url, meta) => {
     const abs = new URL(url, document.baseURI).href;
     const here = () => fetchBuf(abs).then((buf) => read(kind, buf, meta));

@@ -1,7 +1,7 @@
 /* ==========================================================
    COSLAB Studio — the box on the stage
    CL.studio.boxStage(host, { onZoom, label, onPick, onPut }) → { el, set, view, reset, back, hold, zoomBy, nudge, zoomLabel, shot, standing, fresh, destroy }
-   CL.studio.boxBooth(W, H) → { shoot, dispose }: photos of the box as it stands here, for the row of sizes
+   CL.studio.boxBooth(W, H, card) → { shoot, dispose }: photos of the box as it stands here, for the row of sizes
 
    The box is the printed sheet itself: every panel and flap is a piece of paper hinged where the sheet is
    creased, all with one picture of the print (WebGL). '3d' folds the sheet into the box (drag turns it),
@@ -14,7 +14,7 @@
   CL.studio = CL.studio || {};
 
   const HOME = { rx: -9, ry: 24 }; // the Archive's angle: the front, a bit of the left side
-  const ZOOM = [0.5, 3.5], FOLD_MS = 1150, MELT_MS = 260, QUICK_MS = 160; // (quick: the lettering is another one)
+  const ZOOM = [0.5, 3.5], FOLD_MS = 1150, MELT_MS = 260;
   // how the sheet hangs together, and when each hinge closes: parent, axis, degrees, from and to on the way 0-1. The
   // right side comes last of the four, over the glue flap; dust flaps and tucks go in before lid and base shut on them
   const HINGE = {
@@ -208,7 +208,7 @@
 
     let L = null, model = '', W = 0, H = 0, gl = null, gone = false;
     let fold = 0, foldRun = null; // 0 the flat sheet, 1 the box
-    let mode = '3d', meltAt = 0, meltFor = MELT_MS;
+    let mode = '3d', meltAt = 0;
     const now = { rx: HOME.rx, ry: HOME.ry - 50, z: 1, x: 0, y: 0 }, to = { rx: HOME.rx, ry: HOME.ry, z: 1, x: 0, y: 0 };
     const EPS = { rx: 0.04, ry: 0.04, z: 0.002, x: 0.25, y: 0.25 }; // so near its goal, it is there (degrees, times, px)
     let raf = 0, last = 0, restTimer = 0, zooming = false;
@@ -243,7 +243,7 @@
     const fresh = () => !!art && drawn.slice(drawn.indexOf('|') + 1) === art.key;
     async function picture() {
       if (busy || !gl || !art || !L || !W || (hasty && mode === '2d')) return;
-      const { box, key, fade, quick } = art, tall = fine(), was = drawn.split('|')[0], want = `${tall}|${key}`, same = drawn.slice(was.length + 1) === key;
+      const { box, key, fade } = art, tall = fine(), was = drawn.split('|')[0], want = `${tall}|${key}`, same = drawn.slice(was.length + 1) === key;
       if (same && +was >= tall) return; // a finer one stays as it is zoomed out: drawn again smaller, it held a phone up for nothing
       busy = true;
       try {
@@ -254,7 +254,6 @@
         gl.put(c, melt);
         drawn = want;
         meltAt = melt ? performance.now() : 0;
-        meltFor = quick ? QUICK_MS : MELT_MS;
         go();
       } catch (e) { console.warn(e); drawn = want; } finally { busy = false; }
       picture(); // changed again meanwhile
@@ -287,7 +286,7 @@
         fold = CL.clamp(fold + (run.pace * dt) / FOLD_MS, 0, 1);
         if (fold !== run.to) going = true; else foldRun = null;
       }
-      if (gl && gl.melting) { const m = CL.clamp((ts - meltAt) / meltFor, 0, 1); gl.melt(m); if (m < 1) going = true; }
+      if (gl && gl.melting) { const m = CL.clamp((ts - meltAt) / MELT_MS, 0, 1); gl.melt(m); if (m < 1) going = true; }
       // a zoom is as quick as the lipstick's; the last bit no eye sees is not waited for: the sharp picture comes after it
       const k = 1 - Math.pow(1 - (zooming ? 0.25 : 0.17), dt / 16.7);
       for (const key in to) {
@@ -373,8 +372,9 @@
 
     /* ---- a change of the lettering or the logo on the flat sheet ----
        The sheet is drawn anew under it at once. What only went somewhere else, or got another size, glides there; the letters of
-       another font glide from the size the old ones had to their own while those turn into them (CL.melt), the two as one (as on
-       the lipstick: editor.js render2DCanvas); another word, colour or picture takes the old one's place where it belongs. */
+       another font are there at once in the old ones' place and glide from there to their own size (as on the lipstick:
+       editor.js render2DCanvas); another word or picture is there where it belongs. The old one is gone in the same moment, never seen
+       through the new. */
     /** One of them as it is drawn on a sheet, or null. */
     const drawnOn = (sheet, what) => {
       const n = sheet && sheet.querySelector(`[data-box-items] [data-box-${what}]`);
@@ -388,7 +388,7 @@
       lifts.append(s);
       return s;
     };
-    const SWAP = 140; // ms the one takes to turn into the other, as on the lipstick (editor.js render2DCanvas)
+    const COME = 140; // ms one that was not there takes to come, or to go
     /** They are where they go: drawn on the sheet itself again. */
     function land(what) {
       (what ? [what] : Object.keys(moves)).forEach((n) => {
@@ -428,27 +428,22 @@
       if (!m && same && from && to && Object.keys(to).every((n) => Math.abs(to[n] - from[n]) < 0.01)) return;
       delete moves[what];
       const turns = !same && own && from && what === 'text' && before.looks.words === now.looks.words; // only its font is another
-      if (!own || !to) { const s = m ? m.s : old && lift(old); if (s) CL.fade(s, 1, 0, SWAP, () => s.remove()); return; }
+      if (!own || !to) { const s = m ? m.s : old && lift(old); if (s) CL.fade(s, 1, 0, COME, () => s.remove()); return; }
       // a picture is not loaded again: the one drawn before goes there
-      const glides = (same || turns) && !!from, keep = same && glides && what === 'logo' && (m || old), base = keep ? (m ? m.base : from) : to;
-      let s = keep ? (m ? m.s : lift(old)) : lift(own.cloneNode(true));
-      const last = !keep && (m ? m.s : !same && old && lift(old));
-      if (last) {
-        // the old one, itself perhaps still on its way out of another, lies in the new one's place and glides as one with it
-        const here = s;
-        s = CL.h('div.box-pair', null, last, here);
-        lifts.append(s);
-        if (glides) put(last, m ? m.base : from, to, true);
-        CL.melt(last, here, SWAP);
-      } else if (!from) CL.fade(s, 0, 1, SWAP);
+      const glides = (same || turns) && !!from;
+      if (from && !glides) { if (m) m.s.remove(); own.style.visibility = ''; return; } // another one: there on the sheet itself
+      const keep = same && glides && what === 'logo' && (m || old), base = keep ? (m ? m.base : from) : to;
+      const s = keep ? (m ? m.s : lift(old)) : lift(own.cloneNode(true));
+      if (m && !keep) m.s.remove();
+      if (!from) CL.fade(s, 0, 1, COME);
       own.style.visibility = 'hidden';
       moves[what] = { s, own, base, from: from || to, to, glides, turns, t0: performance.now() };
       if (glides) put(s, base, moves[what].from, turns); // before the next paint: it never shows at its end first
     }
     /** What they look like, wherever they stand. */
-    const lookOf = ({ text: x, logo: g }) => ({ text: x ? JSON.stringify([x.content, x.font, x.weight, x.italic, x.spacing, x.color]) : '', logo: g ? `${g.src}` : '', words: x ? `${x.content}|${x.color}` : '' });
-    /** … and where they stand: whether the lettering or the logo is another one, or elsewhere. */
-    const spots = (at, k) => JSON.stringify([k.text, k.logo, ...['text', 'logo'].map((n) => at && at[n] && [at[n].area, at[n].angle])]);
+    const lookOf = ({ text: x, logo: g }) => ({ text: x ? JSON.stringify([x.content, x.font, x.weight, x.italic, x.spacing]) : '', logo: g ? `${g.src}` : '', words: x ? x.content : '', ink: x ? x.color : '' });
+    /** The lettering or the logo is another one than the one on show, or stands elsewhere. */
+    const other = (at, k) => ['text', 'logo'].some((n) => marks[n] && at[n] && JSON.stringify([k[n], at[n].area, at[n].angle]) !== JSON.stringify([looks[n], marks[n].area, marks[n].angle]));
     /** What a pointer is on: { what, corner }, the one in the frame first, then the lettering, the logo, the words on the back. */
     function under(e) {
       if (!byHand() || !L) return null;
@@ -656,7 +651,7 @@
     }
     return {
       el,
-      /** Shows this box. fade: the old print melts into the new one. live: more of these come, something is being dragged. */
+      /** Shows this box. fade: the old colours melt into the new ones. live: more of these come, something is being dragged. */
       set(design, modelId, { href, fade = false, live = false } = {}) {
         clearTimeout(hasty);
         const wait = live ? 180 : fade && mode === '2d' && fold === 0 ? 700 : 0;
@@ -671,11 +666,12 @@
         }
         const html = CL.box.sheetSVG(design, modelId, href), old = print.firstElementChild, soft = fade && !still() && old && old.animate;
         const before = { sheet: old, marks, looks }, next = CL.box.marks(design, modelId), ground = html.slice(0, html.indexOf(CL.box.ITEMS));
-        art = { box: JSON.parse(JSON.stringify(design)), key: JSON.stringify(design), fade, quick: spots(next, lookOf(design)) !== spots(marks, looks) };
+        const swap = other(next, lookOf(design)), ink = lookOf(design).ink === looks.ink;
+        art = { box: JSON.parse(JSON.stringify(design)), key: JSON.stringify(design), fade: fade && !swap }; // (what is another one is not to be seen through the old)
         if (carry) { carry = null; guide(null, false); el.classList.remove('is-carrying'); } // drawn anew under the hand (undo): let go
         if (print._html !== html) {
           // only the lettering or the logo changed, and the sheet lies there to be seen: they go by themselves
-          const alone = soft && mode === '2d' && fold === 0 && print._ground === ground;
+          const alone = soft && mode === '2d' && fold === 0 && print._ground === ground && (swap || ink);
           if (!alone) land();
           print._html = html;
           print._ground = ground;
@@ -687,7 +683,7 @@
             ['text', 'logo'].forEach((what) => send(what, print.firstElementChild, before, { marks, looks }));
             old.remove();
             if (Object.keys(moves).length && !moveRaf) step();
-          } else if (soft) old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: art.quick ? 200 : 260, easing: 'ease', fill: 'forwards' }).finished.then(() => old.remove(), () => {});
+          } else if (soft && !swap) old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MELT_MS, easing: 'ease', fill: 'forwards' }).finished.then(() => old.remove(), () => {});
           else if (old) old.remove();
         } else { marks = next; looks = lookOf(design); }
         paintFrame();
@@ -740,8 +736,9 @@
   };
 
   /** Photos of the box as the stage shows it (the same paper, folded, at the same angle):
-   *  shoot(box, modelId, { k, backdrop }) → a 2D canvas W x H, the box in its middle, k px to the mm. */
-  CL.studio.boxBooth = async function (W, H) {
+   *  shoot(box, modelId, { k, backdrop }) → a 2D canvas W x H, the box in its middle, k px to the mm; where the browser can
+   *  make them, a list: it and its looks beside the middle one of a row whose card is `card` px wide (CL.booth.beside). */
+  CL.studio.boxBooth = async function (W, H, card) {
     await CL.loadThree();
     const gl = paper(document.createElement('canvas'));
     gl.size(W / 2, H / 2); // the paper is drawn at twice its size
@@ -767,7 +764,8 @@
         g.fillRect(-1, -1, 2, 2);
         g.restore();
         g.drawImage(gl.gl.domElement, 0, 0, W, H);
-        return out;
+        const more = card ? CL.booth.beside(out, card) : [];
+        return more.length ? [out, ...more] : out;
       },
       dispose: () => gl.close(),
     };

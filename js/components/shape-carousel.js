@@ -8,13 +8,14 @@
    In the Studio the lipstick itself carries over: it leaves the stage and shrinks into the photo in the middle
    while that photo comes up around it, and it goes back the same way.
 
-   CL.shapeCarousel({ onPick, onNext, label, caption, tall, wait }) → { el, open, close, step, land, photo, order, still, warm, dispose }
+   CL.shapeCarousel({ onPick, onNext, label, caption, tall, wait, live }) → { el, open, close, step, land, photo, order, still, warm, dispose }
      el        the element, for the page
      label     what the row is, for a screen reader (the shapes, if left out)
      caption(m)  the two lines under the photo in the middle: [name, size] (the shape's own, if left out)
      tall(m)   how tall the thing in photo m is, in mm (the container, if left out): the tallest fills TALL of its photo
      wait      ms: a row that opens before the photos beside the middle one are there keeps the others behind it
                until they are, this long at most once the lipstick has come (a row that shows nothing but photos)
+     live      the others are in their own colours too, and a photo that no longer shows the thing as it is goes at once
      onPick(id)  another shape stands in the middle and the row has come to rest
      onNext()    the photo in the middle was pressed
      open(id, stage)  shows the row with this shape in the middle; already open, it moves there (undo)
@@ -32,7 +33,7 @@
                stay as in its photo (from z 0.14 on), so it takes over from the photo at once
      step(n)   n shapes on
      land()    does not wait for the row to come to rest: onPick now, if there is anything to pick
-     photo(id, url, old)  the photo of a shape (3:4), or a list: it and its three other looks, ready made (js/render/photo-worker.js). old: it does not show the lipstick as it is now, so it stays
+     photo(id, url, old)  the photo of a shape (3:4), or a list: it and its three other looks, ready made (CL.booth.beside), as addresses or as canvases. old: it does not show the lipstick as it is now, so it stays
                grey even in the middle; url null: the one there has become old. Resolves false if the picture
                could not be shown
      order(id) the shapes, the one in the middle first (this one while closed); still(loose): null while closed, else
@@ -56,7 +57,7 @@
   // tallest one is there, as a share of the photo's height
   const TALL = 0.6627;
 
-  CL.shapeCarousel = ({ onPick, onNext, label: what, caption, tall, wait }) => {
+  CL.shapeCarousel = ({ onPick, onNext, label: what, caption, tall, wait, live }) => {
     const { MODELS } = CL.models, N = MODELS.length, heights = MODELS.map(tall || ((m) => m.h)), tallest = Math.max(...heights);
     const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     const wrap = (d) => ((d % N) + N * 1.5) % N - N / 2; // the short way round, -6 … 6
@@ -73,7 +74,7 @@
     const label = CL.h('div.shape-label', null, name, size);
     const back = CL.h('div.shape-back');
     const row = CL.h('div.shape-row', { 'aria-hidden': 'true' }, cards.map((c) => c.el), label);
-    const el = CL.h('div.shape-step.is-off', { tabindex: '0', role: 'slider', 'aria-label': what || t('flow.pickShape'), 'aria-valuemin': '1', 'aria-valuemax': String(N) }, back, row);
+    const el = CL.h('div.shape-step.is-off' + (live ? '.is-live' : ''), { tabindex: '0', role: 'slider', 'aria-label': what || t('flow.pickShape'), 'aria-valuemin': '1', 'aria-valuemax': String(N) }, back, row);
 
     let on = false, width = 0, gap = 0, room = 0, middle = 0; // px: a large photo, the space between two, the middle to the edge, the row's middle from the top
     let pos = 0, vel = 0, goal = 0; // which shape is in the middle; it runs on past 11, and below 0
@@ -342,14 +343,14 @@
       const i = at(id), c = cards[i], turn = ++c.turn;
       if (!url) {
         c.fresh = false;
-        c.looks[0].replaceChildren(); // grey until its new photo is there
+        if (live) { c.looks.forEach((look) => look.replaceChildren()); c.el.classList.add('is-blank'); } else c.looks[0].replaceChildren(); // grey until its new photo is there
         return;
       }
       // a photo comes in from the edge in its blurred look, which may be a moment late; no frame waits for it
       const src = [].concat(url);
-      const imgs = c.looks.map((look, j) => (old && !j ? null : CL.h(j && src[j] ? 'img.is-made' : 'img', { alt: '', draggable: 'false', decoding: j < 2 ? 'sync' : 'async', src: src[j] || src[0] })));
+      const imgs = c.looks.map((look, j) => (old && !j ? null : src[j] && src[j].getContext ? Object.assign(src[j], { className: 'is-made' }) : CL.h(j && src[j] ? 'img.is-made' : 'img', { alt: '', draggable: 'false', decoding: j < 2 ? 'sync' : 'async', src: src[j] || src[0] })));
       // a picture the browser would not decode ahead (it happens on a busy machine) is shown as soon as it has loaded
-      try { await imgs[1].decode(); } catch (e) {
+      if (imgs[1].decode) try { await imgs[1].decode(); } catch (e) {
         const there = await new Promise((r) => { const img = imgs[1]; if (img.complete) r(img.naturalWidth > 0); else { img.onload = () => r(true); img.onerror = () => r(false); } });
         if (!there) return false;
       }
@@ -362,7 +363,7 @@
       if (whole) c.pics.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease' });
       imgs.forEach((img, j) => {
         if (!img) return;
-        const under = [...c.looks[j].children], bare = () => under.forEach((n) => n.remove());
+        const under = [...c.looks[j].children], bare = () => under.forEach((n) => { n.remove(); if (n.getContext) n.width = 0; }); // (its memory is free at once)
         c.looks[j].append(img);
         if (held || whole || calm() || !on) bare();
         else img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease' }).onfinish = bare;

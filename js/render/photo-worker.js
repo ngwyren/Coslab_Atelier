@@ -33,21 +33,6 @@ function lay(picture) {
   return c;
 }
 
-/* The photo as it stands beside the middle one: grey, blurred, more blurred (shape-carousel.js, LOOKS; the page's own way
-   to make them is the filters of .shape-look in css/editor.css, which it had to draw as the row came up): [how wide,
-   the blur on the screen in px]. The blurred ones run out over their edges, a tenth of the width on each side. */
-const LOOKS = [[600, 0], [300, 5], [150, 14]];
-function looks(shot, card) {
-  return LOOKS.map(([w, blur]) => {
-    const edge = blur ? w / 10 : 0, h = (w * shot.height) / shot.width, c = canvas(w + 2 * edge, Math.round(h + 2 * edge)), g = c.getContext('2d');
-    g.filter = `grayscale(1) brightness(0.92)${blur ? ` blur(${(blur * w) / card}px)` : ''}`;
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(shot, edge, edge, w, h);
-    return c;
-  });
-}
-const filters = 'filter' in OffscreenCanvasRenderingContext2D.prototype;
-
 let queue = Promise.resolve();
 self.onmessage = ({ data }) => {
   queue = queue.then(async () => {
@@ -55,7 +40,7 @@ self.onmessage = ({ data }) => {
       if (!booth) { open(data); self.postMessage({ id: data.id }); return; }
       art = Object.fromEntries(Object.entries(data.art).map(([part, picture]) => [part, lay(picture)]));
       const shot = await booth.shoot(data.design, data.opts);
-      const all = [shot, ...(filters ? looks(shot, data.card) : [])];
+      const all = [shot, ...CL.booth.beside(shot, data.card, 'grayscale(1) brightness(0.92)')];
       // (JPEG and PNG are made many times sooner than WebP; the blurred ones have clear edges)
       const files = await Promise.all(all.map((c, i) => c.convertToBlob(i < 2 ? { type: 'image/jpeg', quality: 0.95 } : { type: 'image/png' })));
       self.postMessage({ id: data.id, files });

@@ -93,8 +93,8 @@
 
   // The 3D view and the export, for the Studio and for the pictures and files the other pages make
   const MAKER = [
-    'js/render/parsers.js?v=1',
-    'js/render/preview3d.js?v=126',
+    'js/render/parsers.js?v=2',
+    'js/render/preview3d.js?v=127',
     'js/render/print-guide.js?v=1',
     'js/render/exporter.js?v=32',
   ];
@@ -114,20 +114,21 @@
   // when it changes, as for the scripts in index.html). Other pages do not pay for them: about 100 KB
   // compressed that every visit used to download and parse before the home page could start
   const STUDIO = [
+    'js/render/light.js?v=1',
     'js/render/box.js?v=22',
-    'js/render/booth.js?v=3',
-    'js/render/hq-render.js?v=189',
+    'js/render/booth.js?v=4',
+    'js/render/hq-render.js?v=190',
     'js/render/logo-vector.js?v=4',
     'js/components/pantone-picker.js?v=23',
     'js/studio/fields.js?v=1',
     'js/studio/leave-dialog.js?v=8',
     'js/studio/tour.js?v=4',
     'js/studio/fit.js?v=5',
-    'js/studio/first-paint.js?v=3',
-    'js/studio/shape-photos.js?v=14',
-    'js/studio/box-stage.js?v=22',
-    'js/studio/box-panel.js?v=17',
-    'js/pages/editor.js?v=225',
+    'js/studio/first-paint.js?v=4',
+    'js/studio/shape-photos.js?v=15',
+    'js/studio/box-stage.js?v=23',
+    'js/studio/box-panel.js?v=18',
+    'js/pages/editor.js?v=226',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {

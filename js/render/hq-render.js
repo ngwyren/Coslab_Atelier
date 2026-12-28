@@ -17,7 +17,7 @@
       import(new URL('vendor/pathtracer/three.module.js', document.baseURI).href),
       // ?v=: the copy here is patched (NaN test that survives Safari's GPU, see the file); a phone
       // holding the unpatched one rendered clear and glossy parts black
-      import(new URL('vendor/pathtracer/three-gpu-pathtracer.module.js?v=2', document.baseURI).href),
+      import(new URL('vendor/pathtracer/three-gpu-pathtracer.module.js?v=3', document.baseURI).href),
       import(new URL('vendor/pathtracer/Pass.js', document.baseURI).href),
       import(new URL('vendor/pathtracer/three-mesh-bvh.module.js', document.baseURI).href),
     ]).finally(() => { if (prev === undefined) delete window.__THREE__; else window.__THREE__ = prev; })
@@ -74,164 +74,29 @@
     studioF: { file: 'studio_small_08', turn: Math.PI, level: 1.08, warm: true },
   };
 
-  const hdris = new Map(); // file -> Promise<{ w, h, rgb }>
-  const loadHDR = (file) => {
-    if (!hdris.has(file)) {
-      // read off the page (js/render/parsers.js): here it held the page about 0.1 s
-      const job = CL.parseFile('hdr', `assets/hdri/${file}.hdr`);
-      job.catch(() => hdris.delete(file));
-      hdris.set(file, job);
+  const lights = new Map(); // look and angle → Promise<a light> (js/render/light.js)
+  /** The studio light of a look for a camera turned by `facing`, worked out off the page and kept for the next render; plain light when its
+   *  picture cannot be loaded. */
+  function lightOf(look, facing) {
+    const key = `${look} ${facing}`;
+    if (!lights.has(key)) {
+      const { file, turn, level, warm } = LOOKS[look];
+      lights.set(key, CL.parseFile('light', `assets/hdri/${file}.hdr`, { turn, level, warm, facing })
+        .catch((e) => { console.warn(e); lights.delete(key); return CL.light.plain(facing); }));
+      if (lights.size > 3) lights.delete(lights.keys().next().value);
     }
-    return hdris.get(file);
-  };
-
-  // Dark flags: to the left and right, out of frame, the wall gives off much less light (as black
-  // cards do in a studio). A white part then gets a darker edge and clear plastic a darker rim,
-  // which is what lets either be read against a light backdrop. FLAG is the light the wall keeps
-  // there; between the two angles (from straight behind the product, radians) it fades down to it.
-  // Kept fairly light: darker flags showed as black arcs on the rounded rim of a clear cap.
-  const FLAG = 0.7, FLAG_FROM = 0.5, FLAG_TO = 1.15;
-  const flag = (a) => { const t = CL.clamp((a - FLAG_FROM) / (FLAG_TO - FLAG_FROM), 0, 1); return 1 - (1 - FLAG) * t * t * (3 - 2 * t); };
-
-  // The backdrop's wall: how far behind the product it stands and how high it is (in tube heights),
-  // and how much of the circle it takes.
-  const SWEEP = { rad: 5, wall: 2.5, span: Math.PI * 1.1 };
-
-  /** How much light a panorama throws on a level floor: { all } as one brightness (1 = an even sky
-   *  of brightness 1) and { rgb } for each colour. The renderer reads the rows from the ground
-   *  (first) up to straight overhead (last). Given the camera's angle, the part of the panorama
-   *  that the backdrop wall hides is left out, and { wall } says how much of the sky that is. */
-  const floorLight = (data, W, H, facing) => {
-    const s = [0, 0, 0], top = Math.atan(SWEEP.wall / SWEEP.rad), front = Math.PI / 2 - (facing || 0);
-    const edge = Math.cos(Math.PI - SWEEP.span / 2);
-    let wall = 0;
-    for (let y = H >> 1; y < H; y++) {
-      const up = ((y + 0.5) / H - 0.5) * Math.PI, k = Math.sin(up) * Math.cos(up);
-      for (let x = 0; x < W; x++) {
-        if (facing != null && up < top) {
-          const c = Math.cos(((x + 0.5) / W) * Math.PI * 2 - Math.PI - front);
-          if (c < edge) { wall += k * flag(Math.acos(CL.clamp(-c, -1, 1))); continue; } // the wall is in the way: it counts with its own (flagged) glow
-        }
-        const i = (y * W + x) * 4;
-        s[0] += data[i] * k; s[1] += data[i + 1] * k; s[2] += data[i + 2] * k;
-      }
-    }
-    const unit = (2 * Math.PI) / (W * H), rgb = s.map((v) => v * unit);
-    return { all: 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2], rgb, wall: wall * unit };
-  };
-
-  /** One soft light from above, on the camera's left: it is what throws the light, soft-edged
-   *  shadow beside the product. It stands high, so the sides of a container never mirror it.
-   *  Its strength is a set share of the light the panorama itself throws on the floor. */
-  const KEY_UP = 0.96, KEY_SIDE = 1.0, KEY_SOFT = [0.2, 0.5], KEY_SHARE = 0.35; // radians, and its share
-  function addKey(data, W, H, facing) {
-    const front = Math.PI / 2 - facing, sky = floorLight(data, W, H).all;
-    const cE = Math.cos(KEY_UP), sE = Math.sin(KEY_UP), c0 = Math.cos(KEY_SOFT[0]), c1 = Math.cos(KEY_SOFT[1]);
-    const lobe = new Float32Array(W * H);
-    let own = 0;
-    for (let y = H >> 1; y < H; y++) { // the half that is overhead (rows run from the ground up)
-      const up = ((y + 0.5) / H - 0.5) * Math.PI, cu = Math.cos(up), su = Math.sin(up);
-      for (let x = 0; x < W; x++) {
-        const rel = ((x + 0.5) / W) * Math.PI * 2 - Math.PI - front; // angle from the camera, positive = left
-        const t = CL.clamp((cu * cE * Math.cos(rel - KEY_SIDE) + su * sE - c1) / (c0 - c1), 0, 1);
-        if (!t) continue;
-        lobe[y * W + x] = t * t * (3 - 2 * t); // full in the middle, fading to nothing at its edge
-        own += lobe[y * W + x] * su * cu;
-      }
-    }
-    own *= (2 * Math.PI) / (W * H); // what the lobe throws on the floor at strength 1
-    const k = own > 0 ? (KEY_SHARE * sky) / own : 0;
-    for (let i = 0; i < lobe.length; i++) {
-      if (!lobe[i]) continue;
-      const v = lobe[i] * k, j = i * 4;
-      data[j] += v; data[j + 1] += v; data[j + 2] += v;
-    }
+    return lights.get(key);
   }
-
-  const panorama = (T, data, W, H, facing) => {
-    const tex = new T.DataTexture(data, W, H, T.RGBAFormat, T.FloatType);
+  async function studioEnv(T, look, facing = 0) {
+    const { w, h, data, tables, floor } = await lightOf(look, facing);
+    const tex = new T.DataTexture(data, w, h, T.RGBAFormat, T.HalfFloatType);
     tex.mapping = T.EquirectangularReflectionMapping;
     tex.minFilter = tex.magFilter = T.LinearFilter;
     tex.needsUpdate = true;
-    tex.userData.floor = floorLight(data, W, H, facing); // the set is balanced against it
+    tex.tables = tables; // read by the tracer library (vendor/pathtracer, "COSLAB patch")
+    tex.userData.floor = floor; // the set is balanced against it
     return tex;
-  };
-
-  /** Plain studio light (no file needed): an even, soft sky, a little brighter overhead. Used when
-   *  the studio picture cannot be loaded. */
-  function plainEnv(T, facing) {
-    const W = 128, H = 64, data = new Float32Array(W * H * 4);
-    for (let y = 0; y < H; y++) {
-      const up = ((y + 0.5) / H - 0.5) * Math.PI; // rows run from the ground to straight overhead
-      const l = 1.12 + 0.12 * Math.sin(Math.max(up, 0));
-      for (let x = 0; x < W; x++) {
-        const i = (y * W + x) * 4;
-        data[i] = data[i + 1] = data[i + 2] = l;
-        data[i + 3] = 1;
-      }
-    }
-    addKey(data, W, H, facing);
-    return panorama(T, data, W, H, facing);
   }
-
-  /** Studio light for one look, as an HDR panorama turned to keep its place relative to the camera.
-   *  The picture is levelled to one overall brightness, its colour cast is mostly taken out (so
-   *  Pantone colours stay true) and bare lamps are capped (no sparkle noise).
-   *  It is hung upside down on purpose: the file's first row (the studio ceiling) goes in as the
-   *  renderer's ground row. The studio's floor, one broad and even bounce, becomes the light from
-   *  above, and the lamps end up below the set, where the floor hides them. That is what gives the
-   *  soft, streak-free light; the right way up, bare lamps mirror in every glossy cap. */
-  async function studioEnv(T, look, facing = 0) {
-    let src;
-    try { src = await loadHDR(LOOKS[look].file); } catch (e) { console.warn(e); return plainEnv(T, facing); }
-    const { w, h, rgb } = src, data = new Float32Array(w * h * 4);
-    const lum = new Float32Array(w * h);
-    let sum = 0, wt = 0;
-    for (let y = 0; y < h; y++) {
-      const k = Math.cos((0.5 - (y + 0.5) / h) * Math.PI);
-      for (let x = 0; x < w; x++) {
-        const o = (y * w + x) * 3, l = 0.2126 * rgb[o] + 0.7152 * rgb[o + 1] + 0.0722 * rgb[o + 2];
-        lum[y * w + x] = l; sum += Math.min(l, 50) * k; wt += k;
-      }
-    }
-    // level by the room, not by its lamps: average again with everything far above the first average held down
-    const m0 = sum / wt || 1;
-    let s2 = 0;
-    for (let y = 0; y < h; y++) {
-      const k = Math.cos((0.5 - (y + 0.5) / h) * Math.PI);
-      for (let x = 0; x < w; x++) s2 += Math.min(lum[y * w + x], m0 * 2) * k;
-    }
-    const gain = ENV_LEVEL / (s2 / wt || 1), cap = ENV_LEVEL * 14;
-    // the camera sits at panorama angle (PI/2 - facing); bring the look's own front there
-    const shift = Math.round(((LOOKS[look].turn - (Math.PI / 2 - facing)) / (Math.PI * 2)) * w);
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const sx = (((x + shift) % w) + w) % w, o = (y * w + sx) * 3, i = (y * w + x) * 4;
-        const l = lum[y * w + sx], s = gain * (l * gain > cap ? cap / (l * gain) : 1);
-        for (let c = 0; c < 3; c++) data[i + c] = s * (l * ENV_GREY + rgb[o + c] * (1 - ENV_GREY));
-        data[i + 3] = 1;
-      }
-    }
-    // same tone in every studio: scale so the total light of the room, lamps included, is equal
-    // (that is what sets the brightness of the backdrop); only highlights and shadow then differ
-    let fl = 0, fw = 0;
-    for (let y = 0; y < h; y++) {
-      const k = Math.cos((0.5 - (y + 0.5) / h) * Math.PI);
-      for (let x = 0; x < w; x++) fl += data[(y * w + x) * 4 + 1] * k;
-      fw += k * w;
-    }
-    const tone = (ENV_TONE * (LOOKS[look].level || 1)) / (fl / fw || 1);
-    for (let i = 0; i < data.length; i += 4) { data[i] *= tone; data[i + 1] *= tone; data[i + 2] *= tone; }
-    addKey(data, w, h, facing);
-    // a warm look: the light itself turns warm (the floor is balanced against the light's colour, so the
-    // backdrop still shows one colour)
-    const tint = LOOKS[look].warm ? WARM_LIGHT : [1, 1, 1];
-    if (LOOKS[look].warm) for (let i = 0; i < data.length; i += 4) { data[i] *= tint[0]; data[i + 1] *= tint[1]; data[i + 2] *= tint[2]; }
-    return panorama(T, data, w, h, facing);
-  }
-  const ENV_LEVEL = 0.95; // first rough levelling of a studio picture (sets where lamps are capped)
-  const ENV_TONE = 1.0; // average light every look is scaled to: the shared, bright tone
-  const ENV_GREY = 0.75; // how much of the studio's own colour cast is removed (a little warmth stays)
 
   // Backdrop paper gives off its own even light, so wall and floor show exactly one colour under
   // any studio (a sweep that is only lit goes darker up the wall and to one side). PAPER_SHADOW:
@@ -251,21 +116,14 @@
     }
     return new T.Color(c[0] + 0.04, c[1] + 0.04, c[2] + 0.04); // the mapping takes 0.04 off first
   }
-  // Warm looks: how much each colour of the light is turned (its brightness stays), and the warm,
-  // soft grey-cream the backdrop is shown in. PLAIN_PAPER: the light warm grey of the other looks
-  // (a shade under white, so that white parts stand out from it). WHITE_PAPER: the warmer cream
-  // put behind a product that is itself white.
-  const WARM_LIGHT = [1.01, 1, 0.975], WARM_PAPER = '#e6e3de', PLAIN_PAPER = '#e8e6e2', WHITE_PAPER = '#e5dfd4';
-
   /** A grey map of values from 0 to 1 (u, v run 0..1), stored so the renderer reads them back as they are. */
   function greyMap(T, w, h, value) {
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
-    const ctx = c.getContext('2d'), img = ctx.createImageData(w, h);
+    const ctx = c.getContext('2d'), img = ctx.createImageData(w, h), px = new Uint32Array(img.data.buffer);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const lin = CL.clamp(value((x + 0.5) / w, (y + 0.5) / h), 0, 1);
-      const v = Math.round(255 * (lin <= 0.0031308 ? lin * 12.92 : 1.055 * Math.pow(lin, 1 / 2.4) - 0.055));
-      img.data.set([v, v, v, 255], (y * w + x) * 4);
+      px[y * w + x] = 0xff000000 | (Math.round(255 * (lin <= 0.0031308 ? lin * 12.92 : 1.055 * Math.pow(lin, 1 / 2.4) - 0.055)) * 0x10101);
     }
     ctx.putImageData(img, 0, 0);
     const map = new T.CanvasTexture(c);
@@ -281,7 +139,7 @@
     return [greyMap(T, 256, 256, (u, v) => albedo * lit(u, v)), greyMap(T, 256, 256, (u, v) => 1 - share * lit(u, v))];
   }
 
-  // Clear plastic: clear all the way through. Its edges show because of the dark flags (see FLAG).
+  // Clear plastic: clear all the way through. Its edges show because of the dark flags (FLAG in js/render/light.js).
   const ACRYLIC = { transmission: 1, ior: 1.49, roughness: 0.03, metalness: 0, thickness: 0.3 };
   const FINISH = {
     gloss: { roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03 },
@@ -482,8 +340,9 @@
     return tex;
   }
 
-  async function buildScene(T, design, backdrop, facing = 0, light = { rgb: [1, 1, 1], wall: 0 }, size = 1, box = null, shot = 'set', calm) {
-    const I = CL.Preview3D.internals;
+  /** The set and what stands in it. calm(): waited for between its longer pieces. */
+  async function buildScene(T, design, backdrop, facing, light, size, box, shot = 'set', calm) {
+    const I = CL.Preview3D.internals, { SWEEP, flag } = CL.light;
     const L = CL.models.layout(design.model);
     const m = L.model;
     const raw = await I.loadModel(m.id);
@@ -528,7 +387,8 @@
       inside(new T.LatheGeometry(prof, 128), { color: new T.Color(P.base.product.color), roughness: 0.22, clearcoat: 0.5, clearcoatRoughness: 0.1 });
     }
 
-    [['body', P.base, 'base', 0, m.seam, m.artBody], ['cap', P.cap, 'cap', m.seam, m.h, m.artCap]].forEach(([key, part, texKey, y0, y1, art]) => {
+    for (const [key, part, texKey, y0, y1, art] of [['body', P.base, 'base', 0, m.seam, m.artBody], ['cap', P.cap, 'cap', m.seam, m.h, m.artCap]]) {
+      await calm();
       const clear = I.isClear(part);
       // an opaque part has the slot at the seam closed and a fine groove in its place (seamGroove in
       // preview3d.js): the render's light shows it as a fine line in a deeper tone of the colour
@@ -619,7 +479,7 @@
         g.setIndex(front);
         add(g, mat({ map: tex[texKey], transparent: true, roughness: 0.55 }));
       }
-    });
+    }
 
     if (box && shot !== 'tube') {
       const b = await CL.box.mesh(T, box, m.id);
@@ -629,6 +489,7 @@
       if (shot === 'box') scene.remove(tube);
     }
 
+    await calm();
     // photo-studio sweep: a round floor that curves up into a wall behind the product (seen from
     // the camera), so there is no horizon line; the front is open to the studio light
     const TH = I.TUBE_H, rad = TH * SWEEP.rad, cove = TH, wallH = TH * SWEEP.wall;
@@ -802,11 +663,30 @@
     await breathe();
     ({ scene, textures } = await buildScene(T, design, backdrop, facing, env.userData.floor, opts.size || 1, opts.box, opts.shot, breathe));
     await breathe();
+    // The tracer wants a tangent at every point, for bump maps, which nothing here has: worked out by the library they held the page 0.1 s
+    scene.traverse(({ geometry: g }) => { if (g) g.setAttribute('tangent', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 4), 4)); });
     if (opts.dress) opts.dress(scene, T, facing); // something of the caller's own in the set (tools/render/render.js)
     scene.environment = env;
     scene.background = paperLight(T, backdrop); // same as the wall, should the frame ever look past it
 
+    // The tracer draws its table of numbers as it is made, with a small shader of its own: that one is compiled first, in the
+    // background (made in place it held the page a fifth of a second and more)
+    linear = new T.WebGLRenderTarget(1, 1); // stands for the tracer's own picture: linear colours, no tone mapping
+    /** Has a mesh's shader compiled for such a picture: resolves when it is ready, or everything here has been taken away. */
+    const compile = (mesh) => {
+      const was = renderer.getRenderTarget();
+      let asked = [];
+      renderer.setRenderTarget(linear);
+      try { asked = [...renderer.compile(mesh)]; } finally { renderer.setRenderTarget(was); }
+      // (asked by hand: the renderer's own wait trips over a shader taken away meanwhile, a render called off)
+      const ready = () => gone || asked.every((m) => { const p = renderer.properties.get(m).currentProgram; return !p || p.isReady(); });
+      return new Promise((done) => { (function ask() { if (ready()) done(); else setTimeout(ask, 30); })(); });
+    };
+    const numbers = new Pass.FullScreenQuad(new PT.SobolNumbersMaterial());
+    await compile(numbers._mesh);
+    await breathe();
     pt = new PT.WebGLPathTracer(renderer);
+    numbers.material.dispose();
     // phones and other small GPUs: the same light and print sharpness as a computer (the picture must
     // look the same), only traced in smaller pieces so each one stays short for their GPU
     const weak = weakDevice();
@@ -850,15 +730,8 @@
     // background, for the picture it is drawn into. The page stays free meanwhile.
     {
       const tracer = pt._pathTracer, mat = tracer.material;
-      linear = new T.WebGLRenderTarget(1, 1); // stands for the tracer's own picture: linear colours, no tone mapping
       tracer.compileMaterial = () => {
-        const was = renderer.getRenderTarget();
-        let asked = [];
-        renderer.setRenderTarget(linear);
-        try { asked = [...renderer.compile(tracer._fsQuad._mesh)]; } finally { renderer.setRenderTarget(was); }
-        // (asked by hand: the renderer's own wait trips over a shader taken away meanwhile, a render called off)
-        const ready = () => gone || asked.every((m) => { const p = renderer.properties.get(m).currentProgram; return !p || p.isReady(); });
-        const mine = new Promise((done) => { (function ask() { if (ready()) done(); else setTimeout(ask, 30); })(); });
+        const mine = compile(tracer._fsQuad._mesh);
         compiled = brewing = mine;
         mine.then(() => { if (brewing === mine) brewing = null; });
         return mine;
@@ -1066,7 +939,7 @@
    *  browser can make them there the grey and the two blurred ones of the row, for a card `card` px wide on the screen. */
   function awayBooth(W, H, card) {
     const from = (name) => [...document.scripts].map((el) => el.src).find((src) => src.includes(`/js/${name}.js`));
-    const worker = new Worker(new URL('js/render/photo-worker.js?v=1', document.baseURI).href);
+    const worker = new Worker(new URL('js/render/photo-worker.js?v=2', document.baseURI).href);
     const waiting = new Map();
     let next = 0, broken = null;
     const fail = (e) => { broken = e; waiting.forEach((job) => job.reject(e)); waiting.clear(); };
@@ -1156,6 +1029,15 @@
      only the light work. It counts as a trace (a page that dies in it gets the quick picture after),
      and a Render clicked meanwhile waits for it rather than racing it for the GPU. rest(): resolves when nothing
      on the page is on its way; its longer pieces wait for that. */
+  /** What a render needs and does not need the graphics card's time for, ahead: whether there is a card at all, the tracer's own files,
+   *  the light for this design as the Studio sees it. Asked for as the Render window opened, they held its first moments up. */
+  CL.readyRender = async (design, rest) => {
+    if (!canTrace()) return;
+    await rest();
+    const [{ T }] = await Promise.all([load(), CL.loadThree()]);
+    await lightOf(setOf(design).look, aimShot(new T.PerspectiveCamera(26, 0.8, 0.1, 200), design, {}, 4, 5));
+  };
+
   let warming = null;
   function warmRender(rest) {
     if (warming || !canTrace() || job || document.hidden) return warming;

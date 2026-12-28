@@ -13,16 +13,14 @@
 
    The same serves the row of sizes of a box on its own, with a camera of its own (js/studio/box-stage.js).
 
-   CL.studio.shapePhotos({ wear, show, order, still, busy, camera, kind, stock }) → { want, later, hurry, shot, dispose }
+   CL.studio.shapePhotos({ wear, show, order, still, busy, camera, kind, stock, live }) → { want, later, hurry, shot, dispose }
      wear(id)      the design on a shape: { design, front }; front: seen straight on
-     camera(w, h)  another camera than the lipstick's: resolves { shoot(id) → a canvas, dispose() }
+     camera(w, h, card)  another camera than the lipstick's: resolves { shoot(id) → a canvas, or a list of them (it and its
+                   three looks beside the middle one, for a card `card` px wide: CL.booth.beside), dispose() }
      kind(id)      what its first photo is slow for, as a text (the lipstick's: its kind of surface)
      stock(id)     the photo a shape has until its own is taken, or null (the empty container)
-     keep          a photo of the look before stays until the new one is there (not the one in the middle, which
-                   the thing itself stands over): for photos that have no stock one
-     eager         the photos are taken as soon as nothing on the stage moves, not when the hand rests: for a
-                   camera that never holds the page up
-     format        the picture's file type (image/webp): image/jpeg is made several times sooner
+     live          the camera is quick and never holds the page up: every change is on all the photos a moment later, on phones
+                   too, and no photo of the look before is shown when the row opens (in the open row it stays until the new one is there)
      show(id, url, old) puts a photo in the row, or its four looks in a list (CL.shapeCarousel, photo) (null: the one there no longer shows the lipstick as it is; old: nor
                    does this one). May resolve false: the picture could not be shown
      order()       the shapes, the one in the middle first
@@ -31,7 +29,7 @@
      want(key)     what the lipstick looks like now, as a text: photos of another look are taken again. A promise: all
                    are there
      later(fn)     calls fn once nothing has been pressed for a moment. Not on phones: there the photos of a new
-                   look wait for the step
+                   look wait for the step (but `live`)
      hurry()       the pointer is on the step's button: what later() still has to call is called now (eager)
      shot(id)      what the lipstick's own camera takes of a shape: { design, opts } (CL.photoBooth, CL.shotPose)
    ========================================================== */
@@ -42,12 +40,13 @@
   // that shape in a kind of surface new to the camera, of the other shapes; and how long the pointer has rested
   const SOON = 350, SLOW = 600, REST = 1000, PAUSE = 150;
   const AGAIN = 800; // … before photos are taken again of a lipstick that has one: fonts and colours are tried one after another
+  const LIVE = 100; // … before a `live` camera takes them all
   const BREATH = 90; // ms between two photos the page takes in the step
   const HANDS = ['pointerdown', 'pointermove', 'wheel', 'keydown'];
   const PAPER = ['#ffffff', '#ebebea']; // the wall of the 3D stage, the middle and the corners (css: .studio-wall, .shape-step.is-own)
   const MIDDLE = 0.6627 / 2; // half the tallest one's height in the photo, as a share of the photo's (shape-carousel.js)
 
-  CL.studio.shapePhotos = ({ wear, show, order, still, busy = () => false, camera, kind, stock = CL.models.photo, keep, eager, format = 'image/webp' }) => {
+  CL.studio.shapePhotos = ({ wear, show, order, still, busy = () => false, camera, kind, stock = CL.models.photo, live }) => {
     const small = matchMedia('(hover: none) and (pointer: coarse)').matches;
     const W = innerWidth < 760 ? 720 : 900, H = (W * 4) / 3;
     const tallest = Math.max(...CL.models.MODELS.map((m) => m.h));
@@ -64,9 +63,10 @@
       return { design, opts: { backdrop: PAPER, fill: 0.66, size, lift: MIDDLE * (1 - size), yaw: front ? 0 : undefined } };
     };
     /** The page is not held up by a photo. */
-    const free = camera ? () => !!eager : () => (booth ? booth.away : CL.photoBooth.away);
+    const free = camera ? () => !!live : () => (booth ? booth.away : CL.photoBooth.away);
+    const card = small ? 0.62 * innerWidth : 430; // how wide the middle card is, about
     camera = camera || (async (w, h) => {
-      const b = await CL.photoBooth(w, h, small ? 0.62 * innerWidth : 430); // (how wide the middle card is, about)
+      const b = await CL.photoBooth(w, h, card);
       return { get away() { return b.away; }, shoot(id, rest) { const { design, opts } = shot(id); return b.shoot(design, Object.assign(opts, { rest })); }, dispose: b.dispose };
     });
     kind = kind || ((id) => made(wear(id).design));
@@ -81,8 +81,9 @@
     async function quiet(first) {
       const ready = () => {
         if (gone) return true;
+        if (CL.Preview3D && CL.Preview3D.hold) return false; // a window is open over the Studio
         const rest = still(free() || quick()), now = performance.now(), next = missing()[0];
-        if (!eager && free() && next && !urls[next]) return true; // its place in the row is empty
+        if (free() && next && !urls[next] && (!live || rest !== null)) return true; // its place in the row is empty
         if (rest !== null) return rest;
         if (document.hidden) return false;
         if (free()) return !busy();
@@ -91,14 +92,19 @@
       // after a press it is looked at a moment later: a step that is opening is open by then
       do await wait(still() === null && !free() && performance.now() - held < 500 ? 60 : 16); while (!ready());
     }
-    const drop = (list) => list.forEach((u) => URL.revokeObjectURL(u));
-    /** The picture is encoded and decoded off the page's own thread, while the next one is taken. */
-    async function develop(shot, id, look) {
-      const files = Array.isArray(shot) ? shot : [await new Promise((r) => shot.toBlob(r, format, 0.92))];
+    const drop = (list) => list.forEach((u) => { if (!u.getContext) URL.revokeObjectURL(u); });
+    async function filed(shot) {
+      const files = Array.isArray(shot) ? shot : [await new Promise((r) => shot.toBlob(r, live ? 'image/jpeg' : 'image/webp', 0.92))]; // (a JPEG is made several times sooner)
       if (!files[0]) throw new Error('no picture');
       const url = files.map((f) => URL.createObjectURL(f)), img = new Image();
       img.src = url[0];
       try { await img.decode(); } catch (e) { /* the row waits for it itself */ }
+      return url;
+    }
+    /** The picture is encoded and decoded off the page's own thread, while the next one is taken. Canvases with their looks are shown
+     *  as they are: that took five times as long as drawing them. */
+    async function develop(shot, id, look) {
+      const url = shot[0] && shot[0].getContext ? shot : await filed(shot);
       if (gone || look !== key) { drop(url); return; }
       if ((await show(id, url)) === false && (failed[id] = (failed[id] || 0) + 1) < 3) { drop(url); return; } // taken again
       if (urls[id]) drop(urls[id]);
@@ -125,7 +131,7 @@
           // rest of its own: in one go they held the page for a second and more on a first visit.
           if (!booth) {
             if (!free() && !window.THREE && CL.loadThree) { await CL.loadThree().catch(() => {}); continue; }
-            booth = await camera(W, H);
+            booth = await camera(W, H, card);
             continue;
           }
           const look = key, what = kind(id);
@@ -137,7 +143,7 @@
           await wait(still() === null || free() ? 0 : BREATH);
         }
       } catch (e) { console.warn('Shape photos:', e); }
-      if (booth && (small || gone)) { booth.dispose(); booth = null; }
+      if (booth && ((small && !live) || gone)) { booth.dispose(); booth = null; }
       running = null;
     }
 
@@ -147,23 +153,30 @@
       want(now) {
         if (now !== key) {
           key = now;
-          order().forEach((id, i) => { if (have[id] === key) show(id, urls[id]); else if (!keep || !i || !urls[id]) show(id, null); });
+          order().forEach((id) => {
+            if (!live) { show(id, have[id] === key ? urls[id] : null); return; }
+            if (have[id] === key || still() !== null || !urls[id]) return; // it is there still, or stays until the new one is
+            show(id, null);
+            drop(urls[id]);
+            delete urls[id];
+            delete have[id];
+          });
         }
         return (running = running || run());
       },
       later(fn) {
         clearTimeout(timer);
-        if (small) return;
+        if (small && !live) return;
         pending = fn;
         const look = () => {
           if (gone) return;
-          const now = performance.now(), left = urls[order()[0]] ? Math.max(AGAIN - now + held, PAUSE - now + touched) : SOON - now + held;
+          const now = performance.now(), left = live ? LIVE - now + held : urls[order()[0]] ? Math.max(AGAIN - now + held, PAUSE - now + touched) : SOON - now + held;
           if (left > 0) timer = setTimeout(look, left + 20); else { pending = null; fn(); }
         };
-        timer = setTimeout(look, SOON);
+        timer = setTimeout(look, live ? LIVE : SOON);
       },
       hurry() {
-        if (!booth || small || !pending) return; // a camera still to be set up would hold the press itself up
+        if (!booth || (small && !live) || !pending) return; // a camera still to be set up would hold the press itself up
         clearTimeout(timer);
         const fn = pending;
         pending = null;

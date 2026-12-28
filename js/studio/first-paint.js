@@ -58,6 +58,16 @@
     () => CL.h('b', { text: '∠↔', style: { fontSize: '13px' } }),
   ];
 
+  /** The export and render windows over the page, as they come up: the page blurred behind them, the window growing. On the page itself:
+   *  inside a sheet of its own there is nothing behind it to blur. */
+  const overPage = () => {
+    const win = CL.h('div.modal.ex-modal.hq-modal', null, CL.h('div.ex-preview.hq-stage'), CL.h('div.ex-side', null, CL.h('h3', { text: 'A' }), CL.h('div.hq-bar', null, CL.h('i.hq-bar-fill'))));
+    const back = CL.h('div.modal-backdrop', { inert: true, 'aria-hidden': 'true', style: { opacity: FAINT, animation: 'none', pointerEvents: 'none' } }, win);
+    document.body.append(back);
+    if (win.animate) win.animate([{ transform: 'translate(300px, -200px) scale(0.2, 0.1)', opacity: 0 }, { opacity: 1, offset: 0.35 }, { transform: 'none', opacity: 1 }], { duration: 300 });
+    return () => back.remove();
+  };
+
   const left = PIECES.slice(); // once in the life of the page
   CL.studio.firstPaint = async (rest, here, also = []) => {
     if (!left.length || document.documentElement.classList.contains('is-lite')) return; // all met, or drawn by the processor: nothing to learn
@@ -73,7 +83,7 @@
       await new Promise((r) => setTimeout(r, 120)); // the picture is made a frame or two after it is asked for
       if (away) away();
     };
-    for (const piece of also) {
+    for (const piece of [...also, overPage]) {
       await rest();
       if (!here()) return;
       await show(piece);

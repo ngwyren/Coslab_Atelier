@@ -39,6 +39,7 @@ Load order in `index.html` follows this table from top to bottom: a file only us
 | `js/render/lipstick-svg.js` | The 2D drawing; colour fades used by every view (`fadeColour`, `CLEAR_INK`) |
 | `js/render/preview3d.js` | Live 3D view |
 | `js/render/hq-render.js`, `bvh-worker.js` | Studio render (path traced), the quick and flat fallbacks |
+| `js/render/light.js`, `parsers.js`, `parse-worker.js` | Work done off the page: the studio light of a render, the model and font files |
 | `js/render/booth.js`, `photo-worker.js` | Pictures by the 3D view's renderer: the camera, and the worker that takes those of step 01 off the page |
 | `js/render/exporter.js` | PNG, JPG, SVG, PDF files |
 | `js/render/print-guide.js` | The print guideline: the page of the PDF the printer works from, 480 × 270 mm, 1:1 |

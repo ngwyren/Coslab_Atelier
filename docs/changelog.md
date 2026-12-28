@@ -4,6 +4,10 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 28/12: chỗ nối backend, độ mượt lần đầu vào
 
+- **28/12** Mở Render lần đầu trên máy mới không còn khựng: ánh sáng và shader chuẩn bị ở nền trước khi bấm.
+- **28/12** Hàng Size của hộp: đổi màu, chữ hay logo thì cả 12 ảnh đổi theo ngay, không còn chờ từng ảnh.
+- **28/12** Đổi chữ hết bóng ma: chữ cũ đi đúng lúc chữ mới tới, chuyển động giữ nguyên. Son và hộp như nhau.
+- **28/12** Bảng màu bo góc gọn lại, viền ô đang chọn hết lem. Chữ và logo chọn được đủ 45 màu (trước chỉ có 9).
 - **28/12** Mọi lời gọi máy chủ nằm trong `js/core/api.js`, mọi thứ lưu ở trình duyệt nằm trong `js/core/store.js`. Hướng dẫn: [backend.md](backend.md).
 - **28/12** `node server/local.mjs` chạy web kèm máy chủ Archive thử trên máy, `node tests/server.mjs` kiểm tra máy chủ đó. Worker chia thành từng hàm và một bảng địa chỉ.
 - **28/12** Máy mới: bớt khựng lúc vào bước Color, sang Hộp và đóng cửa sổ Render (thêm mảnh vẽ trước, bỏ nền mờ chạy theo).

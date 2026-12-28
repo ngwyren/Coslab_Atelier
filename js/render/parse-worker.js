@@ -1,5 +1,5 @@
 /* COSLAB — reads the 3D files off the page (see js/render/parsers.js). */
-importScripts('parsers.js?v=1');
+importScripts('light.js?v=1', 'parsers.js?v=2');
 
 self.onmessage = async ({ data }) => {
   const { id, kind, url, meta } = data;

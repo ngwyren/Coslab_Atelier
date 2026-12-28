@@ -110,6 +110,7 @@
             persistDraft();
             refreshAll(true);
             updateUndoRedoUI();
+            photosAhead();
           }
         }
 
@@ -121,6 +122,7 @@
             persistDraft();
             refreshAll(true);
             updateUndoRedoUI();
+            photosAhead();
           }
         }
 
@@ -1180,6 +1182,7 @@
             await rest();
             if (!here()) return;
             if (boxSide && boxFirst()) { await syncBoxPhotos(); await sizes.warm(); }
+            if (here() && CL.readyRender) await CL.readyRender(design, rest);
             // then the studio render's own shader (the long "first time" wait), with a tiny picture. It holds
             // the page up for moments of up to a third of a second, so it waits until nothing has been touched
             // for a while (never for the pointer coming to the Render button: the dialog then opened in jerks)
@@ -1357,12 +1360,13 @@
          *  from 2D). `fade`: the old tube blends into the new one. Resolves once this build is in
          *  (at once when nothing is built, or when a build already running takes this one over). */
         /** `quick`: the lettering is another, or elsewhere; the old picture goes at once, so it is not read through the new one. */
-        function show3D(fade, quick) {
+        function show3D(fade) {
           const view = preview3DInstance;
           if (!view) return Promise.resolve();
           // one build at a time, the latest wins: a knob drag asks for a tube on every move, and
           // builds that overlapped each other were thrown away after costing their full price
-          if (view._building) { view._queued = { fade: fade || !!(view._queued && view._queued.fade), quick: quick || !!(view._queued && view._queued.quick) }; return Promise.resolve(); }
+          // (one of several that is not to fade: none of them does)
+          if (view._building) { view._queued = { fade: !!fade && (!view._queued || view._queued.fade) }; return Promise.resolve(); }
           const key = JSON.stringify(design);
           if (view._shownKey === key) return Promise.resolve();
           view._shownKey = key;
@@ -1373,9 +1377,9 @@
             view._building = false;
             const q = view._queued;
             view._queued = null;
-            if (q && view === preview3DInstance) show3D(q.fade, q.quick);
+            if (q && view === preview3DInstance) show3D(q.fade);
           };
-          return (view._built = Promise.resolve(view.setDesign(design, { fade, quick })).then(done, () => done(false)));
+          return (view._built = Promise.resolve(view.setDesign(design, { fade })).then(done, () => done(false)));
         }
 
         /* ==========================================================
@@ -1438,7 +1442,7 @@
           } else document.getElementById('zoomLevelText').textContent = `${Math.round(zoomLevel * 100)}%`;
           syncViewToggle();
         }
-        /** Draws the box again; `fade`: the old print melts into the new one. Lettering is sized by its letters: with a face that
+        /** Draws the box again; `fade`: the old colours melt into the new ones. Lettering is sized by its letters: with a face that
          *  is not here yet the box stays as it was until it is, a second and a half at most (`now`: it is not waited for). `live`: something is being dragged, more of these come. */
         let boxDraw = 0, boxDrawn = false;
         function drawBox(fade, { now, live } = {}) {
@@ -1680,18 +1684,18 @@
         // layer twice for half a second. render2DCanvas() tells such a redraw by placeKey() (the design
         // without each layer's place, turn and size), reads where the layers and the blue frame stand
         // in the old picture (layerPlaces) and lets the new ones run from there (glideLayers).
-        // A text layer that only changed its face (font, weight, italic, letter spacing) glides too, and
-        // its old letters turn into the new ones on the way (lookOf, render2DCanvas): only that word changes. Other words
-        // (undo of what was typed) come in where they belong while the old ones go.
+        // A text layer that only changed its face (font, weight, italic, letter spacing) glides too: the new letters are
+        // there at once, in the old ones' place and as large, and go to their own from there. Other words (undo of what
+        // was typed) are there where they belong. The old letters are gone in the same moment: faded out over the new
+        // ones, however quickly, a word was seen twice.
         let drawnKey = ''; // placeKey() of the design as it was last drawn
-        let drawnLooks = new Map(); // layer id -> lookOf() as last drawn
+        let drawnWords = new Map(); // text layer id -> what it said as last drawn
         const LOOK = ['font', 'weight', 'italic', 'spacing'];
-        const lookOf = (d) => new Map((d.layers || []).filter((l) => l.type === 'text').map((l) => [l.id, { face: LOOK.map((k) => l.text[k]).join('|'), words: l.text.content }]));
+        const wordsOf = (d) => new Map((d.layers || []).filter((l) => l.type === 'text').map((l) => [l.id, l.text.content]));
         let drawnSpots = new Map(); // layer id -> standOf() as last drawn
-        /** Where each layer stands and what it says, whatever its colour: a picture with other words gives way to the new
-         *  one quickly, so no word is seen twice, nor is there a moment with none. */
-        const standOf = (d) => new Map((d.layers || []).map((l) => [l.id, JSON.stringify([d.model, l.part, l.x, l.y, l.rotation, l.free, l.fit, l.type === 'text'
-          ? [l.text.content, l.text.size, ...LOOK.map((k) => l.text[k])] : [l[l.type]].map((o) => o && [o.w, o.h, o.ratio, String(o.src || '').length])])]));
+        /** The shape, and where each layer stands and what it shows, whatever its colour. */
+        const standOf = (d) => new Map([['', d.model], ...(d.layers || []).map((l) => [l.id, JSON.stringify([l.part, l.x, l.y, l.rotation, l.free, l.fit, l.type === 'text'
+          ? [l.text.content, l.text.size, ...LOOK.map((k) => l.text[k])] : [l[l.type]].map((o) => o && [o.w, o.h, o.ratio, String(o.src || '').length])])])]);
         // the keys are taken out, not set to 0: a layer that just got its first `fit` would put it
         // elsewhere in the JSON and every size level faded the whole tube instead of gliding
         const omit = (o, keys) => { const c = Object.assign({}, o); keys.forEach((k) => delete c[k]); return c; };
@@ -1760,11 +1764,14 @@
               && Math.abs(p0.sx - p1.sx) + Math.abs(p0.sy - p1.sy) < 0.002) return; // it stayed
             moves.push({ el, p0, p1, home: el.getAttribute('transform') });
           };
+          const g = root.querySelector('.cl-transform-gizmo'), frame = g && stood.frame && stood.frame.at && stood.frame.id === g.getAttribute('data-gizmo-layer') ? stood.frame : null;
           root.querySelectorAll('[data-layer]').forEach((el) => {
-            try { add(el, stood.layers.get(el.getAttribute('data-layer')), el.getBBox()); } catch (err) {}
+            const id = el.getAttribute('data-layer'), from = stood.layers.get(id);
+            // the one in the blue frame goes by the frame, which hugs its letters (an element's own box is the font's: letters stuck out)
+            const held = from && frame && frame.id === id && from.m.a * from.m.d - from.m.b * from.m.c > 0;
+            try { add(el, held ? { m: from.m, box: frame.at.box } : from, held ? frameBox(g) : el.getBBox()); } catch (err) {}
           });
-          const g = root.querySelector('.cl-transform-gizmo');
-          if (g && stood.frame && stood.frame.id === g.getAttribute('data-gizmo-layer')) add(g, stood.frame.at, frameBox(g));
+          if (frame) add(g, frame.at, frameBox(g));
           if (!moves.length) return;
           const run = ++glideRun, MS = 340;
           const put = (k) => moves.forEach(({ el, p0, p1 }) => {
@@ -1806,17 +1813,15 @@
           const oldRoot = holder.querySelector('svg.canvas-svg-root:not(.canvas-ghost)');
           const blend = fadeNext && !matchMedia('(prefers-reduced-motion: reduce)').matches && oldRoot;
           // ... unless all the change did was put layers somewhere else: they glide there instead
-          const key = placeKey(design), looks = lookOf(design), spots = standOf(design);
-          const otherWords = spots.size > 0 && [...drawnSpots].some(([id, at]) => spots.get(id) !== at);
+          const key = placeKey(design), words = wordsOf(design), spots = standOf(design), had = [...drawnSpots.keys()];
+          const lost = had.some((id) => !spots.has(id));
+          // the shape, a word or a logo is another one or stands elsewhere: the old picture would show it a second time
+          const other = drawnSpots.size > 0 && (had.some((id) => spots.has(id) && spots.get(id) !== drawnSpots.get(id)) || (lost && [...spots.keys()].some((id) => !drawnSpots.has(id))));
           const stood = blend && activeView === '2d' && key === drawnKey ? layerPlaces(oldRoot) : null;
-          // the old letters of words whose face changed, to fade out over the new ones
-          const other = (id, lk, k) => drawnLooks.has(id) && drawnLooks.get(id)[k] !== lk[k];
-          if (stood) looks.forEach((lk, id) => { if (other(id, lk, 'words')) stood.layers.delete(id); }); // other words are not stretched into the old ones' place
-          const oldWords = stood ? [...looks].filter(([id, lk]) => other(id, lk, 'face') || other(id, lk, 'words'))
-            .map(([id]) => oldRoot.querySelector(`[data-layer="${id}"]`)).filter(Boolean).map((el) => ({ el: el.cloneNode(true), box: el.getBBox(), m: affine(el) })) : [];
-          drawnKey = key; drawnLooks = looks; drawnSpots = spots;
+          if (stood) words.forEach((said, id) => { if (drawnWords.has(id) && drawnWords.get(id) !== said) stood.layers.delete(id); }); // other words are not stretched into the old ones' place
+          drawnKey = key; drawnWords = words; drawnSpots = spots;
           glideRun++; glideHome = null; // a glide in flight ends with the picture it ran in
-          const oldSvg = stood ? null : blend;
+          const oldSvg = stood || other ? null : blend;
           fadeNext = false;
           // a plain copy is enough: every renderSVG has its own uid in its ids, so the new picture's
           // gradients never change the fading one (serialising and reparsing cost ~90 ms with a big logo)
@@ -1829,6 +1834,7 @@
           svgEl.classList.add('canvas-svg-root');
           if (oldRoot) oldRoot.replaceWith(svgEl);
           else holder.replaceChildren(svgEl);
+          if (other) holder.querySelectorAll('svg.canvas-ghost').forEach((g) => g.remove());
           if (ghost) {
             ghost.classList.add('canvas-ghost');
             ghost.setAttribute('aria-hidden', 'true');
@@ -1837,7 +1843,7 @@
             svgEl.after(ghost);
             if (older.length >= 2) older[older.length - 1].remove();
             const g = ghost;
-            g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: otherWords ? 200 : 480, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }).onfinish = () => g.remove();
+            g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: lost ? 200 : 480, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }).onfinish = () => g.remove();
           }
 
           // Clicking Cap or Base selects that part (when past Step 1)
@@ -2276,27 +2282,7 @@
           });
 
           if (stood) glideLayers(svgEl, stood);
-          // The old letters turn into the new ones inside the layer itself, laid over the same box: the two glide as one
-          oldWords.forEach(({ el, box, m }) => {
-            const id = el.getAttribute('data-layer'), now = svgEl.querySelector(`[data-layer="${id}"]`), at = now && inkBoxes[layerEls.indexOf(now)];
-            if (!at || !(at.width > 0) || !(at.height > 0)) return;
-            const G = () => document.createElementNS('http://www.w3.org/2000/svg', 'g'), here = G(), gone = G();
-            here.append(...[...now.childNodes].slice(1)); // (the first is the place to press)
-            gone.append(...el.childNodes);
-            let fit = svgEl.createSVGMatrix();
-            if (stood.layers.has(id)) {
-              fit.a = at.width / box.width; fit.d = at.height / box.height;
-              fit.e = at.x - fit.a * box.x; fit.f = at.y - fit.d * box.y;
-            } else fit = affine(now).inverse().multiply(m); // other words: where they stood
-            gone.setAttribute('transform', `matrix(${['a', 'b', 'c', 'd', 'e', 'f'].map((k) => CL.round(fit[k], 5)).join(' ')})`);
-            gone.setAttribute('aria-hidden', 'true');
-            gone.setAttribute('data-old-word', '');
-            gone.style.pointerEvents = 'none';
-            now.style.isolation = 'isolate';
-            now.append(gone, here);
-            CL.melt(gone, here, 140, () => { now.style.isolation = ''; });
-          });
-          if (activeView === '3d') show3D(fadeThis, otherWords);
+          if (activeView === '3d') show3D(fadeThis && !other);
           if (boxShown()) drawBox(fadeThis);
           drawWhenFacesReady();
         }
@@ -2410,9 +2396,10 @@
         const shapes = CL.shapeCarousel({ onPick: (id) => pickShape(id), onNext: () => goToStep(COLOUR_AT), wait: 1600 });
         shapes.el.classList.add('is-bare', 'is-own');
         workspace.append(shapes.el);
-        /** Something on the stage is moving by itself, or is on its way to or from a row of photos: no photo is taken meanwhile. */
+        /** Something on the stage is moving by itself, or is on its way to or from a row of photos, or a window lies over it: no photo
+         *  is taken meanwhile. */
         let rowComing = false; // step 01 was pressed and its row is not up yet: the lipstick stands up, or is about to go
-        const stageBusy = () => rowComing || canvasContainer.classList.contains('is-turning') || !!workspace.querySelector('.is-zooming, .box-stage.is-moving, .shape-step.is-carried');
+        const stageBusy = () => CL.Preview3D.hold || rowComing || canvasContainer.classList.contains('is-turning') || !!workspace.querySelector('.is-zooming, .box-stage.is-moving, .shape-step.is-carried');
         const photos = CL.studio.shapePhotos({
           // lettering on a clear body with lip colour in it is seen straight on: from the side it slips off the colour
           wear: (id) => ({ design: Object.assign(CL.clone(design), { model: id, layers: fitArt(id) }), front: lipShows() && design.layers.some((l) => l.part === 'base') }),
@@ -2707,16 +2694,16 @@
            ========================================================== */
         const sizes = CL.shapeCarousel({
           onPick: (id) => pickShape(id, true), onNext: () => goToStep(1), label: t('ui.size'),
-          caption: (m) => [CL.models.sizeLabel(CL.box.layout(m.id)), m.name], tall: (m) => CL.box.layout(m.id).h,
+          caption: (m) => [CL.models.sizeLabel(CL.box.layout(m.id)), m.name], tall: (m) => CL.box.layout(m.id).h, live: true, wait: 900,
         });
         sizes.el.classList.add('is-bare'); // a size whose photo is still to come shows nothing, not an empty card
         workspace.append(sizes.el);
         const tallestBox = Math.max(...CL.models.MODELS.map((m) => CL.box.layout(m.id).h));
         const boxPhotos = CL.studio.shapePhotos({
           show: sizes.photo, order: () => sizes.order(design.model), still: sizes.still, busy: stageBusy,
-          stock: () => null, kind: () => 'box', keep: true, eager: true, format: 'image/jpeg', // no size is without its photo for long
-          camera: async (w, h) => {
-            const booth = await CL.studio.boxBooth(w, h);
+          stock: () => null, kind: () => 'box', live: true,
+          camera: async (w, h, card) => {
+            const booth = await CL.studio.boxBooth(w, h, card);
             return { shoot: (id) => booth.shoot(CL.box.of(Object.assign({}, design, { model: id })), id, { k: (CL.shapeCarousel.TALL * h) / tallestBox }), dispose: booth.dispose };
           },
         });
@@ -3487,7 +3474,7 @@
               refit(lyr); // a bolder, wider or slanted face: its size level is a new size
               history[historyIdx] = CL.clone(design);
               persistDraft();
-              fadeNext = true; // the old letters fade into the new ones
+              fadeNext = true; // the new letters glide out of the old ones' place
               render2DCanvas();
             };
             pushHistory();
@@ -3948,7 +3935,7 @@
 
           const fillSection = CL.h('div.fg-section', null,
             colourLine(curTxt),
-            colourBoard('ink', curTxt, setTextColour),
+            colourBoard('print', curTxt, setTextColour),
             txtSaved,
             textPicker
           );
@@ -4215,7 +4202,7 @@
                   onCommit: () => { pushHistory(); renderStepPanel(); },
                   onPick: setLogoInk,
                 });
-                inkBits = [colourLine(curInk), colourBoard('ink', curInk, setLogoInk), inkSaved, inkPicker];
+                inkBits = [colourLine(curInk), colourBoard('print', curInk, setLogoInk), inkSaved, inkPicker];
               }
               inkSection = CL.h('div.fg-section.logo-ink', null,
                 CL.h('div.fg-section-head', null, CL.h('span.fg-section-title', { text: t('ui.logoColour') })),
@@ -4448,7 +4435,6 @@
         root.addEventListener('pointerdown', (e) => {
           if (!canvasContainer.contains(e.target)) return;
           landGlide();
-          canvasContainer.querySelectorAll('[data-old-word]').forEach((w) => [w.nextElementSibling, w].forEach((n) => { if (n && n._fade) n._fade.end(); }));
         }, true);
 
         // Figma Workspace Keyboard Shortcuts (Undo/Redo, Zoom +/-/0, Space Pan, Arrow Nudge)

@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, Matrix4, Vector3, Vector4, Matrix3, MeshBasicMaterial, Mesh, ShaderMaterial, NoBlending, Vector2, WebGLRenderTarget, FloatType, RGBAFormat, NearestFilter, PerspectiveCamera, DataUtils, HalfFloatType, Source, DataTexture, LinearFilter, RepeatWrapping, RedFormat, ClampToEdgeWrapping, Quaternion, DataArrayTexture, DoubleSide, BackSide, FrontSide, Color, WebGLArrayRenderTarget, UnsignedByteType, NoToneMapping, RGFormat, NormalBlending, Spherical, EquirectangularReflectionMapping, LinearMipMapLinearFilter, Clock, Scene, AdditiveBlending, Camera, SpotLight, RectAreaLight, PMREMGenerator, MeshStandardMaterial } from './three.module.js';
 import { SAH, MeshBVH, FloatVertexAttributeTexture, MeshBVHUniformStruct, UIntVertexAttributeTexture, BVHShaderGLSL } from './three-mesh-bvh.module.js';
 import { FullScreenQuad } from './Pass.js';
+import { BLUE_NOISE } from './blue-noise.js'; // COSLAB patch
 
 // target offset is the number of elements in the target buffer stride to skip before copying the
 // attributes contents in to.
@@ -2230,6 +2231,14 @@ class EquirectHdrInfoUniform {
 		map.wrapS = RepeatWrapping;
 		map.wrapT = ClampToEdgeWrapping;
 
+		// COSLAB patch: the tables may come with the picture, made off the page (js/render/light.js)
+		if ( hdr.tables ) {
+
+			this._take( map, hdr.tables );
+			return;
+
+		}
+
 		const { width, height, data } = map.image;
 
 		// "conditional" = "pixel relative to row pixels sum"
@@ -2331,16 +2340,23 @@ class EquirectHdrInfoUniform {
 
 		}
 
+		this._take( map, { marginal: marginalDataArray, conditional: conditionalDataArray, sum: totalSumValue } );
+
+	}
+
+	_take( map, { marginal, conditional, sum } ) {
+
+		const { width, height } = map.image;
 		this.dispose();
 
 		const { marginalWeights, conditionalWeights } = this;
-		marginalWeights.image = { width: height, height: 1, data: marginalDataArray };
+		marginalWeights.image = { width: height, height: 1, data: marginal };
 		marginalWeights.needsUpdate = true;
 
-		conditionalWeights.image = { width, height, data: conditionalDataArray };
+		conditionalWeights.image = { width, height, data: conditional };
 		conditionalWeights.needsUpdate = true;
 
-		this.totalSum = totalSumValue;
+		this.totalSum = sum;
 		this.map = map;
 
 	}
@@ -4158,7 +4174,8 @@ class BlueNoiseTexture extends DataTexture {
 		const data = this.image.data;
 		for ( let i = 0, l = channels; i < l; i ++ ) {
 
-			const result = generator.generate();
+			// COSLAB patch: the usual table is there already (blue-noise.js)
+			const result = size === 64 && channels === 1 ? BLUE_NOISE : generator.generate();
 			const bin = result.data;
 			const maxValue = result.maxValue;
 
@@ -9362,5 +9379,5 @@ class FogVolumeMaterial extends MeshStandardMaterial {
 
 // core
 
-export { BlurredEnvMapGenerator, DenoiseMaterial, DynamicPathTracingSceneGenerator, EquirectCamera, FogVolumeMaterial, GradientEquirectTexture, PathTracingRenderer, PathTracingSceneGenerator, PathTracingSceneWorker, PhysicalCamera, PhysicalPathTracingMaterial, PhysicalSpotLight, ProceduralEquirectTexture, ShapedAreaLight, WebGLPathTracer };
+export { BlurredEnvMapGenerator, DenoiseMaterial, DynamicPathTracingSceneGenerator, EquirectCamera, FogVolumeMaterial, GradientEquirectTexture, PathTracingRenderer, PathTracingSceneGenerator, PathTracingSceneWorker, PhysicalCamera, PhysicalPathTracingMaterial, PhysicalSpotLight, ProceduralEquirectTexture, ShapedAreaLight, SobolNumbersMaterial, WebGLPathTracer }; // COSLAB patch: SobolNumbersMaterial, to have it compiled ahead
 //# sourceMappingURL=index.module.js.map

@@ -975,11 +975,11 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .shape-stand { position: absolute; top: 0; left: 0; width: 0; height: 0; transform-origin: 0 0; pointer-events: none; will-change: transform, opacity; }
 .shape-stand > * { max-width: none; }
 .shape-look { position: absolute; inset: 0; will-change: opacity; }
-.shape-look img { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; transition: opacity 0.3s ease; }
-.is-blank img { opacity: 0; transition: none; }
+.shape-look > * { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; transition: opacity 0.3s ease; }
+.is-blank .shape-look > * { opacity: 0; transition: none; }
 /* the lipstick is on it, or on its way: its photo comes and goes by the row's own hand (shape-carousel.js), on its paper */
 .is-held .shape-pics { background: #f5f4f2; transition: none; }
-.is-held .shape-look img { transition: none; }
+.is-held .shape-look > * { transition: none; }
 /* a row that shows a photo or nothing (a box's sizes; the lipstick's own, which never shows the empty containers):
    a card whose photo is still to come is not there, unless the thing itself is on it or on its way to it */
 .shape-step.is-bare .shape-photo.is-blank:not(.is-held) .shape-pics { background: none; }
@@ -987,12 +987,14 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
    as a picture: drawn as a gradient, the first time on its way it held the page up for a fifth of a second */
 .shape-step.is-own .shape-photo:is(.is-mid, .is-held) .shape-pics { background: #f5f4f2 url(../assets/models/shape-wall.png) 0 0 / 100% 100%; }
 /* a photo beside the middle one stands at 0.52 of its size, and so does its blur: 2.5px and 7.5px on screen */
-.shape-look.is-grey img { filter: grayscale(1) brightness(0.92); }
-.shape-look.is-soft img { filter: grayscale(1) brightness(0.92) blur(5px); }
-.shape-look.is-softer img { filter: grayscale(1) brightness(0.92) blur(14px); }
-/* made so already, with room round the blurred ones for their edges (js/render/photo-worker.js) */
-.shape-look img.is-made { filter: none; }
-.shape-look:is(.is-soft, .is-softer) img.is-made { inset: -7.5% -10%; width: 120%; max-width: none; height: 115%; } /* (none: base.css holds every picture to 100%, and the blurred look then lay beside the sharp one) */
+.shape-step { --beside: grayscale(1) brightness(0.92); }
+.shape-step.is-live { --beside: brightness(1); } /* a box's sizes: a colour just picked is seen on every one */
+.shape-look.is-grey > * { filter: var(--beside); }
+.shape-look.is-soft > * { filter: var(--beside) blur(5px); }
+.shape-look.is-softer > * { filter: var(--beside) blur(14px); }
+/* made so already, with room round the blurred ones for their edges (CL.booth.beside) */
+.shape-look > .is-made { filter: none; }
+.shape-look:is(.is-soft, .is-softer) > .is-made { inset: -7.5% -10%; width: 120%; max-width: none; height: 115%; } /* (none: base.css holds every picture to 100%, and the blurred look then lay beside the sharp one) */
 .shape-step.is-dragging, .is-dragging .shape-photo { cursor: grabbing; }
 .shape-label { position: absolute; top: 100%; inset-inline: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 34px; font-size: 16px; line-height: 1.4; color: var(--fg-text); white-space: nowrap; }
 .shape-label span + span { font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -1004,7 +1006,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .shape-label.is-coding::before { animation: shapeTick 0.24s step-end infinite; }
 @keyframes shapeTick { 50% { opacity: 0.15; } }
 @media (max-width: 760px) { .shape-label { font-size: 15px; } .shape-label span + span { font-size: 13px; } }
-@media (prefers-reduced-motion: reduce) { .shape-step, .shape-step.is-off, .shape-pics, .shape-look img { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .shape-step, .shape-step.is-off, .shape-pics, .shape-look > * { transition: none; } }
 
 /* Between phone and desktop: icons only, so the whole bar fits */
 @media (max-width: 960px) {
@@ -1149,21 +1151,24 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .combo-grid .surface-card { padding: 6px 0; border-radius: 10px; }
 .combo-grid .surface-thumb { height: 56px; }
 /* The colour board (editor.js, colourBoard): white to black along the top, then one family a column, light above and
-   deep below, tile against tile like a colour card. The chosen tile and the one under the pointer show a ring
-   inside (--k: dark on a light colour, white on a deep one); nothing moves. */
+   deep below, tile against tile like a colour card. The chosen tile and the one under the pointer show a white edge;
+   nothing moves. */
 .board, .saved-colours { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); }
-.board { position: relative; border-radius: 14px; overflow: hidden; }
-.board::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); pointer-events: none; }
+.board { --r: 6px; position: relative; border-radius: var(--r); overflow: hidden; }
+/* its outline goes over the tiles and their white edges: a chosen tile at the rim is as whole as the others */
+.board::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14); pointer-events: none; }
 .tone { position: relative; height: 36px; background: var(--c); }
-/* the chosen one: a white edge round the tile itself, with a hairline so it shows on pale colours; the tiles in the
-   board's corners are as round as the board */
-.tone::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2); opacity: 0; transition: opacity 0.18s ease; }
-.board .tone:first-of-type { border-top-left-radius: 14px; }
-.board .tone:nth-of-type(9) { border-top-right-radius: 14px; }
-.board .tone:nth-last-of-type(9) { border-bottom-left-radius: 14px; }
-.board .tone:last-of-type { border-bottom-right-radius: 14px; }
+/* the chosen one: a white edge round the tile itself, with a hairline on both sides of it so it shows on pale colours and at
+   the rim; the tiles in the board's corners are as round as the board */
+.tone::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2), inset 0 0 0 1px rgba(0, 0, 0, 0.2); opacity: 0; transition: opacity 0.18s ease; }
+.board .tone:first-of-type { border-top-left-radius: var(--r); }
+.board .tone:nth-of-type(9) { border-top-right-radius: var(--r); }
+.board .tone:nth-last-of-type(9) { border-bottom-left-radius: var(--r); }
+.board .tone:last-of-type { border-bottom-right-radius: var(--r); }
 @media (hover: hover) { .tone:hover::after { opacity: 0.5; } }
-.tone.is-active::after { opacity: 1; }
+/* its own colour stops short of the edge: none of it shows round the white one in a rounded corner */
+.tone.is-active { border: 1px solid #fff; background-clip: padding-box; }
+.tone.is-active::after { inset: -1px; opacity: 1; }
 .tone:focus-visible { outline: none; }
 .tone:focus-visible::after { opacity: 1; border-color: var(--fg-focus); }
 /* the name, the board, the kept colours and the field belong together: closer than the panel's other rows */
@@ -1640,7 +1645,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .saved-mark { display: grid; place-items: center; color: var(--fg-text-2); }
 .saved-mark svg { width: 16px; height: 16px; }
 .saved-colours p { grid-column: 2 / -1; margin: 0; font-size: 12.5px; line-height: 36px; color: var(--fg-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.saved-colours :is(.tone, .tone-empty) { height: 36px; border-radius: 10px; }
+.saved-colours :is(.tone, .tone-empty) { height: 36px; border-radius: 6px; }
 .saved-colours .tone { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); }
 .tone-empty { background: var(--fg-field); }
 .saved-colours .tone.is-new { animation: saved-in 0.3s ease backwards; }
@@ -1852,8 +1857,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .box-sheet { position: absolute; left: 50%; top: 50%; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.12s linear, visibility 0s 0.12s; }
 .box-stage.is-flat .box-sheet { opacity: 1; visibility: visible; transition: opacity 0.12s linear; }
 .box-stage.is-moving .box-sheet { will-change: transform; }
-.box-art, .box-lifts, .box-creases, .box-lifts > svg, .box-pair > svg, .box-art > svg, .box-creases > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
-.box-pair { position: absolute; inset: 0; isolation: isolate; } /* the old one and the new one: CL.melt */
+.box-art, .box-lifts, .box-creases, .box-lifts > svg, .box-art > svg, .box-creases > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
 /* the frame on the one in hand: the lipstick's (.cl-transform-gizmo). Its corners reach outwards, so a small word keeps
    its middle to be moved by */
 .box-frame, .box-guides { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; visibility: hidden; }

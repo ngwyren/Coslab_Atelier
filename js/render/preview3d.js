@@ -1083,8 +1083,8 @@
     }
 
     /** The picture as it is now, laid over the view and fading away: the next tube blends in under it
-     *  instead of popping (a new colour, another container). `quick`: other lettering, not to be read through the old. */
-    _fadeFromNow(quick) {
+     *  instead of popping (a new colour). Not for another shape or other lettering: those would be seen twice. */
+    _fadeFromNow() {
       const src = this.renderer.domElement;
       if (this._turn || this.stood < 1 || this.shotK) return; // on its way: a still picture would stay behind it, a second lipstick
       if (!this._tube || this.paused || Preview3D.hold || !src.width || !this.container.isConnected) return;
@@ -1095,6 +1095,7 @@
       c.width = src.width;
       c.height = src.height;
       try { c.getContext('2d').drawImage(src, 0, 0); } catch (e) { return; }
+      this._faded = true;
       c.className = 'p3d-ghost';
       c.setAttribute('aria-hidden', 'true');
       c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1';
@@ -1109,7 +1110,7 @@
       // takes the GPU a moment, and that moment would otherwise eat the start of the fade
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (!c.isConnected || c.ending) return;
-        c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: quick ? 180 : 480, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }).onfinish = () => c.remove();
+        c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }).onfinish = () => c.remove();
       }));
     }
 
@@ -1168,7 +1169,8 @@
 
       // Build the new tube first; the old one goes after the next frame, so its compiled
       // shaders are reused and the switch does not stutter
-      if (opts.fade) this._fadeFromNow(opts.quick);
+      if (opts.fade) this._fadeFromNow();
+      else if (this._faded) this.container.querySelectorAll('.p3d-ghost').forEach((c) => c.remove());
       const old = { nodes: this.group.children.slice(), mats: this.disposables };
       this.group.remove(...old.nodes);
       this.disposables = [];

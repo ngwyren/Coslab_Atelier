@@ -42,7 +42,7 @@
     return p && p.screen.toLowerCase() === String(tx.color).toLowerCase() ? p : CL.pantone.own(tx.color, { ink: true });
   };
   /** Ink colours for lettering: the line with the chosen one, the board, the saved ones. */
-  const inkPicker = (ink, pick, bits) => [bits.colourLine(ink), bits.colourBoard('ink', ink, pick), bits.savedBox(ink, (p) => CL.PantonePicker.usable(p, true, false), pick)];
+  const inkPicker = (ink, pick, bits) => [bits.colourLine(ink), bits.colourBoard('print', ink, pick), bits.savedBox(ink, (p) => CL.PantonePicker.usable(p, true, false), pick)];
   const area = (value, label, placeholder, edit, put) => {
     const grow = () => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 3}px`; };
     const el = CL.h('textarea.fg-text-input', { rows: 1, 'aria-label': label, placeholder, text: value, maxlength: '600',
@@ -260,7 +260,7 @@
       if (mark) mark.style.setProperty('--c', p.screen);
       if (bar) bar.style.backgroundImage = gradientCSS(stops.map((s, i) => (i === +at ? Object.assign({}, s, { c: p.screen }) : s)));
     }, onCommit: () => edit(() => {}), onPick: set });
-    body.append(section(mode, ground, figures, bits.colourLine(paper), bits.colourBoard('paper', paper, set), bits.savedBox(paper, (p) => CL.PantonePicker.usable(p, false, false), set), picker));
+    body.append(section(mode, ground, figures, bits.colourLine(paper), bits.colourBoard('print', paper, set), bits.savedBox(paper, (p) => CL.PantonePicker.usable(p, false, false), set), picker));
   }
 
   /** The rows of sizes and places of the lettering or the logo: the one it has now is lit, after a drag by hand the nearest. */

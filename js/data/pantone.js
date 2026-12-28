@@ -107,8 +107,7 @@
   const BOARDS = {
     part: ['Clear', 'White', ...GREYS, ...FAMILIES],
     lip: ['Clear', '7541 C', 'Cool Gray 1 C', '7527 C', 'Cool Gray 3 C', ...GREYS.slice(3), ...FAMILIES],
-    paper: ['Opaque White', '7541 C', 'Cool Gray 1 C', '7527 C', 'Cool Gray 3 C', ...GREYS.slice(3), ...FAMILIES],
-    ink: ['Opaque White', 'Cool Gray 1 C', '877 C', 'Black 6 C', '4685 C', '871 C', '186 C', '7430 C', '7427 C'], // lettering and logos: one row
+    print: ['Opaque White', '7541 C', 'Cool Gray 1 C', '7527 C', 'Cool Gray 3 C', ...GREYS.slice(3), ...FAMILIES], // a box's ground, lettering, logos
   };
 
   function dist(A, B) {

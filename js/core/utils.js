@@ -33,14 +33,6 @@
     put(from);
     requestAnimationFrame(step);
   };
-  /** One picture turns into another in the same place: `gone` and `here`, alone in one element that is `isolation: isolate`.
-   *  At every moment the two add up to exactly one (plus-lighter), so what is in both never pales on the way: faded each by
-   *  itself, letters blinked half way. */
-  CL.melt = (gone, here, ms, done) => {
-    here.style.mixBlendMode = 'plus-lighter';
-    CL.fade(gone, 1, 0, ms, () => gone.remove());
-    CL.fade(here, 0, 1, ms, () => { here.style.mixBlendMode = ''; if (done) done(); });
-  };
   CL.clone = (o) => JSON.parse(JSON.stringify(o));
   CL.debounce = (fn, ms = 200) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 

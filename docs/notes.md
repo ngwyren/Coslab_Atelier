@@ -20,8 +20,8 @@ file nào làm gì nằm ở `architecture.md`.
 - **Hai thứ khác hình: không bóng ma, cũng không chớp.** Mờ chéo tại chỗ là bóng ma; cái cũ đi hết rồi cái mới mới vào là chớp (son sang hộp
   từng trống 0,2 giây). Son và hộp đi ngang qua nhau, mỗi thứ một bên (`.is-passing` trong `editor.css`, `syncBoxStage`), bức tường phía sau
   (`.studio-wall`) đứng yên. Hàng ảnh Shape mờ đi cả nền lẫn ảnh cùng lúc. Hai thanh bước: chữ cũ đi trước, nền thanh hoà vào nhau.
-- **Chữ này đổi thành chữ kia thì dùng `CL.melt`** (`utils.js`): hai chữ trong một khung `isolation: isolate`, cộng lại lúc nào cũng đủ 100%
-  (`plus-lighter`), 140 ms. Mờ riêng từng chữ thì phần chung nhạt còn 39% ở giữa chừng: khách thấy chớp. Đo bằng độ đậm của phần chung.
+- **Chữ này đổi thành chữ kia: chữ cũ đi trong đúng khung hình chữ mới tới**, rồi chữ mới lướt từ khung chữ cũ về chỗ của nó. Mờ chéo dù chỉ
+  0,14 giây vẫn thấy hai chữ. Chỉ thứ vừa thêm hay vừa mất mới mờ vào, mờ ra.
 - **Chữ mờ dần thì dùng `CL.fade`, đừng dùng `animate` hay `will-change` trên chữ:** trình duyệt cho chữ một lớp riêng rồi vẽ lại khi xong, chữ
   nhích nửa điểm ảnh. Bảng bên phải ở lớp riêng suốt (`.studio-step-body`, `.studio-step-footer`) cũng vì vậy.
 - **Bấm vào chữ ở 3D:** `partAt` (`preview3d.js`) trả chỗ bấm theo mm mặt trước, `CL.studio.fit.under` tìm lớp ở đó; hộp thì `on3D` trong
@@ -33,7 +33,7 @@ file nào làm gì nằm ở `architecture.md`.
   điện thoại đứng hình tới nửa giây. Nút mới dẫn tới một bước thì gọi `pressStep`; `goToStep` chỉ khi cần có ngay (kéo chữ trên cây son).
   Ô màu ngoài màn hình không chạy hiệu ứng (`panelIn`). Hộp được vẽ sẵn lúc rảnh, bấm Box là chỉ hiện ra.
 - **Việc nặng chỉ chạy lúc nghỉ**, mỗi lần một phần: `rest()` trong `editor.js` và `my-designs.js`, `quiet()` trong `shape-photos.js`.
-  Render cũng vậy: hình mồi (`warmRender`) chờ 9 giây không ai chạm, từng phần của nó chờ tay nghỉ 0,7 giây; dọn card đồ họa sau khi render
+  Render cũng vậy: `CL.readyRender` nạp thư viện và ánh sáng trước, hình mồi (`warmRender`) chờ 9 giây không ai chạm, từng phần của nó chờ tay nghỉ 0,7 giây; dọn card đồ họa sau khi render
   (`leave` trong `hq-render.js`) chờ tay nghỉ 0,9 giây. Đừng cho chạy khi chuột tới nút Render: hộp thoại mở ra bị giật.
   Các bước chuẩn bị render dừng khi hộp thoại đang thu nhỏ hay phóng ra (`breathe`), và bỏ hẳn khi đã đóng.
 - **Hỏi card đồ họa điều gì thì hỏi trước khi có shader** (`getMaxAnisotropy` trong `box-stage.js`): hỏi sau thì phải chờ, từng khựng 40 ms.
@@ -83,6 +83,8 @@ file nào làm gì nằm ở `architecture.md`.
   chạy được luồng riêng thì chụp trên trang.
 - **Chỉ có một cây son:** khung 3D bay vào đúng ảnh của nó (`onStage` trong `editor.js`), từ 2D thì vừa bay vừa xoay ra, lúc về vừa bay
   vừa gập phẳng. Tới nơi, ảnh thay vào khớp từng điểm ảnh.
+- **Hàng Size của hộp đổi màu ngay theo hộp** (`live` trong `shape-photos.js` và `shape-carousel.js`): mỗi thay đổi chụp lại cả 12 cỡ, ảnh ở
+  giữa trước rồi ra hai bên, ảnh mới thay ảnh cũ tại chỗ. Đo từ lúc bấm: ảnh đầu 0,4 giây, đủ 12 ảnh 0,8 giây.
 - Ảnh phải giống hệt 3D bên Color: màu phẳng, **không bóng dưới chân**. Nền thẻ là nền sáng giữa của sân 3D (`layPaper`).
 - Chuột nằm trên nút Shape thì không chụp gì (`busy`), không thì khựng đúng lúc bấm.
 - Ảnh nhòe rộng 120% cần `max-width: none`, nếu không sẽ lệch khỏi ảnh nét.
@@ -94,8 +96,9 @@ file nào làm gì nằm ở `architecture.md`.
 - **Màu nhạt dần vào Transparent** ngả về trắng như file `gradient test.ai`, không về xám (`CLEAR_INK`, `fadeColour` trong
   `lipstick-svg.js`). Thanh màu, 2D, 3D và render phải khớp nhau.
 - Màu trong hộp mẫu không thuộc bảng Pantone thì hiện mã của chính nó (`CL.pantone.own`), không gọi bằng mã gần nhất.
-- Một bảng màu cho mọi nơi (`BOARDS`, `colourBoard` trong `editor.js`): xếp theo tông, hộp và son dùng chung. Ô đang chọn chỉ thêm viền
-  trắng (`.tone::after`), không đổi cỡ.
+- Một bảng màu cho mọi nơi (`BOARDS`, `colourBoard` trong `editor.js`): xếp theo tông, hộp và son dùng chung. `print` là bảng cho nền hộp,
+  chữ và logo; chữ cũng có đủ 45 màu. Ô đang chọn chỉ thêm viền trắng (`.tone.is-active`), không đổi cỡ. Bo góc cả bảng 6 px: bo lớn hơn thì ô ở góc
+  bị cắt mất viền.
 - Khách lưu tối đa 8 màu, chỉ lưu mã (`coslab.savedColours`).
 
 ## Chữ và logo
@@ -119,9 +122,9 @@ theo size cây son.
   từ chỗ Size và Place đặt. Bấm Size thì bỏ `scale`, bấm Place chỉ lên xuống. Khung xanh và kéo thả ở `box-stage.js`, chỗ của từng món: `CL.box.marks`.
 - **Đổi font trên hộp mẫu** (`reface`): lần đầu đổi thì ghi lại chỗ chữ đang chiếm (`at.from`), font nào cũng lấp vừa chỗ đó và chung một tâm.
 - **Chữ đổi một mình, nền đứng yên** (`send` trong `box-stage.js`): chỉ đổi chỗ, cỡ, hướng thì lướt tới; đổi font thì
-  chữ mới lướt từ khung chữ cũ sang, y như bên son; đổi nội dung hay màu chữ thì chuyển 140 ms, cùng một tâm.
-- **Đổi font: giữ kiểu ngày 24/12, đừng chế kiểu khác** (`glideLayers` và `oldWords` trong `editor.js`, `send` trong `box-stage.js`): chữ mới
-  xuất phát từ khung chữ cũ, lướt 340 ms về khung của nó, chữ cũ co giãn theo cùng khung và hoà vào nó (`CL.melt`). Đã thử mờ tại chỗ, nét chảy, sóng co giãn: khách bỏ cả ba.
+  chữ mới lướt từ khung chữ cũ sang, y như bên son; đổi nội dung hay màu chữ thì thay ngay, cùng một tâm.
+- **Đổi font: giữ kiểu ngày 24/12, đừng chế kiểu khác** (`glideLayers` trong `editor.js`, `send` trong `box-stage.js`): chữ mới
+  xuất phát từ khung chữ cũ, lướt 340 ms về khung của nó, chữ cũ biến mất ngay lúc đó. Đã thử mờ tại chỗ, hoà vào nhau, nét chảy, sóng co giãn: khách bỏ cả bốn.
 - **`CL.box.marks` trả về bản riêng:** ảnh hàng Size vẽ hộp của cỡ khác cùng lúc, từng ghi đè chỗ của chữ và khung xanh nhảy ra ngoài.
 - **Đang kéo thì vẽ nhẹ** (`live`): ảnh hộp nhỏ hơn, thả tay 180 ms mới vẽ nét. Ở 2D, ảnh cho bản 3D đợi 0,7 giây sau lần đổi cuối; bấm 3D
   sớm hơn thì vẽ ngay rồi mới gập.
@@ -132,7 +135,10 @@ theo size cây son.
   (`renderQuick`), hình 2D trên giấy (`renderFlat`).
 - **Đừng hỏi card đồ họa bất cứ điều gì khi shader còn đang biên dịch** (đọc trạng thái, `readPixels`): cả trang đứng theo.
 - Safari và iPhone từng ra màu đen vì bỏ qua kiểm tra NaN: đã sửa trong `vendor/pathtracer/` (tìm `COSLAB patch`). Cập nhật thư viện thì phải
-  giữ chỗ sửa này.
+  giữ mọi chỗ sửa có ghi chữ đó.
+- **Mở Render lần đầu không được đứng hình.** Ánh sáng tính ở luồng riêng (`light.js` trong `parse-worker.js`) và trao thẳng bảng tính sẵn cho thư
+  viện (`tables`); bảng nhiễu là file có sẵn (`blue-noise.js`); shader nào cũng biên dịch ở nền (`compile`) trước khi thư viện cần; mỗi phần của cảnh
+  đợi `calm()`. Đang mở cửa sổ thì việc nền khác nghỉ (`CL.Preview3D.hold`). Kiểm tra: mở Render bằng trình duyệt mới sau 6 và 12 giây.
 - iPhone không cộng được ảnh số thực nên các lượt cộng tay (`summed`). Mỗi lần vẽ phải đọc ảnh đã cộng, không đọc lượt mới nhất.
 - Nắp và thân màu đặc bóng dùng lớp phủ mềm (`roughness >= 0.4`), nếu không sẽ phản chiếu sàn thành mảng sáng cạnh cứng.
 - Dựng ảnh Archive: `archive-renders.md`. Trên PC-25 luôn thêm `-gentle`: chạy hết công suất từng làm máy tắt.

@@ -207,5 +207,24 @@
     return { shoot, dispose };
   }
 
-  CL.booth = { aimShot, layPaper, blankCanvas, paperPoints, PRINT_YAW, PRINT_PLAY, cardless, open };
+  /* A photo as it stands beside the middle one of its row (js/components/shape-carousel.js, LOOKS), 1, 2 and 3 places away:
+     [how wide it is made, the blur on the screen in px]. The blurred ones run out over their edges, a tenth of the width on each side. */
+  const BESIDE = [[600, 0], [300, 5], [150, 14]];
+  /** Those three pictures of `shot`, for a card `card` px wide on the screen; `filter`: what else is done to them (CSS). None
+   *  where the browser cannot blur a canvas: there the page does it (css/editor.css, .shape-look). */
+  function beside(shot, card, filter = '') {
+    const made = BESIDE.map(([w, blur]) => {
+      const edge = blur ? w / 10 : 0, h = (w * shot.height) / shot.width, c = document.createElement('canvas');
+      c.width = w + 2 * edge; c.height = Math.round(h + 2 * edge);
+      const g = c.getContext('2d');
+      if (!('filter' in g)) return null;
+      g.filter = `${filter}${blur ? ` blur(${(blur * w) / card}px)` : ''}`.trim() || 'none';
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(shot, edge, edge, w, h);
+      return c;
+    });
+    return made[0] ? made : [];
+  }
+
+  CL.booth = { aimShot, layPaper, blankCanvas, paperPoints, PRINT_YAW, PRINT_PLAY, cardless, open, beside };
 })(window.CL);
