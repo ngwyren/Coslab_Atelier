@@ -9,6 +9,9 @@ Thiết kế chờ bạn duyệt ở trang `#/admin` rồi mới hiện cho mọ
 
 Khi chưa cài server, trang vẫn chạy: thiết kế gửi chỉ lưu trên trình duyệt của người gửi.
 
+**Chạy thử trên máy, không cần Cloudflare:** `node server/local.mjs` ở thư mục gốc (cả web lẫn server này, khóa duyệt là `local`).
+Kiểm tra: `node tests/server.mjs`. Từng địa chỉ nhận gì, trả gì: [`docs/backend.md`](../../docs/backend.md).
+
 ## Cài đặt (khoảng 10 phút, không cần cài phần mềm, gói miễn phí là đủ)
 
 1. **Tạo kho KV**
@@ -52,8 +55,8 @@ Khóa chỉ được giữ trong tab đó; đóng tab hoặc bấm **Thoát** l�
   tốn khoảng 4 lượt ghi, nên đủ cho vài trăm lượt gửi mỗi ngày.
 - **KV cập nhật chậm vài giây đến một phút** giữa các vùng: thiết kế vừa duyệt có thể chưa hiện ngay ở mọi nơi.
   Hai lần duyệt cùng lúc từ hai tab có thể ghi đè nhau; duyệt từ một tab là an toàn.
-- **Chưa chạy trên Cloudflare thật:** `worker.js` đã được thử bằng cách chạy chính nó trong trình duyệt với
-  một kho KV giả (gửi, chờ duyệt, duyệt, xóa của mình, sai khóa bị chặn). Nếu lần đầu báo lỗi, xem log của Worker.
+- **Chưa chạy trên Cloudflare thật:** `worker.js` mới chạy trên máy với kho KV tạm (`server/local.mjs`), qua hết `tests/server.mjs`.
+  Nếu lần đầu báo lỗi, xem log của Worker.
 
 ## Bảo mật
 

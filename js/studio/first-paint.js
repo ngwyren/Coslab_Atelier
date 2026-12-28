@@ -30,12 +30,30 @@
     <rect class="gizmo-box-main" x="-50" y="-20" width="100" height="40" rx="2" fill="none"/><line class="gizmo-stem-halo" y1="-20" y2="-44"/><line class="gizmo-stem-main" y1="-20" y2="-44"/>
     <rect class="gizmo-corner" x="-54" y="-24" width="8" height="8" rx="1.5"/><circle class="gizmo-rot-bg" cy="-44" r="9"/>
     <path class="gizmo-rot-icon" transform="translate(0 -44)" d="M -3.2 -1.2 A 3.8 3.8 0 1 1 -1 3.4 M -4.8 -2.8 L -3.3 -1 L -1.6 -2.5" fill="none" stroke="#0d99ff" stroke-width="1.4" stroke-linecap="round"/></g></svg>`;
+  // (a flat colour alone is not drawn as a picture is: a letter in it)
+  const plain = (style, ...inside) => CL.h('div', { style: Object.assign({ width: '300px', height: '120px' }, style) }, ...inside);
+  /** The colour board as its tiles come in one after another (panelIn in js/pages/editor.js): each a layer of its own under the round corners. */
+  const board = () => {
+    const tiles = Array.from({ length: 18 }, (_, i) => CL.h('i.tone', { style: { '--c': `rgb(${200 - i * 6} 90 100)` } }));
+    tiles.forEach((tile, i) => tile.animate && tile.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 + i * 20 }));
+    return CL.h('div.board', { style: { width: '387px' } }, tiles);
+  };
+  /** A lipstick's plastic: a blend of many colours in a curved outline, a sheen of a few along its edge. */
+  const tube = `<svg width="120" height="260"><linearGradient id="fpBlend" x2="0" y2="1">${Array.from({ length: 21 }, (_, i) => `<stop offset="${i / 20}" stop-color="rgb(${80 + i * 8} ${50 + i * 9} ${40 + i * 10})"/>`).join('')}</linearGradient>
+    <linearGradient id="fpSheen"><stop stop-color="#fff" stop-opacity="0.2"/><stop offset="0.5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0.2"/></linearGradient>
+    <path d="M10 20 Q60 0 110 20 V240 Q60 260 10 240 Z" fill="url(#fpBlend)" stroke="url(#fpSheen)" stroke-width="2"/></svg>`;
   const PIECES = [
+    board,
+    () => CL.h('div', { html: tube }), // a visit that begins at the box has not drawn it
     () => CL.h('div.blend-bar', { style: { width: '28px', height: '200px', background: blend } }),
     ...['', '.is-loading'].map((busy) => () => CL.h('div.ex-preview' + busy, { 'data-format': 'png', style: { width: '480px', height: '560px' } }, picture())),
     () => CL.h('div.pp', { style: { width: '300px' } }, CL.h('div.pp-area'), CL.h('input.pp-hue', { type: 'range' })),
     () => CL.h('div.studio-upload-dropzone', { style: { width: '300px', height: '120px' } }),
     () => CL.h('div', { html: gizmo }),
+    () => CL.h('div.box-shadow', { style: { position: 'static', margin: 0, transform: 'translate(20.3px, 0.4px) scale(1.37, 0.51)' } }), // as it lies under a box: not on whole pixels
+    () => plain({ opacity: 0.5 }, CL.h('div.studio-wall', { style: { opacity: 1 } })), // the 3D view's wall half way
+    () => plain({ borderRadius: '22px', overflow: 'hidden', opacity: 0.5, willChange: 'opacity' }, plain({ background: '#ccc', willChange: 'transform' }, 'a')), // a window leaving, its picture in it
+    () => CL.h('div.modal', { style: { width: '300px', animation: 'none' } }),
     // the signs of turn and width are in none of the site's faces: the browser looks through the device's for them
     () => CL.h('b', { text: '∠↔', style: { fontSize: '13px' } }),
   ];

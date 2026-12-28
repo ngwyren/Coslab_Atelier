@@ -10,15 +10,17 @@
 
     render(container) {
 
-      // Only the faces the saved designs are lettered in. (Every lettering face there is, 2 700 rules of them,
-      // came in here, and held the page for a moment as it rose in.) The page comes on show with them.
-      const faces = new Map(), saved = CL.store.listDesigns() || [];
-      saved.forEach((dsn) => (dsn.layers || []).forEach((l) => {
-        if (l.type === 'text' && l.visible !== false && l.text) faces.set(`${l.text.font}|${l.text.weight || 400}|${l.text.italic ? 1 : 0}`, l.text);
-      }));
-      if (faces.size) CL.ahead(Promise.all([...faces.values()].map((tx) => CL.fonts.ready(tx))).catch(() => {}));
-      // a box is drawn by the Studio's scripts: read before the page shows too, not in the middle of its entrance
-      if (saved.some((dsn) => dsn.focus === 'box' && dsn.box)) CL.ahead(CL.loadStudio().catch(() => {}));
+      /** What the saved designs are drawn with; the page comes on show with it. Only the faces they are lettered in: every
+       *  lettering face there is, 2 700 rules of them, held the page for a moment as it rose in. */
+      function readyFor(list) {
+        const faces = new Map();
+        list.forEach((dsn) => (dsn.layers || []).forEach((l) => {
+          if (l.type === 'text' && l.visible !== false && l.text) faces.set(`${l.text.font}|${l.text.weight || 400}|${l.text.italic ? 1 : 0}`, l.text);
+        }));
+        // a box is drawn by the Studio's scripts: read before the page shows too, not in the middle of its entrance
+        const box = list.some((dsn) => dsn.focus === 'box' && dsn.box);
+        return Promise.all([...[...faces.values()].map((tx) => CL.fonts.ready(tx)), box && CL.loadStudio()]).catch(() => {});
+      }
       const shown = CL.shown; // this page on show
       const root = CL.h('div.page.container', { style: { paddingBottom: '80px' } });
 
@@ -137,17 +139,17 @@
 
       // focus: where keyboard focus goes once the list is built again, so a copy or a delete does not
       // drop it to the top of the page: { id, act } a card's button, or { at } the card in that place
-      function renderList(focus) {
+      async function renderList(focus) {
+        const id = ++pass, list = await CL.store.listDesigns();
+        if (id !== pass) return list;
         content.innerHTML = '';
         queue = [];
-        const id = ++pass;
-        const list = CL.store.listDesigns();
 
-        if (!list || !list.length) {
+        if (!list.length) {
           const none = CL.h('p.vault-empty', { text: t('myDesigns.emptyTitle'), tabindex: '-1' });
           content.appendChild(none);
           if (focus) none.focus();
-          return;
+          return list;
         }
 
         const grid = CL.h('div.gallery-grid.grid-4'); // the Archive's grid: same gap and breakpoints
@@ -183,8 +185,8 @@
                 CL.h('button.icon-btn.sm', {
                   ...act('copy', t('common.copy')),
                   html: CL.icon('copy'),
-                  onclick: () => {
-                    if (CL.store.duplicateDesign(dsn.id)) CL.toast(t('myDesigns.duplicated'));
+                  onclick: async () => {
+                    if (await CL.store.duplicateDesign(dsn.id)) CL.toast(t('myDesigns.duplicated'));
                     else CL.toast(t('editor.quotaWarning'), 'info');
                     renderList({ id: dsn.id, act: 'copy' });
                   },
@@ -208,7 +210,7 @@
                     });
                     if (ok) {
                       const at = [...content.querySelectorAll('.gallery-card')].findIndex((c) => c.dataset.id === dsn.id);
-                      CL.store.deleteDesign(dsn.id);
+                      await CL.store.deleteDesign(dsn.id);
                       CL.toast(t('myDesigns.deleted'));
                       renderList({ at });
                     } else if (card.isConnected) card.querySelector('[data-act="delete"]').focus();
@@ -228,9 +230,10 @@
             : (cards[Math.min(focus.at, cards.length - 1)] || cards[0]).querySelector('[data-act="edit"]');
           if (target) target.focus({ preventScroll: false });
         }
+        return list;
       }
 
-      renderList();
+      CL.ahead(renderList().then(readyFor));
 
       return () => {
         pass++;

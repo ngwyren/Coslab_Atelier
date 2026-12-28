@@ -155,7 +155,7 @@
    *  learn it learns behind the scenes (Preview3D.brew). shoot's opts as renderQuick (hq-render.js), with a backdrop. Throws where there is no WebGL. */
   function open(host, W, H, { live, weak, patient }) {
     let first = true;
-    const view = new CL.Preview3D(host, { autoRotate: false, interactive: false, lit: !live, env: !patient });
+    const view = new CL.Preview3D(host, { interactive: false, lit: !live, env: !patient });
     const dispose = () => { if (view.ok) { try { view.dispose(); } catch (e) { /* a view that never got a context has nothing to free */ } } };
     if (!view.ok) { dispose(); throw new Error('3D view unavailable'); }
     if (live) view._floor.visible = false;

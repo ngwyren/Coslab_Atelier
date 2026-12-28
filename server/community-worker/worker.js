@@ -32,8 +32,7 @@ const LIMITS = { image: 400 * 1024, design: 96 * 1024, name: 60, author: 16, per
 const IMAGE = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/;
 const ID = /^[a-z0-9-]{6,40}$/;
 
-const json = (body, status, cors) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...cors } });
+const json = (body, status) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 const readList = async (env, key) => (await env.ARCHIVE.get(key, 'json')) || [];
 const writeList = (env, key, list, max) => env.ARCHIVE.put(key, JSON.stringify(list.slice(0, max)));
@@ -128,145 +127,166 @@ function cleanDesign(d) {
 
 const clean = (s, max) => String(s || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max);
 
+/* ---- What the worker answers ----
+   Each takes { env, request, url, id, body, ip } and returns data (sent as JSON), a Response of its own, or throws
+   fail(status, message). id is checked before a handler runs: the end of the address for a GET, body.id for a POST. */
+const fail = (status, message) => Object.assign(new Error(message), { status });
+const hour = () => Math.floor(Date.now() / 3600000);
+const count = async (env, key) => Number(await env.ARCHIVE.get(key)) || 0;
+
+/** The approved designs, as the Archive's cards need them. */
+const list = async ({ env }) => new Response(JSON.stringify(await readList(env, 'live')), {
+  headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=30' },
+});
+
+/** A sender's browser asks what became of its designs: 'pending', 'live' or 'gone' (deleted in review). */
+async function status({ env, url }) {
+  const ids = (url.searchParams.get('ids') || '').split(',').filter((id) => ID.test(id)).slice(0, 50);
+  const live = new Set((await readList(env, 'live')).map((e) => e.id));
+  return Object.fromEntries(await Promise.all(ids.map(async (id) => [id,
+    live.has(id) ? 'live' : (await env.ARCHIVE.get('wait:' + id)) || (await env.ARCHIVE.get('own:' + id)) ? 'pending' : 'gone'])));
+}
+
+async function picture({ env, id }) {
+  const { value: bytes, metadata } = await env.ARCHIVE.getWithMetadata('img:' + id, 'arrayBuffer');
+  if (!bytes) throw fail(404, 'not found');
+  const type = /^image\/(webp|jpeg|png)$/.test(metadata && metadata.type) ? metadata.type : 'image/webp';
+  return new Response(bytes, { headers: { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=31536000, immutable' } });
+}
+
+/** The full design of an approved entry (its card in the list has no layers). */
+async function design({ env, id }) {
+  const text = await env.ARCHIVE.get('des:' + id);
+  if (!text) throw fail(404, 'not found');
+  return new Response(text, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } });
+}
+
+async function submit({ env, body, ip }) {
+  // a few designs per address per hour, so one person cannot flood the review list
+  const rl = `rl:${ip}:${hour()}`, sent = await count(env, rl);
+  if (sent >= LIMITS.perHour) throw fail(429, 'too many, try later');
+  const author = clean(body.author, LIMITS.author), name = clean(body.name, LIMITS.name);
+  if (!author) throw fail(400, 'author required');
+  // WebP from most browsers; Safari may only give JPEG (or PNG) from a canvas
+  const m = IMAGE.exec(String(body.image || ''));
+  if (!m) throw fail(400, 'image must be a WebP, JPEG or PNG data URL');
+  const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+  if (bytes.length > LIMITS.image) throw fail(413, 'image too large');
+  if (JSON.stringify(body.design || null).length > LIMITS.design) throw fail(413, 'design too large');
+  const safe = cleanDesign(body.design);
+  if (!safe) throw fail(400, 'bad design');
+
+  const id = crypto.randomUUID().slice(0, 18), token = crypto.randomUUID() + crypto.randomUUID();
+  await env.ARCHIVE.put('img:' + id, bytes, { metadata: { type: m[1] } });
+  await env.ARCHIVE.put('own:' + id, await sha256(token));
+  await env.ARCHIVE.put('wait:' + id, JSON.stringify({ id, name, author, design: safe, at: Date.now() }));
+  await env.ARCHIVE.put(rl, String(sent + 1), { expirationTtl: 3700 });
+  return { id, token, status: 'pending' };
+}
+
+/** The sender deletes their own design with the token they got for it. */
+async function removeOwn({ env, id, body }) {
+  const want = await env.ARCHIVE.get('own:' + id);
+  if (!want || !sameSecret(await sha256(String(body.token || '')), want)) throw fail(403, 'not yours');
+  await drop(env, id);
+  return { ok: true };
+}
+
+async function approve({ env, id }) {
+  const entry = await env.ARCHIVE.get('wait:' + id, 'json');
+  if (!entry) throw fail(404, 'not pending');
+  // the full design first, so a card in the list never points at a design not there yet
+  await env.ARCHIVE.put('des:' + id, JSON.stringify(entry.design));
+  const next = [summary(entry), ...(await readList(env, 'live')).filter((e) => e.id !== id)];
+  // the oldest that no longer fit are taken out whole (picture, design, token), not left behind
+  await writeList(env, 'live', next, LIMITS.live);
+  // (directly, not through drop(): that reads the list again and could get the copy from
+  // before this write, putting it back without the design just approved)
+  for (const old of next.slice(LIMITS.live)) {
+    for (const k of ['img:', 'own:', 'des:']) await env.ARCHIVE.delete(k + old.id);
+  }
+  await env.ARCHIVE.delete('wait:' + id);
+  return { ok: true };
+}
+
+async function remove({ env, id }) {
+  await drop(env, id);
+  return { ok: true };
+}
+
+/** The owner's calls carry Authorization: Bearer <ADMIN_KEY>. A few wrong keys per address per hour, so the key cannot be
+ *  guessed by trying many. The right key always gets in (someone sharing the owner's address cannot lock them out), and
+ *  only a request that sends a key is counted, so bots probing /admin/ use up no KV writes. */
+async function checkOwner({ env, request, ip }) {
+  if (!env.ADMIN_KEY) throw fail(500, 'ADMIN_KEY is not set');
+  const key = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  if (key && sameSecret(key, env.ADMIN_KEY)) return;
+  if (key) {
+    const bad = `bad:${ip}:${hour()}`, tries = await count(env, bad);
+    if (tries >= LIMITS.badKeys) throw fail(429, 'too many tries, try later');
+    // KV takes one write a second per key: a burst of wrong keys must not turn into errors
+    try { await env.ARCHIVE.put(bad, String(tries + 1), { expirationTtl: 3700 }); } catch (e) { /* counted enough */ }
+  }
+  throw fail(401, 'wrong key');
+}
+
+const SMALL = 4096, BIG = LIMITS.image * 1.5 + LIMITS.design + SMALL;
+/** Every address there is. id: it names a design; max: the largest body it takes; site: only from the site's own pages. */
+const ROUTES = {
+  'GET /list': { run: list },
+  'GET /status': { run: status },
+  'GET /img/': { run: picture, id: true },
+  'GET /design/': { run: design, id: true },
+  'POST /submit': { run: submit, max: BIG, site: true, ok: 201 },
+  'POST /delete': { run: removeOwn, max: SMALL, id: true },
+  'GET /admin/pending': { run: ({ env }) => waiting(env), owner: true },
+  'POST /admin/approve': { run: approve, max: SMALL, id: true, owner: true },
+  'POST /admin/remove': { run: remove, max: SMALL, id: true, owner: true },
+};
+
+async function answer(request, env, fromSite) {
+  if (!env.ARCHIVE) throw fail(500, 'KV binding ARCHIVE is not set');
+  const url = new URL(request.url), path = url.pathname.replace(/\/+$/, '');
+  const [, folder, last] = /^(\/(?:img|design)\/)(.*)$/.exec(path) || [];
+  const route = ROUTES[`${request.method} ${folder || path}`];
+  if (!route) throw fail(404, 'not found');
+  const c = { env, request, url, ip: request.headers.get('CF-Connecting-IP') || 'unknown' };
+  if (route.owner) await checkOwner(c);
+  if (route.site && !fromSite) throw fail(403, 'origin not allowed');
+  if (route.max) {
+    if (Number(request.headers.get('Content-Length') || 0) > route.max) throw fail(413, 'too large');
+    c.body = await readJson(request, route.max);
+    if (!c.body || typeof c.body !== 'object') throw fail(400, 'bad json or too large');
+  }
+  if (route.id) {
+    c.id = route.max ? String(c.body.id || '') : last;
+    if (!ID.test(c.id)) throw fail(400, 'bad id');
+  }
+  const out = await route.run(c);
+  return out instanceof Response ? out : json(out, route.ok || 200);
+}
+
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
     const origin = request.headers.get('Origin') || '';
     const allowed = (env.ALLOWED_ORIGINS || 'https://ngwyren.github.io').split(',').map((s) => s.trim());
-    const ok = allowed.includes(origin);
-    const cors = {
-      'Access-Control-Allow-Origin': ok ? origin : allowed[0],
+    const fromSite = allowed.includes(origin);
+    let res;
+    if (request.method === 'OPTIONS') res = new Response(null, { status: 204 });
+    else {
+      try { res = await answer(request, env, fromSite); }
+      catch (e) {
+        if (!e.status) console.error(e);
+        res = json({ error: e.status ? e.message : 'server error' }, e.status || 500);
+      }
+    }
+    for (const [k, v] of Object.entries({
+      'Access-Control-Allow-Origin': fromSite ? origin : allowed[0],
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       'Access-Control-Max-Age': '86400',
       Vary: 'Origin',
-    };
-    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-    if (!env.ARCHIVE) return json({ error: 'KV binding ARCHIVE is not set' }, 500, cors);
-    const path = url.pathname.replace(/\/+$/, '') || '/';
-
-    // ---- public ----
-    if (request.method === 'GET' && path === '/list') {
-      const live = await readList(env, 'live');
-      return new Response(JSON.stringify(live), {
-        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=30', ...cors },
-      });
-    }
-    // a sender's browser asks what became of its designs: 'pending', 'live' or 'gone' (deleted in review)
-    if (request.method === 'GET' && path === '/status') {
-      const ids = (url.searchParams.get('ids') || '').split(',').filter((id) => ID.test(id)).slice(0, 50);
-      const live = new Set((await readList(env, 'live')).map((e) => e.id));
-      const state = await Promise.all(ids.map(async (id) => [id,
-        live.has(id) ? 'live' : (await env.ARCHIVE.get('wait:' + id)) ? 'pending' : (await env.ARCHIVE.get('own:' + id)) ? 'pending' : 'gone']));
-      return json(Object.fromEntries(state), 200, cors);
-    }
-    if (request.method === 'GET' && path.startsWith('/img/')) {
-      const id = path.slice(5);
-      if (!ID.test(id)) return json({ error: 'bad id' }, 400, cors);
-      const { value: bytes, metadata } = await env.ARCHIVE.getWithMetadata('img:' + id, 'arrayBuffer');
-      if (!bytes) return json({ error: 'not found' }, 404, cors);
-      const type = /^image\/(webp|jpeg|png)$/.test(metadata && metadata.type) ? metadata.type : 'image/webp';
-      return new Response(bytes, { headers: {
-        'Content-Type': type, 'X-Content-Type-Options': 'nosniff',
-        'Cache-Control': 'public, max-age=31536000, immutable', ...cors } });
-    }
-    // the full design of an approved entry (its card in the list has no layers)
-    if (request.method === 'GET' && path.startsWith('/design/')) {
-      const id = path.slice(8);
-      if (!ID.test(id)) return json({ error: 'bad id' }, 400, cors);
-      let design = await env.ARCHIVE.get('des:' + id);
-      // an entry approved by an older copy of this worker kept its whole design in the list
-      if (!design) {
-        const old = (await readList(env, 'live')).find((e) => e.id === id);
-        if (old && old.design && Array.isArray(old.design.layers)) design = JSON.stringify(old.design);
-      }
-      if (!design) return json({ error: 'not found' }, 404, cors);
-      return new Response(design, { headers: {
-        'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', ...cors } });
-    }
-    if (request.method === 'POST' && path === '/submit') {
-      if (!ok) return json({ error: 'origin not allowed' }, 403, cors);
-      if (Number(request.headers.get('Content-Length') || 0) > LIMITS.image * 1.5 + LIMITS.design + 4096) return json({ error: 'too large' }, 413, cors);
-      // a few designs per address per hour, so one person cannot flood the review list
-      const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-      const rlKey = `rl:${ip}:${Math.floor(Date.now() / 3600000)}`;
-      const sent = Number(await env.ARCHIVE.get(rlKey)) || 0;
-      if (sent >= LIMITS.perHour) return json({ error: 'too many, try later' }, 429, cors);
-
-      const body = await readJson(request, LIMITS.image * 1.5 + LIMITS.design + 4096);
-      if (!body) return json({ error: 'bad json or too large' }, 400, cors);
-      const author = clean(body.author, LIMITS.author);
-      const name = clean(body.name, LIMITS.name);
-      // WebP from most browsers; Safari may only give JPEG (or PNG) from a canvas
-      const m = IMAGE.exec(String(body.image || ''));
-      if (!author) return json({ error: 'author required' }, 400, cors);
-      if (!m) return json({ error: 'image must be a WebP, JPEG or PNG data URL' }, 400, cors);
-      const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
-      if (bytes.length > LIMITS.image) return json({ error: 'image too large' }, 413, cors);
-      if (JSON.stringify(body.design || null).length > LIMITS.design) return json({ error: 'design too large' }, 413, cors);
-      const design = cleanDesign(body.design);
-      if (!design) return json({ error: 'bad design' }, 400, cors);
-
-      const id = crypto.randomUUID().slice(0, 18);
-      const token = crypto.randomUUID() + crypto.randomUUID();
-      await env.ARCHIVE.put('img:' + id, bytes, { metadata: { type: m[1] } });
-      await env.ARCHIVE.put('own:' + id, await sha256(token));
-      await env.ARCHIVE.put('wait:' + id, JSON.stringify({ id, name, author, design, at: Date.now() }));
-      await env.ARCHIVE.put(rlKey, String(sent + 1), { expirationTtl: 3700 });
-      return json({ id, token, status: 'pending' }, 201, cors);
-    }
-    // the sender deletes their own design with the token they got for it
-    if (request.method === 'POST' && path === '/delete') {
-      const body = await readJson(request, 4096);
-      if (!body) return json({ error: 'bad json' }, 400, cors);
-      const id = String(body.id || '');
-      if (!ID.test(id)) return json({ error: 'bad id' }, 400, cors);
-      const want = await env.ARCHIVE.get('own:' + id);
-      if (!want || !sameSecret(await sha256(String(body.token || '')), want)) return json({ error: 'not yours' }, 403, cors);
-      await drop(env, id);
-      return json({ ok: true }, 200, cors);
-    }
-
-    // ---- owner (Authorization: Bearer <ADMIN_KEY>) ----
-    if (path.startsWith('/admin/')) {
-      if (!env.ADMIN_KEY) return json({ error: 'ADMIN_KEY is not set' }, 500, cors);
-      // a few wrong keys per address per hour, so the key cannot be guessed by trying many. The
-      // right key always gets in (someone sharing the owner's address cannot lock them out), and
-      // only a request that sends a key is counted, so bots probing /admin/ use up no KV writes
-      const key = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-      if (!key) return json({ error: 'wrong key' }, 401, cors);
-      if (!sameSecret(key, env.ADMIN_KEY)) {
-        const badKey = `bad:${request.headers.get('CF-Connecting-IP') || 'unknown'}:${Math.floor(Date.now() / 3600000)}`;
-        const tries = Number(await env.ARCHIVE.get(badKey)) || 0;
-        if (tries >= LIMITS.badKeys) return json({ error: 'too many tries, try later' }, 429, cors);
-        // KV takes one write a second per key: a burst of wrong keys must not turn into errors
-        try { await env.ARCHIVE.put(badKey, String(tries + 1), { expirationTtl: 3700 }); } catch (e) { /* counted enough */ }
-        return json({ error: 'wrong key' }, 401, cors);
-      }
-      if (request.method === 'GET' && path === '/admin/pending') return json(await waiting(env), 200, cors);
-      if (request.method === 'POST' && (path === '/admin/approve' || path === '/admin/remove')) {
-        const body = await readJson(request, 4096);
-        if (!body) return json({ error: 'bad json' }, 400, cors);
-        const id = String(body.id || '');
-        if (!ID.test(id)) return json({ error: 'bad id' }, 400, cors);
-        if (path === '/admin/remove') { await drop(env, id); return json({ ok: true }, 200, cors); }
-        const entry = await env.ARCHIVE.get('wait:' + id, 'json');
-        if (!entry) return json({ error: 'not pending' }, 404, cors);
-        // the full design first, so a card in the list never points at a design not there yet
-        await env.ARCHIVE.put('des:' + id, JSON.stringify(entry.design));
-        const live = await readList(env, 'live');
-        const next = [summary(entry), ...live.filter((e) => e.id !== id)];
-        // the oldest that no longer fit are taken out whole (picture, design, token), not left behind
-        await writeList(env, 'live', next, LIMITS.live);
-        // (directly, not through drop(): that reads the list again and could get the copy from
-        // before this write, putting it back without the design just approved)
-        for (const old of next.slice(LIMITS.live)) {
-          for (const k of ['img:', 'own:', 'des:']) await env.ARCHIVE.delete(k + old.id);
-        }
-        await env.ARCHIVE.delete('wait:' + id);
-        return json({ ok: true }, 200, cors);
-      }
-    }
-    return json({ error: 'not found' }, 404, cors);
+    })) res.headers.set(k, v);
+    return res;
   },
 };

@@ -426,7 +426,7 @@
   class Preview3D {
     constructor(container, opts = {}) {
       this.container = container;
-      this.opts = Object.assign({ autoRotate: true, interactive: true, highQuality: true, bloom: true, env: true }, opts);
+      this.opts = Object.assign({ interactive: true, env: true }, opts);
       // the OS asks for less motion: no endless spin (dragging still works)
       this._reduceMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
       this.ok = !!window.THREE;
@@ -437,8 +437,7 @@
       }
 
       const r = (this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }));
-      const hq = this.opts.highQuality;
-      r.setPixelRatio(Math.min(window.devicePixelRatio || 1, hq ? 2 : 1));
+      r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       r.outputEncoding = THREE.sRGBEncoding;
       // no tone curve: surfaces must stay close to their Pantone screen colour
       r.toneMapping = THREE.NoToneMapping;
@@ -448,7 +447,7 @@
 
       this.scene = new THREE.Scene();
       // "PBR Reflections": environment map drives glass/chrome reflections
-      this.scene.environment = hq && this.opts.env ? makeEnv(r) : null;
+      this.scene.environment = this.opts.env ? makeEnv(r) : null;
 
       this.camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
       this.target = new THREE.Vector3(0, 2.8, 0);
@@ -671,9 +670,6 @@
       this._lastTs = ts;
       const f = (k) => 1 - Math.pow(1 - k, dt);
       const still = this._reduceMQ && this._reduceMQ.matches;
-      if (this.opts.autoRotate && !still && (!this.idleAt || ts - this.idleAt > 1800)) {
-        this.targetRotY += 0.0048 * dt; // one turn in about 22 s
-      }
       const idle = this.opts.idleSpin && !still && (this.stood === 1 || this._turn) && performance.now() - this._touchAt > this.opts.idleSpin;
       if (idle) this.targetRotY += 0.0075 * dt; // one turn in about 14 s (the Studio)
 
@@ -690,11 +686,10 @@
       }
       if (turning) this._turnStep(ts); else this._aim();
       // An identical picture is not drawn again: the Studio view sits still most of the time, and the
-      // canvas keeps its last frame (preserveDrawingBuffer). Snapshots (not interactive) and the
-      // spinning Design page view still draw on every call.
+      // canvas keeps its last frame (preserveDrawingBuffer). Snapshots (not interactive) draw on every call.
       const moving = Math.abs(this.targetRotY - this.rotY) > 1e-4 || Math.abs(this.targetRotX - this.rotX) > 1e-4 ||
         Math.abs(this.targetDist - this.dist) > 1e-4 || this.pan.distanceToSquared(this.targetPan) > 1e-8;
-      if (this.opts.interactive && !this.opts.autoRotate && !idle && !moving && !turning && !freeing && !this._dirty) return;
+      if (this.opts.interactive && !idle && !moving && !turning && !freeing && !this._dirty) return;
       this._dirty = false;
       this.renderer.render(this.scene, this.camera);
     }

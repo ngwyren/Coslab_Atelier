@@ -433,16 +433,19 @@
         /* ---- Unsaved changes: leaving the Studio asks whether to save first ---- */
         const snap = (d) => JSON.stringify(Object.assign({}, d, { updatedAt: 0, createdAt: 0 }));
         // the saved copy goes through the same clean-up as the draft, so only real edits count
-        const stored = design.id && CL.clone(CL.store.getDesign(design.id));
-        if (stored) {
-          stored.model = CL.models.getModel(stored.model).id;
-          CL.pantone.normalizeDesign(stored);
-          Object.values(stored.parts || {}).forEach((p) => { if (p && p.surface === 'clear') p.surface = 'clear-gradient'; });
+        let savedSnap = null; // null: not in Saved yet, so leaving always asks
+        if (design.id) {
+          CL.store.getDesign(design.id).then((stored) => {
+            if (!stored || savedSnap) return;
+            stored.model = CL.models.getModel(stored.model).id;
+            CL.pantone.normalizeDesign(stored);
+            Object.values(stored.parts || {}).forEach((p) => { if (p && p.surface === 'clear') p.surface = 'clear-gradient'; });
+            savedSnap = snap(stored);
+          }).catch((e) => console.warn('[saved copy]', e));
         }
-        let savedSnap = stored ? snap(stored) : null; // null: not in Saved yet, so leaving always asks
         const isDirty = () => snap(design) !== savedSnap;
-        function saveNow() {
-          const res = CL.store.saveDesign(design);
+        async function saveNow() {
+          const res = await CL.store.saveDesign(design);
           if (res) {
             // keep the saved copy's identity, so saving again updates it instead of adding another
             design.id = res.id;
@@ -455,8 +458,7 @@
         }
         // The way back leads to the page the Studio was opened from (the shape picker when unknown).
         const origin = (() => {
-          let o = CL.studioOrigin;
-          if (!o) { try { o = JSON.parse(sessionStorage.getItem('coslab.studioOrigin')); } catch (e) { o = null; } }
+          const o = CL.studioOrigin || CL.store.tab('studioOrigin');
           const names = { home: 'nav.home', design: 'nav.design', gallery: 'nav.gallery', 'my-designs': 'nav.myDesigns' };
           const ok = o && names[o.nav] && /^#\/[a-z-]*$/.test(o.hash || '');
           return ok ? { hash: o.hash, label: t(names[o.nav]) } : { hash: '#/design', label: t('nav.design') };
@@ -466,10 +468,10 @@
         // back link asks then, as it always did. Set once the page is built (below).
         let visitSnap = null;
         const editedHere = () => isDirty() && (visitSnap === null || snap(design) !== visitSnap);
-        const confirmLeave = () => askLeave('leave', !boxFirst()).then((answer) => {
+        const confirmLeave = () => askLeave('leave', !boxFirst()).then(async (answer) => {
           if (answer === 'stay') return false;
           if (answer === 'save' || answer.share) {
-            if (!saveNow()) { CL.toast(t('editor.quotaWarning'), 'info'); return false; }
+            if (!(await saveNow())) { CL.toast(t('editor.quotaWarning'), 'info'); return false; }
             CL.toast(t('editor.saved'));
           }
           if (answer.share) sendToArchive(answer.share);
@@ -480,7 +482,7 @@
         function sendToArchive(author) {
           if (!CL.renderForArchive) return;
           const sent = CL.clone(design);
-          CL.store.saveSettings({ author: Object.assign({}, CL.store.settings.author, { name: author }) });
+          CL.store.saveAuthor(author);
           // rendered after the Studio closes, out of sight; the Archive gets it when it is done
           const note = CL.toast(t('ui.toArchiveSending'), 'sparkles', true);
           CL.renderForArchive(sent)
@@ -517,9 +519,9 @@
           html: CL.icon('save') + `<span>${t('editor.save')}</span>`,
           'aria-label': t('editor.save'),
           // the leave dialog's card: Save, and on its switch the Archive too (pictured for them)
-          onclick: () => askLeave('save', !boxFirst()).then((answer) => {
+          onclick: () => askLeave('save', !boxFirst()).then(async (answer) => {
             if (answer === 'stay') return;
-            if (!saveNow()) { CL.toast(t('editor.quotaWarning'), 'info'); return; }
+            if (!(await saveNow())) { CL.toast(t('editor.quotaWarning'), 'info'); return; }
             CL.toast(t('editor.saved'));
             if (answer.share) sendToArchive(answer.share);
           }),
@@ -1048,7 +1050,7 @@
           onOpen: (close) => { endTour = close; },
         });
         // It comes once the 3D view is made ahead (below: that holds the page for moments), or a little later at most
-        if ((ctx.query && ctx.query.tour) || !(CL.store.settings || {}).seenTour) {
+        if ((ctx.query && ctx.query.tour) || !CL.store.settings.seenTour) {
           const later = (ms) => new Promise((r) => setTimeout(r, ms));
           later(1200).then(() => Promise.race([warmed3D, later(1200)])).then(() => { if (stepId() !== 'shape') startTour(); });
         }
@@ -1058,14 +1060,8 @@
            ========================================================== */
         /** The 3D view (made once; the Studio keeps it, hidden, while in 2D). */
         function make3D(host) {
-          const s = CL.store.settings || {};
           preview3DInstance = new CL.Preview3D(host, {
-            // the Studio always has the body or the cap chosen: the lipstick holds still for it,
-            // it turns by itself on entering 3D, and again 6 s after the last touch
-            autoRotate: false,
-            idleSpin: 6000,
-            highQuality: s.highQuality3D !== false,
-            bloom: s.studioBloom !== false,
+            idleSpin: 6000, // it turns by itself on entering 3D, and again 6 s after the last touch
             interactive: true,
             // a tap on the lettering or the logo: to be changed, it is laid flat, in the frame, with its step beside it. A tap
             // elsewhere on the cap or the body picks that part, like its chip above the view
@@ -2396,7 +2392,7 @@
           } else {
             nextBtn = CL.h('button.btn.btn-second.studio-next-btn', {
               html: CL.icon('download') + `<span>${t('ui.exportDesign')}</span>`,
-              onclick: () => { saveNow(); openExport(); },
+              onclick: async () => { await saveNow(); openExport(); },
             });
           }
 
@@ -4316,8 +4312,8 @@
                     }
                   },
                 }) : null,
-                CL.h('button.btn.btn-second.btn-rect', {
-                  style: { color: 'var(--danger)', height: '40px', fontSize: '13.5px', borderRadius: '10px', flex: isImg && !isVec ? '0 0 auto' : '1' },
+                CL.h('button.btn.btn-danger.btn-rect', {
+                  style: { height: '40px', fontSize: '13.5px', borderRadius: '10px', flex: isImg && !isVec ? '0 0 auto' : '1' },
                   html: CL.icon('trash') + `<span>${t('ui.remove')}</span>`,
                   onclick: () => {
                     design.layers = design.layers.filter((x) => x.id !== curGraphic.id);

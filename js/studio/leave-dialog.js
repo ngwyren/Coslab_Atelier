@@ -33,7 +33,7 @@
       // Saving can also send the design to the Archive, with the author's name: it is rendered after leaving
       const author = CL.h('input.input', { type: 'text', maxlength: '16', autocomplete: 'name', placeholder: t('ui.authorName'),
         'aria-label': t('ui.authorName'), 'aria-required': 'true', // the placeholder alone names it poorly and goes on typing
-        value: (CL.store.settings.author || {}).name || '', oninput: () => CL.fieldError(author, null) });
+        value: CL.store.authorName(), oninput: () => CL.fieldError(author, null) });
       const nameField = CL.h('label.leave-author-field', null, CL.h('span', { html: CL.icon('user'), 'aria-hidden': 'true' }), author);
       nameField.inert = true;
       // A small card: what it does on the left, a switch on the right; on, the author's name opens inside it.

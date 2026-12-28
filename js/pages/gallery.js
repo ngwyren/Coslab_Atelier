@@ -58,14 +58,14 @@
         own.hidden = to !== own;
         kindBar.inert = grid.hidden; // the three parts are the Archive's: faded out over Community
         if (opened && other) riseAgain(to);
-        try { sessionStorage.setItem('coslab.galleryTab', id); } catch (e) { /* private mode */ }
+        CL.store.saveTab('galleryTab', id);
       }
       function showKind(i) {
         kindBtns.forEach((b, k) => { b.classList.toggle('is-active', k === i); b.setAttribute('aria-pressed', String(k === i)); });
         if (!grids[i].hidden) return;
         grids.forEach((g, k) => { g.hidden = k !== i; });
         if (!grids[i].firstChild) renderCards(i); else riseAgain(grids[i]);
-        try { sessionStorage.setItem('coslab.galleryKind', KINDS[i]); } catch (e) { /* private mode */ }
+        CL.store.saveTab('galleryKind', KINDS[i]);
       }
 
       root.append(head, grid, own);
@@ -300,15 +300,9 @@
       // designs already in Saved, read once per visit: their bookmark shows filled and a tap makes no
       // second copy, also after a reload. An Archive card is known by its own id (kept with the copy as
       // design.archive), so it is found again in any language; a Community card by its name.
-      let keptSet = null;
       const keyOf = (archiveId, name, model) => (archiveId ? 'a:' + archiveId : 'n:' + name) + '|' + model;
-      const isKept = (archiveId, name, model) => {
-        if (!keptSet) {
-          keptSet = new Set();
-          try { CL.store.listDesigns().forEach((d) => { keptSet.add(keyOf(typeof d.archive === 'string' ? d.archive : null, d.name, d.model)); }); } catch (e) { /* none shown as kept */ }
-        }
-        return keptSet.has(keyOf(archiveId, name, model));
-      };
+      const kept = CL.store.listDesigns().catch(() => []) // (not to be read: none shown as kept)
+        .then((list) => new Set(list.map((d) => keyOf(typeof d.archive === 'string' ? d.archive : null, d.name, d.model))));
 
       /** One Archive card: picture, name bar, and the details that open over it.
        *  boxed: it opens in the Studio with its paper box; shots: its picture can also show the liptint or the box alone. */
@@ -418,7 +412,8 @@
 
           /* The name sits on a glass pill over the picture. Opening it, the glass grows upward over
              the picture (which blurs behind it) and the details rise into it; the card keeps its size. */
-          const card = CL.h('article.sc-card' + (isKept(savedAs, title, design.model) ? '.is-kept' : ''), null,
+          const keptAs = keyOf(savedAs, title, design.model);
+          const card = CL.h('article.sc-card', null,
             CL.h('div.sc-media', {
               onclick: () => setOpen(!card.classList.contains('is-open')),
             },
@@ -444,12 +439,12 @@
                         title: t('editor.save'),
                         'aria-label': t('editor.save'),
                         html: CL.icon('bookmark'),
-                        onclick: withFull((d) => {
-                          if (card._kept || isKept(savedAs, title, d.model)) { card.classList.add('is-kept'); CL.toast(t('editor.saved')); return; } // once: no second copy
-                          const kept = CL.store.saveDesign(Object.assign(CL.clone(d), { name: title }, savedAs ? { archive: savedAs } : null));
-                          if (!kept) { CL.toast(t('editor.quotaWarning'), 'close'); return; }
-                          card._kept = kept.id;
-                          if (keptSet) keptSet.add(keyOf(savedAs, title, d.model));
+                        onclick: withFull(async (d) => {
+                          const had = await kept;
+                          if (!had.has(keptAs)) { // once: no second copy
+                            if (!(await CL.store.saveDesign(Object.assign(CL.clone(d), { name: title }, savedAs ? { archive: savedAs } : null)))) { CL.toast(t('editor.quotaWarning'), 'close'); return; }
+                            had.add(keptAs);
+                          }
                           card.classList.add('is-kept');
                           CL.toast(t('editor.saved'));
                         }),
@@ -498,6 +493,7 @@
             else card.classList.toggle('is-open', open);
             toggle.setAttribute('aria-expanded', String(open));
           }
+          kept.then((had) => card.classList.toggle('is-kept', had.has(keptAs)));
           card._close = () => setOpen(false);
           card.addEventListener('pointerenter', makeBlur, { once: true });
           if (!shots) return card;
@@ -510,10 +506,8 @@
       }
 
       renderOwn();
-      let lastTab = null, lastKind = null;
-      try { lastTab = sessionStorage.getItem('coslab.galleryTab'); lastKind = sessionStorage.getItem('coslab.galleryKind'); } catch (e) { /* storage blocked */ }
-      showKind(Math.max(0, KINDS.indexOf(lastKind)));
-      show(lastTab === 'community' ? 'community' : 'archive');
+      showKind(Math.max(0, KINDS.indexOf(CL.store.tab('galleryKind'))));
+      show(CL.store.tab('galleryTab') === 'community' ? 'community' : 'archive');
       opened = true;
       // the first pictures of the other two parts, fetched at rest: the first press on their names finds them here
       if (!CL.slowNet()) {

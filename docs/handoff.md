@@ -10,7 +10,7 @@ cd Coslab_Atelier
 python -m http.server 8000
 ```
 
-Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
+Mở `http://localhost:8000`. Không cần cài gì, không có bước build. Muốn có cả server Archive: `node server/local.mjs` (cùng địa chỉ).
 
 ## Cần gì thì mở file nào
 
@@ -19,6 +19,7 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build.
 | File nào làm gì, luật chung của code | [`architecture.md`](architecture.md) |
 | Vì sao làm như vậy, chỗ nào dễ làm hỏng | [`notes.md`](notes.md) |
 | Đã làm gì, ngày nào | [`changelog.md`](changelog.md) |
+| Nối server, lưu thiết kế trên server, dạng dữ liệu | [`backend.md`](backend.md) |
 | Hộp giấy: khuôn, kích thước, thêm mẫu | [`packaging.md`](packaging.md) |
 | Dựng ảnh Archive | [`archive-renders.md`](archive-renders.md), `tools/render/README.md` |
 

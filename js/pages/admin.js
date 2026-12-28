@@ -1,10 +1,9 @@
 /* ==========================================================
    COSLAB — #/admin: the owner reviews community designs (approve, or delete any of them).
-   Signs in with the server's ADMIN_KEY, kept for this tab only (sessionStorage).
+   Signs in with the server's ADMIN_KEY, kept for this tab only.
    ========================================================== */
 (function (CL) {
   CL.pages = CL.pages || {};
-  const KEY = 'coslab.adminKey';
 
   CL.pages.admin = {
     titleKey: 'admin.title',
@@ -18,10 +17,8 @@
       const C = CL.community;
       let alive = true;
 
-      // the key lives in this tab's sessionStorage; where storage is blocked, in memory for this visit
-      let held = '';
-      const keep = (v) => { held = v; try { if (v) sessionStorage.setItem(KEY, v); else sessionStorage.removeItem(KEY); } catch (e) { /* blocked */ } };
-      const key = () => { try { return sessionStorage.getItem(KEY) || held; } catch (e) { return held; } };
+      const keep = (v) => CL.store.saveTab('adminKey', v || null);
+      const key = () => CL.store.tab('adminKey');
       function signIn(error) {
         const input = CL.h('input.input', { type: 'password', autocomplete: 'current-password', placeholder: t('admin.key') });
         const form = CL.h('form.admin-signin', { onsubmit: (e) => { e.preventDefault(); if (!input.value) return; keep(input.value); load(); } },

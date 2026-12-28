@@ -24,7 +24,7 @@
   const row = (label, options, current, onPick, about) => CL.h('div.easy-row', null, CL.h('span.easy-label', { text: label }), seg(label, options, current, onPick, about));
   const sizes = () => [['s', t('ui.small')], ['m', t('ui.medium')], ['l', t('ui.large')]];
   const places = () => [['top', t('ui.posTop')], ['mid', t('ui.posMiddle')], ['bottom', t('ui.posBottom')]];
-  const button = (icon, text, onclick) => CL.h('button.btn.btn-second.btn-sm', { type: 'button', html: CL.icon(icon) + `<span>${CL.esc(text)}</span>`, onclick });
+  const button = (icon, text, onclick, look = 'btn-second') => CL.h(`button.btn.${look}.btn-sm`, { type: 'button', html: CL.icon(icon) + `<span>${CL.esc(text)}</span>`, onclick });
   const dropzone = (title, hint, onclick) => CL.h('button.studio-upload-dropzone', { type: 'button', onclick },
     CL.h('div.upload-icon-circle', { html: CL.icon('upload') }), CL.h('strong', { text: title }), CL.h('span', { text: hint }));
   const filePick = (onFile) => {
@@ -372,7 +372,7 @@
       ...(lg ? stand('logo', ctx) : []),
       lg ? CL.h('div.box-acts', null,
         button('upload', t('box.replace'), () => logoIn.click()),
-        button('trash', t('common.delete'), () => edit((b) => { b.logo = null; }))) : null));
+        button('trash', t('common.delete'), () => edit((b) => { b.logo = null; }), 'btn-danger')) : null));
     const exact = lg ? tune('logo', ctx) : null;
     if (exact) body.append(exact);
     if (ctx.alone) body.append(artwork(ctx, true));

@@ -163,7 +163,7 @@
     document.body.append(host);
     let view = null;
     try {
-      view = new CL.Preview3D(host, { autoRotate: false, interactive: false });
+      view = new CL.Preview3D(host, { interactive: false });
       if (!view.ok) throw new Error('3D unavailable');
       view.renderer.setPixelRatio(pixelRatio);
       view._resize();
@@ -455,7 +455,7 @@
           fontCSS: await fontCSS(design),
           width: 920,
           height: 1280,
-          dieline: (CL.store.settings || {}).outlineVector !== false,
+          dieline: true,
         });
         const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
         CL.download(url, base + '.svg');
@@ -466,7 +466,7 @@
         CL.download(c.toDataURL(fmt === 'jpg' ? 'image/jpeg' : 'image/png', 0.95), `${base}.${fmt}`);
       } else if (fmt === 'pdf') {
         await CL.loadPdf();
-        const set = (CL.store.settings || {}).exportDPI, dpi = [150, 300, 600].includes(set) ? set : 300, fonts = await fontCSS(design);
+        const set = CL.store.settings.exportDPI, dpi = [150, 300, 600].includes(set) ? set : 300, fonts = await fontCSS(design);
         const page = await buildSpecPage(design, view, fonts, dpi);
         const JsPDF = window.jspdf && window.jspdf.jsPDF;
         if (!JsPDF) throw new Error('jsPDF missing');

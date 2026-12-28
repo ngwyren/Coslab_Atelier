@@ -243,14 +243,14 @@
     const fresh = () => !!art && drawn.slice(drawn.indexOf('|') + 1) === art.key;
     async function picture() {
       if (busy || !gl || !art || !L || !W || (hasty && mode === '2d')) return;
-      const { box, key, fade, quick } = art, tall = fine(), was = drawn.split('|')[0], want = `${tall}|${key}`;
-      if (drawn === want) return;
+      const { box, key, fade, quick } = art, tall = fine(), was = drawn.split('|')[0], want = `${tall}|${key}`, same = drawn.slice(was.length + 1) === key;
+      if (same && +was >= tall) return; // a finer one stays as it is zoomed out: drawn again smaller, it held a phone up for nothing
       busy = true;
       try {
         const c = await CL.box.flatCanvas(box, model, { px: tall / L.H });
         if (gone) return;
         // the same print only finer: no melting
-        const melt = fade && !still() && drawn.slice(was.length + 1) !== key;
+        const melt = fade && !still() && !same;
         gl.put(c, melt);
         drawn = want;
         meltAt = melt ? performance.now() : 0;

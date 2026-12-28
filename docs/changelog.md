@@ -2,6 +2,15 @@
 
 Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa: `git log`. Vì sao làm như vậy: `notes.md`.
 
+## 28/12: chỗ nối backend, độ mượt lần đầu vào
+
+- **28/12** Mọi lời gọi máy chủ nằm trong `js/core/api.js`, mọi thứ lưu ở trình duyệt nằm trong `js/core/store.js`. Hướng dẫn: [backend.md](backend.md).
+- **28/12** `node server/local.mjs` chạy web kèm máy chủ Archive thử trên máy, `node tests/server.mjs` kiểm tra máy chủ đó. Worker chia thành từng hàm và một bảng địa chỉ.
+- **28/12** Máy mới: bớt khựng lúc vào bước Color, sang Hộp và đóng cửa sổ Render (thêm mảnh vẽ trước, bỏ nền mờ chạy theo).
+- **28/12** Bảng bên phải dựng nhanh hơn: phần Chỉnh chi tiết đang gập thì không đo. Hộp 3D thu nhỏ lại không vẽ lại bản in.
+- **28/12** Nút Xóa logo đọc được: nền đỏ, chữ trắng (son và hộp).
+- **28/12** Bộ kiểm tra trong `tests/` theo giao diện hiện tại, chạy được bằng Edge hay Chrome có sẵn (`BROWSER=msedge`).
+
 ## 21–25/12: hộp giấy, bước Shape, độ mượt
 
 - **25/12** Hộp có phần Chỉnh chi tiết cho chữ và logo: vị trí (mm), góc xoay, cỡ chữ (pt), khoảng cách chữ, độ đậm, nghiêng.

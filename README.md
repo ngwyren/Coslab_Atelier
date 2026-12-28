@@ -31,7 +31,7 @@ cd Coslab_Atelier
 python3 -m http.server 8000
 ```
 
-Then open `http://localhost:8000`.
+Then open `http://localhost:8000`. With Node 22 or later, `node server/local.mjs` serves the site and the Archive server together at the same address.
 
 ## What's in the repo
 
@@ -48,7 +48,7 @@ Then open `http://localhost:8000`.
 | `js/i18n/` | The seven languages |
 | `assets/` | 3D models, lighting, Archive and home images |
 | `server/` | Two optional services: the shared Archive and AI renders (see their READMEs) |
-| `docs/` | Start at `handoff.md`; how the site is built is in `architecture.md` |
+| `docs/` | Start at `handoff.md`; how the site is built is in `architecture.md`, how a server connects in `backend.md` |
 | `tools/`, `tests/` | Code checks, the Archive render kit, browser checks (see `tests/README.md`) |
 
 ## Contact

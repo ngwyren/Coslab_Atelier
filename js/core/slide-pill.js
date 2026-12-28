@@ -22,6 +22,9 @@
   const groups = new Set();
   const last = new Map(); // signature of a group -> index of its last active button (for groups drawn again)
 
+  /** In a closed <details>: nobody sees it, and measuring it has the browser lay out all that is folded away, on every press.
+   *  Its switches get their pills, or have them put in place, as it is opened (start, below). */
+  const folded = (g) => !!g.closest('details:not([open])');
   const itemsOf = (g) => [...g.children].filter((c) => c.matches(g._slideItem) && c.offsetParent !== null);
   // which group this is: its kind, its place among groups of that kind on the page, and its buttons' labels
   const signature = (g) => g._slideSel + '#' + [...document.querySelectorAll(g._slideSel)].indexOf(g) + '|' + [...g.children].filter((c) => c.matches(g._slideItem)).map((c) => c.textContent.trim()).join('|');
@@ -83,7 +86,7 @@
     if (pill.style.opacity !== '1') pill.style.transition = 'none'; // a pill not shown yet takes its colour at once
     paint(pill, look);
     if (same && pill.style.opacity === '1') return false;
-    pill.style.transition = animate && !booting && !reduce() && at && !g.closest('details:not([open])') ? '' : 'none'; // (folded away: in its place when it is opened)
+    pill.style.transition = animate && !booting && !reduce() && at ? '' : 'none';
     pill.style.width = w + 'px';
     pill.style.height = h + 'px';
     pill.style.transform = `translate(${x}px, ${y}px)`;
@@ -92,9 +95,9 @@
     return pill.style.transition === 'none';
   }
   /** Every group in the list, all read before any is written: in turns, each one laid the page out again. */
-  function place(list, animate) {
-    const goals = list.map(goalOf), jumped = list.filter((g, i) => put(g, goals[i], animate(g)));
-    jumped.forEach((g) => void g.offsetWidth); // each one: what is folded away is not laid out with the rest
+  function place(all, animate) {
+    const list = all.filter((g) => !folded(g)), goals = list.map(goalOf), jumped = list.filter((g, i) => put(g, goals[i], animate(g)));
+    if (jumped.length) void jumped[0].offsetWidth;
     jumped.forEach((g) => { g._slidePill.style.transition = ''; });
   }
 
@@ -103,7 +106,7 @@
   function attachAll() {
     const fresh = [];
     GROUPS.forEach(([sel, item]) => document.querySelectorAll(sel).forEach((g) => {
-      if (g._slidePill) return;
+      if (g._slidePill || folded(g)) return;
       g._slideSel = sel;
       g._slideItem = item;
       fresh.push({ g, bare: getComputedStyle(g).position === 'static', btns: [...g.children].filter((c) => c.matches(item)) });
@@ -178,9 +181,11 @@
     new MutationObserver((list) => {
       if (!list.some((m) => m.type === 'attributes' ? near(m.target) : [...m.addedNodes].some(near) || [...m.removedNodes].some((n) => n.nodeType === 1 && !ours(n) && (n.matches(ALL) || n.querySelector(ALL) || (m.target.nodeType === 1 && m.target.closest(ALL)))))) return;
       // a group drawn again gets its pill before the next paint, so it never shows a frame without it
-      if (list.some((m) => m.addedNodes.length)) attachAll();
+      const opened = list.filter((m) => m.attributeName === 'open' && m.target.open).map((m) => m.target);
+      if (opened.length || list.some((m) => m.addedNodes.length)) attachAll();
+      if (opened.length) place([...groups].filter((g) => opened.some((d) => d.contains(g))), () => false);
       queue();
-    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden', 'open'] });
     new MutationObserver(queue).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     window.addEventListener('resize', () => { looks.clear(); queue(); }, { passive: true }); // another width can have other looks
     const settle = () => { queue(); setTimeout(() => { booting = false; }, 400); };

@@ -8,7 +8,7 @@ object, `window.CL`. There is no build step and no framework. Routes are hashes 
 | Folder | What lives there | Reads from |
 | :--- | :--- | :--- |
 | `js/i18n/` | `i18n.js` (`t('key')`, language switch) and one dictionary per language | — |
-| `js/core/` | Helpers every page uses: `utils` (`CL.h` builds elements, `CL.clamp`…), `store` (designs, draft, settings in localStorage), `ui` (toasts, dialogs), `nav`, `icons`, `slide-pill` (the sliding highlight in switches), `community` (Archive uploads), `config` | i18n |
+| `js/core/` | Helpers every page uses: `utils` (`CL.h` builds elements, `CL.clamp`…), `api` (every call to a server), `store` (all the browser keeps: designs, draft, settings), `ui` (toasts, dialogs), `nav`, `icons`, `slide-pill` (the sliding highlight in switches), `community` (Archive uploads), `config` | i18n |
 | `js/data/` | Fixed data: containers and their print areas, models, Archive templates, fonts, Pantone colours | core |
 | `js/render/` | Pictures of a design: `lipstick-svg` (the 2D drawing), `preview3d` (live 3D), `hq-render` (studio render, Archive recipe), `exporter` (PNG, JPG, SVG, PDF), `box` (the paper box: die, artwork, print file, 3D box), `logo-vector` (redraws a logo as vectors) | data |
 | `js/components/` | `pantone-picker` (colour list, copy and bookmark buttons), `glass-rim` (the moving light round the glass panes), `shape-carousel` (the twelve shapes as a row of photos: the Design page and step 01 of the Studio) | data |
@@ -26,8 +26,9 @@ Load order in `index.html` follows this table from top to bottom: a file only us
 | `index.html` | Script and style list with their `?v=` stamps, the CSP, the page shell |
 | `sw.js` | Offline copy: keeps every file with `?v=` on the device |
 | `js/core/config.js` | Addresses of the two servers (`archiveApi`, `renderApi`); empty means off |
+| `js/core/api.js` | `CL.api`: every call to a server, and the only file that makes one ([`backend.md`](backend.md)) |
 | `js/core/utils.js` | `CL.h` (build an element), `CL.clone`, `CL.clamp`, `CL.color` (hex, mix, contrast) |
-| `js/core/store.js` | Saved designs, the Studio draft, settings, bookmarked colours (localStorage) |
+| `js/core/store.js` | `CL.store`: saved designs (promises, so a server can take over), the Studio draft, settings, bookmarked colours, what a tab remembers. The only file that touches localStorage and sessionStorage |
 | `js/core/design-safe.js` | `CL.safeDesign`: cleans any design read from storage or from the server |
 | `js/core/community.js` | The shared Archive: send, list, open one full design |
 | `js/core/ui.js` | Toasts, menus, dialogs, the export dialog |
@@ -46,6 +47,7 @@ Load order in `index.html` follows this table from top to bottom: a file only us
 | `js/pages/editor.js` | The Studio (see below) |
 | `server/community-worker/` | Server for the shared Archive (Cloudflare Worker + KV); README says how to put it up |
 | `server/render-worker/` | Server for AI renders (Cloudflare Worker); README says how to put it up |
+| `server/local.mjs` | The site and the Archive server together on this computer: `node server/local.mjs` |
 | `tools/`, `tests/` | Checks (see the last section) |
 | `docs/archive-renders.md` | How the Archive pictures are made |
 | `vendor/` | Third-party code, unchanged: three.js, the path tracer, jsPDF |
@@ -114,6 +116,7 @@ the geometry of a layer (largest size that fits, Small/Medium/Large, Top/Middle/
 | :--- | :--- |
 | `python3 tools/check-css.py .` | CSS rules whose class no JS or HTML mentions (`--write` removes them) |
 | `node tools/check-i18n.js .` | Translation keys no code uses, and keys a language is missing |
+| `node tests/server.mjs` | Every address of the Archive server, with right and wrong requests |
 | `cd tests && npm install` once, then the commands in `tests/README.md` | Browser checks on desktop, iPhone and iPad sizes |
 
-Run the site first: `python3 -m http.server 8000` in the repo folder.
+The browser checks need the site running: `python3 -m http.server 8000` (or `node server/local.mjs`) in the repo folder.

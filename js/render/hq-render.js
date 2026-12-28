@@ -1132,18 +1132,13 @@
   CL.photoBooth.away = typeof Worker === 'function' && typeof OffscreenCanvas === 'function' && typeof createImageBitmap === 'function';
 
   /* A tracer that takes the whole page down with it (a phone that runs out of memory) throws
-     nothing to catch. So a trace is counted in this tab's sessionStorage while it runs in a tab
+     nothing to catch. So a trace is counted in this tab's memory (CL.store.tab) while it runs in a tab
      that is on screen, and the count is cleared when it ends, in any way, with the page still
      alive. A count found at load means the page died in the middle of a trace: after one such
      try on a phone or tablet, two elsewhere, this tab gets the quick picture from then on.
      (Hidden and closing tabs are not counted: browsers end those for reasons of their own.) */
-  const TRIES = 'coslab.traceTries';
-  let strikes = 0, tracing = 0;
-  try { strikes = Number(sessionStorage.getItem(TRIES)) || 0; } catch (e) { /* storage closed: nothing is counted */ }
-  const noteTries = () => {
-    const n = strikes + (tracing && !document.hidden ? 1 : 0);
-    try { if (n) sessionStorage.setItem(TRIES, String(n)); else sessionStorage.removeItem(TRIES); } catch (e) { /* as above */ }
-  };
+  let strikes = Number(CL.store.tab('traceTries')) || 0, tracing = 0;
+  const noteTries = () => CL.store.saveTab('traceTries', strikes + (tracing && !document.hidden ? 1 : 0) || null);
   document.addEventListener('visibilitychange', () => { if (tracing) noteTries(); });
   window.addEventListener('pagehide', () => { if (tracing) { tracing = 0; noteTries(); } });
   // the tracer cannot start on this device, drew nothing or killed the page: it is not tried again on this page
@@ -1227,11 +1222,9 @@
   /* ---------- Render: one job at a time, shown in a dialog or as a small card in a corner ----------
      Leaving the dialog (outside click, Esc, another page, "Run in background") keeps the render
      going in the corner card; only Cancel stops it. */
-  /** Address of the render worker (js/core/config.js); empty when the site has none. */
-  const aiUrl = () => ((window.COSLAB_CONFIG || {}).renderApi || '').trim();
   const QUALITIES = () => [
     // AI: a quick 3D picture from this device, finished (light, reflections, clean-up) by the render worker
-    ...(aiUrl() ? [['ai', 'AI', 1024, 1280, 1]] : []),
+    ...(CL.api.render.on() ? [['ai', 'AI', 1024, 1280, 1]] : []),
     // Draft 1080, Good 2K, Studio 4K (4:5, as the Archive's 4K pictures). Phones and other small
     // GPUs keep Good and Studio at 1280 × 1600: a picture of 2K or more needs more graphics memory
     // than an iPhone lets a tab have. The passes are the same everywhere.
@@ -1277,7 +1270,7 @@
     await CL.loadThree();
     const host = CL.h('div', { 'aria-hidden': 'true', style: { position: 'fixed', left: '-10000px', top: '0', width: `${W / 2}px`, height: `${H / 2}px`, pointerEvents: 'none' } });
     document.body.append(host);
-    const view = new CL.Preview3D(host, { autoRotate: false, interactive: false });
+    const view = new CL.Preview3D(host, { interactive: false });
     try {
       if (!view.ok || !(await view.setDesign(design))) throw new Error('3D view unavailable');
       cancelAnimationFrame(view._raf); // frames are drawn by hand below, so a hidden tab works too
@@ -1307,15 +1300,10 @@
 
   /** The finished picture for a quick one, from the render worker. */
   async function aiFinish(base, signal) {
-    const res = await fetch(aiUrl(), {
-      method: 'POST', signal,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image: base.toDataURL('image/jpeg', 0.9) }),
-    });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok || !body.image) throw new Error(body.error || `render service ${res.status}`);
+    const { image } = await CL.api.render.finish(base.toDataURL('image/jpeg', 0.9), signal);
+    if (!image) throw new Error('the render service sent no picture');
     const img = new Image();
-    img.src = body.image;
+    img.src = image;
     await img.decode();
     const out = document.createElement('canvas');
     out.width = img.naturalWidth; out.height = img.naturalHeight;
@@ -1669,7 +1657,7 @@
       main.hidden = on;
       if (!on) { (shareBtn.hidden ? stopBtn : shareBtn).focus(); return; }
       nameIn.value = nameIn.value || job.design.name || '';
-      authorIn.value = authorIn.value || (CL.store.settings.author || {}).name || '';
+      authorIn.value = authorIn.value || CL.store.authorName();
       CL.fieldError(authorIn, null);
       (authorIn.value ? nameIn : authorIn).focus();
     }
@@ -1682,7 +1670,7 @@
       // size, so it stands among the Archive's cards at its true size. Made out of sight: the dialog
       // is free at once and a note turns into the answer.
       sent = result;
-      CL.store.saveSettings({ author: Object.assign({}, CL.store.settings.author, { name: author }) });
+      CL.store.saveAuthor(author);
       sharing(false);
       bd._sync();
       const note = CL.toast(t('ui.toArchiveSending'), 'sparkles', true);
@@ -1861,7 +1849,7 @@
     // Without a choice of their own: devices without a real GPU (or phones) send the work to the
     // render worker, devices with one render here.
     let q = CL.store.settings.renderPick;
-    if (!QUALITIES().some(([id]) => id === q)) q = aiUrl() && (noGpu() || weakDevice()) ? 'ai' : 'good';
+    if (!QUALITIES().some(([id]) => id === q)) q = CL.api.render.on() && (noGpu() || weakDevice()) ? 'ai' : 'good';
     const cam = camera ? { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov } : null;
     showDock(false);
     start(design, cam, q, 460, null, null, shot); // the dialog opens first, then the work begins

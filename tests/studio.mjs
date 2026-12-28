@@ -1,18 +1,16 @@
 // Functional back test of the Studio: every control is pressed and its RESULT is checked.
-import { webkit, devices } from 'playwright';
+//   node studio.mjs [web,iphone,ipad,se]
 import fs from 'fs';
-const BASE = process.env.BASE || 'http://localhost:8000'; // the site under test
-const offsite = (u) => !String(u).startsWith(BASE); // other hosts (web fonts…) are blocked: the tests never wait on the Internet
-const DEV = { web: { viewport: { width: 1440, height: 900 } }, iphone: devices['iPhone 15 Pro'], ipad: devices['iPad Pro 11'], se: devices['iPhone SE'] };
-const only = process.argv[2] ? process.argv[2].split(',') : Object.keys(DEV);
+import { BASE, SCREENS, launch, visitor } from './browser.mjs';
+const only = process.argv[2] ? process.argv[2].split(',') : Object.keys(SCREENS);
 fs.mkdirSync('out', { recursive: true });
-const b = await webkit.launch();
+const b = await launch();
 const all = {};
 for (const dn of only) {
-  const ctx = await b.newContext({ ...DEV[dn], acceptDownloads: true });
+  const ctx = await visitor(b, dn, { acceptDownloads: true });
   await ctx.addInitScript(() => { if (!localStorage.getItem('coslab.settings')) localStorage.setItem('coslab.settings', JSON.stringify({ lang: 'vi', seenTour: true })); });
-  await ctx.route(offsite, (r) => r.abort());
   const p = await ctx.newPage();
+  p.setDefaultTimeout(8000);
   const errs = [], fails = [], notes = [];
   p.on('pageerror', (e) => errs.push('pageerror: ' + e.message.slice(0, 200)));
   p.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 160)); });
@@ -78,8 +76,8 @@ for (const dn of only) {
     await p.locator('.fg-row .fg-seg-btn[aria-label]').first().click({ force: true }).catch(() => p.evaluate(() => document.querySelector('.fg-row .fg-seg-btn[aria-label]').click())); await W(600);
     ok((await text()).text.italic === !it0, 'italic did not toggle');
     const c0 = (await text()).text.color;
-    await p.locator('.studio-step-body button.dot:not(.is-active)').nth(2).click(); await W(600);
-    const c1 = (await text()).text.color; ok(c1 !== c0, 'text colour dot did not change colour');
+    await p.locator('.studio-step-body .board .tone:not(.is-active)').nth(5).click(); await W(600);
+    const c1 = (await text()).text.color; ok(c1 !== c0, 'text colour tile did not change colour');
     // undo / redo
     await p.locator('.editor-topbar .icon-btn.sm').first().click(); await W(700);
     ok((await text()).text.color === c0, 'undo did not bring the colour back');
@@ -126,9 +124,9 @@ for (const dn of only) {
 
     // ---------- SAVE, RELOAD, MY DESIGNS ----------
     const name0 = await p.evaluate(() => CL.store.getDraft().layers.length);
-    await p.locator('.editor-topbar .btn-outline').click(); await W(1500);
+    await p.locator('.editor-topbar .btn-second').first().click(); await W(1500);
     await p.screenshot({ path: `out/${dn}-save.png` });
-    const saved = await p.evaluate(() => (CL.store.listDesigns ? CL.store.listDesigns() : JSON.parse(localStorage.getItem('coslab.designs') || '[]')).length);
+    const saved = await p.evaluate(() => CL.store.listDesigns().then((list) => list.length));
     notes.push('saved designs: ' + saved);
     await p.keyboard.press('Escape'); await W(500);
     await p.reload(); await W(3000);
@@ -136,14 +134,14 @@ for (const dn of only) {
     ok((await text()).text.content === 'Hello Coslab', 'text lost over reload');
 
     // ---------- EXPORT ----------
-    await p.locator('.editor-topbar .btn-primary').click(); await W(1000);
+    await p.locator('.editor-topbar .btn-second').last().click(); await W(1000);
     await p.screenshot({ path: `out/${dn}-export.png` });
     const opts = await p.locator('[role=dialog] button:visible, .modal button:visible, .sheet button:visible').allInnerTexts();
     notes.push('export dialog: ' + opts.map((x) => x.trim().replace(/\s+/g, ' ')).filter(Boolean).slice(0, 10).join(' | '));
     await p.keyboard.press('Escape'); await W(600);
     for (const fmt of ['svg', 'png', 'pdf']) {
       const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }).catch(() => null), p.evaluate((fmt) => CL.exporter.exportDesign(CL.store.getDraft(), fmt), fmt).catch((e) => errs.push('export ' + fmt + ': ' + e.message))]);
-      if (dl) { const f = `e2e/${dn}.${fmt}`; await dl.saveAs(f); const s = fs.statSync(f).size; ok(s > 2000, fmt + ' export tiny: ' + s); } else fails.push('no ' + fmt + ' download');
+      if (dl) { const f = `out/${dn}.${fmt}`; await dl.saveAs(f); const s = fs.statSync(f).size; ok(s > 2000, fmt + ' export tiny: ' + s); } else fails.push('no ' + fmt + ' download');
     }
 
     // ---------- MY DESIGNS ----------
@@ -151,7 +149,8 @@ for (const dn of only) {
     const leave = await p.locator('[role=dialog]:visible').count();
     if (leave) { notes.push('leave dialog shown on leaving (saved?)'); await p.screenshot({ path: `out/${dn}-leave.png` }); }
     await p.screenshot({ path: `out/${dn}-mine.png` });
-  } catch (e) { errs.push('script: ' + e.message.split('\n')[0].slice(0, 220)); await p.screenshot({ path: `out/${dn}-crash.png` }).catch(() => {}); }
+  } catch (e) { errs.push('script: ' + e.message.split('\n').filter((x) => x.trim()).slice(0, 3).join(' ').slice(0, 300)); // what was being pressed
+    await p.screenshot({ path: `out/${dn}-crash.png` }).catch(() => {}); }
   all[dn] = { fails, errs: [...new Set(errs)], notes };
   console.log('==', dn, '\nFAILS', fails, '\nERRS', all[dn].errs, '\nNOTES', notes);
   await ctx.close();

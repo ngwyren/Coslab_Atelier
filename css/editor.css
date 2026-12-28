@@ -1081,7 +1081,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .pp.is-opening .pp-inner > :nth-child(2) { animation-delay: 0.05s; }
 .pp.is-opening .pp-inner > :nth-child(3) { animation-delay: 0.1s; }
 .pp.is-opening .pp-inner > :nth-child(4) { animation-delay: 0.15s; }
-@keyframes pp-rise { from { opacity: 0; transform: translateY(8px); filter: blur(2px); } }
+@keyframes pp-rise { from { opacity: 0; transform: translateY(8px); } }
 /* one grey field: a line to type a colour in, the colour wheel at its end, and the panel it opens */
 .pp-wrap { position: relative; border-radius: 22px; background: var(--fg-field); }
 /* type a colour: a Pantone code or a HEX */
@@ -1451,9 +1451,10 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* a low screen (a phone on its side): tighter gaps keep every answer in view */
 @media (max-height: 520px) { .leave-modal h3 { margin-top: 14px; } .leave-actions { margin-top: 14px; } }
 /* the render dialog shrinks into the corner card (and back), so its backdrop fades for as long */
-/* the render dialog's veil clears without fading the dialog with it: the dialog itself turns into the corner card */
-.modal-backdrop.is-leaving:has(.hq-modal) { animation: hq-veil-out 0.38s ease forwards; }
-@keyframes hq-veil-out { to { background-color: rgba(23, 22, 21, 0); -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); } }
+/* the render dialog's veil clears once the dialog has left it (0.06 s: D in hq-render.js, morph), which turns into the corner
+   card itself. It fades whole: a blur growing less has the graphics card make a new program at every few pixels, and the
+   closing stood still for a quarter of a second */
+.modal-backdrop.is-leaving:has(.hq-modal) { animation: leaveFade 0.32s ease 0.06s forwards; }
 @media (prefers-reduced-motion: reduce) { .modal-backdrop.is-leaving:has(.hq-modal) { animation-duration: 1ms; } }
 
 /* ---------- Hover: controls change colour only, they do not move or grow ----------
@@ -1623,11 +1624,11 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 @media (prefers-reduced-motion: reduce) {
   .colour-slot-wrap :is(.copy-colour, .paste-colour, .save-colour) { transition: none; }
 }
-/* copy → tick: the two icons cross-fade (opacity, scale, a little blur) instead of swapping at once */
-.copy-colour .cc-ico { grid-area: 1 / 1; display: grid; place-items: center; transition: opacity 0.2s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease; }
+/* copy → tick: the two icons cross-fade (opacity, scale) instead of swapping at once */
+.copy-colour .cc-ico { grid-area: 1 / 1; display: grid; place-items: center; transition: opacity 0.2s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .copy-colour .cc-check,
-.copy-colour.is-copied .cc-copy { opacity: 0; transform: scale(0.4); filter: blur(2px); }
-.copy-colour.is-copied .cc-check { opacity: 1; transform: none; filter: none; }
+.copy-colour.is-copied .cc-copy { opacity: 0; transform: scale(0.4); }
+.copy-colour.is-copied .cc-check { opacity: 1; transform: none; }
 .copy-colour.is-copied { color: #0a7a3c; }
 [data-theme="dark"] .copy-colour.is-copied { color: #4ade80; }
 /* the bookmark fills when its colour is kept */

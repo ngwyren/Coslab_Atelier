@@ -1,11 +1,8 @@
 // The Studio parts in js/studio/: the first-visit tour, the leave dialog (Stay / Don't save), the number boxes.
-import { webkit, devices } from 'playwright';
-const BASE = process.env.BASE || 'http://localhost:8000'; // the site under test
-const offsite = (u) => !String(u).startsWith(BASE); // other hosts (web fonts…) are blocked: the tests never wait on the Internet
-const b = await webkit.launch();
-for (const [dn, dev] of Object.entries({ web: { viewport: { width: 1440, height: 900 } }, iphone: devices['iPhone 15 Pro'] })) {
-  const ctx = await b.newContext(dev);
-  await ctx.route(offsite, (r) => r.abort());
+import { BASE, launch, visitor } from './browser.mjs';
+const b = await launch();
+for (const dn of process.argv[2] ? process.argv[2].split(',') : ['web', 'iphone']) {
+  const ctx = await visitor(b, dn);
   await ctx.addInitScript(() => localStorage.setItem('coslab.settings', JSON.stringify({ lang: 'vi' })));
   const p = await ctx.newPage(); const errs = [], F = [];
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
@@ -45,7 +42,7 @@ for (const [dn, dev] of Object.entries({ web: { viewport: { width: 1440, height:
   await p.locator('.leave-stay').click(); await p.waitForTimeout(400);
   if (!(await p.evaluate(() => location.hash)).startsWith('#/editor')) F.push('stay left the page');
   await p.locator('a.studio-back-link').first().click(); await p.waitForSelector('.leave-modal');
-  await p.locator('.leave-actions .btn-outline').click(); await p.waitForTimeout(900);
+  await p.locator('.leave-actions .btn-danger').click(); await p.waitForTimeout(900);
   const h = await p.evaluate(() => location.hash); if (h.startsWith('#/editor')) F.push('discard did not leave');
   console.log(dn, 'tour hints', n, 'FAILS', F, 'ERRS', errs);
   await ctx.close();

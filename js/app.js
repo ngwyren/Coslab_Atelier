@@ -94,9 +94,9 @@
   // The 3D view and the export, for the Studio and for the pictures and files the other pages make
   const MAKER = [
     'js/render/parsers.js?v=1',
-    'js/render/preview3d.js?v=125',
+    'js/render/preview3d.js?v=126',
     'js/render/print-guide.js?v=1',
-    'js/render/exporter.js?v=31',
+    'js/render/exporter.js?v=32',
   ];
   // asked for together, run one by one in order
   const fetchAhead = (list) => list.forEach((src) => { if (!document.querySelector(`link[href="${src}"]`)) document.head.append(CL.h('link', { rel: 'preload', as: 'script', href: src })); });
@@ -114,20 +114,20 @@
   // when it changes, as for the scripts in index.html). Other pages do not pay for them: about 100 KB
   // compressed that every visit used to download and parse before the home page could start
   const STUDIO = [
-    'js/render/box.js?v=21',
-    'js/render/booth.js?v=2',
-    'js/render/hq-render.js?v=188',
+    'js/render/box.js?v=22',
+    'js/render/booth.js?v=3',
+    'js/render/hq-render.js?v=189',
     'js/render/logo-vector.js?v=4',
     'js/components/pantone-picker.js?v=23',
     'js/studio/fields.js?v=1',
-    'js/studio/leave-dialog.js?v=7',
+    'js/studio/leave-dialog.js?v=8',
     'js/studio/tour.js?v=4',
     'js/studio/fit.js?v=5',
-    'js/studio/first-paint.js?v=2',
+    'js/studio/first-paint.js?v=3',
     'js/studio/shape-photos.js?v=14',
-    'js/studio/box-stage.js?v=21',
-    'js/studio/box-panel.js?v=16',
-    'js/pages/editor.js?v=224',
+    'js/studio/box-stage.js?v=22',
+    'js/studio/box-panel.js?v=17',
+    'js/pages/editor.js?v=225',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
@@ -388,7 +388,7 @@
     // the Studio remembers which page it was opened from: its way back leads there
     if (route.page === 'editor' && current && current.route.page !== 'editor') {
       CL.studioOrigin = { hash: ROUTES[current.r.key] ? '#/' + current.r.key : '#/', nav: current.route.nav };
-      try { sessionStorage.setItem('coslab.studioOrigin', JSON.stringify(CL.studioOrigin)); } catch (e) { /* no storage: this visit's own memory is enough */ }
+      CL.store.saveTab('studioOrigin', CL.studioOrigin);
     }
     // only the very first page rises on its own (.page animation); later pages ride #app's rise and
     // re-renders (language) just blend, so the two rises never stack

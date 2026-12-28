@@ -14,6 +14,9 @@ file nào làm gì nằm ở `architecture.md`.
 - **Trình duyệt mới đứng lại khi gặp một kiểu vẽ lần đầu.** `js/studio/first-paint.js` vẽ trước từng kiểu, gần như trong suốt, lúc không
   ai chạm vào trang. Mảnh vẽ phải dùng đúng class thật và để đủ 120 ms. Có thứ phải dùng chính phần tử thật (`faintNumber`, `faintFonts`
   trong `editor.js`). Tìm kiểu vẽ nào còn thiếu: ghi trace nhóm `gpu.dawn`, xem `label` của `CreatePipelineAsyncEvent::InitializeImpl`.
+- **Đừng cho độ mờ (`blur`, `backdrop-filter`) chạy từ số này sang số kia.** Mỗi cỡ mờ là một kiểu vẽ riêng, máy mới đứng lại 0,1–0,25 giây ở từng cỡ.
+  Giữ nguyên độ mờ, chỉ cho `opacity` chạy.
+- **Thứ đang gập (`<details>` đóng) thì để yên.** Đo một phần tử trong đó là bắt trình duyệt dàn cả phần gập (`folded` trong `slide-pill.js`).
 - **Hai thứ khác hình: không bóng ma, cũng không chớp.** Mờ chéo tại chỗ là bóng ma; cái cũ đi hết rồi cái mới mới vào là chớp (son sang hộp
   từng trống 0,2 giây). Son và hộp đi ngang qua nhau, mỗi thứ một bên (`.is-passing` trong `editor.css`, `syncBoxStage`), bức tường phía sau
   (`.studio-wall`) đứng yên. Hàng ảnh Shape mờ đi cả nền lẫn ảnh cùng lúc. Hai thanh bước: chữ cũ đi trước, nền thanh hoà vào nhau.
