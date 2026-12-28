@@ -18,7 +18,7 @@ if ($install) {
   # normal pictures -> assets/archive/<id>.webp, 4K -> assets/archive/4k/<id>.webp; bump the stamps in gallery.js
   $n = 0; $n4 = 0
   foreach ($f in Get-ChildItem (Join-Path $out '*.webp')) {
-    if ($f.BaseName -like 'zz-*' -or $f.BaseName -like 'shape-*') { continue }
+    if ($f.BaseName -like 'zz-*' -or $f.BaseName -like 'shape-*' -or $f.BaseName -match '-\d+x$') { continue }
     if ($f.BaseName -like '*-4k') { Copy-Item $f.FullName (Join-Path $repo "assets\archive\4k\$($f.BaseName -replace '-4k$', '').webp"); $n4++ }
     else { Copy-Item $f.FullName (Join-Path $repo "assets\archive\$($f.Name)"); $n++ }
   }
