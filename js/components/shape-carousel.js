@@ -1,14 +1,14 @@
 /* ==========================================================
    COSLAB — the twelve shapes as a row of photos: the Design page, and step 01 of the Studio (of the lipstick,
    and of a box on its own: its twelve sizes)
-   The chosen shape stands large and in colour in the middle, its name and size under it; the others stand small
-   and grey beside it and go out of focus with distance. While the row moves the caption is a flicker of signs,
+   The chosen shape stands large in the middle, its name and size under it; the others stand small beside it and go
+   out of focus with distance (the empty containers of the Design page grey, a design in its own colours: live). While the row moves the caption is a flicker of signs,
    from which it is spelt out, left to right, as the row comes to rest. A drag, a flick, the scroll wheel, the arrows or a press
    on a photo moves the row, which has no end. A press on the one in the middle goes on to the next step.
    In the Studio the lipstick itself carries over: it leaves the stage and shrinks into the photo in the middle
    while that photo comes up around it, and it goes back the same way.
 
-   CL.shapeCarousel({ onPick, onNext, label, caption, tall, wait, live }) → { el, open, close, step, land, photo, order, still, warm, dispose }
+   CL.shapeCarousel({ onPick, onNext, label, caption, tall, wait, live }) → { el, open, close, step, land, photo, order, still, waits, warm, dispose }
      el        the element, for the page
      label     what the row is, for a screen reader (the shapes, if left out)
      caption(m)  the two lines under the photo in the middle: [name, size] (the shape's own, if left out)
@@ -38,6 +38,7 @@
                could not be shown
      order(id) the shapes, the one in the middle first (this one while closed); still(loose): null while closed, else
                whether the row is at rest (loose: the caption may still flicker)
+     waits()   the row is open and a place in sight has no photo yet
      warm()    draws every photo once, unseen: the first time takes the browser a moment
    A card says where it is: .is-mid in the middle, .is-held while the lipstick is on it or on its way to it,
    .is-blank while it has no photo (the row's own classes .is-bare and .is-own: what such a card shows).
@@ -97,11 +98,11 @@
     }
     const pitch = () => (width * (1 + SMALL)) / 2 + gap; // from the middle to the first place beside it
     const far = () => width * SMALL + gap; // from there on, from one place to the next
-    /** The photos next to the one in the middle are there: one place each side, two where the row has room for them. */
-    function beside() {
-      const mid = nth(goal), k = pitch() + far() - (width * SMALL) / 2 < room ? 2 : 1;
-      return cards.every((c, i) => { const n = Math.abs(wrap(i - mid)); return n < 1 || n > k || !!c.looks[1].firstChild; });
-    }
+    /** How many places each side of the middle one the row has room for, a part of a photo counted. */
+    const reach = () => 1 + Math.max(0, Math.floor((room + (width * SMALL) / 2 - pitch()) / far()));
+    /** The photos up to k places from the middle one are there. */
+    const filled = (k) => { const mid = nth(goal); return cards.every((c, i) => Math.abs(wrap(i - mid)) > k || !!c.looks[1].firstChild); };
+    const beside = () => filled(Math.min(2, reach()));
 
     const show = (node, v) => {
       const o = v < 0.004 ? 0 : v > 0.996 ? 1 : CL.round(v, 3);
@@ -440,7 +441,7 @@
     ro.observe(el);
     el.inert = true;
 
-    return { el, open, close, step, land, photo, order, still, warm, dispose() { on = false; carry = null; ro.disconnect(); } };
+    return { el, open, close, step, land, photo, order, still, waits: () => on && !filled(reach()), warm, dispose() { on = false; carry = null; ro.disconnect(); } };
   };
   CL.shapeCarousel.TALL = TALL;
 })(window.CL);

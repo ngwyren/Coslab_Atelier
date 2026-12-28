@@ -2412,7 +2412,7 @@
         // the row shows the customer's own lipstick in every shape and never the empty containers: a shape whose
         // photo is still to come is not there yet (the one in the middle keeps its paper), and the ones beside the
         // middle come out with their photos (wait: on a visit's first seconds those are still being taken)
-        const shapes = CL.shapeCarousel({ onPick: (id) => pickShape(id), onNext: () => goToStep(COLOUR_AT), wait: 1600 });
+        const shapes = CL.shapeCarousel({ onPick: (id) => pickShape(id), onNext: () => goToStep(COLOUR_AT), live: true, wait: 1600 });
         shapes.el.classList.add('is-bare', 'is-own');
         workspace.append(shapes.el);
         /** Something on the stage is moving by itself, or is on its way to or from a row of photos, or a window lies over it: no photo
@@ -2422,7 +2422,7 @@
         const photos = CL.studio.shapePhotos({
           // lettering on a clear body with lip colour in it is seen straight on: from the side it slips off the colour
           wear: (id) => ({ design: Object.assign(CL.clone(design), { model: id, layers: fitArt(id) }), front: lipShows() && design.layers.some((l) => l.part === 'base') }),
-          show: shapes.photo, order: () => shapes.order(design.model), still: shapes.still, stock: () => null,
+          show: shapes.photo, order: () => shapes.order(design.model), still: shapes.still, waits: shapes.waits, stock: () => null,
           busy: () => stageBusy() || (!CL.photoBooth.away && tubePills.firstElementChild.matches(':hover')), // one the page takes would hold up the press that is about to come
         });
         /** Tells the photos how the lipstick looks now. */

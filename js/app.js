@@ -116,8 +116,8 @@
   const STUDIO = [
     'js/render/light.js?v=1',
     'js/render/box.js?v=23',
-    'js/render/booth.js?v=4',
-    'js/render/hq-render.js?v=190',
+    'js/render/booth.js?v=5',
+    'js/render/hq-render.js?v=191',
     'js/render/logo-vector.js?v=4',
     'js/components/pantone-picker.js?v=23',
     'js/studio/fields.js?v=1',
@@ -125,10 +125,10 @@
     'js/studio/tour.js?v=4',
     'js/studio/fit.js?v=5',
     'js/studio/first-paint.js?v=4',
-    'js/studio/shape-photos.js?v=15',
+    'js/studio/shape-photos.js?v=16',
     'js/studio/box-stage.js?v=24',
     'js/studio/box-panel.js?v=19',
-    'js/pages/editor.js?v=227',
+    'js/pages/editor.js?v=228',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {

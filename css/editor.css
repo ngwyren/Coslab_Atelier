@@ -988,7 +988,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .shape-step.is-own .shape-photo:is(.is-mid, .is-held) .shape-pics { background: #f5f4f2 url(../assets/models/shape-wall.png) 0 0 / 100% 100%; }
 /* a photo beside the middle one stands at 0.52 of its size, and so does its blur: 2.5px and 7.5px on screen */
 .shape-step { --beside: grayscale(1) brightness(0.92); }
-.shape-step.is-live { --beside: brightness(1); } /* a box's sizes: a colour just picked is seen on every one */
+.shape-step.is-live { --beside: brightness(1); } /* the Studio's rows: a colour just picked is seen on every one */
 .shape-look.is-grey > * { filter: var(--beside); }
 .shape-look.is-soft > * { filter: var(--beside) blur(5px); }
 .shape-look.is-softer > * { filter: var(--beside) blur(14px); }

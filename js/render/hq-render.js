@@ -939,7 +939,7 @@
    *  browser can make them there the grey and the two blurred ones of the row, for a card `card` px wide on the screen. */
   function awayBooth(W, H, card) {
     const from = (name) => [...document.scripts].map((el) => el.src).find((src) => src.includes(`/js/${name}.js`));
-    const worker = new Worker(new URL('js/render/photo-worker.js?v=2', document.baseURI).href);
+    const worker = new Worker(new URL('js/render/photo-worker.js?v=3', document.baseURI).href);
     const waiting = new Map();
     let next = 0, broken = null;
     const fail = (e) => { broken = e; waiting.forEach((job) => job.reject(e)); waiting.clear(); };

@@ -40,7 +40,7 @@ self.onmessage = ({ data }) => {
       if (!booth) { open(data); self.postMessage({ id: data.id }); return; }
       art = Object.fromEntries(Object.entries(data.art).map(([part, picture]) => [part, lay(picture)]));
       const shot = await booth.shoot(data.design, data.opts);
-      const all = [shot, ...CL.booth.beside(shot, data.card, 'grayscale(1) brightness(0.92)')];
+      const all = [shot, ...CL.booth.beside(shot, data.card)];
       // (JPEG and PNG are made many times sooner than WebP; the blurred ones have clear edges)
       const files = await Promise.all(all.map((c, i) => c.convertToBlob(i < 2 ? { type: 'image/jpeg', quality: 0.95 } : { type: 'image/png' })));
       self.postMessage({ id: data.id, files });
