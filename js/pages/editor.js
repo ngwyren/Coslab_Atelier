@@ -1391,6 +1391,9 @@
         let boxStage = null, boxView = '3d';
         let sampleBox = null; // Promise: the box of the Archive design this one started from, or null
         let boxOff = null; // the box as it was when it was switched off, for switching it on again
+        let boxWord = 'text'; // the lettering step Type is about, by its name
+        const wordOn = () => (CL.box.item(design.box, boxWord) ? boxWord : CL.box.texts(design.box)[0][0]);
+        const itemStep = (what) => BOX_ITEM[CL.box.isText(what) ? 'text' : what];
         const openExport = () => CL.openExport(design, boxShown() ? { view: 'box' } : undefined);
 
         /** The box's stage, made once (ahead, while nothing moves: warm3D). */
@@ -1399,21 +1402,25 @@
             label: t('box.step'), onZoom: (z) => { if (boxShown()) document.getElementById('zoomLevelText').textContent = z; },
             // the lettering or the logo moved or scaled by hand on the flat sheet
             onPut: (what, put) => {
-              if (!design.box || !design.box[what]) return;
-              Object.assign(design.box[what], put);
+              const it = design.box && CL.box.item(design.box, what);
+              if (!it) return;
+              Object.assign(it, put);
+              if (CL.box.isText(what)) boxWord = what;
               pushHistory();
               drawBox(false);
-              if (stepId() === BOX_ITEM[what]) renderStepPanel(); // its rows of sizes and places light the nearest
+              if (stepId() === itemStep(what)) renderStepPanel(); // its rows of sizes and places light the nearest
             },
             // pressed there: its own step; on the standing box, the sheet is laid flat for it first
             onPick: (what) => {
               if (boxView === '3d') switchView('2d');
-              if (stepId() !== BOX_ITEM[what]) pressStep(BOX_STEPS.findIndex((s) => s.id === BOX_ITEM[what]));
+              const at = itemStep(what), there = stepId() === at, other = CL.box.isText(what) && what !== boxWord;
+              if (other) boxWord = what;
+              if (!there) pressStep(BOX_STEPS.findIndex((s) => s.id === at)); else if (other) { holdItem(); renderStepPanel(); }
             },
           });
         }
         /** The frame on the flat sheet goes on what the step is about. */
-        const holdItem = () => { if (boxStage) boxStage.hold(stepId() === BOX_ITEM.text ? 'text' : stepId() === BOX_ITEM.logo ? 'logo' : null); };
+        const holdItem = () => { if (boxStage) boxStage.hold(stepId() === BOX_ITEM.text && design.box ? wordOn() : stepId() === BOX_ITEM.logo ? 'logo' : null); };
         /** The wall behind the two is one: up behind the standing box as behind the lipstick in 3D. */
         const syncBoxWall = () => canvasContainer.classList.toggle('is-box-3d', boxShown() && boxView === '3d');
         let passing = 0;
@@ -1484,6 +1491,18 @@
             refreshAll();
           }).catch((e) => console.warn(e));
         }
+        /** The step Type of the box is about this lettering from now on; quiet: the panel is about to be drawn anyway. */
+        function pickWord(name, quiet) {
+          if (!name || name === wordOn() || (refocusing && !quiet)) return;
+          boxWord = name;
+          holdItem();
+          if (quiet) return;
+          stepBody.querySelectorAll('.text-row').forEach((r) => r.classList.toggle('is-active', r.dataset.word === name));
+          // not under a press, which a panel drawn again would swallow
+          const redraw = () => setTimeout(() => { if (root.isConnected && stepId() === BOX_ITEM.text) renderStepPanel(); });
+          if (stepBody.matches(':active') || pressedInPanel) window.addEventListener('pointerup', redraw, { once: true });
+          else redraw();
+        }
         function buildBoxStep() {
           const edit = (fn, { live, still } = {}) => {
             if (fn) fn(design.box);
@@ -1493,14 +1512,14 @@
               typingSave = setTimeout(() => { if (root.isConnected) persistDraft(); }, 400);
               return;
             }
-            if (fn) { pushHistory(); drawBox(!still); }
+            if (fn) { pushHistory(); holdItem(); drawBox(!still); }
             if (!still) renderStepPanel();
           };
           const step = stepId();
           if (!design.box) { stepBody.append(boxSwitch(), buildSummarySection()); return; }
           if (step === 'box-size' && !boxFirst()) stepBody.append(boxSwitch());
           CL.studio.boxPanel[step.slice(4)](stepBody, {
-            box: CL.box.of(design), model: design.model, edit, alone: boxFirst(),
+            box: CL.box.of(design), model: design.model, edit, alone: boxFirst(), word: wordOn(), choose: pickWord,
             match: () => { design.box = CL.box.fromDesign(design); pushHistory(); drawBox(true); renderStepPanel(); },
             template: () => {
               const url = URL.createObjectURL(new Blob([CL.box.dieline(design.model)], { type: 'image/svg+xml' }));
@@ -4375,11 +4394,12 @@
           const code = (c) => CL.pantone.label(CL.pantone.of(c, { ink: true }));
           const papers = art && art.src ? [] : [...(C.on ? C.stops.map((s) => ({ color: s.c, pantone: s.pantone })) : [C.sides]), ...C.rest.map((i) => ({ color: art.colors[i] }))];
           const row = (label, value) => CL.h('div.flow-summary-row', null, CL.h('span', { text: label }), CL.h('strong', null, CL.h('bdi', { dir: 'ltr', text: value })));
+          const inks = CL.box.texts(box).filter(([, tx]) => tx.content);
           return CL.h('div.fg-section', null,
             CL.h('div.flow-summary', null,
               row(t('ui.size'), CL.models.sizeLabel(L)),
               row(t('landing.step2'), papers.length ? [...new Set(papers.map((c) => code(c)))].join(', ') : art.name || t('box.upload')),
-              papers.length && box.text.content ? row(t('landing.step3'), code(box.text)) : null),
+              papers.length && inks.length ? row(t('landing.step3'), [...new Set(inks.map(([, tx]) => code(tx)))].join(', ')) : null),
             colourNote());
         }
 
@@ -4517,6 +4537,16 @@
           // Backspace off a text field never means "go back a page" here (some browsers did, leaving the Studio)
           if (e.key === 'Backspace') e.preventDefault();
 
+          // the chosen lettering of the box, on its flat sheet
+          if ((e.key === 'Delete' || e.key === 'Backspace') && onStage && boxShown() && boxView === '2d' && stepId() === BOX_ITEM.text) {
+            e.preventDefault();
+            CL.box.dropText(design.box, wordOn());
+            pushHistory();
+            holdItem();
+            drawBox(true);
+            renderStepPanel();
+            return;
+          }
           // Delete the selected text / logo
           if ((e.key === 'Delete' || e.key === 'Backspace') && onStage && activeView === '2d' && onLayers()) {
             const lyr = getActiveTargetLayer();
@@ -4532,7 +4562,7 @@
           // arrows belong to the panel's colours, radios and knobs)
           if (boxShown() && onStage && e.key.startsWith('Arrow')) {
             const to = boxStage.nudge({ ArrowLeft: -1, ArrowRight: 1 }[e.key] || 0, { ArrowUp: -1, ArrowDown: 1 }[e.key] || 0, e.shiftKey);
-            if (to) { Object.assign(design.box[to.what], to.put); nudgePending = true; drawBox(false); }
+            if (to) { Object.assign(CL.box.item(design.box, to.what), to.put); nudgePending = true; drawBox(false); }
             e.preventDefault();
             return;
           }

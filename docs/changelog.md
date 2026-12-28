@@ -4,6 +4,7 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 28/12: chỗ nối backend, độ mượt lần đầu vào
 
+- **28/12** Hộp thêm được tới 4 dòng chữ bằng nút − và + như bên son. Mỗi chữ có font, màu, cỡ, chỗ riêng, kéo riêng trên hộp phẳng.
 - **28/12** Mở Render lần đầu trên máy mới không còn khựng: ánh sáng và shader chuẩn bị ở nền trước khi bấm.
 - **28/12** Hàng Size của hộp: đổi màu, chữ hay logo thì cả 12 ảnh đổi theo ngay, không còn chờ từng ảnh.
 - **28/12** Đổi chữ hết bóng ma: chữ cũ đi đúng lúc chữ mới tới, chuyển động giữ nguyên. Son và hộp như nhau.

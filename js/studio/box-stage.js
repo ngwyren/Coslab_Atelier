@@ -339,10 +339,10 @@
     const FRAME = 5, SNAP = 6; // px: air between the frame and what it holds; how near the middle of a side, or a fold, draws it in
     const GLIDE = 340; // ms the lettering and the logo take to another size or place, as on the lipstick (editor.js glideLayers)
     const SMALL = [44, 34]; // px: the frame is never smaller, or its corners would cover a small word
-    let held = null; // which one the frame is on: 'text' | 'logo' | null
+    let held = null; // which one the frame is on, by its name (CL.box.item), or null
     let marks = {}, looks = {}; // what there is to press, in mm (CL.box.marks), and what it looks like (lookOf)
     let carry = null; // a drag under way: { id, what, g, corner, els, x0, y0, k, r0, at }
-    const moves = {}; // the lettering and the logo on their way, by name (send)
+    const moves = {}; // the letterings and the logo on their way, by name (send)
     let moveRaf = 0, moveAt = 0;
     const byHand = () => mode === '2d' && fold === 0 && !!onPut;
     const mm = () => fits()[1] * now.z; // px to the mm of the flat sheet as it is seen
@@ -377,7 +377,7 @@
        through the new. */
     /** One of them as it is drawn on a sheet, or null. */
     const drawnOn = (sheet, what) => {
-      const n = sheet && sheet.querySelector(`[data-box-items] [data-box-${what}]`);
+      const n = sheet && sheet.querySelector(`[data-box-items] ${CL.box.itemOn(what)}`);
       return n ? (n.ownerSVGElement === sheet ? n : n.ownerSVGElement) : null; // the lettering with the sides it is cut at
     };
     /** Puts a drawn one on a sheet of its own over the stage's. */
@@ -427,7 +427,7 @@
       if (from && to) to.turn -= Math.round((to.turn - from.turn) / 360) * 360; // the short way round
       if (!m && same && from && to && Object.keys(to).every((n) => Math.abs(to[n] - from[n]) < 0.01)) return;
       delete moves[what];
-      const turns = !same && own && from && what === 'text' && before.looks.words === now.looks.words; // only its font is another
+      const turns = !same && own && from && CL.box.isText(what) && before.looks.words[what] === now.looks.words[what]; // only its font is another
       if (!own || !to) { const s = m ? m.s : old && lift(old); if (s) CL.fade(s, 1, 0, COME, () => s.remove()); return; }
       // a picture is not loaded again: the one drawn before goes there
       const glides = (same || turns) && !!from;
@@ -441,27 +441,37 @@
       if (glides) put(s, base, moves[what].from, turns); // before the next paint: it never shows at its end first
     }
     /** What they look like, wherever they stand. */
-    const lookOf = ({ text: x, logo: g }) => ({ text: x ? JSON.stringify([x.content, x.font, x.weight, x.italic, x.spacing]) : '', logo: g ? `${g.src}` : '', words: x ? x.content : '', ink: x ? x.color : '' });
+    const lookOf = (box) => {
+      const all = { logo: box.logo ? `${box.logo.src}` : '', words: {}, ink: {} };
+      CL.box.texts(box).forEach(([n, x]) => { all[n] = JSON.stringify([x.content, x.font, x.weight, x.italic, x.spacing]); all.words[n] = x.content; all.ink[n] = x.color; });
+      return all;
+    };
     /** The lettering or the logo is another one than the one on show, or stands elsewhere. */
-    const other = (at, k) => ['text', 'logo'].some((n) => marks[n] && at[n] && JSON.stringify([k[n], at[n].area, at[n].angle]) !== JSON.stringify([looks[n], marks[n].area, marks[n].angle]));
-    /** What a pointer is on: { what, corner }, the one in the frame first, then the lettering, the logo, the words on the back. */
+    const other = (at, k) => Object.keys(marks).some((n) => n !== 'note' && at[n] && JSON.stringify([k[n], at[n].area, at[n].angle]) !== JSON.stringify([looks[n], marks[n].area, marks[n].angle]));
+    /** What there is, from the top down: the letterings, the last one first, the logo, the words on the back. */
+    const names = () => [...Object.keys(marks).filter(CL.box.isText).reverse(), 'logo', 'note'];
+    /** What a pointer is on: { what, corner }, the one in the frame first. */
     function under(e) {
       if (!byHand() || !L) return null;
       const corner = e.target.dataset && e.target.dataset.corner;
-      if (corner && held && marks[held]) return { what: held, corner };
       const [px, py] = at(e.clientX, e.clientY), k = mm(), x = (px - now.x) / k + L.W / 2, y = (py - now.y) / k + L.H / 2;
-      const on = ({ area: a, own = a, angle = 0 }) => {
+      /** On one of them, or this near it (px); never less than that wide and high. */
+      const on = ({ area: a, own = a, angle = 0 }, near, [wide, high]) => {
         const r = (-angle * Math.PI) / 180, dx = x - a.x - a.w / 2, dy = y - a.y - a.h / 2;
-        return Math.abs(dx * Math.cos(r) - dy * Math.sin(r)) * k <= Math.max(SMALL[0] / 2, (own.w * k) / 2 + 7) && Math.abs(dx * Math.sin(r) + dy * Math.cos(r)) * k <= Math.max(SMALL[1] / 2, (own.h * k) / 2 + 7);
+        return Math.abs(dx * Math.cos(r) - dy * Math.sin(r)) * k <= Math.max(wide / 2, (own.w * k) / 2 + near) && Math.abs(dx * Math.sin(r) + dy * Math.cos(r)) * k <= Math.max(high / 2, (own.h * k) / 2 + near);
       };
-      const what = [held, 'text', 'logo', 'note'].find((n) => n && marks[n] && on(marks[n]));
+      const all = names().filter((n) => marks[n]), mine = held && marks[held];
+      // right on another one, outside the frame: that one, though a finger may take the frame from there
+      const next = !(mine && on(mine, FRAME + 4, SMALL.map((v) => v + 8))) && all.find((n) => n !== held && on(marks[n], 0, [0, 0]));
+      if (corner && mine && !next) return { what: held, corner };
+      const what = next || (mine && on(mine, 7, SMALL) ? held : all.find((n) => on(marks[n], 7, SMALL)));
       return what ? { what, corner: null } : null;
     }
     function take(e, { what, corner }) {
       land();
       const g = marks[what], a = g.area, [cx, cy] = spot(a.x + a.w / 2, a.y + a.h / 2), box = el.getBoundingClientRect();
       // with its middle in the measure it is drawn in
-      const els = [...print.firstElementChild.querySelectorAll(`[data-box-${what}]`)].map((n) => {
+      const els = [...print.firstElementChild.querySelectorAll(CL.box.itemOn(what))].map((n) => {
         const own = n.ownerSVGElement, vb = own.viewBox.baseVal;
         return { n, own, x: a.x + a.w / 2 - own.x.baseVal.value + vb.x, y: a.y + a.h / 2 - own.y.baseVal.value + vb.y };
       });
@@ -540,7 +550,7 @@
     /** The lettering, the logo or the words on the back at this point of the standing box, or null. */
     function on3D(x, y) {
       const p = mode === '3d' && fold === 1 && !foldRun && gl && gl.ready && L ? gl.under(...at(x, y)) : null, near = 7 / (fits()[0] * now.z);
-      return p && ['text', 'logo', 'note'].find((n) => {
+      return p && names().find((n) => {
         const a = marks[n] && marks[n].area;
         return a && Math.abs(p.x - a.x - a.w / 2) <= a.w / 2 + near && Math.abs(p.y - a.y - a.h / 2) <= a.h / 2 + near;
       }) || null;
@@ -666,7 +676,7 @@
         }
         const html = CL.box.sheetSVG(design, modelId, href), old = print.firstElementChild, soft = fade && !still() && old && old.animate;
         const before = { sheet: old, marks, looks }, next = CL.box.marks(design, modelId), ground = html.slice(0, html.indexOf(CL.box.ITEMS));
-        const swap = other(next, lookOf(design)), ink = lookOf(design).ink === looks.ink;
+        const look = lookOf(design), swap = other(next, look), ink = Object.keys(look.ink).every((n) => !looks.ink || !(n in looks.ink) || look.ink[n] === looks.ink[n]);
         art = { box: JSON.parse(JSON.stringify(design)), key: JSON.stringify(design), fade: fade && !swap }; // (what is another one is not to be seen through the old)
         if (carry) { carry = null; guide(null, false); el.classList.remove('is-carrying'); } // drawn anew under the hand (undo): let go
         if (print._html !== html) {
@@ -678,14 +688,14 @@
           print.insertAdjacentHTML('afterbegin', html);
           [...print.children].slice(2).forEach((x) => x.remove()); // an older one still fading
           marks = next;
-          looks = lookOf(design);
+          looks = look;
           if (alone) {
-            ['text', 'logo'].forEach((what) => send(what, print.firstElementChild, before, { marks, looks }));
+            new Set([...Object.keys(before.marks), ...Object.keys(marks)]).forEach((what) => what !== 'note' && send(what, print.firstElementChild, before, { marks, looks }));
             old.remove();
             if (Object.keys(moves).length && !moveRaf) step();
           } else if (soft && !swap) old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MELT_MS, easing: 'ease', fill: 'forwards' }).finished.then(() => old.remove(), () => {});
           else if (old) old.remove();
-        } else { marks = next; looks = lookOf(design); }
+        } else { marks = next; looks = look; }
         paintFrame();
         picture();
       },
@@ -706,7 +716,7 @@
       },
       reset,
       zoomBy: (f) => zoomBy(f),
-      /** The one the panel is about ('text', 'logo' or null): the frame is on it while the sheet lies flat. */
+      /** The one the panel is about (its name, or null): the frame is on it while the sheet lies flat. */
       hold(what) { if (held !== what) { held = what; if (L && W) paintFrame(); } },
       /** The arrow keys: turns the box, moves the sheet, or what is in the frame: then what that changes in it, { what, put }. */
       nudge(x, y, far) {

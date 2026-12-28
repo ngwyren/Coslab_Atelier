@@ -125,6 +125,8 @@ theo size cây son.
   chữ mới lướt từ khung chữ cũ sang, y như bên son; đổi nội dung hay màu chữ thì thay ngay, cùng một tâm.
 - **Đổi font: giữ kiểu ngày 24/12, đừng chế kiểu khác** (`glideLayers` trong `editor.js`, `send` trong `box-stage.js`): chữ mới
   xuất phát từ khung chữ cũ, lướt 340 ms về khung của nó, chữ cũ biến mất ngay lúc đó. Đã thử mờ tại chỗ, hoà vào nhau, nét chảy, sóng co giãn: khách bỏ cả bốn.
+- **Hộp có nhiều chữ:** `box.text` là chữ đầu, chữ thêm nằm trong `box.more`, mỗi chữ có `id`. Gọi theo tên (`text`, `text-<id>`, `logo`) qua
+  `CL.box.item`, đừng viết thẳng `box.text` khi muốn nói chữ đang chọn. Chỗ của hộp mẫu (`art.at`) chỉ dành cho chữ đầu. Thiết kế cũ không có `more` vẫn chạy.
 - **`CL.box.marks` trả về bản riêng:** ảnh hàng Size vẽ hộp của cỡ khác cùng lúc, từng ghi đè chỗ của chữ và khung xanh nhảy ra ngoài.
 - **Đang kéo thì vẽ nhẹ** (`live`): ảnh hộp nhỏ hơn, thả tay 180 ms mới vẽ nét. Ở 2D, ảnh cho bản 3D đợi 0,7 giây sau lần đổi cuối; bấm 3D
   sớm hơn thì vẽ ngay rồi mới gập.
