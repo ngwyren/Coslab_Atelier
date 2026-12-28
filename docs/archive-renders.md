@@ -106,4 +106,11 @@ Later on 14 December, four more were rendered again and the image address went t
 - cute-kitty, cute-mochi, cute-bear, cute-panda (640 samples) and cute-froggy then lost their ears and eyes
   (image address `?v=36`). Every cute logo is now the word alone; keep it so.
 
+28 December 2026: 18 codes of the Pantone list had a wrong screen colour (1945 C stood at 187 C's red, 7416 C was too
+pink, 5125 C too grey, …). They now have their published value, and every sample names the code it really shows.
+- Where a real code looks the same as the old picture (CIEDE2000 under 2) the sample took that code and kept its picture:
+  187 C, 495 C, 7420 C, 7608 C, 729 C.
+- Eleven changed to the eye and were rendered again: coral-reef, graphite-red, lilac-milk, mauve-line, peach-fizz,
+  petal-water, plum-noir, plum-seoul, red-cap, rose-quartz, sugar-glaze.
+
 To render on any Windows PC with a GPU: `tools/render/README.md` (`.\tools\render\render.ps1`, then `-install`).

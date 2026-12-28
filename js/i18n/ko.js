@@ -143,7 +143,7 @@
       satBright: "채도와 밝기",
       hue: "색조",
       dragOwnColour: "직접 색 고르기",
-      typeColour: "코드 입력: 7416 C 또는 #E5554F",
+      typeColour: "코드 입력: 7416 C 또는 #E56A54",
       closestCode: "가장 가까운 컬러 코드",
       body: "용기 몸체",
       cap: "캡",

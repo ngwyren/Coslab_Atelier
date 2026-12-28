@@ -95,7 +95,7 @@
   });
 
   /* ---- A colour written as text: a Pantone code ("7416 C", "7416c", "Pantone 186") or a HEX
-     ("#e5554f", "e5554f"). `allowed(entry)` says which codes may be used where it is read. ---- */
+     ("#e56a54", "e56a54"). `allowed(entry)` says which codes may be used where it is read. ---- */
   const findCode = (s, allowed) => {
     const q = s.replace(/^pantone\s*/i, '').replace(/\s+/g, ' ').trim().toUpperCase();
     if (!q) return null;
@@ -109,8 +109,9 @@
     if (!s) return null;
     const hex = s.replace(/^#/, '');
     if (s.startsWith('#') && /^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)) return { hex };
-    const p = findCode(s, allowed);
+    const p = findCode(s, allowed), drawn = CL.pantone.ofCmyk(s.toUpperCase()); // drawn: copied from an Archive box
     if (p) return { p };
+    if (drawn) return { hex: drawn.slice(1) };
     if (/^[0-9a-f]{6}$/i.test(hex)) return { hex };
     return null;
   };
@@ -270,7 +271,7 @@
 
     paint();
 
-    // a typed colour: a Pantone code ("7416 C", "7416c", "Pantone 186") or a HEX ("#e5554f"), see readColour
+    // a typed colour: a Pantone code ("7416 C", "7416c", "Pantone 186") or a HEX ("#e56a54"), see readColour
     const typed = CL.h('input.pp-type', {
       type: 'text', spellcheck: false, autocomplete: 'off', enterkeyhint: 'done',
       placeholder: t('ui.typeColour'), 'aria-label': t('ui.typeColour'),

@@ -95,7 +95,11 @@ file nào làm gì nằm ở `architecture.md`.
 
 - **Màu nhạt dần vào Transparent** ngả về trắng như file `gradient test.ai`, không về xám (`CLEAR_INK`, `fadeColour` trong
   `lipstick-svg.js`). Thanh màu, 2D, 3D và render phải khớp nhau.
-- Màu trong hộp mẫu không thuộc bảng Pantone thì hiện mã của chính nó (`CL.pantone.own`), không gọi bằng mã gần nhất.
+- **Son dùng đúng mã Pantone, hộp giấy được dùng CMYK** (chủ dự án chọn, 28/12). Giá trị màn hình trong `pantone.js` là giá trị công khai của từng mã; thêm mã
+  thì tra lại, đừng đặt theo mắt. Màu trong `templates.js` phải trùng hẳn một mã trong bảng.
+- Màu trong hộp mẫu không thuộc bảng Pantone thì hiện mã CMYK của chính nó (`CL.pantone.own`, bảng `CMYK`), không gọi bằng mã gần nhất. Thêm màu vào
+  `assets/boxes/` thì thêm CMYK của nó (sRGB sang Coated FOGRA39, relative colorimetric), không có thì hiện HEX.
+- Thiết kế đã lưu mở ra thì màu theo mã (`normalizeDesign`): sửa giá trị một mã là thiết kế cũ đổi theo.
 - Một bảng màu cho mọi nơi (`BOARDS`, `colourBoard` trong `editor.js`): xếp theo tông, hộp và son dùng chung. `print` là bảng cho nền hộp,
   chữ và logo; chữ cũng có đủ 45 màu. Ô đang chọn chỉ thêm viền trắng (`.tone.is-active`), không đổi cỡ. Bo góc cả bảng 6 px: bo lớn hơn thì ô ở góc
   bị cắt mất viền.

@@ -143,7 +143,7 @@
       satBright: "彩度と明るさ",
       hue: "色相",
       dragOwnColour: "自由に色を選ぶ",
-      typeColour: "コードを入力：7416 C または #E5554F",
+      typeColour: "コードを入力：7416 C または #E56A54",
       closestCode: "最も近いカラーコード",
       body: "ボトル",
       cap: "キャップ",

@@ -71,8 +71,8 @@ lại trong trình duyệt: nó được ghi sau mỗi lần sửa và phải c�
   "id": "dsn_…", "name": "Cherry Jelly", "model": "cl-sc01", "templateId": "cherry-jelly",
   "createdAt": 1766880000000, "updatedAt": 1766880000000,
   "parts": {
-    "cap":  { "fill": { "type": "solid", "color": "#e8445a", "pantone": "1787 C" }, "finish": "gloss", "surface": "solid" },
-    "base": { "fill": { "type": "linear", "angle": 180, "stops": [{ "o": 0, "c": "#fff" }, { "o": 1, "c": "#e8445a" }] },
+    "cap":  { "fill": { "type": "solid", "color": "#e56a54", "pantone": "7416 C" }, "finish": "gloss", "surface": "solid" },
+    "base": { "fill": { "type": "linear", "angle": 180, "stops": [{ "o": 0, "c": "#fff" }, { "o": 1, "c": "#e56a54" }] },
               "finish": "gloss", "surface": "clear-gradient", "product": { "color": "#c2263d" } }
   },
   "layers": [

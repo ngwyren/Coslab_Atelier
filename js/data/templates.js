@@ -72,7 +72,7 @@
   const TEMPLATES = [
     {
       templateId: 'cherry-jelly', model: 'cl-sc01', category: 'k-dewy',
-      parts: { cap: jelly('#a6192e', '#eab8c3'), base: filled('#a6192e') },
+      parts: { cap: jelly('#a6192e', '#f1bdc8'), base: filled('#a6192e') },
       layers: [T('base', 'cherry\njelly', { y: 0.6, font: 'Instrument Serif', italic: true, weight: 400, size: 44, color: WHITE })],
     },
     {
@@ -82,47 +82,47 @@
     },
     {
       templateId: 'red-cap', model: 'cl-sc03', category: 'k-dewy',
-      parts: { cap: one('#c8102e'), base: jelly('#e5554f', CLEAR) },
+      parts: { cap: one('#c8102e'), base: jelly('#e56a54', CLEAR) },
       layers: [V('ROUGE 03', { y: 0.5, font: 'Bebas Neue', weight: 400, size: 50, spacing: 3, color: '#c8102e' })],
     },
     {
       templateId: 'peach-fizz', model: 'cl-sc04', category: 'k-gradient',
-      parts: { cap: jelly('#e5554f', CLEAR), base: two('solid-gradient', '#e5554f', '#eab8c3') },
+      parts: { cap: jelly('#e56a54', CLEAR), base: two('solid-gradient', '#e56a54', '#f1bdc8') },
       layers: [V('fizz', { y: 0.55, font: 'Playfair Display', weight: 600, size: 72, color: WHITE })],
     },
     {
       templateId: 'petal-water', model: 'cl-sc05', category: 'k-dewy',
-      parts: { cap: jelly(CLEAR), base: filled('#eab8c3') },
-      layers: [V('petal water', { font: 'Italiana', weight: 400, size: 36, spacing: 2, color: '#844551' })],
+      parts: { cap: jelly(CLEAR), base: filled('#f1bdc8') },
+      layers: [V('petal water', { font: 'Italiana', weight: 400, size: 36, spacing: 2, color: '#874b52' })],
     },
     {
       templateId: 'mauve-line', model: 'cl-sc06', category: 'k-velvet',
-      parts: { cap: one('#844551', 'matte'), base: one('#a56e75', 'matte') },
+      parts: { cap: one('#874b52', 'matte'), base: one('#9c6169', 'matte') },
       layers: [
         V('MAUVE', { y: 0.62, font: 'Montserrat', weight: 700, size: 40, spacing: 5, color: WHITE }),
       ],
     },
     {
       templateId: 'noir-cherry', model: 'cl-ss01', category: 'k-luxury',
-      parts: { cap: one('#101820'), base: filled('#97233f') },
+      parts: { cap: one('#101820'), base: filled('#9b2242') },
       layers: [T('base', 'noir', { y: 0.66, font: 'Playfair Display', weight: 600, size: 46, color: WHITE })],
     },
     {
       templateId: 'porcelain-rose', model: 'cl-ss02', category: 'k-luxury',
       parts: { cap: one('#f4f2ec'), base: one('#f4f2ec') },
       layers: [
-        T('base', 'maison\nrosé', { y: 0.5, font: 'Cormorant Garamond', weight: 600, size: 34, color: '#97233f' }),
+        T('base', 'maison\nrosé', { y: 0.5, font: 'Cormorant Garamond', weight: 600, size: 34, color: '#9b2242' }),
       ],
     },
     {
       templateId: 'berry-ombre', model: 'cl-ss03', category: 'k-gradient',
-      parts: { cap: two('solid-gradient', '#97233f', '#eab8c3'), base: jelly('#97233f', '#eab8c3') },
+      parts: { cap: two('solid-gradient', '#9b2242', '#f1bdc8'), base: jelly('#9b2242', '#f1bdc8') },
       layers: [V('BERRY', { y: 0.68, font: 'Montserrat', weight: 700, size: 44, spacing: 4, color: WHITE })],
     },
     {
       templateId: 'sugar-glaze', model: 'cl-ss04', category: 'k-dewy',
-      parts: { cap: jelly(CLEAR), base: part(solid('#eab8c3'), 'shimmer') },
-      layers: [V('glaze', { font: 'Dancing Script', weight: 700, size: 66, color: '#844551' })],
+      parts: { cap: jelly(CLEAR), base: part(solid('#f1bdc8'), 'shimmer') },
+      layers: [V('glaze', { font: 'Dancing Script', weight: 700, size: 66, color: '#874b52' })],
     },
     {
       templateId: 'cocoa-milk', model: 'cl-ss05', category: 'k-minimal',
@@ -141,13 +141,13 @@
     },
     {
       templateId: 'plum-seoul', model: 'cl-sc03', category: 'k-dewy',
-      parts: { cap: one('#6a4c6b'), base: filled('#b0102e') },
+      parts: { cap: one('#693c5e'), base: filled('#ba0c2f') },
       layers: [T('base', '자두\n틴트', { y: 0.68, font: 'Noto Sans KR', weight: 700, size: 34, color: WHITE })],
     },
     {
       templateId: 'brick-type', model: 'cl-sc04', category: 'k-velvet',
       parts: { cap: one('#93272c'), base: one('#93272c') },
-      layers: [V('BRICK', { font: 'Bebas Neue', weight: 400, size: 88, spacing: 4, color: '#eab8c3' })],
+      layers: [V('BRICK', { font: 'Bebas Neue', weight: 400, size: 88, spacing: 4, color: '#f1bdc8' })],
     },
     {
       templateId: 'gold-dust', model: 'cl-sc05', category: 'k-luxury',
@@ -171,7 +171,7 @@
     },
     {
       templateId: 'lilac-milk', model: 'cl-ss05', category: 'k-gradient',
-      parts: { cap: one('#d9e1e2'), base: two('solid-gradient', '#6a4c6b', '#eab8c3') },
+      parts: { cap: one('#d9e1e2'), base: two('solid-gradient', '#693c5e', '#f1bdc8') },
       layers: [V('lilac milk', { font: 'Dancing Script', weight: 700, size: 52, color: WHITE })],
     },
     {
@@ -182,8 +182,8 @@
     // ---- 15 more concepts (26-11-2026) ----
     {
       templateId: 'strawberry-milk', model: 'cl-sc01', category: 'k-dewy',
-      parts: { cap: one('#eab8c3'), base: two('solid-gradient', '#cd545b', '#f4f2ec') },
-      layers: [T('base', 'strawberry\nmilk', { y: 0.45, font: 'Dancing Script', weight: 700, size: 58, color: '#97233f' })],
+      parts: { cap: one('#f1bdc8'), base: two('solid-gradient', '#cd545b', '#f4f2ec') },
+      layers: [T('base', 'strawberry\nmilk', { y: 0.45, font: 'Dancing Script', weight: 700, size: 58, color: '#9b2242' })],
     },
     {
       templateId: 'grey-latte', model: 'cl-sc02', category: 'k-minimal',
@@ -194,8 +194,8 @@
     },
     {
       templateId: 'rose-quartz', model: 'cl-sc03', category: 'k-luxury',
-      parts: { cap: one('#844551'), base: part(solid('#eab8c3'), 'shimmer') },
-      layers: [V('Rose Quartz', { font: 'Cormorant Garamond', weight: 600, size: 40, spacing: 1, color: '#844551' })],
+      parts: { cap: one('#874b52'), base: part(solid('#f1bdc8'), 'shimmer') },
+      layers: [V('Rose Quartz', { font: 'Cormorant Garamond', weight: 600, size: 40, spacing: 1, color: '#874b52' })],
     },
     {
       templateId: 'chili-crush', model: 'cl-sc04', category: 'k-velvet',
@@ -209,7 +209,7 @@
     },
     {
       templateId: 'coral-reef', model: 'cl-sc06', category: 'k-dewy',
-      parts: { cap: jelly('#e5554f', CLEAR), base: filled('#e5554f') },
+      parts: { cap: jelly('#e56a54', CLEAR), base: filled('#e56a54') },
       layers: [V('CORAL', { y: 0.5, font: 'Montserrat', weight: 700, size: 40, spacing: 6, color: '#7c2529' })],
     },
     {
@@ -226,12 +226,12 @@
     },
     {
       templateId: 'plum-noir', model: 'cl-ss03', category: 'k-luxury',
-      parts: { cap: one('#101820'), base: one('#6a4c6b', 'satin') },
+      parts: { cap: one('#101820'), base: one('#693c5e', 'satin') },
       layers: [V('PLUM NOIR', { y: 0.55, font: 'Cinzel', weight: 600, size: 26, spacing: 3, color: '#efdbb2' })],
     },
     {
       templateId: 'peony-bloom', model: 'cl-ss04', category: 'k-gradient',
-      parts: { cap: one('#eab8c3'), base: two('solid-gradient', '#ce0058', '#eab8c3') },
+      parts: { cap: one('#f1bdc8'), base: two('solid-gradient', '#ce0058', '#f1bdc8') },
       layers: [V('peony', { y: 0.6, font: 'Dancing Script', weight: 700, size: 64, color: WHITE })],
     },
     {
@@ -246,14 +246,14 @@
     },
     {
       templateId: 'seoul-blossom', model: 'cl-sc01', category: 'k-gradient',
-      parts: { cap: jelly('#eab8c3', CLEAR), base: two('solid-gradient', '#eab8c3', '#f4f2ec') },
-      layers: [T('base', '벚꽃\n틴트', { y: 0.5, font: 'Noto Sans KR', weight: 700, size: 34, color: '#97233f' })],
+      parts: { cap: jelly('#f1bdc8', CLEAR), base: two('solid-gradient', '#f1bdc8', '#f4f2ec') },
+      layers: [T('base', '벚꽃\n틴트', { y: 0.5, font: 'Noto Sans KR', weight: 700, size: 34, color: '#9b2242' })],
     },
     {
       templateId: 'graphite-red', model: 'cl-sc06', category: 'k-velvet',
       parts: { cap: one('#53565a', 'matte'), base: one('#53565a', 'matte') },
       layers: [
-        V('RED 01', { font: 'Montserrat', weight: 700, size: 40, spacing: 4, color: '#e5554f' }),
+        V('RED 01', { font: 'Montserrat', weight: 700, size: 40, spacing: 4, color: '#e1523d' }),
       ],
     },
     {
@@ -272,7 +272,7 @@
     { templateId: 'rainbow-sorbet', model: 'cl-sc06', category: 'k-gradient', parts: { cap: jelly('#c1a7e2', CLEAR), base: two('solid-gradient', '#ffb990', '#c1a7e2') }, layers: [V('sorbet', { y: 0.58, font: 'Pacifico', weight: 400, size: 52, color: WHITE })] },
     { templateId: 'lime-kiss', model: 'cl-ss01', category: 'k-gradient', parts: { cap: one('#d4eb8e'), base: one('#f99fc9') }, layers: [T('base', 'LIME\nKISS', { y: 0.6, font: 'Unbounded', weight: 700, size: 30, color: WHITE })] },
     { templateId: 'lilac-veil', model: 'cl-ss02', category: 'k-dewy', parts: { cap: jelly('#d7c6e6', CLEAR), base: filled('#a57fb2') }, layers: [T('base', 'lilac\nveil', { y: 0.6, font: 'Cormorant Garamond', italic: true, weight: 600, size: 40, color: WHITE })] },
-    { templateId: 'baby-blue-gloss', model: 'cl-ss03', category: 'k-dewy', parts: { cap: one('#b9d9eb'), base: filled('#e0628a') }, layers: [V('baby blue', { y: 0.62, font: 'Josefin Sans', weight: 600, size: 36, spacing: 4, color: WHITE })] },
+    { templateId: 'baby-blue-gloss', model: 'cl-ss03', category: 'k-dewy', parts: { cap: one('#b9d9eb'), base: filled('#e06287') }, layers: [V('baby blue', { y: 0.62, font: 'Josefin Sans', weight: 600, size: 36, spacing: 4, color: WHITE })] },
     { templateId: 'champagne-rose', model: 'cl-ss04', category: 'k-luxury', parts: { cap: one('#d3bc8d'), base: part(solid('#eabeb0'), 'shimmer') }, layers: [V('champagne rosé', { font: 'Great Vibes', weight: 400, size: 48, color: '#9b2242' })] },
     { templateId: 'fig-latte', model: 'cl-ss05', category: 'k-velvet', parts: { cap: one('#7b6469', 'matte'), base: one('#c4a4a7', 'matte') }, layers: [V('FIG LATTE', { font: 'Syne', weight: 700, size: 36, spacing: 3, color: '#584446' })] },
     { templateId: 'peach-mochi', model: 'cl-ss06', category: 'k-dewy', parts: { cap: one('#ffbe9f', 'matte'), base: jelly('#ff9d6e', '#ffbe9f') }, layers: [V('peach mochi', { y: 0.56, font: 'Quicksand', weight: 700, size: 40, color: WHITE })] },
@@ -280,7 +280,7 @@
     { templateId: 'rose-brown', model: 'cl-sc02', category: 'k-velvet', parts: { cap: one('#7a6855', 'matte'), base: one('#a4493d', 'matte') }, layers: [V('rose brown', { font: 'Playfair Display', weight: 600, size: 36, color: '#eabeb0' })] },
     { templateId: 'cotton-candy', model: 'cl-sc03', category: 'k-gradient', parts: { cap: jelly('#abcae9', CLEAR), base: two('solid-gradient', '#f99fc9', '#abcae9') }, layers: [V('cotton candy', { y: 0.54, font: 'Caveat', weight: 700, size: 46, color: '#753bbd' })] },
     { templateId: 'wine-glass', model: 'cl-sc04', category: 'k-luxury', parts: { cap: one('#2d2926'), base: filled('#6d3332') }, layers: [V('WINE GLASS', { y: 0.54, font: 'Cinzel', weight: 600, size: 34, spacing: 4, color: '#d3bc8d' })] },
-    { templateId: 'bare-mauve', model: 'cl-sc05', category: 'k-minimal', parts: { cap: one('#d0bec8', 'matte'), base: one('#d0bec8', 'matte') }, layers: [V('bare mauve', { font: 'Jost', weight: 600, size: 32, spacing: 2, color: '#86647a' })] },
+    { templateId: 'bare-mauve', model: 'cl-sc05', category: 'k-minimal', parts: { cap: one('#d0bec7', 'matte'), base: one('#d0bec7', 'matte') }, layers: [V('bare mauve', { font: 'Jost', weight: 600, size: 32, spacing: 2, color: '#86647a' })] },
     { templateId: 'coral-soda', model: 'cl-sc06', category: 'k-gradient', parts: { cap: jelly('#ff8674', CLEAR), base: filled('#ff585d') }, layers: [V('SODA', { y: 0.66, font: 'Righteous', weight: 400, size: 60, spacing: 3, color: WHITE })] },
     { templateId: 'bow-pink', model: 'cl-ss01', category: 'k-minimal', parts: { cap: one('#f4f2ec'), base: one('#fcafc0') }, layers: [T('base', 'bow', { y: 0.58, font: 'Allura', weight: 400, size: 58, color: '#d25b73' })] },
     { templateId: 'midnight-berry', model: 'cl-ss02', category: 'k-luxury', parts: { cap: one('#253746'), base: filled('#861f41') }, layers: [V('midnight berry', { y: 0.5, font: 'Bodoni Moda', weight: 600, size: 32, color: WHITE })] },
@@ -289,8 +289,8 @@
     { templateId: 'velvet-cocoa', model: 'cl-ss05', category: 'k-velvet', parts: { cap: one('#4e3629', 'matte'), base: one('#7b6469', 'matte') }, layers: [V('VELVET COCOA', { font: 'Oswald', weight: 600, size: 40, spacing: 3, color: '#e6baa8' })] },
     { templateId: 'pastel-prism', model: 'cl-ss06', category: 'k-gradient', parts: { cap: two('solid-gradient', '#c1a7e2', '#b9d9eb'), base: two('solid-gradient', '#ffb3ab', '#c1a7e2') }, layers: [V('prism', { y: 0.6, font: 'Syne', weight: 700, size: 58, color: '#753bbd' })] },
     { templateId: 'tomato-glaze', model: 'cl-sc01', category: 'k-dewy', parts: { cap: one('#f4f2ec'), base: filled('#e04e39') }, layers: [T('base', 'tomato\nglaze', { y: 0.6, font: 'Poppins', weight: 700, size: 30, color: WHITE })] },
-    { templateId: 'hanbok-pink', model: 'cl-sc02', category: 'k-dewy', parts: { cap: one('#b52555'), base: jelly('#e0628a', '#fcafc0') }, layers: [V('한복 핑크', { font: 'Nanum Myeongjo', weight: 700, size: 34, color: WHITE })] },
-    { templateId: 'smoky-plum', model: 'cl-sc03', category: 'k-velvet', parts: { cap: one('#584446', 'matte'), base: one('#86647a', 'matte') }, layers: [V('smoky plum', { font: 'Jost', weight: 600, size: 36, spacing: 3, color: '#d0bec8' })] },
+    { templateId: 'hanbok-pink', model: 'cl-sc02', category: 'k-dewy', parts: { cap: one('#b52555'), base: jelly('#e06287', '#fcafc0') }, layers: [V('한복 핑크', { font: 'Nanum Myeongjo', weight: 700, size: 34, color: WHITE })] },
+    { templateId: 'smoky-plum', model: 'cl-sc03', category: 'k-velvet', parts: { cap: one('#584446', 'matte'), base: one('#86647a', 'matte') }, layers: [V('smoky plum', { font: 'Jost', weight: 600, size: 36, spacing: 3, color: '#d0bec7' })] },
     { templateId: 'sheer-petal', model: 'cl-sc04', category: 'k-dewy', parts: { cap: jelly(CLEAR), base: filled('#f2acb9') }, layers: [V('sheer petal', { font: 'Cormorant Garamond', weight: 700, size: 40, spacing: 2, color: '#9e2a2f' })] },
     { templateId: 'golden-hour', model: 'cl-sc05', category: 'k-luxury', parts: { cap: one('#cba052'), base: part(solid('#e6a65d'), 'shimmer') }, layers: [V('golden hour', { font: 'Playfair Display', italic: true, weight: 600, size: 38, color: WHITE })] },
     { templateId: 'ink-red', model: 'cl-sc06', category: 'k-minimal', parts: { cap: one('#2d2926', 'matte'), base: one('#f4f2ec', 'matte') }, layers: [V('ink red', { y: 0.6, font: 'Bodoni Moda', weight: 700, size: 46, color: '#ba0c2f' })] },
@@ -301,9 +301,9 @@
     { templateId: 'crimson-no7', model: 'cl-ss05', category: 'k-luxury', parts: { cap: one('#101820'), base: one('#a6192e') }, layers: [V('CRIMSON', { y: 0.62, font: 'Cinzel', weight: 700, size: 38, spacing: 5, color: WHITE })] },
     { templateId: 'cloud-lilac', model: 'cl-ss06', category: 'k-minimal', parts: { cap: one('#f4f2ec', 'matte'), base: one('#d7c6e6', 'matte') }, layers: [V('cloud lilac', { font: 'Outfit', weight: 600, size: 36, color: '#753bbd' })] },
     { templateId: 'chili-oil', model: 'cl-sc01', category: 'k-velvet', parts: { cap: one('#7c2529', 'matte'), base: one('#c63527', 'matte') }, layers: [T('base', 'CHILI\nOIL', { y: 0.6, font: 'Anton', weight: 400, size: 34, color: '#ffbe9f' })] },
-    { templateId: 'mint-blush', model: 'cl-sc02', category: 'k-gradient', parts: { cap: one('#a2e4b8'), base: jelly('#e0628a', '#ffb1bb') }, layers: [V('mint blush', { font: 'Josefin Sans', weight: 700, size: 34, spacing: 2, color: WHITE })] },
+    { templateId: 'mint-blush', model: 'cl-sc02', category: 'k-gradient', parts: { cap: one('#a2e4b8'), base: jelly('#e06287', '#ffb1bb') }, layers: [V('mint blush', { font: 'Josefin Sans', weight: 700, size: 34, spacing: 2, color: WHITE })] },
     { templateId: 'dusty-dahlia', model: 'cl-sc03', category: 'k-velvet', parts: { cap: one('#b04a5a', 'matte'), base: one('#c4a4a7', 'matte') }, layers: [V('dahlia', { y: 0.58, font: 'Abril Fatface', weight: 400, size: 50, color: '#9b2242' })] },
-    { templateId: 'first-love', model: 'cl-sc04', category: 'k-dewy', parts: { cap: jelly('#fcafc0', CLEAR), base: filled('#e0628a') }, layers: [V('첫사랑', { font: 'Gowun Dodum', weight: 400, size: 44, color: WHITE })] },
+    { templateId: 'first-love', model: 'cl-sc04', category: 'k-dewy', parts: { cap: jelly('#fcafc0', CLEAR), base: filled('#e06287') }, layers: [V('첫사랑', { font: 'Gowun Dodum', weight: 400, size: 44, color: WHITE })] },
     { templateId: 'onyx-rouge', model: 'cl-sc05', category: 'k-luxury', parts: { cap: one('#2d2926'), base: one('#2d2926') }, layers: [V('ONYX ROUGE', { font: 'Montserrat', weight: 700, size: 34, spacing: 6, color: '#c8102e' })] },
     { templateId: 'melon-water', model: 'cl-sc06', category: 'k-dewy', parts: { cap: jelly('#a0dab3', CLEAR), base: filled('#ff8674') }, layers: [V('melon water', { y: 0.57, font: 'Lexend', weight: 600, size: 40, color: WHITE })] },
     { templateId: 'satin-ribbon', model: 'cl-ss01', category: 'k-luxury', parts: { cap: one('#eabeb0'), base: part(solid('#e6baa8'), 'shimmer') }, layers: [T('base', 'satin\nribbon', { y: 0.6, font: 'Parisienne', weight: 400, size: 34, color: '#9b2242' })] },
@@ -336,7 +336,7 @@
     { templateId: 'cute-daisy', model: 'cl-ss02', category: 'k-cute', parts: { cap: one('#6fa287'), base: one('#6fa287') }, layers: LOGO('cl-ss02', 'daisy', 'Grandstander', WHITE, { size: 33, weight: 900 }) },
     { templateId: 'cute-tulip', model: 'cl-ss03', category: 'k-cute', parts: { cap: one('#6fa287'), base: one('#ff8da1') }, layers: LOGO('cl-ss03', 'tulip', 'Sniglet', '#862633', { weight: 800 }) },
     { templateId: 'cute-bloom', model: 'cl-ss04', category: 'k-cute', parts: { cap: jelly('#e31c79', CLEAR), base: filled('#fcafc0') }, layers: LOGO('cl-ss04', 'bloom', 'Shrikhand', '#e31c79') },
-    { templateId: 'cute-sakura', model: 'cl-ss05', category: 'k-cute', parts: { cap: one('#f4f2ec'), base: one('#f5dadf') }, layers: LOGO('cl-ss05', 'sakura', 'Fredoka', '#e0628a', { weight: 700 }) },
+    { templateId: 'cute-sakura', model: 'cl-ss05', category: 'k-cute', parts: { cap: one('#f4f2ec'), base: one('#f5dadf') }, layers: LOGO('cl-ss05', 'sakura', 'Fredoka', '#e06287', { weight: 700 }) },
     { templateId: 'cute-lily', model: 'cl-ss06', category: 'k-cute', parts: { cap: one('#d48bc8'), base: one('#d48bc8') }, layers: LOGO('cl-ss06', 'lily', 'Gluten', WHITE, { weight: 800 }) },
     { templateId: 'cute-clover', model: 'cl-sc01', category: 'k-cute', parts: { cap: one('#f4f2ec'), base: one('#d4eb8e') }, layers: LOGO('cl-sc01', 'clover', 'Chewy', '#00843d', { size: 46 }) },
     { templateId: 'cute-froggy', model: 'cl-sc02', category: 'k-cute', parts: { cap: one('#d4eb8e'), base: one('#a0dab3') }, layers: LOGO('cl-sc02', 'froggy', 'Bagel Fat One', '#046a38', { size: 31 }) },
@@ -366,7 +366,7 @@
     {
       templateId: 'fig', model: 'cl-sc05', category: 'k-dewy',
       parts: { cap: jelly(CLEAR), base: filled('#6f263d') },
-      layers: [V('fig', { font: 'Shrikhand', weight: 400, size: 46, color: '#c9d95b' })],
+      layers: [V('fig', { font: 'Shrikhand', weight: 400, size: 46, color: '#bfcc80' })],
     },
     {
       templateId: 'blank-liptint', model: 'cl-sc01', category: 'k-minimal',

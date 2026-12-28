@@ -119,7 +119,7 @@
     'js/render/booth.js?v=5',
     'js/render/hq-render.js?v=191',
     'js/render/logo-vector.js?v=4',
-    'js/components/pantone-picker.js?v=23',
+    'js/components/pantone-picker.js?v=24',
     'js/studio/fields.js?v=1',
     'js/studio/leave-dialog.js?v=8',
     'js/studio/tour.js?v=4',

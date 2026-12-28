@@ -143,7 +143,7 @@
       satBright: "Saturación y brillo",
       hue: "Tono",
       dragOwnColour: "Elegir libremente",
-      typeColour: "Escribe un código: 7416 C o #E5554F",
+      typeColour: "Escribe un código: 7416 C o #E56A54",
       closestCode: "Código de color más cercano",
       body: "Cuerpo",
       cap: "Tapa",

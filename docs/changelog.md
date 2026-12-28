@@ -4,6 +4,7 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 28/12: chỗ nối backend, độ mượt lần đầu vào
 
+- **28/12** Màu son về đúng Pantone: 18 mã trong bảng ghi sai giá trị đã sửa, 26 thẻ Archive đổi sang đúng mã. Màu riêng của hộp giấy ghi bằng CMYK.
 - **28/12** Hàng Shape hiện màu thật của son ở mọi dáng, không còn xám hai bên. Đổi màu xong bấm Shape ngay cũng không thấy màu cũ.
 - **28/12** Hộp thêm được tới 4 dòng chữ bằng nút − và + như bên son. Mỗi chữ có font, màu, cỡ, chỗ riêng, kéo riêng trên hộp phẳng.
 - **28/12** Mở Render lần đầu trên máy mới không còn khựng: ánh sáng và shader chuẩn bị ở nền trước khi bấm.
