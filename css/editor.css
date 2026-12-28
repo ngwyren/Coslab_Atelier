@@ -1213,8 +1213,6 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .colour-line .cl-swatch { flex: none; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); transition: background-color 0.15s ease; }
 .colour-line .font-current { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .colour-line.is-peek .font-current { color: var(--fg-text-2); }
-.colour-line .copy-colour { margin-inline-start: 0; }
-.colour-line.is-clear :is(.copy-colour, .save-colour) { visibility: hidden; }
 .fg-section-head:empty { display: none; }
 
 
@@ -1606,39 +1604,35 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   .canvas-help.is-ping::after { display: none; }
 }
 
-/* copy a colour's code, or keep it with the bookmark: beside the name, and inside each end of a gradient */
-.fg-section-head :is(.copy-colour, .save-colour) { margin-inline-start: 0; }
-.fg-section-head:has(.copy-colour) { justify-content: center; gap: 4px; }
-.fg-section-head .save-colour { margin-inline-start: -4px; } /* the two stand side by side */
-/* each end of a gradient: copy · paste · bookmark, one button's width apart (--cb) */
-.colour-slot-wrap { position: relative; --cb: 30px; }
+/* Beside a colour's code (CL.colourActs): paste, copy, bookmark, one button's width apart (--cb). Paste shows once
+   a colour has been copied; it stands first, so the other two never move. */
+:is(.colour-acts, .colour-slot-wrap) { --cb: 30px; }
+.colour-acts { display: flex; flex: none; align-items: center; pointer-events: none; } /* a place left empty lets a press through to the card */
+.colour-acts .icon-btn { color: var(--fg-text-2); pointer-events: auto; transition: color 0.15s ease, background 0.15s ease, transform 0.25s var(--ease-ps5), translate 0.32s var(--ease-ps5), opacity 0.2s ease, visibility 0.2s; }
+.colour-acts .icon-btn:hover { color: var(--fg-text); }
+.colour-acts svg { width: 15px; height: 15px; }
+.colour-acts .paste-colour:not(.is-on), .colour-acts.is-clear :is(.copy-colour, .save-colour) { opacity: 0; visibility: hidden; }
+.colour-acts .paste-colour:not(.is-on) { transform: scale(0.7); }
+/* Transparent has no code to copy or keep: those two fade out and paste glides to the corner
+   (its own `translate`, so the press squeeze on `transform` is left alone), but not for a swatch only pointed at. */
+.colour-acts.is-clear .paste-colour { translate: calc(var(--cb) * 2) 0; }
+[dir="rtl"] .colour-acts.is-clear .paste-colour { translate: calc(var(--cb) * -2) 0; }
+.colour-line.is-peek .colour-acts .paste-colour { translate: none; }
+@media (prefers-reduced-motion: reduce) { .colour-acts .icon-btn { transition: none; } }
+/* inside each end of a gradient */
+.colour-slot-wrap { position: relative; }
 .colour-slot-wrap .colour-slot { width: 100%; padding-inline-end: calc(var(--cb) * 3 + 12px); }
-/* centred by their insets, not a transform: pressing squeezes one (scale) without it dropping half its height */
-.colour-slot-wrap :is(.copy-colour, .paste-colour, .save-colour) { position: absolute; inset-inline-end: 8px; inset-block: 0; margin-block: auto; }
-.colour-slot-wrap .paste-colour { inset-inline-end: calc(8px + var(--cb)); transition: color 0.15s ease, background 0.15s ease, transform 0.25s var(--ease-ps5), translate 0.32s var(--ease-ps5); }
-.colour-slot-wrap .copy-colour { inset-inline-end: calc(8px + var(--cb) * 2); }
-:is(.copy-colour, .paste-colour, .save-colour) { color: var(--fg-text-2); transition: color 0.15s ease, background 0.15s ease, transform 0.25s var(--ease-ps5); }
-:is(.copy-colour, .paste-colour, .save-colour):hover { color: var(--fg-text); }
-:is(.copy-colour, .paste-colour, .save-colour) svg { width: 15px; height: 15px; }
-/* A Transparent end has no code to copy or keep: those two fade out and paste glides to the corner
-   (its own `translate`, so the press squeeze on `transform` is left alone). */
-.colour-slot-wrap :is(.copy-colour, .save-colour) { transition: color 0.15s ease, background 0.15s ease, transform 0.25s var(--ease-ps5), opacity 0.2s ease, visibility 0.2s; }
-.colour-slot-wrap.is-clear :is(.copy-colour, .save-colour) { opacity: 0; visibility: hidden; pointer-events: none; }
-.colour-slot-wrap.is-clear .paste-colour { translate: var(--cb) 0; }
-[dir="rtl"] .colour-slot-wrap.is-clear .paste-colour { translate: calc(var(--cb) * -1) 0; }
-@media (prefers-reduced-motion: reduce) {
-  .colour-slot-wrap :is(.copy-colour, .paste-colour, .save-colour) { transition: none; }
-}
+.colour-slot-wrap .colour-acts { position: absolute; inset-inline-end: 8px; inset-block: 0; }
 /* copy → tick: the two icons cross-fade (opacity, scale) instead of swapping at once */
 .copy-colour .cc-ico { grid-area: 1 / 1; display: grid; place-items: center; transition: opacity 0.2s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .copy-colour .cc-check,
 .copy-colour.is-copied .cc-copy { opacity: 0; transform: scale(0.4); }
 .copy-colour.is-copied .cc-check { opacity: 1; transform: none; }
-.copy-colour.is-copied { color: #0a7a3c; }
-[data-theme="dark"] .copy-colour.is-copied { color: #4ade80; }
+.colour-acts .copy-colour.is-copied { color: #0a7a3c; }
+[data-theme="dark"] .colour-acts .copy-colour.is-copied { color: #4ade80; }
 /* the bookmark fills when its colour is kept */
 .save-colour svg { fill: transparent; transition: fill 0.2s ease; }
-.save-colour.is-saved { color: var(--fg-text); }
+.colour-acts .save-colour.is-saved { color: var(--fg-text); }
 .save-colour.is-saved svg { fill: currentColor; }
 /* Saved colours (editor.js, savedBox): one row under the board, in its columns: the bookmark, then the eight places */
 .saved-colours { column-gap: 4px; align-items: center; }
@@ -1651,8 +1645,6 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .saved-colours .tone.is-new { animation: saved-in 0.3s ease backwards; }
 @keyframes saved-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .saved-colours .tone.is-new { animation: none; } }
-/* the drag panel: copy the closest code, or keep it, at the end of its line */
-.pp-acts { display: flex; flex: none; }
 
 /* Lip colour (what is inside the body): its row on the body's panel, and the note shown when the
    body is solid plastic and so hides it */
@@ -1701,11 +1693,9 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   /* the part chips grow with the 2D / 3D buttons, so the two stage bars stay one height on phones */
   .view-toggle button, .canvas-part-chip { height: 36px; }
   .icon-btn.sm { width: 36px; height: 36px; }
-  .colour-slot-wrap { --cb: 36px; }
+  :is(.colour-acts, .colour-slot-wrap) { --cb: 36px; }
   .colour-slot-wrap .colour-slot { padding-inline-end: calc(var(--cb) * 3 + 8px); }
-  .colour-slot-wrap :is(.copy-colour, .paste-colour, .save-colour) { inset-inline-end: 4px; }
-  .colour-slot-wrap .paste-colour { inset-inline-end: calc(4px + var(--cb)); }
-  .colour-slot-wrap .copy-colour { inset-inline-end: calc(4px + var(--cb) * 2); }
+  .colour-slot-wrap .colour-acts { inset-inline-end: 4px; }
   .pp-paste { height: 34px; }
   /* a 22px hit band around the same 14px track: padding plus content-box keeps the bar thin */
   .pp .pp-hue { height: 22px; padding-block: 4px; background-clip: content-box; }

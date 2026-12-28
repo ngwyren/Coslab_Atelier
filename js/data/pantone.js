@@ -209,8 +209,12 @@
     return p || { code: CMYK[hex] || hex.toUpperCase(), name: '', screen: hex, drawn: true };
   }
 
-  /** The colour a CMYK code of own() stands for ("C29 M0 Y76 K0"), or undefined. */
-  const ofCmyk = (code) => Object.keys(CMYK).find((hex) => CMYK[hex] === code);
+  /** The entry of a code that was kept or written: a Pantone, or a colour of own() by its CMYK values
+   *  ("C29 M0 Y76 K0") or its HEX; null for any other text. */
+  function entry(code) {
+    const hex = byCode.has(code) ? '' : Object.keys(CMYK).find((c) => CMYK[c] === code) || (/^#[0-9A-F]{6}$/.test(code) ? code : '');
+    return byCode.get(code) || (hex ? own(hex, { ink: true }) : null);
+  }
 
   /** A colour's name in the page language (the dictionary's `colours`, keyed by code), English when it has none. */
   const name = (p) => {
@@ -284,5 +288,5 @@
   const oneColour = (f) => !!(f && f.stops && f.stops.every((s) => s.c === f.stops[0].c));
   const surfaceKey = (part) => part && part.surface === 'clear-gradient' && oneColour(part.fill) ? 'surface.clearSolid' : SURFACE_KEYS[(part && part.surface) || "solid"] || "surface.solid";
 
-  CL.pantone = { LIST, BOARDS, byCode, nearest, closest, of, own, ofCmyk, name, label, describeFill, fillFor, normalizeDesign, surfaceKey };
+  CL.pantone = { LIST, BOARDS, byCode, nearest, closest, of, own, entry, name, label, describeFill, fillFor, normalizeDesign, surfaceKey };
 })(window.CL);

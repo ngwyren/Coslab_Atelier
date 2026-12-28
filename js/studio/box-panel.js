@@ -42,11 +42,13 @@
     const p = tx.pantone && CL.pantone.byCode.get(tx.pantone);
     return p && p.screen.toLowerCase() === String(tx.color).toLowerCase() ? p : CL.pantone.own(tx.color, { ink: true });
   };
+  /** What may be printed on paper: a Pantone, or a colour in CMYK as the Archive boxes have. */
+  const PRINT = { ink: true, drawn: true };
   /** Ink colours for lettering: the line with the chosen one, the board, the saved ones, and a code typed or found on the wheel (as on the lipstick). */
   const inkPicker = (ink, put, edit, bits) => {
     const pick = (p) => put(p);
-    return [bits.colourLine(ink), bits.colourBoard('print', ink, pick), bits.savedBox(ink, (p) => CL.PantonePicker.usable(p, true, false), pick),
-      CL.PantonePicker({ value: ink, ink: true, materials: false, onInput: (p) => put(p, { live: true }), onCommit: () => edit(() => {}), onPick: pick })];
+    return [bits.colourLine(ink, PRINT, pick), bits.colourBoard('print', ink, pick), bits.savedBox(ink, PRINT, pick),
+      CL.PantonePicker({ value: ink, ...PRINT, onInput: (p) => put(p, { live: true }), onCommit: () => edit(() => {}), onPick: pick })];
   };
   const area = (value, label, placeholder, edit, put, onfocus) => {
     const grow = () => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`; };
@@ -60,7 +62,7 @@
   // lettering that would vanish on the new paper turns black or white
   const keepReadable = (b, paper) => CL.box.texts(b).forEach(([, tx]) => {
     const ink = CL.box.readable({ color: tx.color, pantone: tx.pantone }, paper);
-    if (ink) Object.assign(tx, { color: ink.screen, pantone: ink.code });
+    if (ink && ink.code !== tx.pantone) Object.assign(tx, { color: ink.screen, pantone: ink.code });
   });
   /** A lettering leaves the place an Archive box has it in (the first one's): it is laid out by size, direction and place from now on. */
   const free = (b, tx) => { if (b.art && tx === b.text) b.art.at = null; Object.assign(tx, { move: null, scale: null, angle: null }); };
@@ -212,7 +214,7 @@
         Object.assign(b, C.sides);
       }
       if (drawn || on || b.fade) b.fade = { on, stops: list ? list.map((s) => Object.assign({}, s)) : null };
-      if (!on) { b.color = C.sides.color; b.pantone = C.sides.pantone || near(b.color).code; }
+      if (!on) { b.color = C.sides.color; b.pantone = C.sides.pantone || null; }
     };
 
     /** The lettering stays readable, unless it stands on a figure of the drawing (the star of Pop!): then the paper is not under it. */
@@ -221,10 +223,11 @@
     const part = figure >= 0 ? { color: box.art.colors[figure] } : C.sides;
     const paper = figure < 0 && C.on ? stopInk(stops[+at]) : part.pantone ? CL.pantone.of(part) : CL.pantone.own(part.color, { ink: true });
     const paint = (p) => (b) => {
+      const pantone = p.drawn ? null : p.code; // none for a colour in CMYK: it stays as it is
       if (figure >= 0) { b.art.colors[figure] = p.screen; return; }
       own(b);
-      if (C.on) Object.assign(b.fade.stops[+at], { c: p.screen, pantone: p.code });
-      else { b.color = p.screen; b.pantone = p.code; onPaper(b); }
+      if (C.on) Object.assign(b.fade.stops[+at], { c: p.screen, pantone });
+      else { Object.assign(b, { color: p.screen, pantone }); onPaper(b); }
     };
     const set = (p) => edit(paint(p));
 
@@ -259,14 +262,14 @@
     // the figures of an Archive box's drawing, after the box itself when that is in one colour
     const figures = drawnIn.length ? row(t(C.on ? 'box.figures' : 'landing.step2'), C.on ? drawnIn : [swatch('paper', C.sides.color), ...drawnIn], at, choose) : null;
 
-    const picker = CL.PantonePicker({ value: paper, materials: false, onInput: (p) => {
+    const picker = CL.PantonePicker({ value: paper, ...PRINT, onInput: (p) => {
       edit(paint(p), { live: true });
       // the swatch it is about follows
       const on = figure < 0 && ground ? ground : figures, mark = on && on.querySelector('.is-active'), bar = mark && mark.closest('.fade-bar');
       if (mark) mark.style.setProperty('--c', p.screen);
       if (bar) bar.style.backgroundImage = gradientCSS(stops.map((s, i) => (i === +at ? Object.assign({}, s, { c: p.screen }) : s)));
     }, onCommit: () => edit(() => {}), onPick: set });
-    body.append(section(mode, ground, figures, bits.colourLine(paper), bits.colourBoard('print', paper, set), bits.savedBox(paper, (p) => CL.PantonePicker.usable(p, false, false), set), picker));
+    body.append(section(mode, ground, figures, bits.colourLine(paper, PRINT, set), bits.colourBoard('print', paper, set), bits.savedBox(paper, PRINT, set), picker));
   }
 
   /** The rows of sizes and places of the lettering or the logo: the one it has now is lit, after a drag by hand the nearest. */
@@ -371,7 +374,7 @@
       fonts.search, fonts.list,
       row(t('ui.direction'), [['v', t('ui.vertical')], ['h', t('ui.horizontal')]], tx.dir, turn, !!tx.angle),
       ...stand(word, ctx)),
-    section(...inkPicker(ink, (p, o) => edit((b) => Object.assign(one(b), { color: p.screen, pantone: p.code }), o), edit, bits)));
+    section(...inkPicker(ink, (p, o) => edit((b) => Object.assign(one(b), { color: p.screen, pantone: p.drawn ? near(p.screen).code : p.code }), o), edit, bits)));
     // words on the back: only a box that has them already, to change or clear them
     if (box.note && box.note.content) body.append(section(CL.h('span.easy-label', { text: t('box.back') }), area(box.note.content, t('box.back'), t('box.backHint'), edit, (b, v) => { b.note = Object.assign({}, b.note, { content: v, own: true }); })));
     const exact = tx.content.trim() ? tune(word, ctx) : null;

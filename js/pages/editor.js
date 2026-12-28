@@ -235,25 +235,25 @@
         // "no colour" (Transparent, or no lip colour): white with a red slash, like a 'no colour' swatch
         const NO_COLOUR = 'linear-gradient(135deg, transparent calc(50% - 1px), #e0352b calc(50% - 1px), #e0352b calc(50% + 1px), transparent calc(50% + 1px)), #fff';
 
-        /* ---- Colour line: one fixed row above a panel's swatches (swatch, code, name, copy, bookmark).
+        /* ---- Colour line: one fixed row above a panel's swatches (swatch, code, name, paste, copy, bookmark).
            At rest it shows the chosen colour; a swatch under the pointer or the keyboard shows its own
-           there instead, so nothing floats over the swatches around it. `prefix` starts the text
-           ("Lip · "). The row keeps what it shows while the pointer is on it, to reach its buttons. ---- */
-        const colourLine = (rest, prefix = '') => {
+           there instead, so nothing floats over the swatches around it. The row keeps what it shows while
+           the pointer is on it, to reach its buttons. where: what may be used here (CL.PantonePicker.usable)
+           · pick(p): use a pasted one · prefix starts the text ("Lip · ") ---- */
+        const colourLine = (rest, where, pick, prefix = '') => {
           let shown = rest;
           const sw = CL.h('i.cl-swatch', { 'aria-hidden': 'true' });
           const text = CL.h('span.font-current');
-          const copy = CL.copyColourBtn(() => shown), save = CL.saveColourBtn(() => shown);
-          const line = CL.h('div.fg-section-head.colour-line', { 'data-flip': 'head' }, sw, text, copy, save);
+          const acts = CL.colourActs(() => shown, where, (p) => { if (!rest || rest.code !== p.code) pick(p); });
+          const line = CL.h('div.fg-section-head.colour-line', { 'data-flip': 'head' }, sw, text, acts);
           line._show = (p) => {
             clearTimeout(line._t);
             shown = p || null;
             const none = !p || p.code === 'Clear';
             sw.style.background = none ? NO_COLOUR : p.screen;
             text.textContent = prefix + (!p ? t('ui.lipNone') : p.tipLabel || pantoneName(p));
-            line.classList.toggle('is-clear', none);
             line.classList.toggle('is-peek', p !== rest);
-            copy._sync(); save._sync();
+            acts._sync();
           };
           line._back = () => { clearTimeout(line._t); line._t = setTimeout(() => line._show(rest), 140); };
           line._rest = (p) => { rest = p; line._show(p); }; // the chosen colour changed without a redraw
@@ -306,12 +306,12 @@
         /* ---- Saved colours: the bookmark beside a colour's code keeps it (store.js: at most 8, a ninth
            pushes out the oldest). Each colour panel shows them in one row under its board, in the board's
            columns: the bookmark, then eight places, oldest first; with none kept, a line that says how.
-           usable(p): may it be used in this panel · pick(p): use it ---- */
-        const savedBox = (current, usable, pick) => {
+           where: what may be used in this panel, any other shows as the closest that may · pick(p): use it ---- */
+        const savedBox = (current, where, pick) => {
           const row = CL.h('div.saved-colours', { role: 'group', 'aria-label': t('ui.savedColours') });
           // called again whenever a colour is kept or let go (pantone-picker.js); `change` says which
           row._sync = (change) => {
-            const list = CL.store.savedColours().map((code) => CL.pantone.byCode.get(code)).filter(usable);
+            const list = [...new Set(CL.store.savedColours().map((code) => CL.PantonePicker.fit(CL.pantone.entry(code), where)))].filter(Boolean);
             row.replaceChildren(CL.h('i.saved-mark', { html: CL.icon('bookmark'), title: t('ui.savedColours'), 'aria-hidden': 'true' }),
               ...(list.length ? list.map((p) => {
                 const el = tone(p, current, pick);
@@ -3195,6 +3195,7 @@
             paint();
             return bar;
           };
+          const where = { materials: !productMode }; // the lip colour is never white or clear plastic
           const blendBar = twoColour ? blendSlider() : null;
           const slotSwitch = twoColour
             ? CL.h('div.blend', null,
@@ -3212,9 +3213,8 @@
                       CL.h('span', { text: END[i] }),
                       CL.h('strong')
                     ),
-                    // copy and bookmark read their end's colour when pressed, so they stay when the ends
-                    // change places; paste puts a copied colour on this end
-                    CL.copyColourBtn(() => colours[i]), CL.pasteColourBtn({ take: (p) => pasteEnd(i, p) }), CL.saveColourBtn(() => colours[i]))),
+                    // they read their end's colour when pressed, so they stay when the ends change places
+                    CL.colourActs(() => colours[i], where, (p) => pasteEnd(i, p)))),
                   // between the two cards, over the gap: the cards reach the panel's edge like every other row
                   CL.h('button.icon-btn.sm.blend-swap', {
                     type: 'button',
@@ -3224,8 +3224,7 @@
                     onclick: (e) => swapEnds(e.currentTarget),
                   })))
             : null;
-          // What each end's card shows: its swatch, its code, and its buttons. Transparent has no code
-          // to copy or keep, so only paste is left there (.is-clear, editor.css).
+          // What each end's card shows: its swatch, its code, and its buttons.
           const syncEnds = () => slotSwitch.querySelectorAll('.colour-slot-wrap').forEach((wrap) => {
             const slot = wrap.firstElementChild, c = colours[Number(slot.dataset.slot)];
             slot.dataset.code = c.code;
@@ -3233,14 +3232,12 @@
             // the chosen card's frame takes its colour (none for Transparent: the usual frame)
             if (c.code === 'Clear') slot.style.removeProperty('--c'); else slot.style.setProperty('--c', c.screen);
             slot.querySelector('strong').textContent = CL.pantone.label(c);
-            wrap.classList.toggle('is-clear', c.code === 'Clear');
-            wrap.querySelectorAll('.copy-colour, .save-colour').forEach((btn) => btn._sync());
+            wrap.lastElementChild._sync();
           });
           if (slotSwitch) syncEnds();
           if (slotSwitch && swapFlips) slotSwitch.querySelector('.blend-swap').firstElementChild.style.transform = flipAt(1);
           // a pasted colour goes on its end, which becomes the chosen one (as a tap on a swatch would leave it)
           const pasteEnd = (i, p) => {
-            CL.toast(t('ui.colourPasted', { code: CL.pantone.label(p) }));
             if (colours[i].code === p.code) return chooseSlot(i); // the same colour: nothing to undo
             settle(); colorSlot = i; setColour(p); commit();
           };
@@ -3299,7 +3296,7 @@
           const pick = (p) => { setColour(p); commit(); };
           const makePicker = (cur) => CL.PantonePicker({
             value: cur,
-            materials: !productMode, // the lip colour is never white or clear plastic
+            ...where,
             onInput: (p) => { setColour(p); syncPartChips(); render2DCanvas(); },
             onCommit: commit,
             onPick: (p) => useColour(p),
@@ -3338,7 +3335,7 @@
           const makePalette = (cur) => colourBoard(productMode ? 'lip' : 'part', cur, useColour, noneEntry);
 
           // the colours kept with the bookmark: used like any swatch (a gradient takes one for its chosen end)
-          const makeSaved = (cur) => savedBox(cur, (p) => CL.PantonePicker.usable(p, false, !productMode), pick);
+          const makeSaved = (cur) => savedBox(cur, where, pick);
 
           // The three tools that show the chosen colour (swatches, kept colours, picker), each tagged
           // for flipPlay. A gradient that switches its end builds only these again: its two cards stay
@@ -3408,7 +3405,7 @@
               // the lip colour: its name, then the board (first tile: no lip colour, an empty tube)
               ? CL.h('div.fg-section', null,
                   lipHint,
-                  colourLine(product, `${t('ui.lip')} · `),
+                  colourLine(product, where, useColour, `${t('ui.lip')} · `),
                   tools.palette,
                   tools.saved,
                   tools.picker,
@@ -3417,7 +3414,7 @@
               : CL.h('div.fg-section', null,
                   modeRow,
                   slotSwitch,
-                  mode === 'clear' ? null : colourLine(current),
+                  mode === 'clear' ? null : colourLine(current, where, useColour),
                   mode === 'clear' ? null : tools.palette,
                   mode === 'clear' ? null : tools.saved,
                   mode === 'clear' ? null : tools.picker,
@@ -3937,7 +3934,7 @@
             renderStepPanel();
           };
           // the colours kept with the bookmark, those that can be printed
-          const txtSaved = savedBox(curTxt, (p) => CL.PantonePicker.usable(p, true, false), setTextColour);
+          const txtSaved = savedBox(curTxt, { ink: true }, setTextColour);
 
           const textPicker = CL.PantonePicker({
             value: curTxt,
@@ -3953,7 +3950,7 @@
           });
 
           const fillSection = CL.h('div.fg-section', null,
-            colourLine(curTxt),
+            colourLine(curTxt, { ink: true }, setTextColour),
             colourBoard('print', curTxt, setTextColour),
             txtSaved,
             textPicker
@@ -4214,14 +4211,14 @@
                 })));
               let inkBits = [];
               if (oneInk) {
-                const inkSaved = savedBox(curInk, (p) => CL.PantonePicker.usable(p, true, false), setLogoInk);
+                const inkSaved = savedBox(curInk, { ink: true }, setLogoInk);
                 const inkPicker = CL.PantonePicker({
                   value: curInk, ink: true,
                   onInput: (p) => { paintInk(p); render2DCanvas(); },
                   onCommit: () => { pushHistory(); renderStepPanel(); },
                   onPick: setLogoInk,
                 });
-                inkBits = [colourLine(curInk), colourBoard('print', curInk, setLogoInk), inkSaved, inkPicker];
+                inkBits = [colourLine(curInk, { ink: true }, setLogoInk), colourBoard('print', curInk, setLogoInk), inkSaved, inkPicker];
               }
               inkSection = CL.h('div.fg-section.logo-ink', null,
                 CL.h('div.fg-section-head', null, CL.h('span.fg-section-title', { text: t('ui.logoColour') })),

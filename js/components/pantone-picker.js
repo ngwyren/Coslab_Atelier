@@ -6,21 +6,43 @@
   let open = false;
   let last = null; // { hsv, code }: keeps the dragged spot while the panel re-renders
 
-  /* ---- Beside a colour's code: a button that copies it and a bookmark that keeps it. They stand next
-     to the colour's name in the Studio panels, in the dark tip over a swatch, and by the closest code
-     in the drag panel below. `src` is a Pantone entry, or a function that returns the one on show
-     now (the drag panel's changes as you drag); `_sync()` reads it again. ---- */
-  const source = (src) => {
-    const live = typeof src === 'function';
-    // Transparent has no code to copy or keep; Solid white has ("White": the code field reads it back)
-    const get = () => { const p = live ? src() : src; return p && p.code !== 'Clear' ? p : null; };
-    return live || get() ? get : null;
+  /* ---- Beside every colour's code in the Studio (the line over a board, each end of a gradient, the drag
+     panel below): copy it, keep it with the bookmark and, once a colour has been copied, paste it there.
+     now(): the colour named there now (Transparent has no code to copy or keep) · where: what may be
+     used there (see usable) · take(entry): use a pasted one. `_sync()` reads it all again. ---- */
+  let copied = null; // the colour last copied with a button here
+  CL.colourActs = function (now, where, take) {
+    const get = () => { const p = now(); return p && p.code !== 'Clear' ? p : null; };
+    const copy = copyBtn(get), save = saveBtn(get);
+    const acts = CL.h('span.colour-acts', null, pasteBtn(where, take), copy, save);
+    acts._sync = () => { acts.classList.toggle('is-clear', !get()); copy._sync(); save._sync(); };
+    acts._sync();
+    return acts;
   };
 
-  /** A small button that copies a colour's code (e.g. "7430 C") to the clipboard; null for Transparent. */
-  CL.copyColourBtn = function (src) {
-    const get = source(src);
-    if (!get) return null;
+  /** Puts the copied colour where it stands. Out of sight while there is none that may be used there. */
+  function pasteBtn(where, take) {
+    let p = null;
+    const btn = CL.h('button.icon-btn.sm.paste-colour', {
+      type: 'button', html: CL.icon('paste'),
+      onclick: (e) => {
+        e.stopPropagation();
+        CL.toast(t('ui.colourPasted', { code: CL.pantone.label(p) }));
+        take(p);
+      },
+    });
+    btn._sync = () => {
+      p = CL.PantonePicker.fit(copied, where);
+      btn.classList.toggle('is-on', !!p);
+      btn.title = p ? t('ui.pasteColour', { code: CL.pantone.label(p) }) : '';
+      btn.setAttribute('aria-label', btn.title);
+    };
+    btn._sync();
+    return btn;
+  }
+
+  /** Copies a colour's code (e.g. "7430 C") to the clipboard. */
+  function copyBtn(get) {
     const btn = CL.h('button.icon-btn.sm.copy-colour', {
       type: 'button', title: t('ui.copyColour'),
       // both icons stay in the button: copying cross-fades to the tick and back (editor.css)
@@ -32,9 +54,9 @@
         const code = p.code; // the code alone ("7430 C"), without the word Pantone
         const done = () => {
           CL.toast(t('ui.colourCopied', { code }));
-          // the "Type a code" field offers it back with a paste button
-          CL.copiedColour = code;
-          window.dispatchEvent(new CustomEvent('cl:colour-copied', { detail: code }));
+          // every paste button on screen offers it from now on, and those drawn later
+          copied = p;
+          document.querySelectorAll('.paste-colour, .pp-paste').forEach((el) => el._sync());
           btn.classList.add('is-copied');
           clearTimeout(btn._copiedT);
           btn._copiedT = setTimeout(() => btn.classList.remove('is-copied'), 1400);
@@ -54,20 +76,18 @@
     btn._sync = () => { const p = get(); btn.setAttribute('aria-label', p ? `${t('ui.copyColour')}: ${p.code}` : t('ui.copyColour')); };
     btn._sync();
     return btn;
-  };
+  }
 
-  /** A small bookmark that keeps a colour in the saved colours (store.js: at most 8, a ninth pushes
-      out the oldest), or lets it go again; null for Transparent. */
-  CL.saveColourBtn = function (src) {
-    const get = source(src);
-    if (!get) return null;
+  /** A bookmark that keeps a colour in the saved colours (store.js: at most 8, a ninth pushes out the
+      oldest), or lets it go again. */
+  function saveBtn(get) {
     const kept = (p) => !!p && CL.store.savedColours().includes(p.code);
     const btn = CL.h('button.icon-btn.sm.save-colour', {
       type: 'button', html: CL.icon('bookmark'),
       onclick: (e) => {
         e.stopPropagation();
         const p = get();
-        if (!p || p.drawn) return;
+        if (!p) return;
         const was = kept(p);
         if (!(was ? CL.store.removeColour(p.code) : CL.store.saveColour(p.code))) { CL.toast(t('editor.quotaWarning'), 'info'); return; }
         CL.toast(t(was ? 'ui.colourUnsaved' : 'ui.colourSaved', { code: p.code }));
@@ -80,7 +100,6 @@
     });
     btn._sync = () => {
       const p = get(), on = kept(p), say = t(on ? 'ui.unsaveColour' : 'ui.saveColour');
-      btn.style.display = p && p.drawn ? 'none' : ''; // a drawing's own colour is no Pantone to keep
       btn.classList.toggle('is-saved', on); // the bookmark is filled
       btn.setAttribute('aria-pressed', String(on));
       btn.title = say;
@@ -88,7 +107,7 @@
     };
     btn._sync();
     return btn;
-  };
+  }
   // one listener for the page, so redrawn panels are not kept alive by their own
   window.addEventListener('cl:saved-colours', (e) => {
     document.querySelectorAll('.save-colour, .saved-colours').forEach((el) => { if (el._sync) el._sync(e.detail); });
@@ -109,48 +128,21 @@
     if (!s) return null;
     const hex = s.replace(/^#/, '');
     if (s.startsWith('#') && /^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)) return { hex };
-    const p = findCode(s, allowed), drawn = CL.pantone.ofCmyk(s.toUpperCase()); // drawn: copied from an Archive box
+    const p = findCode(s, allowed), cmyk = CL.pantone.entry(s.toUpperCase()); // cmyk: an Archive box's own colour
     if (p) return { p };
-    if (drawn) return { hex: drawn.slice(1) };
+    if (cmyk) return allowed(cmyk) ? { p: cmyk } : { hex: cmyk.screen.slice(1) };
     if (/^[0-9a-f]{6}$/i.test(hex)) return { hex };
     return null;
   };
   const fullHex = (h) => '#' + (h.length === 3 ? h.replace(/./g, '$&$&') : h).toLowerCase();
 
-  /** A small button that puts a copied colour where it stands: what the clipboard holds (a Pantone
-      code or a HEX) when the browser lets the page read it, else the code last copied with a copy
-      button here. take(entry) uses the colour; with nothing to paste, a line says so. */
-  CL.pasteColourBtn = function ({ ink = false, materials = !ink, take }) {
-    const btn = CL.h('button.icon-btn.sm.paste-colour', {
-      type: 'button', title: t('ui.pasteHere'), 'aria-label': t('ui.pasteHere'), html: CL.icon('paste'),
-      onclick: async (e) => {
-        e.stopPropagation();
-        const tries = [];
-        // The clipboard is read without a question when the browser has said yes before, and is
-        // asked for only when the Studio has no copied code of its own to offer.
-        let state = '';
-        try { state = (await navigator.permissions.query({ name: 'clipboard-read' })).state; } catch (err) { /* this browser asks in its own way */ }
-        if (navigator.clipboard && navigator.clipboard.readText && window.isSecureContext && (state === 'granted' || (!CL.copiedColour && state !== 'denied'))) {
-          try { tries.push(await navigator.clipboard.readText()); } catch (err) { /* not allowed: the Studio's own copy is left */ }
-        }
-        tries.push(CL.copiedColour);
-        const p = tries.map((s) => s && CL.PantonePicker.read(s, ink, materials)).find(Boolean);
-        if (!btn.isConnected) return; // the panel was drawn again meanwhile
-        if (p) take(p); else CL.toast(t('ui.nothingToPaste'), 'info');
-      },
-    });
-    return btn;
-  };
-
   /**
-   * value: current Pantone entry · ink: print colour (text) or material
-   * materials: may pick clear / white plastic (packaging parts yes, the lip colour inside no)
+   * value: current Pantone entry · ink, materials, drawn: what may be used here (see usable)
    * onInput(entry): code changed while dragging · onCommit(): drag finished
    * onPick(entry): a code pasted or typed, used in one go
    */
-  let liveCopied = null; // the 'cl:colour-copied' listener of the picker on screen
-
-  CL.PantonePicker = function ({ value, ink = false, materials = !ink, onInput, onCommit, onPick }) {
+  CL.PantonePicker = function ({ value, onInput, onCommit, onPick, ...where }) {
+    const ink = !!where.ink;
     const toHex = (c) => CL.color.rgbToHex(CL.color.hsvToRgb(c));
     const hsv = last && value && last.code === value.code && last.ink === ink
       ? Object.assign({}, last.hsv)
@@ -168,11 +160,10 @@
     const swFree = CL.h('i'), swPt = CL.h('i');
     const name = CL.h('strong');
     const near = CL.h('div.pp-near');
-    // beside the closest code: copy it, or keep it in the saved colours
-    let shown = null; // the entry named there now
-    const copyBtn = CL.copyColourBtn(() => shown), saveBtn = CL.saveColourBtn(() => shown);
-    // one rule for the typed field, the paste button and the drag panel
-    const allowed = (p) => CL.PantonePicker.usable(p, ink, materials);
+    let shown = null; // the closest code, named there now
+    const acts = CL.colourActs(() => shown, where, (p) => use(p));
+    // one rule for the typed field, the paste buttons and the drag panel
+    const allowed = (p) => CL.PantonePicker.usable(p, where);
     // a name's width at the chips' 10px: the few wider than their chip are set smaller (editor.css .pp-near span)
     const widths = new Map(), pen = document.createElement('canvas').getContext('2d');
     const wide = (s) => {
@@ -196,7 +187,7 @@
       swFree.style.background = hex;
       swPt.style.background = p.screen;
       name.textContent = CL.pantone.label(p);
-      if (shown !== p) { shown = p; copyBtn._sync(); saveBtn._sync(); }
+      if (shown !== p) { shown = p; acts._sync(); }
       area.setAttribute('aria-valuenow', String(Math.round(hsv.s * 100))); // required on role=slider; the text says the colour
       area.setAttribute('aria-valuetext', CL.pantone.label(p));
       // The five buttons stay the same elements while you drag and only take new colours, so the
@@ -293,11 +284,14 @@
         typed.classList.add('is-wrong'); // shakes once: not a code we know
         return;
       }
-      Object.assign(hsv, CL.color.rgbToHsv(CL.color.hexToRgb(r.p ? r.p.screen : full(r.hex))));
+      if (r.p) use(r.p); else use(nearest(full(r.hex), 1)[0], full(r.hex));
+    }
+    /** A colour used in one go, typed or pasted; hex: the one that was written, when that is another. */
+    function use(p, hex = p.screen) {
+      Object.assign(hsv, CL.color.rgbToHsv(CL.color.hexToRgb(hex)));
       hue.value = String(Math.round(hsv.h));
       typed.value = '';
       typedDot.style.background = '';
-      const p = r.p || nearest(toHex(hsv), 1)[0];
       if (p.code === code) { paint(); return; }
       last = { hsv: Object.assign({}, hsv), code: p.code, ink };
       code = committed = p.code;
@@ -310,37 +304,26 @@
       if (e.key === 'Escape') { typed.value = ''; typedDot.style.background = ''; typed.blur(); }
     });
     typed.addEventListener('change', applyTyped); // taken when the field is left, too
-    // A colour code copied in the Studio (the copy buttons) comes back here as a paste button: one press uses
-    // it, and it stays, so the same colour goes on the next part, end or box as well
-    const pasteBtn = CL.h('button.pp-paste', { type: 'button', hidden: true });
-    const showPaste = (c) => {
-      const p = c && findCode(c, allowed);
-      pasteBtn.hidden = !p;
-      if (!p) return;
-      pasteBtn.dataset.code = p.code;
-      pasteBtn.title = t('ui.pasteColour', { code: p.code });
-      pasteBtn.setAttribute('aria-label', t('ui.pasteColour', { code: p.code }));
-      pasteBtn.replaceChildren(CL.h('i', { style: { background: p.screen } }), CL.h('span', { html: CL.icon('paste') }));
+    // The copied colour comes back in the field, as its swatch and a clipboard: one press uses it, and it
+    // stays, so the same colour goes on the next part, end or box as well
+    const chip = CL.h('button.pp-paste', { type: 'button', hidden: true });
+    let offered = null;
+    chip._sync = () => {
+      offered = CL.PantonePicker.fit(copied, where);
+      chip.hidden = !offered;
+      if (!offered) return;
+      chip.title = t('ui.pasteColour', { code: CL.pantone.label(offered) });
+      chip.setAttribute('aria-label', chip.title);
+      chip.replaceChildren(CL.h('i', { style: { background: offered.screen } }), CL.h('span', { html: CL.icon('paste') }));
+      if (chip.isConnected && chip.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) chip.animate([{ opacity: 0, transform: 'scale(0.8)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' });
     };
-    showPaste(CL.copiedColour);
+    chip._sync();
     // keeps focus in the field: a blur would apply the typed code and rebuild the panel before the click
-    pasteBtn.addEventListener('pointerdown', (e) => e.preventDefault());
-    pasteBtn.addEventListener('click', (e) => {
+    chip.addEventListener('pointerdown', (e) => e.preventDefault());
+    chip.addEventListener('click', (e) => {
       e.preventDefault(); e.stopPropagation(); // inside the label: the field is focused below instead
-      if (!pasteBtn.dataset.code) return;
-      typed.value = pasteBtn.dataset.code;
-      applyTyped();
+      use(offered);
     });
-    const onCopied = (e) => {
-      if (!typed.isConnected) return;
-      showPaste(e.detail);
-      if (!pasteBtn.hidden && pasteBtn.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) pasteBtn.animate([{ opacity: 0, transform: 'scale(0.8)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' });
-    };
-    // only one picker is on screen at a time: the new one takes over the listener, so redrawn
-    // panels are not kept alive by it
-    if (liveCopied) window.removeEventListener('cl:colour-copied', liveCopied);
-    liveCopied = onCopied;
-    window.addEventListener('cl:colour-copied', onCopied);
 
     const summary = CL.h('summary', { 'aria-label': t('ui.dragOwnColour'), title: t('ui.dragOwnColour') }, CL.h('i', { 'aria-hidden': 'true' }));
     const body = CL.h('div.pp-body', null,
@@ -349,7 +332,7 @@
         CL.h('div.pp-result', null,
           CL.h('span.pp-pair', { 'aria-hidden': 'true' }, swFree, swPt),
           CL.h('span.pp-text', null, CL.h('small', { text: t('ui.closestCode') }), name),
-          CL.h('span.pp-acts', null, copyBtn, saveBtn)),
+          acts),
         near));
     const box = CL.h('details.pp', null, summary, body);
     box.open = open;
@@ -386,21 +369,21 @@
     });
 
     return CL.h('div.pp-wrap', null,
-      CL.h('label.pp-type-row', null, typedDot, typed, pasteBtn),
+      CL.h('label.pp-type-row', null, typedDot, typed, chip),
       box);
   };
 
-  /** May this entry be used here? Never Transparent (it has its own swatch); print (`ink`) takes no
-      packaging material and a part takes no print ink; without `materials` (the lip colour) no
-      plastic either. The Studio's saved colours go by the same rule. */
-  /** The entry a written colour stands for where it is pasted: the code itself, or the closest
-      code to a HEX; null when the text is neither, or names a code that may not be used there. */
-  CL.PantonePicker.read = (text, ink = false, materials = !ink) => {
-    const allowed = (p) => CL.PantonePicker.usable(p, ink, materials);
-    const r = readColour(text, allowed);
-    return !r ? null : r.p || CL.pantone.closest(fullHex(r.hex), 7, { ink }).filter(allowed)[0] || null;
-  };
+  /** May this entry be used `where` it says? Never Transparent (it has its own swatch); print (`ink`) takes
+      no packaging material and a part takes no print ink; without `materials` (the lip colour) no plastic
+      either; a drawing's own colour, in CMYK, only on paper (`drawn`). */
+  CL.PantonePicker.usable = (p, { ink = false, materials = !ink, drawn = false } = {}) =>
+    !!p && p.code !== 'Clear' && (p.drawn ? drawn : !(p.special && (p.material ? ink : !ink)) && !(p.material && !materials));
 
-  CL.PantonePicker.usable = (p, ink, materials) =>
-    !!p && p.code !== 'Clear' && !(p.special && (p.material ? ink : !ink)) && !(p.material && !materials);
+  /** What a colour copied or kept becomes there: itself when it may be used, else the closest code that may
+      (white plastic is white ink on a print); null when there is none. */
+  CL.PantonePicker.fit = (p, where = {}) => {
+    const ok = (x) => CL.PantonePicker.usable(x, where), { ink = false, materials = !ink } = where;
+    if (!p || p.code === 'Clear' || ok(p)) return p && p.code !== 'Clear' ? p : null;
+    return p.special && !ink && !materials ? null : CL.pantone.closest(p.screen, 7, { ink }).filter(ok)[0] || null;
+  };
 })(window.CL);

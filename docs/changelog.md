@@ -4,6 +4,7 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 28/12: chỗ nối backend, độ mượt lần đầu vào
 
+- **28/12** Chỗ nào có mã màu (son, hộp, chữ, logo, màu bên trong, bảng kéo màu) cũng có nút chép và nút lưu; chép một màu rồi thì hiện thêm nút dán. Màu CMYK của hộp mẫu cũng lưu và dán được: lên giấy thì giữ nguyên, lên son thì lấy Pantone gần nhất.
 - **28/12** Footer mới: nền trắng (giao diện tối thì đen), ba cột gọn, tên COSLAB ATELIER rộng đúng hai mép trên dải xanh mềm. Logo đầu trang cũng ghi COSLAB ATELIER.
 - **28/12** Góc khung chọn xoay được (son và hộp): kéo góc vòng quanh thì xoay, kéo ra vào thì đổi cỡ, bấm ngay ngoài góc cũng xoay. Tự hút vào mỗi 45°.
 - **28/12** Điện thoại: kéo chữ, kéo khung nhìn ở 2D không còn bị ngắt sau vài px. Ô góc của khung son to lại vừa ngón tay.
