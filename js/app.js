@@ -178,19 +178,6 @@
       // the next, the first finishes its wave and returns, instead of half its letters turning back
       // mid-way (it looked stuck). Hovering again in the meantime keeps it up.
       const wave = 300 + step * (text.length - 1);
-      if (a._rollWired) { a._rollWave = wave; return void a.replaceChildren(roll); }
-      a._rollWired = true;
-      a._rollWave = wave;
-      let since = 0, backT = 0;
-      a.addEventListener('pointerenter', (e) => {
-        if (e.pointerType === 'touch') return;
-        clearTimeout(backT);
-        if (!a.classList.contains('is-rolled')) { since = performance.now(); a.classList.add('is-rolled'); }
-      });
-      a.addEventListener('pointerleave', () => {
-        clearTimeout(backT);
-        backT = setTimeout(() => a.classList.remove('is-rolled'), Math.max(0, a._rollWave - (performance.now() - since)));
-      });
       [...text].forEach((c, i) => {
         const ch = document.createElement('span');
         ch.className = 'roll-ch';
@@ -202,6 +189,19 @@
         roll.append(ch);
       });
       a.replaceChildren(roll);
+      a._rollWave = wave;
+      if (a._rollWired) return; // split anew: it listens already
+      a._rollWired = true;
+      let since = 0, backT = 0;
+      a.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'touch') return;
+        clearTimeout(backT);
+        if (!a.classList.contains('is-rolled')) { since = performance.now(); a.classList.add('is-rolled'); }
+      });
+      a.addEventListener('pointerleave', () => {
+        clearTimeout(backT);
+        backT = setTimeout(() => a.classList.remove('is-rolled'), Math.max(0, a._rollWave - (performance.now() - since)));
+      });
     });
   };
 

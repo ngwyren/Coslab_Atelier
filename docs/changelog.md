@@ -5,6 +5,7 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 ## 28/12: chỗ nối backend, độ mượt lần đầu vào
 
 - **28/12** Bấm Customize trong Archive thì cây son bay từ thẻ vào giữa Studio, quay lại thì bay về đúng thẻ đó (Liptint và Concept). Nút ← Archive giữ chỗ đang cuộn và thứ tự thẻ.
+- **28/12** Footer: Archive, Design, Saved không còn biến mất sau khi sang trang khác rồi quay lại. Địa chỉ cùng cỡ, cùng màu với hai cột kia.
 - **28/12** Dựng lại 26 ảnh 4K của thẻ Liptint theo model R13 và màu Pantone đã sửa. Còn 9 ảnh.
 - **28/12** Xóa một thiết kế ở Saved: thẻ thu nhỏ rồi mất, các thẻ sau trượt vào chỗ trống. Đổi sáng/tối: màu mới lan tròn ra từ nút.
 - **28/12** Chỗ nào có mã màu (son, hộp, chữ, logo, màu bên trong, bảng kéo màu) cũng có nút chép và nút lưu; chép một màu rồi thì hiện thêm nút dán, dán một lần thì ẩn. Màu CMYK của hộp mẫu cũng lưu và dán được: lên giấy thì giữ nguyên, lên son thì lấy Pantone gần nhất.
