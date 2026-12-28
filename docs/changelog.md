@@ -4,7 +4,7 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 28/12: chỗ nối backend, độ mượt lần đầu vào
 
-- **28/12** Footer mới: nền đen, ba cột gọn, tên COSLAB rộng đúng hai mép, ánh xanh phía sau đi theo con trỏ (điện thoại thì tự trôi).
+- **28/12** Footer mới: nền trắng (giao diện tối thì đen), ba cột gọn, tên COSLAB ATELIER rộng đúng hai mép trên dải xanh mềm. Logo đầu trang cũng ghi COSLAB ATELIER.
 - **28/12** Góc khung chọn xoay được (son và hộp): kéo góc vòng quanh thì xoay, kéo ra vào thì đổi cỡ, bấm ngay ngoài góc cũng xoay. Tự hút vào mỗi 45°.
 - **28/12** Điện thoại: kéo chữ, kéo khung nhìn ở 2D không còn bị ngắt sau vài px. Ô góc của khung son to lại vừa ngón tay.
 - **28/12** Chữ trên hộp: bỏ mục Wrap, thêm ô gõ mã màu và vòng màu như bên son.

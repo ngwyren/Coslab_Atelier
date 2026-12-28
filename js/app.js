@@ -62,7 +62,7 @@
   const inter = document.querySelector('link[data-async-css][href*="Inter"]');
   const nameIn = () => html.classList.add('has-mq');
   if (inter && faces) {
-    const ask = (again) => faces.load('400 80px Inter', 'COSLAB').then((got) => { if (got.length || again) nameIn(); else setTimeout(() => ask(true), 300); }, nameIn);
+    const ask = (again) => faces.load('400 80px Inter', 'COSLAB ATELIER').then((got) => { if (got.length || again) nameIn(); else setTimeout(() => ask(true), 300); }, nameIn);
     if (inter.sheet) setTimeout(ask, 0); else inter.addEventListener('load', () => setTimeout(ask, 0), { once: true });
     inter.addEventListener('error', nameIn, { once: true });
   } else nameIn();

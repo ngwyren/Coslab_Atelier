@@ -60,6 +60,7 @@
   transform: scale(1.15);
 } }
 .brand-word {
+  white-space: nowrap;
   font-weight: 800;
   letter-spacing: 0.14em;
 }
@@ -295,43 +296,36 @@ body.nav-ov-open .nav-ov-foot { opacity: 1; }
 }
 
 /* ==========================================================
-   Footer: the links, the company's lines, and the name as wide as the page over a glow that goes
-   with the pointer (js/components/footer.js)
+   Footer: the links, the company's lines, and the name as wide as the page over a soft
+   light from below (js/components/footer.js)
    ========================================================== */
 .site-footer {
-  --line: rgb(255 255 255 / 0.16);
-  position: relative; overflow: clip; isolation: isolate; container-type: inline-size;
+  --ground: 255 255 255; /* the light thins out into it; the dark theme has its own (dark.css) */
+  --light: rgb(58 140 255 / 0.9), rgb(128 184 255 / 0.55) 46%;
+  position: relative; overflow: clip; container-type: inline-size;
   padding: clamp(44px, 5vw, 84px) var(--gutter) clamp(18px, 1.8vw, 32px);
-  background: #08090c; color: #fff; font-size: 13px; line-height: 1.6;
+  background:
+    linear-gradient(rgb(var(--ground)) 24%, rgb(var(--ground) / 0.7) 50%, rgb(var(--ground) / 0) 88%),
+    radial-gradient(64% 75% at 50% 103%, var(--light), transparent) rgb(var(--ground));
+  color: var(--text); font-size: 13px; line-height: 1.6;
   transition: opacity 0.28s cubic-bezier(0.33, 0, 0.67, 1); /* fades with #app when entering or leaving the Studio */
 }
 .site-footer a { color: inherit; }
-.site-footer a:focus-visible { outline-color: #fff; }
 .site-footer address { font-style: normal; }
 .footer-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px; }
 .footer-cols > :not([data-info]) { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: clamp(17px, 1.4vw, 22px); line-height: 1.35; }
-.footer-cols > [data-info] { max-width: 30ch; padding-top: 0.35em; color: rgb(255 255 255 / 0.72); text-wrap: pretty; }
-.footer-line { display: flex; justify-content: space-between; gap: 6px 24px; margin: clamp(56px, 8vw, 132px) 0 clamp(20px, 2.4vw, 40px); padding-top: 14px; border-top: 1px solid var(--line); font-size: 12px; color: rgb(255 255 255 / 0.72); }
-/* its ink runs from gutter to gutter: 3.5805em wide, 0.0589em in from where the C starts (Inter, measured); 0.85 holds the round letters whole */
+.footer-cols > [data-info] { max-width: 30ch; padding-top: 0.35em; color: var(--muted); text-wrap: pretty; }
+.footer-line { display: flex; justify-content: space-between; gap: 6px 24px; margin: clamp(56px, 8vw, 132px) 0 clamp(20px, 2.4vw, 40px); padding-top: 14px; border-top: 1px solid rgb(127 127 127 / 0.32); font-size: 12px; color: var(--muted); }
+/* its ink runs from gutter to gutter: 7.25em wide, 0.0589em in from where the C starts (Inter, measured); 0.85 holds the round letters whole */
 .footer-name {
   overflow: clip; direction: ltr; -webkit-user-select: none; user-select: none; white-space: nowrap;
-  font: 400 calc((100vw - 2 * var(--gutter)) / 3.5805)/0.85 'Inter', var(--font-ui); /* browsers without cqi */
-  font: 400 calc(100cqi / 3.5805)/0.85 'Inter', var(--font-ui); letter-spacing: -0.07em; margin-inline-start: -0.0589em; margin-inline-end: -1em;
+  font: 400 calc((100vw - 2 * var(--gutter)) / 7.25)/0.85 'Inter', var(--font-ui); /* browsers without cqi */
+  font: 400 calc(100cqi / 7.25)/0.85 'Inter', var(--font-ui); letter-spacing: -0.07em; word-spacing: 0.1em; margin-inline-start: -0.0589em; margin-inline-end: -1em;
 }
-.footer-name span { display: inline-block; }
+.footer-name span { display: inline-block; transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 24ms); }
+.footer-name .is-near { margin-inline-start: -0.085em; } /* the T under the arm of the A, as the face has it */
 /* its letters come up one after the other the first time it is seen (footer.js) */
 .site-footer.is-waiting .footer-name span { transform: translateY(104%); }
-.footer-name span { transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
-.footer-name span:nth-child(2) { transition-delay: 50ms; } .footer-name span:nth-child(3) { transition-delay: 100ms; } .footer-name span:nth-child(4) { transition-delay: 150ms; }
-.footer-name span:nth-child(5) { transition-delay: 200ms; } .footer-name span:nth-child(6) { transition-delay: 250ms; }
-/* two soft lights, only ever moved; the dark comes down over them so the words above stay on it */
-.footer-glow { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-.footer-glow::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#08090c 24%, rgb(8 9 12 / 0.7) 50%, transparent 88%); }
-.footer-glow i { position: absolute; border-radius: 50%; }
-.footer-glow i:first-child { left: -14%; right: -14%; bottom: -78%; height: 150%; background: radial-gradient(closest-side, #0b66f0, rgb(11 74 200 / 0.75) 46%, transparent); }
-.footer-glow i:last-child { left: -36cqi; bottom: -36cqi; width: 72cqi; height: 72cqi; background: radial-gradient(closest-side, rgb(84 178 255 / 0.95), rgb(38 128 255 / 0.62) 40%, transparent); transform: translate(76cqi, -9cqi); will-change: transform; }
-@media (hover: none) { .site-footer.is-on .footer-glow i:last-child { animation: glowDrift 15s ease-in-out infinite alternate; } }
-@keyframes glowDrift { to { transform: translate(20cqi, -5cqi); } }
 
 body.app-mode .site-header,
 body.app-mode .site-footer { display: none !important; }
@@ -360,6 +354,11 @@ body.app-mode { overflow: hidden; }
   .footer-cols { grid-template-columns: auto 1fr; gap: 22px 32px; }
   .footer-cols > [data-info] { grid-column: 1 / -1; max-width: none; }
   .footer-line { flex-direction: column; }
+}
+@media (max-width: 350px) { /* the smallest phones: the name and the email on one line each */
+  .brand-word { font-size: 11px; letter-spacing: 0.06em; }
+  .footer-cols { column-gap: 22px; }
+  .footer-cols > :not([data-info]) { font-size: 16px; }
 }
 
 /* ---------- Letters roll up on hover (menu and footer links) ---------- */
