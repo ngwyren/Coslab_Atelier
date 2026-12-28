@@ -221,10 +221,5 @@
 /* the wheel turns the row, so there is nothing to scroll to */
 #app:has(.design-pick) + .site-footer { display: none; }
 
-/* Home: the footer's wordmark follows the last render at the works grid's gutter */
-/* (the letters start ~0.0135em = 0.375vw below their line box, so that much is taken back) */
-#app:has(.page-home) + .site-footer { padding-top: calc(6px - 0.375vw); }
-@media (max-width: 640px) { #app:has(.page-home) + .site-footer { padding-top: calc(4px - 0.375vw); } }
-
 /* the glass button sits on the film: the page's dark focus ring would vanish there */
 .lp-hero.has-film .lp-hero-cta:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }

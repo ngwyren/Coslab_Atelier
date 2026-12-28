@@ -83,7 +83,7 @@ html.face-in :is(.site-header, #app, .site-footer) { animation: faceIn 0.24s eas
 /* what plays as a page comes in is held at its first frame meanwhile, and is seen from its start */
 html:not(.has-face) #app *, #app.is-entering * { animation-play-state: paused !important; }
 /* the footer's big name, the same for its own face (Inter) */
-html:not(.has-mq) .footer-marquee { animation: faceWait 4s step-end; }
+html:not(.has-mq) .footer-name { animation: faceWait 4s step-end; }
 /* first load only: route changes use #app's rise, language changes the view-transition blend */
 .is-routed .page { animation: none; will-change: auto; }
 
@@ -581,13 +581,11 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
 }
 @media (prefers-reduced-motion: reduce) { .slide-pill { transition: opacity 0.1s linear; } }
 
-/* Things that keep moving (the footer's running wordmark, the home film) are not cross-faded: the
-   frozen picture of the old page slid apart from the moving new one and left a ghost of the letters.
-   They switch at once instead. */
-.footer-marquee { view-transition-name: footer-marquee; }
+/* What keeps moving (the home film) is not cross-faded: the frozen picture of the old page slid apart from the
+   moving new one and left a ghost. It switches at once instead. */
 .lp-hero-film { view-transition-name: hero-film; }
-::view-transition-old(footer-marquee), ::view-transition-old(hero-film) { display: none; }
-::view-transition-new(footer-marquee), ::view-transition-new(hero-film) { animation: none; }
+::view-transition-old(hero-film) { display: none; }
+::view-transition-new(hero-film) { animation: none; }
 
 /* ---- A computer without a graphics card (html.is-lite, set in index.html) ----
    The browser draws everything with the CPU there. Blur behind bars and panels is worked out again on

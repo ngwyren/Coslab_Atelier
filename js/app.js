@@ -62,7 +62,7 @@
   const inter = document.querySelector('link[data-async-css][href*="Inter"]');
   const nameIn = () => html.classList.add('has-mq');
   if (inter && faces) {
-    const ask = (again) => faces.load('400 80px Inter', 'COSLAB ATELIER/').then((got) => { if (got.length || again) nameIn(); else setTimeout(() => ask(true), 300); }, nameIn);
+    const ask = (again) => faces.load('400 80px Inter', 'COSLAB').then((got) => { if (got.length || again) nameIn(); else setTimeout(() => ask(true), 300); }, nameIn);
     if (inter.sheet) setTimeout(ask, 0); else inter.addEventListener('load', () => setTimeout(ask, 0), { once: true });
     inter.addEventListener('error', nameIn, { once: true });
   } else nameIn();
@@ -414,7 +414,7 @@
     }
     CL.rollLetters();
     // place the black pill again once the new page is laid out
-    requestAnimationFrame(() => { if (CL.nav) CL.nav.sync(); if (CL.paceFooter) CL.paceFooter(); });
+    requestAnimationFrame(() => { if (CL.nav) CL.nav.sync(); });
     document.title = route.page === 'home' ? 'COSLAB — Lip Tint Design Studio' : `${t(page.titleKey || 'nav.home')} — COSLAB`;
     if (!opts.rerender) {
       if (route.anchor) setTimeout(() => {
@@ -518,7 +518,6 @@
     try { history.scrollRestoration = 'manual'; } catch (e) { /* older browsers keep their own */ }
     window.addEventListener('scroll', () => { if (curId) scrollPos.set(curId, window.scrollY); }, { passive: true });
     CL.nav.init();
-    // footer name runs at a steady ~90 px a second, whatever the screen width
     // Mail and phone links: open the mail app or the dialler if there is one, and always copy the
     // address or number (as written on the page) with a short note
     document.querySelectorAll('a[data-copy-mail], a[data-copy-tel]').forEach((a) => a.addEventListener('click', (e) => {
@@ -529,16 +528,10 @@
       const done = () => CL.toast && CL.toast(tel ? t('ui.phoneCopied', { tel: text }) : t('ui.emailCopied', { mail: text }));
       if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, done); else done();
     }));
-    const track = document.querySelector('.mq-track');
-    // measured again on every page: the footer is hidden in the Studio, where its width reads 0 (no motion)
-    const pace = () => { if (track && track.scrollWidth) track.style.setProperty('--mq-dur', `${track.scrollWidth / 2 / 90}s`); };
-    CL.paceFooter = pace;
-    pace();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(pace);
-    window.addEventListener('resize', CL.debounce(pace, 150), { passive: true });
+    CL.footer.init();
     // footer address lines (index.html holds the English): the leading words follow the language
-    const info = [...document.querySelectorAll('.footer-info span')].map((el, i) => ({ el, key: ['footer.address', 'footer.bizNo'][i], v: el.textContent.replace(/^[^:]*:\s*/, '') }));
-    const sayInfo = () => info.forEach(({ el, key, v }) => { if (key) el.textContent = t(key, { v }); });
+    const info = [...document.querySelectorAll('.site-footer [data-info]')].map((el) => ({ el, v: el.textContent.replace(/^[^:]*:\s*/, '') }));
+    const sayInfo = () => info.forEach(({ el, v }) => { el.textContent = t('footer.' + el.dataset.info, { v }); });
     sayInfo();
     I18N.onChange(sayInfo);
     (window.requestIdleCallback || ((fn) => setTimeout(fn, 1200)))(viLetters);

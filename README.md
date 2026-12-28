@@ -41,7 +41,7 @@ Then open `http://localhost:8000`. With Node 22 or later, `node server/local.mjs
 | `css/` | Styles, including the dark theme |
 | `js/core/` | Helpers every page uses: elements, storage, toasts and dialogs, menu |
 | `js/pages/` | Home, Design, Studio editor, Archive, Saved |
-| `js/components/` | Colour picker, the row of shapes, the glass rim |
+| `js/components/` | Colour picker, the row of shapes, the glass rim, the footer |
 | `js/studio/` | Studio parts that stand on their own: the box, shape photos, number boxes, leave dialog, tour |
 | `js/render/` | 2D artwork, 3D preview, high-quality render, exports |
 | `js/data/` | Containers, templates, fonts, Pantone colours |
