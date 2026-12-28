@@ -7,10 +7,15 @@
   let last = null; // { hsv, code }: keeps the dragged spot while the panel re-renders
 
   /* ---- Beside every colour's code in the Studio (the line over a board, each end of a gradient, the drag
-     panel below): copy it, keep it with the bookmark and, once a colour has been copied, paste it there.
+     panel below): copy it, keep it with the bookmark and, once a colour has been copied, paste it there: one copy, one paste.
      now(): the colour named there now (Transparent has no code to copy or keep) · where: what may be
      used there (see usable) · take(entry): use a pasted one. `_sync()` reads it all again. ---- */
-  let copied = null; // the colour last copied with a button here
+  let copied = null; // the colour copied with a button here, until it is pasted
+  /** Every paste button on screen, and those drawn later, offers this colour from now on; null: none does. */
+  const offer = (p) => {
+    copied = p;
+    document.querySelectorAll('.paste-colour, .pp-paste').forEach((el) => el._sync());
+  };
   CL.colourActs = function (now, where, take) {
     const get = () => { const p = now(); return p && p.code !== 'Clear' ? p : null; };
     const copy = copyBtn(get), save = saveBtn(get);
@@ -27,8 +32,10 @@
       type: 'button', html: CL.icon('paste'),
       onclick: (e) => {
         e.stopPropagation();
-        CL.toast(t('ui.colourPasted', { code: CL.pantone.label(p) }));
-        take(p);
+        const it = p;
+        offer(null);
+        CL.toast(t('ui.colourPasted', { code: CL.pantone.label(it) }));
+        take(it);
       },
     });
     btn._sync = () => {
@@ -54,9 +61,7 @@
         const code = p.code; // the code alone ("7430 C"), without the word Pantone
         const done = () => {
           CL.toast(t('ui.colourCopied', { code }));
-          // every paste button on screen offers it from now on, and those drawn later
-          copied = p;
-          document.querySelectorAll('.paste-colour, .pp-paste').forEach((el) => el._sync());
+          offer(p);
           btn.classList.add('is-copied');
           clearTimeout(btn._copiedT);
           btn._copiedT = setTimeout(() => btn.classList.remove('is-copied'), 1400);
@@ -304,8 +309,7 @@
       if (e.key === 'Escape') { typed.value = ''; typedDot.style.background = ''; typed.blur(); }
     });
     typed.addEventListener('change', applyTyped); // taken when the field is left, too
-    // The copied colour comes back in the field, as its swatch and a clipboard: one press uses it, and it
-    // stays, so the same colour goes on the next part, end or box as well
+    // The copied colour comes back in the field too, as its swatch and a clipboard
     const chip = CL.h('button.pp-paste', { type: 'button', hidden: true });
     let offered = null;
     chip._sync = () => {
@@ -322,7 +326,9 @@
     chip.addEventListener('pointerdown', (e) => e.preventDefault());
     chip.addEventListener('click', (e) => {
       e.preventDefault(); e.stopPropagation(); // inside the label: the field is focused below instead
-      use(offered);
+      const it = offered;
+      offer(null);
+      use(it);
     });
 
     const summary = CL.h('summary', { 'aria-label': t('ui.dragOwnColour'), title: t('ui.dragOwnColour') }, CL.h('i', { 'aria-hidden': 'true' }));

@@ -296,18 +296,13 @@ body.nav-ov-open .nav-ov-foot { opacity: 1; }
 }
 
 /* ==========================================================
-   Footer: the links, the company's lines, and the name as wide as the page over a soft
-   light from below (js/components/footer.js)
+   Footer: the links, the company's lines, and the name as wide as the page
+   (js/components/footer.js)
    ========================================================== */
 .site-footer {
-  --ground: 255 255 255; /* the light thins out into it; the dark theme has its own (dark.css) */
-  --light: rgb(58 140 255 / 0.9), rgb(128 184 255 / 0.55) 46%;
   position: relative; overflow: clip; container-type: inline-size;
   padding: clamp(44px, 5vw, 84px) var(--gutter) clamp(18px, 1.8vw, 32px);
-  background:
-    linear-gradient(rgb(var(--ground)) 24%, rgb(var(--ground) / 0.7) 50%, rgb(var(--ground) / 0) 88%),
-    radial-gradient(64% 75% at 50% 103%, var(--light), transparent) rgb(var(--ground));
-  color: var(--text); font-size: 13px; line-height: 1.6;
+  background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.6;
   transition: opacity 0.28s cubic-bezier(0.33, 0, 0.67, 1); /* fades with #app when entering or leaving the Studio */
 }
 .site-footer a { color: inherit; }
