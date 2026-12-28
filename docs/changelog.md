@@ -4,6 +4,8 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 28/12: chỗ nối backend, độ mượt lần đầu vào
 
+- **28/12** Bấm Customize trong Archive thì cây son bay từ thẻ vào giữa Studio, quay lại thì bay về đúng thẻ đó (Liptint và Concept). Nút ← Archive giữ chỗ đang cuộn và thứ tự thẻ.
+- **28/12** Xóa một thiết kế ở Saved: thẻ thu nhỏ rồi mất, các thẻ sau trượt vào chỗ trống. Đổi sáng/tối: màu mới lan tròn ra từ nút.
 - **28/12** Chỗ nào có mã màu (son, hộp, chữ, logo, màu bên trong, bảng kéo màu) cũng có nút chép và nút lưu; chép một màu rồi thì hiện thêm nút dán, dán một lần thì ẩn. Màu CMYK của hộp mẫu cũng lưu và dán được: lên giấy thì giữ nguyên, lên son thì lấy Pantone gần nhất.
 - **28/12** Footer mới: nền trắng (giao diện tối thì đen), ba cột gọn, tên COSLAB ATELIER rộng đúng hai mép. Logo đầu trang cũng ghi COSLAB ATELIER.
 - **28/12** Góc khung chọn xoay được (son và hộp): kéo góc vòng quanh thì xoay, kéo ra vào thì đổi cỡ, bấm ngay ngoài góc cũng xoay. Tự hút vào mỗi 45°.

@@ -508,14 +508,22 @@
         const onHide = () => persistDraft();
         window.addEventListener('pagehide', onHide);
         async function leaveStudio(e) {
-          // nothing to lose (the shape picker keeps the draft): the link works as usual
-          if (!isDirty() || /^#\/design(\?|$)/.test(origin.hash)) return;
-          // ask here rather than in the router, so Stay leaves no extra history entry behind
+          if (e.ctrlKey || e.metaKey || e.shiftKey) return; // another tab
           e.preventDefault();
-          if (!(await confirmLeave())) return;
-          CL.leaveGuardPass = true;
-          location.hash = origin.hash;
+          // asked here rather than in the router, so Stay leaves no extra history entry behind (nothing to lose, or the
+          // shape picker, which keeps the draft: no question)
+          if (isDirty() && !/^#\/design(\?|$)/.test(origin.hash)) {
+            if (!(await confirmLeave())) return;
+            CL.leaveGuardPass = true;
+          }
+          if (!CL.goBack(origin.hash)) location.hash = origin.hash;
         }
+        // The drawing comes from its Archive card and goes home to it (js/components/flight.js), while the lipstick stands there in 2D
+        const stage = CL.flight.stage = {
+          svg: () => (activeView === '2d' && !boxShown() && !noPanel() && !canvasContainer.matches('.is-turning, .is-passing, .is-flying, .is-away')
+            ? canvasContainer.querySelector('#canvasSvgHolder .canvas-svg-root:not(.canvas-ghost)') : null),
+          look: () => snap(design),
+        };
 
         const saveBtn = CL.h('button.btn.btn-sm.btn-second', {
           html: CL.icon('save') + `<span>${t('editor.save')}</span>`,
@@ -4606,6 +4614,7 @@
           window.removeEventListener('pagehide', onHide);
           clearTimeout(typingSave);
           if (CL.leaveGuard === leaveGuard) CL.leaveGuard = null;
+          if (CL.flight.stage === stage) CL.flight.stage = null;
           topFit.disconnect();
           shapes.dispose();
           photos.dispose();

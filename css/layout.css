@@ -376,6 +376,15 @@ a.is-rolled > .roll .roll-ch > span + span, a:focus-visible > .roll .roll-ch > s
 /* entering: drawn already, at almost nothing (not nothing: a browser does not draw that at all, and
    then did everything in the first frames of the rise). js/app.js lets it rise once its frames come evenly. */
 #app.is-entering { opacity: 0.004; transform: translateY(14px); transition: none; }
+/* a lipstick on its way between its card and the Studio (js/components/flight.js): it is the one that moves, so
+   the page it goes to only comes up under it, without its own */
+#app.is-carried { transform: none; }
+.flight { position: fixed; z-index: 70; pointer-events: none; transform-origin: 0 0; will-change: transform, opacity; }
+.flight-flat, .flight-photo { position: absolute; inset: 0; }
+.flight-flat > svg { display: block; }
+.flight-photo { will-change: opacity; }
+.flight-photo > img { position: absolute; max-width: none; }
+.canvas-viewport.is-awaited { opacity: 0; }
 /* a language change redraws the page where it stands (app.js): what rises in on a visit is already in
    place, so the words change without moving. Its time is taken away, not the animation itself: the mark
    comes off later without starting anything again. */

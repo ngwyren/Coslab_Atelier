@@ -137,8 +137,29 @@
         }
       }
 
-      // focus: where keyboard focus goes once the list is built again, so a copy or a delete does not
-      // drop it to the top of the page: { id, act } a card's button, or { at } the card in that place
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches || !root.animate;
+      /** A deleted design's card shrinks away where it stands, and the ones after it slide into its place. */
+      async function takeOut(card) {
+        const grid = card.parentNode;
+        card.inert = true;
+        if (!still) await card.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.86)' }], { duration: 220, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }).finished.catch(() => {});
+        if (!card.isConnected) return; // the list was built again meanwhile
+        const cards = [...grid.children], at = cards.indexOf(card), rest = cards.filter((c) => c !== card);
+        const was = still ? [] : rest.map((c) => c.getBoundingClientRect());
+        card.remove();
+        if (!rest.length) { renderList({}); return; }
+        if (!still) {
+          const now = rest.map((c) => c.getBoundingClientRect());
+          rest.forEach((c, i) => {
+            const x = was[i].left - now[i].left, y = was[i].top - now[i].top;
+            if (x || y) c.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+          });
+        }
+        rest[Math.min(at, rest.length - 1)].querySelector('[data-act="edit"]').focus({ preventScroll: true });
+      }
+
+      // focus: where keyboard focus goes once the list is built again, so a copy does not drop it to the
+      // top of the page: { id, act }, a card's button
       async function renderList(focus) {
         const id = ++pass, list = await CL.store.listDesigns();
         if (id !== pass) return list;
@@ -148,6 +169,7 @@
         if (!list.length) {
           const none = CL.h('p.vault-empty', { text: t('myDesigns.emptyTitle'), tabindex: '-1' });
           content.appendChild(none);
+          if (focus && !still) none.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease' }); // its last card has just gone
           if (focus) none.focus();
           return list;
         }
@@ -209,10 +231,9 @@
                       danger: true,
                     });
                     if (ok) {
-                      const at = [...content.querySelectorAll('.gallery-card')].findIndex((c) => c.dataset.id === dsn.id);
                       await CL.store.deleteDesign(dsn.id);
                       CL.toast(t('myDesigns.deleted'));
-                      renderList({ at });
+                      takeOut(card);
                     } else if (card.isConnected) card.querySelector('[data-act="delete"]').focus();
                   },
                 })
@@ -224,10 +245,7 @@
         content.appendChild(grid);
         fillShots(queue, id);
         if (focus) {
-          const cards = [...grid.children];
-          const target = focus.id
-            ? grid.querySelector(`.gallery-card[data-id="${CSS.escape(focus.id)}"] [data-act="${focus.act}"]`)
-            : (cards[Math.min(focus.at, cards.length - 1)] || cards[0]).querySelector('[data-act="edit"]');
+          const target = grid.querySelector(`.gallery-card[data-id="${CSS.escape(focus.id)}"] [data-act="${focus.act}"]`);
           if (target) target.focus({ preventScroll: false });
         }
         return list;

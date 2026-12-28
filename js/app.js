@@ -128,7 +128,7 @@
     'js/studio/shape-photos.js?v=16',
     'js/studio/box-stage.js?v=25',
     'js/studio/box-panel.js?v=21',
-    'js/pages/editor.js?v=230',
+    'js/pages/editor.js?v=232',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
@@ -207,17 +207,32 @@
 
   /** Change the page in one go and let the browser blend the old look into the new one
    *  (light/dark, another language). Where the browser can't, the change is simply made. */
-  CL.smoothly = (change, until) => {
+  CL.smoothly = (change, until, from) => {
     const root = document.documentElement;
     if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden) { change(); return; }
     // until: the new picture is shown only once this is over (the old one stands meanwhile)
     root.classList.toggle('is-new-words', !!until); // other words: the old ones go quickly, not to be read through the new (base.css)
     const vt = document.startViewTransition(until ? () => { change(); return until(); } : change);
+    // from: an element. The new look spreads from it as a circle, whole at every point, instead of blending in (base.css)
+    root.classList.toggle('is-spreading', !!from);
+    if (from) {
+      const r = from.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      vt.ready.then(() => root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] },
+        { duration: 560, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'both', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+    }
     // a quick second change cuts the first blend short: that is fine, not an error
     [vt.ready, vt.finished, vt.updateCallbackDone].forEach((p) => p.catch(() => {}));
   };
 
   // the same address again is a fresh visit: open at the top, not where it was
+  // Back to the page this one was opened from, as it was left (its scroll, the Archive's order); false if that is not the one before
+  const cameFrom = new Map(); // history entry -> the page it was opened from
+  CL.goBack = (hash) => {
+    if (!curId || cameFrom.get(curId) !== hash) return false;
+    history.back();
+    return true;
+  };
   CL.go = (hash) => { if (location.hash === hash) { scrollPos.delete(curId); render(); } else location.hash = hash; };
 
   // Page change: fade the old page out, then build the new one and let it rise in
@@ -270,6 +285,7 @@
     if (curId) scrollPos.set(curId, window.scrollY);
     if (guardLeave()) return;
     const nextRoute = ROUTES[parse().key] || ROUTES[''];
+    CL.flight.leaving(nextRoute.page);
     // Into the Studio (Customize in the Archive, a saved design) the menu fades out with the page as it
     // stands: its pill sliding over to Design first looked like a stop on the Design page on the way in.
     // The Studio has no menu; render() marks it once it is hidden.
@@ -315,6 +331,7 @@
     CL.shown = new Promise((done) => { on = done; });
     app.classList.add('is-entering');
     draw();
+    CL.flight.arrive();
     calm(ENTER).then(() => {
       if (mine === entering) { app.classList.remove('is-entering'); if (then) then(); }
       on();
@@ -366,7 +383,9 @@
         });
       return;
     }
+    const opened = !(history.state && history.state.id) && current && !opts.rerender; // by a press, not come back to
     curId = entryId();
+    if (opened) cameFrom.set(curId, current.hash);
     const savedY = opts.rerender ? null : scrollPos.get(curId) || 0;
     if (typeof cleanup === 'function') { try { cleanup(); } catch (e) { console.error(e); } }
     cleanup = null;
@@ -557,11 +576,12 @@
     // relabel the theme buttons when the language changes
     I18N.onChange(() => setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'));
     document.addEventListener('click', (e) => {
-      if (!e.target.closest || !e.target.closest('.theme-btn')) return;
+      const btn = e.target.closest && e.target.closest('.theme-btn');
+      if (!btn) return;
       // from the saved choice, not the page: during the blend the page still shows the old one
       const next = savedTheme() === 'dark' ? 'light' : 'dark';
       CL.store.saveSettings({ theme: next });
-      CL.smoothly(() => setTheme(next));
+      CL.smoothly(() => setTheme(next), null, btn);
     });
     I18N.onChange(() => {
       buildLangSwitch();

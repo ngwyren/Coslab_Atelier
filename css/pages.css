@@ -180,7 +180,7 @@
   isolation: isolate; /* the pictures stack among themselves, never over the switch or the name */
   position: absolute;
   inset: 0;
-  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
 }
 /* a layer of its own only while it can move (hovered or open): one per card for all 134 held
    graphics memory the whole visit */
@@ -198,6 +198,9 @@
 .sc-tube > img.is-coming { opacity: 0; }
 @media (hover: hover) { .sc-card:hover .sc-tube { transform: scale(1.04); } }
 .sc-card.is-open .sc-tube { transform: scale(1.08); }
+/* its lipstick is in the Studio, or on its way home (js/components/flight.js): the card stands empty meanwhile */
+.sc-card.is-away .sc-tube, .sc-card.is-away .sc-glass .sc-blur { opacity: 0; transition: opacity 0.09s linear; }
+.sc-card.is-away:not(.is-open) .sc-tube { transform: none; }
 /* open: the glass frosts the picture behind it, and only there; the picture above it stays sharp
    (blurring the whole picture read as a broken photo). The frost is a ready-blurred copy of the picture
    inside the glass, as large as the picture and zoomed as it is, fading in (a live backdrop blur

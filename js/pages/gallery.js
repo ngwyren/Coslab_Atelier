@@ -337,7 +337,15 @@
             return Object.assign({}, design, { box: (await CL.box.sampleBox(archiveId)) || CL.box.fromDesign(design) }, shots ? null : { focus: 'box' });
           };
           const savedAs = archiveId && archiveId + (shots ? '-set' : boxed ? '-box' : ''); // the lipstick, its box and both are three designs in Saved
-          const openStudio = withFull((d) => { CL.store.saveDraft(d); CL.go('#/editor'); });
+          // the lipstick goes there with the visitor (js/components/flight.js); a box alone in the picture does not,
+          // nor one of the Community (its picture may be framed another way)
+          const aside = () => (shots ? -LIES[0][0] / 100 : 0); // where the liptint stands in the picture of both
+          const openStudio = withFull((d) => {
+            CL.store.saveDraft(d);
+            const at = shots ? pics.indexOf(shot) : -1;
+            if (archiveId && (shots ? at < 2 : !boxed)) CL.flight.take({ design: d, card, img: at < 0 || !shotEls ? card.querySelector('.sc-tube > img') : shotEls[at].lastChild, shift: at === 0 ? 0 : aside() });
+            CL.go('#/editor');
+          });
 
           const row = (label, ...value) => CL.h('div.sc-row', null,
             CL.h('span.sc-label', { text: label }), CL.h('span.sc-value', null, ...value));
@@ -488,6 +496,7 @@
             // Customize is one tap away now: fetch the Studio meanwhile, so it opens at once
             if (open && CL.loadStudio) CL.loadStudio().catch(() => {});
             if (open && load) load().catch(() => {}); // and a community design, so both are ready
+            else if (open && archiveId && (shots || !boxed)) CL.flight.ready(design, card);
             // a blur made just now is drawn once at nothing, so it still fades in
             if (open && makeBlur()) { void blur.offsetWidth; requestAnimationFrame(() => { if (!expand.inert) card.classList.add('is-open'); }); }
             else card.classList.toggle('is-open', open);
@@ -495,6 +504,12 @@
           }
           kept.then((had) => card.classList.toggle('is-kept', had.has(keptAs)));
           card._close = () => setOpen(false);
+          card.dataset.key = keptAs;
+          /** The card as it stands when closed: where its picture is, which, and how far the liptint is from its middle. */
+          card._stand = () => {
+            const r = card.querySelector('.sc-media').getBoundingClientRect(), up = new DOMMatrix(getComputedStyle(card).transform).f;
+            return { src: img, rect: new DOMRect(r.left, r.top - up, r.width, r.height), shift: aside() };
+          };
           card.addEventListener('pointerenter', makeBlur, { once: true });
           if (!shots) return card;
           // the switch stands under the card: over the picture it hid the caps of the tallest containers
