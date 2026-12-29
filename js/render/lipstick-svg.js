@@ -257,6 +257,33 @@
   /** The opaque blend's curve in GLSL, for a float expression x in 0 … 1 (straight). */
   const softGLSL = (x) => `clamp(${x}, 0.0, 1.0)`;
 
+  /* A colour in clear plastic with no Transparent end: it thins out too, from its bottom up, but never quite away.
+     At points x along the blend: how far it has turned into the top colour, how much of it is left. */
+  const TINT = { x: [0, 0.3, 0.6, 0.85, 1], turned: [0, 0.25, 0.65, 1, 1], left: [0.95, 0.8, 0.5, 0.26, 0.18] };
+  function tinted(x, what) {
+    const v = TINT[what], i = Math.max(1, TINT.x.findIndex((p) => x <= p)), a = TINT.x[i - 1];
+    return v[i - 1] + ((v[i] - v[i - 1]) * (x - a)) / (TINT.x[i] - a);
+  }
+
+  /** How a part's colour runs out, in words for the factory; null when it is the same all over.
+   *  { marks: [{ pct, at }], from, to, tint }: how strong the colour is (pct) at which height of the part (at: 0 its bottom,
+   *  1 its top), from the bottom up; the stops of its strong and its weak end; tint: thins out in clear plastic (TINT). */
+  function blendOf(part) {
+    const p = part || {}, fill = p.fill || {}, stops = fill.type === 'linear' && fill.stops && fill.stops.length ? fill.stops : [{ c: fill.color, pantone: fill.pantone }];
+    const first = stops[0], last = stops[stops.length - 1], none = (s) => CL.pantone.nearest(s.c).code === 'Clear';
+    const a = stops.length > 1 ? CL.clamp(+first.o || 0, 0, 1) : 0, b = stops.length > 1 && last.o != null ? CL.clamp(+last.o, 0, 1) : 1;
+    const at = (x) => CL.round(a + (b - a) * Math.pow(x, 1 / midPow(fill)), 4); // the height where the blend has got to x
+    const clear = p.surface === 'clear-gradient';
+    if (p.surface === 'clear' || (clear ? none(first) && none(last) : first.c === last.c)) return null;
+    if (clear && !none(first) && !none(last)) {
+      const { x, left } = TINT, half = left[0] / 2, i = left.findIndex((v) => v <= half);
+      const mid = x[i - 1] + ((left[i - 1] - half) / (left[i - 1] - left[i])) * (x[i] - x[i - 1]);
+      return { from: first, to: last, tint: true, marks: [{ pct: 100, at: at(0) }, { pct: 50, at: at(mid) }, { pct: Math.round((left[4] / left[0]) * 20) * 5, at: at(1) }] };
+    }
+    const up = clear && none(first); // the colour sits at the top
+    return { from: up ? last : first, to: up ? first : last, tint: false, marks: [{ pct: up ? 0 : 100, at: at(0) }, { pct: 50, at: at(0.5) }, { pct: up ? 100 : 0, at: at(1) }] };
+  }
+
   function fillColors(fill) {
     if (!fill) return ['#b85c66', '#b85c66'];
     if (fill.type === 'linear' && fill.stops && fill.stops.length) {
@@ -397,10 +424,7 @@
           m += shape(rect, `url(#${id}-w)`);
         } else {
           // two tints in clear plastic: tinted all the way, over an even milky backing
-          const ops = [0.95, 0.8, 0.5, 0.26, 0.18];
-          const KS = [[0, 0], [0.3, 0.25], [0.6, 0.65], [0.85, 1], [1, 1]];
-          const lerpAt = (x, col) => { for (let i = 1; i < KS.length; i++) if (x <= KS[i][0]) { const f = (x - KS[i - 1][0]) / (KS[i][0] - KS[i - 1][0]); return col(i - 1) + (col(i) - col(i - 1)) * f; } return col(KS.length - 1); };
-          vGrad(id, FADE_STEPS.map((t) => { const x = w(t); return `<stop offset="${at(t)}" stop-color="${CL.color.mix(A, B, lerpAt(x, (i) => KS[i][1]))}" stop-opacity="${CL.round(lerpAt(x, (i) => ops[i]), 3)}"/>`; }).join(''));
+          vGrad(id, FADE_STEPS.map((t) => { const x = w(t); return `<stop offset="${at(t)}" stop-color="${CL.color.mix(A, B, tinted(x, 'turned'))}" stop-opacity="${CL.round(tinted(x, 'left'), 3)}"/>`; }).join(''));
           m += shape(rect, '#ffffff', ' fill-opacity="0.4"');
         }
         m += shape(rect, `url(#${id})`);
@@ -598,6 +622,7 @@
   CL.render = {
     renderSVG,
     textSize,
+    blendOf,
     renderTight,
     tintOf,
     renderPartFlat,

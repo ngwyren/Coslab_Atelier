@@ -4,6 +4,7 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 29/12: rà soát toàn bộ mã
 
+- **29/12** Trang hướng dẫn in ghi rõ gradient: cạnh dải màu có mốc 0%, 50%, 100% kèm khoảng cách mm, bảng trên ghi 100% là màu nào và 0% là gì. Ô màu của Cap và Body là đúng màu Pantone đặc.
 - **29/12** Hộp phẳng: kéo, zoom xong thì khung nghỉ hẳn (trước nó tưởng còn đang chuyển động nên ảnh và Render không được chuẩn bị trước, hộp 3D nhòe sau khi zoom).
 - **29/12** File xuất ra đúng phông như trên màn hình (trước chữ nghiêng đậm của vài phông in ra nét thường). Thiếu mạng, phông không tải được thì báo lỗi, không xuất file sai chữ.
 - **29/12** PDF: ghi đủ mọi lớp (trước chỉ 7), cỡ chữ là cỡ in thật, thêm dòng màu bên trong của vỏ trong; logo trắng hiện màu xanh in ở trang hướng dẫn. SVG mở ra đúng kích thước thật (mm).

@@ -259,7 +259,11 @@
         f.stops.forEach((s) => { const p = byCode.get(s.pantone) || nearest(s.c); s.c = p.screen; s.pantone = p.code; });
         // only a "Clear" end is see-through: a blend of two colours is solid plastic
         if (part.surface === 'clear-gradient' && !f.stops.some((s) => s.pantone === 'Clear')) part.surface = 'solid-gradient';
-      } else part.fill = fillFor(byCode.get(f.pantone) || nearest(f.color || '#b85c66'));
+      } else {
+        const p = byCode.get(f.pantone) || nearest(f.color || '#b85c66');
+        part.fill = fillFor(p);
+        if (part.surface === 'clear-gradient' && p.code !== 'Clear') part.surface = 'solid'; // one colour is that colour all over
+      }
     });
     (d.layers || []).forEach((l) => {
       if (l.type === 'text' && l.text) {

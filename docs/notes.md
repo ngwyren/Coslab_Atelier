@@ -113,6 +113,7 @@ file nào làm gì nằm ở `architecture.md`.
 - Một bảng màu cho mọi nơi (`BOARDS`, `colourBoard` trong `editor.js`): xếp theo tông, hộp và son dùng chung. `print` là bảng cho nền hộp,
   chữ và logo; chữ cũng có đủ 45 màu. Ô đang chọn chỉ thêm viền trắng (`.tone.is-active`), không đổi cỡ. Bo góc cả bảng 6 px: bo lớn hơn thì ô ở góc
   bị cắt mất viền.
+- **0% và 100% của gradient** cho xưởng: `CL.render.blendOf(part)` (mốc và độ cao), vẽ ở `print-guide.js`. 100% là đủ màu, 0% là trong suốt hoặc màu kia; mm đo dọc theo thân.
 - Khách lưu tối đa 8 màu, chỉ lưu mã (`coslab.savedColours`): mã Pantone, hoặc CMYK của hộp mẫu. Dùng ở đâu thì `CL.PantonePicker.fit` đổi sang
   màu dùng được ở đó: giấy nhận CMYK như nó là (`pantone: null`), son lấy Pantone gần nhất.
 - Nút dán, chép, lưu cạnh mã màu là một nhóm chung: `CL.colourActs` (js/components/pantone-picker.js).

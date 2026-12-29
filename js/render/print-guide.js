@@ -107,9 +107,6 @@
   }
 
   const see = (c) => { const n = parseInt(String(c || '#000').slice(1), 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };
-  /** Two colours that run into each other in a part's fill. */
-  const fades = (part) => !!(part && part.fill && part.fill.type === 'linear' && part.fill.stops.some((s) => s.c !== part.fill.stops[0].c || s.pantone !== part.fill.stops[0].pantone));
-
   /** A picture of a design that is white all over, as its shape in cyan (an address); null when it has any other colour. */
   async function whiteToCyan({ src, w, h = w }) {
     const img = await new Promise((done) => { const im = new Image(); im.onload = () => done(im); im.onerror = () => done(null); im.src = src; });
@@ -132,13 +129,15 @@
     const plain = Object.assign(CL.clone(design), { layers: [] });
     const S = L.capShell, B = L.baseShell, box = `${B.x} ${S.y} ${B.w} ${B.y + B.h - S.y}`;
     const tube = (d) => X.rasterize(CL.render.renderSVG(d, { fontCSS: fonts, viewBox: box, width: B.w * k, height: (B.y + B.h - S.y) * k }), B.w * k, (B.y + B.h - S.y) * k);
-    // where colour fades: pink, as strong as the first colour is there (of a fade into clear: as the colour is)
+    // where colour fades: pink, as strong as the colour is there
     const map = CL.clone(plain);
     Object.values(map.parts).forEach((p) => {
-      if (!fades(p)) { p.surface = 'solid'; p.fill = { type: 'solid', color: '#ffffff' }; return; }
+      const blend = CL.render.blendOf(p);
+      if (!blend) { p.surface = 'solid'; p.fill = { type: 'solid', color: '#ffffff' }; return; }
+      delete p.product;
+      if (blend.tint) { p.fill = JSON.parse(JSON.stringify(p.fill), (key, v) => (key === 'c' || key === 'color' ? PINK : key === 'pantone' ? undefined : v)); return; }
       p.surface = 'solid-gradient';
-      const clear = p.fill.stops[0].pantone === 'Clear';
-      p.fill.stops.forEach((s, i, all) => { s.c = CL.color.mix(PINK, '#ffffff', clear ? 1 - i / (all.length - 1) : i / (all.length - 1)); delete s.pantone; });
+      p.fill.stops.forEach((s, i, all) => { s.c = CL.color.mix('#ffffff', PINK, CL.clamp((i ? blend.marks[2].pct : blend.marks[0].pct) / 100, 0, 1)); delete s.pantone; });
     });
     // white ink would not show on white paper: it is drawn cyan
     const art = CL.clone(design);
@@ -156,8 +155,10 @@
       const says = c && c.color ? CL.pantone.label(CL.pantone.of({ color: c.color, pantone: c.pantone }, { ink: true }), true) : 'Picture, in its own colours';
       if (!inks.some((i) => i.says === says)) inks.push({ says, color: !c || !c.color ? '#ffffff' : see(c.color) > 235 ? CYAN : c.color });
     });
+    const name = (s) => CL.pantone.label(CL.pantone.of({ color: s.c, pantone: s.pantone }), true);
+    const chips = ({ fill }) => (fill.type === 'linear' ? fill.stops.map((s) => s.c) : [fill.color]).filter((c, i, all) => all.indexOf(c) === i);
     const part = (id, shell, top, h, area) => ({
-      id, top, h, line: outline(shell, L), fade: fades(design.parts[id]), says: CL.pantone.describeFill(design.parts[id].fill, true).replace(/ → /g, '  /  '),
+      id, top, h, line: outline(shell, L), fade: CL.render.blendOf(design.parts[id]), chips: chips(design.parts[id]), says: CL.pantone.describeFill(design.parts[id].fill, true).replace(/ → /g, '  /  '),
       off: top + h - area[1], // from its upper edge down to the printable part of it
       art: { x: (L[id].safe.x - L[id].x) / L.scale, y: (L[id].safe.y - L[id].y) / L.scale, w: L[id].safe.w / L.scale, h: L[id].safe.h / L.scale },
       area: { w: L[id].w / L.scale, h: L[id].h / L.scale },
@@ -165,10 +166,15 @@
     const parts = [part('cap', S, m.seam, m.h - m.seam, m.artCap), part('base', B, 0, m.seam, m.artBody)];
     for (const p of parts) {
       p.colour = await flat(plain, p.id);
-      p.pink = p.fade ? await flat(map, p.id) : null;
+      if (p.fade) Object.assign(p.fade, { from: name(p.fade.from), to: name(p.fade.to) });
       p.print = await X.renderArtCanvas(art, p.id, { scale: k, fonts });
     }
-    return { m, parts, inks, white, front: await tube(design), back: await tube(plain), pink: await tube(map), name: design.name || '' };
+    const key = document.createElement('canvas'), kx = key.getContext('2d'), run = kx.createLinearGradient(0, 0, 0, 160); // what the pink stands for
+    key.width = key.height = 160;
+    run.addColorStop(0, '#ffffff'); run.addColorStop(1, PINK);
+    kx.fillStyle = run;
+    kx.fillRect(0, 0, 160, 160);
+    return { m, parts, inks, white, key, front: await tube(design), back: await tube(plain), pink: await tube(map), name: design.name || '' };
   }
 
   function sheet(pen, d) {
@@ -201,8 +207,8 @@
     };
     const [cap, body] = parts, same = cap.says === body.says;
     const moulded = same ? [cap.says] : [['Cap', cap.says], ['Body', body.says]];
-    pen.picture(cap.colour, x0 + 7.5, y0 + 23, 14, same ? 14 : 7);
-    if (!same) pen.picture(body.colour, x0 + 7.5, y0 + 30, 14, 7);
+    // the colours as they are at full strength, in the order they are named; where they fade is told under it
+    (same ? [cap] : [cap, body]).forEach((p, i) => p.chips.forEach((c, n, all) => pen.rect(x0 + 7.5 + (n * 14) / all.length, y0 + 23 + i * 7, 14 / all.length, same ? 14 : 7, { fill: c })));
     pen.rect(x0 + 7.5, y0 + 23, 14, 14, { stroke: RULE });
     // one ink a line, three a line when there are more than two
     const shown = inks.slice(0, 6), a = inks.length > 2 ? 3 : 1, row = (from) => shown.slice(from, from + a).map((i) => i.says).join('  /  ');
@@ -211,10 +217,17 @@
     cell(half, y0 + 16, 'Print', printed, rows);
     shown.forEach((i, n) => pen.rect(half + 7.5, y0 + 23 + (n * 14) / shown.length, 14, 14 / shown.length, { fill: i.color }));
     pen.rect(half + 7.5, y0 + 23, 14, 14, { stroke: RULE });
-    const fading = parts.filter((p) => p.fade);
-    cell(x0, y0 + 44, 'Gradation', [fading.length === 2 ? 'Cap and body' : fading.length ? (fading[0] === cap ? 'Cap' : 'Body') : 'None'], 1);
-    pen.rect(x0 + 7.5, y0 + 51, 14, 14, { fill: fading.length ? PINK : '#ffffff', stroke: fading.length ? PINK : RULE });
-    cell(half, y0 + 44, round ? 'Round profile' : 'Square profile', [`${round ? 'π' : '4'} × ${mm(m.w)} = ${mm(strip)} mm`], 1);
+    // which colour is 100 % at one end, and what is at the other
+    const fading = parts.filter((p) => p.fade), tall = Math.max(1, fading.length);
+    cell(x0, y0 + 44, 'Gradation', fading.length ? fading.map(({ id, fade }) => {
+      const ends = fade.marks.map((k) => k.pct);
+      const [most, least] = [Math.max(...ends), Math.min(...ends)];
+      return [id === 'cap' ? 'Cap' : 'Body', fade.from === fade.to ? `${most}%  /  ${least}%  ${fade.from}` : `${most}%  ${fade.from}  /  ${least}%  ${fade.to}`];
+    }) : ['None'], tall);
+    if (fading.length) pen.picture(d.key, x0 + 7.5, y0 + 51, 14, 14);
+    pen.rect(x0 + 7.5, y0 + 51, 14, 14, { stroke: RULE });
+    if (fading.length) { pen.words('0%', x0 + 14.5, y0 + 54.6, { size: 7, bold: true, align: 'center' }); pen.words('100%', x0 + 14.5, y0 + 63.6, { size: 7, bold: true, align: 'center', color: '#ffffff' }); }
+    cell(half, y0 + 44, round ? 'Round profile' : 'Square profile', [`${round ? 'π' : '4'} × ${mm(m.w)} = ${mm(strip)} mm`], tall);
     if (round) { pen.circle(half + 14.5, y0 + 58, 7, { stroke: DARK }); pen.line(half + 7.5, y0 + 58, half + 21.5, y0 + 58, { stroke: DARK }); }
     else { pen.rect(half + 7.5, y0 + 51, 14, 14, { stroke: DARK }); pen.line(half + 10.5, y0 + 58, half + 18.5, y0 + 58, { stroke: DARK }); pen.line(half + 14.5, y0 + 54, half + 14.5, y0 + 62, { stroke: DARK }); }
 
@@ -240,6 +253,12 @@
     label('Front', xs[0] + m.w / 2); label('Back', xs[0] + m.w * 1.5 + 11);
 
     tube(d.pink, xs[1]);
+    // the same heights on the lipstick: a line across, and how much colour is left there
+    parts.forEach((p) => p.fade && p.fade.marks.forEach(({ pct, at }) => {
+      const y = tubeTop + m.h - p.top - p.h * at, low = at < 0.5, mid = xs[1] + m.w / 2;
+      if (at > 0.01 && at < 0.99) pen.line(xs[1], y, xs[1] + m.w, y, { stroke: DARK, dash: [0.9, 0.7] });
+      pen.words(`${pct}%`, mid, low ? y - 1.4 : y + 3.8, { size: 8, bold: true, align: 'center' });
+    }));
     across(xs[1], m.w, sizes, `${round ? 'Ø' : ''}${mm(m.w)}`);
     down(xs[1] - 6, tubeTop, m.h);
 
@@ -257,6 +276,25 @@
     across(xs[2], strip, sizes, round ? mm(strip) : `4 × ${mm(m.w)} = ${mm(strip)}`);
     parts.forEach((p) => down(xs[2] - 6, yOf(p), p.h));
     faces.forEach(([s, at]) => label(s, xs[2] + at));
+    // where the colour is full, half and gone: a chain of measures beside the flat, from its lower edge to its upper one
+    const apart = (list, by) => list.reduce((out, y) => out.concat(out.length ? Math.min(y, out[out.length - 1] - by) : y), []); // bottom up, no two on top of each other
+    parts.forEach((p) => {
+      if (!p.fade) return;
+      const x = xs[2] + strip + 3.6, y = (at) => yOf(p) + p.h * (1 - at), { marks: list } = p.fade;
+      const heights = [0, ...list.map((k) => k.at), 1].filter((at, i, all) => !i || at - all[i - 1] > 0.004);
+      pen.line(x, y(0), x, y(1), { stroke: DARK });
+      heights.forEach((at, i) => {
+        if (i) tip(x, y(at), 0, 1);
+        if (i < heights.length - 1) tip(x, y(at), 0, -1);
+      });
+      apart(list.map((k) => y(k.at) + 1), 3.6).forEach((at, i) => {
+        pen.line(x - 2.6, y(list[i].at), x + 1.2, y(list[i].at), { stroke: DARK });
+        pen.words(`${list[i].pct}%`, x + 2, at, { size: 8.5, bold: true });
+      });
+      // the measures stand between the percentages, or beside them where a stretch is too short for that
+      const runs = heights.slice(1).map((at, i) => (at - heights[i]) * p.h), short = runs.some((mms) => mms < 7.4);
+      apart(heights.slice(1).map((at, i) => (y(at) + y(heights[i])) / 2 + 1), 3.4).forEach((at, i) => pen.words(mm(runs[i]), x + (short ? 10.6 : 2), at, { size: 8, color: GREY }));
+    });
 
     flats(xs[3], (p, x, y) => pen.picture(p.print, x + front - p.area.w / 2, y + p.off, p.area.w, p.area.h), { stroke: CYAN, lw: 0.12 });
     across(xs[3], strip, sizes, round ? mm(strip) : `4 × ${mm(m.w)} = ${mm(strip)}`);

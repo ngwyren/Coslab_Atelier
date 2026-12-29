@@ -95,7 +95,7 @@
   const MAKER = [
     'js/render/parsers.js?v=2',
     'js/render/preview3d.js?v=128',
-    'js/render/print-guide.js?v=2',
+    'js/render/print-guide.js?v=3',
     'js/render/exporter.js?v=33',
   ];
   // asked for together, run one by one in order
