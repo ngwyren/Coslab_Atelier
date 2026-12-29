@@ -55,7 +55,7 @@
     let pending = null; // what later() still has to call
     let booth = null; // kept for the next look; not on a phone, whose graphics memory is small
     // what a look is made of, its colours left out: the first photo of each is slow (the graphics card is taught it)
-    const seen = new Set(), made = (d) => JSON.stringify([d.parts, (d.layers || []).map((l) => [l.part, l.type])]).replace(/#[0-9a-f]{3,8}\b/gi, '#').replace(/"pantone":"[^"]*"/g, '');
+    const seen = new Set(), made = (d) => JSON.stringify([d.parts, (d.layers || []).map((l) => [l.part, l.type])]).replace(/#[0-9a-f]{3,8}\b/gi, '#').replace(/"pantone":"[^"]*"/g, '') + ['cap', 'base'].some((k) => CL.pantone.metalOf(d.parts[k]));
     // the lipstick's own camera, and what it takes of a shape
     const shot = (id) => {
       const { design, front } = wear(id), size = CL.models.getModel(id).h / tallest;

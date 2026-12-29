@@ -17,6 +17,9 @@
       "5125 C": "プラム",
       "Clear": "透明",
       "White": "ソリッドホワイト",
+      "Gold": "ゴールドメッキ",
+      "Copper": "銅メッキ",
+      "Silver": "シルバーメッキ",
       "4685 C": "ヌード",
       "7521 C": "シナモン",
       "7506 C": "クリーム",
@@ -48,7 +51,7 @@
       worksLabel: "COSLAB スタジオ",
     },
     surface: {
-      clearSolid: 'クリアフェード', clear: 'クリア・中身の色', shimmer: '多層ラメ', solid: 'ソリッド', solidGradient: 'ソリッドグラデーション', clearGradient: 'クリアグラデーション',
+      clearSolid: 'クリアフェード', clear: 'クリア・中身の色', shimmer: '多層ラメ', solid: 'ソリッド', solidGradient: 'ソリッドグラデーション', clearGradient: 'クリアグラデーション', metal: 'メタル',
     },
     prefs: {
       pdfQuality: 'PDF品質', q150: '標準', q300: '高画質', q600: '印刷用',

@@ -17,6 +17,9 @@
       "5125 C": "Prune",
       "Clear": "Transparent",
       "White": "Blanc opaque",
+      "Gold": "Placage or",
+      "Copper": "Placage cuivre",
+      "Silver": "Placage argent",
       "4685 C": "Nude",
       "7521 C": "Cannelle",
       "7506 C": "Crème",
@@ -48,7 +51,7 @@
       worksLabel: "Studio COSLAB",
     },
     surface: {
-      clearSolid: 'Transparent dégradé', clear: 'Transparent · teinte visible', shimmer: 'Paillettes multicouches', solid: 'Uni', solidGradient: 'Dégradé uni', clearGradient: 'Dégradé sur transparent',
+      clearSolid: 'Transparent dégradé', clear: 'Transparent · teinte visible', shimmer: 'Paillettes multicouches', solid: 'Uni', solidGradient: 'Dégradé uni', clearGradient: 'Dégradé sur transparent', metal: 'Métal',
     },
     prefs: {
       pdfQuality: 'Qualité PDF', q150: 'Standard', q300: 'Haute', q600: 'Impression',

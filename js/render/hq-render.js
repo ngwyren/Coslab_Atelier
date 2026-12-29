@@ -147,6 +147,27 @@
     matte: { roughness: 0.85 },
     metallic: { roughness: 0.3, metalness: 0.85 },
   };
+  /** Metal plating (CL.pantone.metalOf): the bands of the 2D drawing and the live view, for a camera turned by `facing`.
+   *  A true mirror showed the studio's dark ceiling as a black block at the top and blank paper below. */
+  function plated(T, g, metal, half, facing, tex, key) {
+    const pos = g.attributes.position, nor = g.attributes.normal, uv = new Float32Array(pos.count * 2), n = new T.Vector3();
+    const bow = CL.render.METAL_BOW / half, c = Math.cos(facing), s = Math.sin(facing);
+    for (let i = 0; i < pos.count; i++) {
+      n.set(nor.getX(i) + bow * pos.getX(i), nor.getY(i), nor.getZ(i) + bow * pos.getZ(i)).normalize();
+      uv[i * 2] = 0.5 + 0.496 * (n.x * c - n.z * s); // half a texel in from the edges
+      uv[i * 2 + 1] = 0.5;
+    }
+    g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+    const cv = document.createElement('canvas');
+    cv.width = 128; cv.height = 4;
+    const ctx = cv.getContext('2d'), fill = ctx.createLinearGradient(0, 0, 128, 0);
+    CL.render.metalStops(metal).forEach(([o, col]) => fill.addColorStop(o, col));
+    ctx.fillStyle = fill;
+    ctx.fillRect(0, 0, 128, 4);
+    const map = tex['__metal_' + key] = new T.CanvasTexture(cv);
+    map.colorSpace = T.SRGBColorSpace;
+    return { map };
+  }
 
   /** Geometry from the raw container data (same format the live view reads). */
   function geometry(T, raw) {
@@ -393,7 +414,7 @@
       // an opaque part has the slot at the seam closed and a fine groove in its place (seamGroove in
       // preview3d.js): the render's light shows it as a fine line in a deeper tone of the colour
       let geo = geometry(T, clear ? raw[key] : I.seamGroove(raw[key], key, m));
-      const colour = paint(T, geo, part, y0, y1, clear, tex, key);
+      const metal = CL.pantone.metalOf(part), colour = metal ? plated(T, geo, metal, m.w / 2, facing, tex, key) : paint(T, geo, part, y0, y1, clear, tex, key);
       let f = clear ? ACRYLIC : FINISH[(part && part.finish) || 'gloss'] || FINISH.gloss;
       // A mirror-smooth coat showed the studio's floor as a hard light block across the lower part
       // of a cap (square faces and round tubes alike: a solid black cap came out black above, grey

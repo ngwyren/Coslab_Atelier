@@ -842,11 +842,27 @@
       run.step(this.stood, done);
     }
 
-    _opaque(part, y0, y1, sink) {
+    /** `half`: half the container's width, for a metal (CL.render.METAL_BOW). */
+    _opaque(part, y0, y1, sink, half) {
       const surface = (part && part.surface) || 'solid';
-      const grad = surface === 'solid-gradient' || surface === 'shimmer';
-      const m = new THREE.MeshPhysicalMaterial(Object.assign({ color: 0xffffff, vertexColors: !grad, envMapIntensity: 0.86 }, FINISH[part && part.finish] || FINISH.gloss));
-      trueColor(m, 'solid', this.opts.lit);
+      const grad = surface === 'solid-gradient' || surface === 'shimmer', metal = CL.pantone.metalOf(part);
+      const m = new THREE.MeshPhysicalMaterial(Object.assign({ color: 0xffffff, vertexColors: !grad && !metal, envMapIntensity: 0.86 }, FINISH[part && part.finish] || FINISH.gloss));
+      trueColor(m, 'solid', this.opts.lit && !metal);
+      if (metal) {
+        // what it mirrors stands still while the tube turns: the bands go by how far the wall is turned from the eye
+        const lit = m.onBeforeCompile, key = m.customProgramCacheKey;
+        m.onBeforeCompile = (sh) => {
+          lit(sh);
+          sh.uniforms.clM = { value: CL.render.metalTones(metal).map((c) => new THREE.Color(c)) };
+          sh.vertexShader = 'varying vec3 vClTurn;\n' + sh.vertexShader.replace('#include <begin_vertex>', `vClTurn = normalMatrix * (normal + ${(CL.render.METAL_BOW / half).toFixed(5)} * vec3(position.x, 0.0, position.z));\n#include <begin_vertex>`);
+          sh.fragmentShader = `varying vec3 vClTurn; uniform vec3 clM[${sh.uniforms.clM.value.length}];\n` + sh.fragmentShader.replace('#include <color_fragment>', `
+            #include <color_fragment>
+            float clU = normalize(vClTurn).x;
+            ${CL.render.METAL_GLSL}
+            diffuseColor.rgb *= pow((clS + 0.055) / 1.055, vec3(2.4)); // sRGB → linear`);
+        };
+        m.customProgramCacheKey = () => key() + '-m' + half;
+      }
       if (grad) {
         // The outer walls have vertices only near their ends, so colours set per vertex blended over
         // the whole wall whatever the blend bar said. The blend is worked out per pixel instead, on
@@ -1284,7 +1300,7 @@
           geo.setAttribute('clGroove', new THREE.BufferAttribute(groove, 1));
           const sink = key === 'body' && veil && veil.clVeilOn.value.y !== 0 ? veil : null; // the neck, inside a fading cap
           if (sink) geo.setAttribute('clSkin', new THREE.BufferAttribute(skinAttribute(src, skin), 1));
-          add(geo, this._opaque(part, y0, y1, sink), 0).userData.part = texKey; // 'base' or 'cap': what a tap on it picks
+          add(geo, this._opaque(part, y0, y1, sink, m.w / 2), 0).userData.part = texKey; // 'base' or 'cap': what a tap on it picks
           if (part && part.surface === 'shimmer') this._addGlitter(tube, src, part, skin);
         }
         if (tex[texKey]) this._addArtwork(tube, raw['art_' + key], tex[texKey], m, art);

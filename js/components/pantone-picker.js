@@ -383,7 +383,7 @@
       no packaging material and a part takes no print ink; without `materials` (the lip colour) no plastic
       either; a drawing's own colour, in CMYK, only on paper (`drawn`). */
   CL.PantonePicker.usable = (p, { ink = false, materials = !ink, drawn = false } = {}) =>
-    !!p && p.code !== 'Clear' && (p.drawn ? drawn : !(p.special && (p.material ? ink : !ink)) && !(p.material && !materials));
+    !!p && p.code !== 'Clear' && !p.metal && (p.drawn ? drawn : !(p.special && (p.material ? ink : !ink)) && !(p.material && !materials));
 
   /** What a colour copied or kept becomes there: itself when it may be used, else the closest code that may
       (white plastic is white ink on a print); null when there is none. */

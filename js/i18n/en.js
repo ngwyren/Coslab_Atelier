@@ -21,7 +21,7 @@
       worksLabel: "COSLAB studio",
     },
     surface: {
-      clearSolid: 'Clear fade', clear: 'Clear · tint inside', shimmer: 'Shimmer layers', solid: 'Solid', solidGradient: 'Solid gradient', clearGradient: 'Gradient on clear',
+      clearSolid: 'Clear fade', clear: 'Clear · tint inside', shimmer: 'Shimmer layers', solid: 'Solid', solidGradient: 'Solid gradient', clearGradient: 'Gradient on clear', metal: 'Metal',
     },
     prefs: {
       pdfQuality: 'PDF quality', q150: 'Standard', q300: 'High', q600: 'Print',

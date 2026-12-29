@@ -273,6 +273,10 @@
       const st = fill.stops, a = st[0], b = st[st.length - 1];
       if (fill.mid && st.length === 2) g.addColorStop(CL.clamp(a.o + (b.o - a.o) * CL.render.midOf(fill), 0, 1), CL.color.mix(a.c, b.c, 0.5));
       ctx.fillStyle = g;
+    } else if (CL.pantone.metalOf({ fill })) {
+      const g = ctx.createLinearGradient(x - r, y, x + r, y);
+      CL.render.metalStops(CL.pantone.metalOf({ fill })).forEach(([o, c]) => g.addColorStop(o, c));
+      ctx.fillStyle = g;
     } else {
       ctx.fillStyle = (fill && fill.color) || '#ccc';
     }
@@ -388,7 +392,7 @@
       ctx.fillText(pLabel, x + 84, y);
       ctx.fillStyle = '#59544c';
       ctx.font = `400 34px ${UI}`;
-      ctx.fillText(pKey === 'lip' ? fillDesc(part.fill) : `${t(CL.pantone.surfaceKey(part))} · ${fillDesc(part.fill)} · ${t('editor.colors.' + (part.finish || 'matte'))}`, x + 620, y, W - 160 - (x + 620));
+      ctx.fillText(pKey === 'lip' ? fillDesc(part.fill) : `${t(CL.pantone.surfaceKey(part))} · ${fillDesc(part.fill)}${CL.pantone.metalOf(part) ? '' : ' · ' + t('editor.colors.' + (part.finish || 'matte'))}`, x + 620, y, W - 160 - (x + 620));
       y += 80;
     });
 

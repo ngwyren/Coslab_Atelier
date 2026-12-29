@@ -2897,7 +2897,8 @@
           const colours = stops ? [stopEntry(stops[0]), stopEntry(stops[stops.length - 1])] : [CL.pantone.of(curPart.fill), CL.pantone.of(curPart.fill)];
           // solid · gradient · clear (clear plastic with no colour at all)
           const allClear = colours[0].code === 'Clear' && colours[1].code === 'Clear';
-          const mode = !isGradientSurface(surface) ? 'solid' : surface === 'clear-gradient' && allClear ? 'clear' : 'gradient';
+          const metal = CL.pantone.metalOf(curPart);
+          const mode = metal ? 'metal' : !isGradientSurface(surface) ? 'solid' : surface === 'clear-gradient' && allClear ? 'clear' : 'gradient';
           const twoColour = mode === 'gradient';
           if (!twoColour) colorSlot = 0;
           // "Lip colour" chip: the palette picks the lip colour that fills the body (none = empty),
@@ -2964,12 +2965,12 @@
             card.setAttribute('aria-pressed', String(on));
           });
 
-          // Solid or gradient. Clear / shimmer looks come from the ready-made designs and stay
+          // Solid, gradient or metal plating. Clear / shimmer looks come from the ready-made designs and stay
           // until the customer switches kind.
           // (read when used: a swap changes which colour is the bottom one without drawing the panel again)
-          const visible = () => (colours[0].code === 'Clear' ? colours[1] : colours[0]);
+          const visible = () => CL.pantone.plain(colours[0].code === 'Clear' ? colours[1] : colours[0]);
           const modeRow = CL.h('div.fg-seg', { role: 'radiogroup', 'aria-label': t('ui.colourStyle') },
-            [['solid', t('ui.solid')], ['gradient', t('ui.gradient')]].map(([id, label]) => CL.h('button.fg-seg-btn' + (id === mode ? '.is-active' : ''), {
+            [['solid', t('ui.solid')], ['gradient', t('ui.gradient')], ['metal', t('surface.metal')]].map(([id, label]) => CL.h('button.fg-seg-btn' + (id === mode ? '.is-active' : ''), {
               type: 'button',
               role: 'radio',
               'aria-checked': String(id === mode),
@@ -2978,8 +2979,11 @@
                 if (id === mode) return;
                 settle();
                 const snap = flipSnap(); // the panel is drawn again: what stays slides to its new place
-                if (id === 'gradient') {
-                  curPart.fill = toLinear(colours[0], CL.pantone.byCode.get(colours[0].code === '7430 C' ? '186 C' : '7430 C'));
+                if (id === 'metal') {
+                  curPart.fill = toSolid(CL.pantone.byCode.get('Gold'));
+                  curPart.surface = 'solid';
+                } else if (id === 'gradient') {
+                  curPart.fill = toLinear(CL.pantone.plain(colours[0]), CL.pantone.byCode.get(colours[0].code === '7430 C' ? '186 C' : '7430 C'));
                   // a Transparent end stays see-through (as setColour/noneDot do); two colours make solid plastic
                   curPart.surface = colours[0].code === 'Clear' ? 'clear-gradient' : 'solid-gradient';
                 } else {
@@ -2991,6 +2995,15 @@
                 flipPlay(snap);
               },
             })));
+
+          // Metal plating: one card a metal, in what it mirrors
+          const metalRow = mode === 'metal' ? CL.h('div.metal-row', { role: 'radiogroup', 'aria-label': t('surface.metal'), 'data-flip': 'metal' },
+            CL.pantone.LIST.filter((p) => p.metal).map((p) => CL.h('button.metal-card' + (p === metal ? '.is-active' : ''), {
+              type: 'button',
+              role: 'radio',
+              'aria-checked': String(p === metal),
+              onclick: () => { if (p !== metal) { settle(); curPart.fill = toSolid(p); commit(); } },
+            }, CL.h('i', { style: { background: CL.render.metalCSS(p) } }), CL.h('span', { text: CL.pantone.label(p) })))) : null;
 
           // 3. Two colours: named by where they sit on the part, next to a picture of the blend
           const END = [t('ui.bottom'), t('ui.top')];
@@ -3281,7 +3294,7 @@
           // a solid body turned clear: the colour it had becomes the lip colour inside, unless one is chosen already
           const makeBodyClear = () => {
             settle();
-            const keep = ['White', 'Clear'].includes(visible().code) ? null : visible();
+            const keep = metal || ['White', 'Clear'].includes(visible().code) ? null : visible();
             if (keep && !curPart.product) curPart.product = { color: keep.screen, pantone: keep.code };
             CL.pantone.normalizeDesign(design);
             curPart.fill = toLinear(CLEAR, CLEAR);
@@ -3387,11 +3400,9 @@
                 )
               : CL.h('div.fg-section', null,
                   modeRow,
+                  metalRow,
                   slotSwitch,
-                  mode === 'clear' ? null : colourLine(current, where, useColour),
-                  mode === 'clear' ? null : tools.palette,
-                  mode === 'clear' ? null : tools.saved,
-                  mode === 'clear' ? null : tools.picker,
+                  ...(mode === 'clear' || metal ? [] : [colourLine(current, where, useColour), tools.palette, tools.saved, tools.picker]),
                   lipRow,
                   note
                 )
@@ -4313,9 +4324,9 @@
           const m = CL.models.getModel(design.model);
           const partRow = (part) => {
             const p = design.parts[part] || {};
-            const pt = CL.pantone.of(p.fill);
+            const pt = CL.pantone.of(p.fill), metal = CL.pantone.metalOf(p);
             return CL.h('div.flow-summary-row', null,
-              CL.h('i', { style: { background: pt ? pt.screen : '#ccc' } }),
+              CL.h('i', { style: { background: metal ? CL.render.metalCSS(metal) : pt ? pt.screen : '#ccc' } }),
               CL.h('span', { text: t(part === 'cap' ? 'flow.cap' : 'flow.body') }),
               // the codes read left to right in every language, so 'A → B' keeps its order in RTL
               CL.h('strong', null, `${t(CL.pantone.surfaceKey(p))} · `, CL.h('bdi', { dir: 'ltr', text: CL.pantone.describeFill(p.fill) }))

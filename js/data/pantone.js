@@ -25,6 +25,10 @@
     // Packaging materials (not Pantone inks): clear acrylic and plain white plastic
     { code: 'Clear', name: 'Transparent', screen: '#fbfaf7', group: 'pack', special: true, material: true },
     { code: 'White', name: 'Solid white', screen: '#f4f2ec', group: 'pack', special: true, material: true },
+    // Metal plating: a whole part, never a stop of a gradient. deep, light: what it mirrors (CL.render.metalAt)
+    { code: 'Gold', name: 'Gold plating', screen: '#cda252', group: 'pack', special: true, material: true, metal: { deep: '#6f4a17', light: '#fff0c9' } },
+    { code: 'Copper', name: 'Copper plating', screen: '#c4805f', group: 'pack', special: true, material: true, metal: { deep: '#63301c', light: '#ffe0cf' } },
+    { code: 'Silver', name: 'Silver plating', screen: '#b3b7bc', group: 'pack', special: true, material: true, metal: { deep: '#54585e', light: '#fcfdfe' } },
     // Packaging neutrals
     { code: '4685 C', name: 'Nude', screen: '#e0c6ad', group: 'pack' },
     { code: '7521 C', name: 'Cinnamon', screen: '#c09c83', group: 'pack' },
@@ -150,7 +154,7 @@
     const A = CL.color.hexToRgb(hex);
     let best = null, bd = Infinity;
     for (const p of LIST) {
-      if (p.special && (p.material ? opts.ink : !opts.ink)) continue;
+      if (p.metal || (p.special && (p.material ? opts.ink : !opts.ink))) continue;
       if (!rgbOf.has(p)) rgbOf.set(p, CL.color.hexToRgb(p.screen));
       const d = dist(A, rgbOf.get(p));
       if (d < bd) { bd = d; best = p; }
@@ -176,7 +180,7 @@
   function closest(hex, n = 5, opts = {}) {
     const T = lab(hex);
     return LIST
-      .filter((p) => !/metallic/i.test(p.name) && p.code !== 'Clear' && !(p.special && (p.material ? opts.ink : !opts.ink)))
+      .filter((p) => !/metallic/i.test(p.name) && !p.metal && p.code !== 'Clear' && !(p.special && (p.material ? opts.ink : !opts.ink)))
       .map((p) => {
         if (!labOf.has(p.code)) labOf.set(p.code, lab(p.screen));
         const L = labOf.get(p.code);
@@ -205,7 +209,7 @@
    */
   function own(hex, opts = {}) {
     hex = String(hex || '#000000').toLowerCase();
-    const p = LIST.find((x) => x.screen.toLowerCase() === hex && !(x.special && (x.material ? opts.ink : !opts.ink)));
+    const p = LIST.find((x) => x.screen.toLowerCase() === hex && !x.metal && !(x.special && (x.material ? opts.ink : !opts.ink)));
     return p || { code: CMYK[hex] || hex.toUpperCase(), name: '', screen: hex, drawn: true };
   }
 
@@ -238,6 +242,11 @@
     return label(of(fill), full);
   }
 
+  /** The metal a part is plated with, or null. */
+  const metalOf = (part) => { const f = part && part.fill, p = f && f.type !== 'linear' && byCode.get(f.pantone); return p && p.metal ? p : null; };
+  /** A colour as an ink or a plastic: the code closest to a metal, any other as it is. */
+  const plain = (p) => (p && p.metal ? nearest(p.screen) : p);
+
   /** A solid fill object for a palette entry. */
   const fillFor = (p) => ({ type: 'solid', color: p.screen, pantone: p.code });
 
@@ -250,19 +259,19 @@
     Object.values(d.parts || {}).forEach((part) => {
       // the lip colour inside a clear body is a Pantone too
       if (part && part.product) {
-        const p = byCode.get(part.product.pantone) || nearest(part.product.color || '#c8102e');
+        const p = plain(byCode.get(part.product.pantone)) || nearest(part.product.color || '#c8102e');
         part.product = { color: p.screen, pantone: p.code };
       }
       const f = part && part.fill;
       if (!f) return;
       if (f.type === 'linear' && f.stops) {
-        f.stops.forEach((s) => { const p = byCode.get(s.pantone) || nearest(s.c); s.c = p.screen; s.pantone = p.code; });
+        f.stops.forEach((s) => { const p = plain(byCode.get(s.pantone)) || nearest(s.c); s.c = p.screen; s.pantone = p.code; });
         // only a "Clear" end is see-through: a blend of two colours is solid plastic
         if (part.surface === 'clear-gradient' && !f.stops.some((s) => s.pantone === 'Clear')) part.surface = 'solid-gradient';
       } else {
         const p = byCode.get(f.pantone) || nearest(f.color || '#b85c66');
         part.fill = fillFor(p);
-        if (part.surface === 'clear-gradient' && p.code !== 'Clear') part.surface = 'solid'; // one colour is that colour all over
+        if (p.metal || (part.surface === 'clear-gradient' && p.code !== 'Clear')) part.surface = 'solid'; // one colour is that colour all over
       }
     });
     (d.layers || []).forEach((l) => {
@@ -290,7 +299,7 @@
   // i18n key for a part surface type (solid when unset)
   const SURFACE_KEYS = { clear: "surface.clear", shimmer: "surface.shimmer", solid: "surface.solid", "solid-gradient": "surface.solidGradient", "clear-gradient": "surface.clearGradient" };
   const oneColour = (f) => !!(f && f.stops && f.stops.every((s) => s.c === f.stops[0].c));
-  const surfaceKey = (part) => part && part.surface === 'clear-gradient' && oneColour(part.fill) ? 'surface.clearSolid' : SURFACE_KEYS[(part && part.surface) || "solid"] || "surface.solid";
+  const surfaceKey = (part) => metalOf(part) ? 'surface.metal' : part && part.surface === 'clear-gradient' && oneColour(part.fill) ? 'surface.clearSolid' : SURFACE_KEYS[(part && part.surface) || "solid"] || "surface.solid";
 
-  CL.pantone = { LIST, BOARDS, byCode, nearest, closest, of, own, entry, name, label, describeFill, fillFor, normalizeDesign, surfaceKey };
+  CL.pantone = { LIST, BOARDS, byCode, nearest, closest, of, own, entry, name, label, describeFill, metalOf, plain, fillFor, normalizeDesign, surfaceKey };
 })(window.CL);

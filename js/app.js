@@ -94,9 +94,9 @@
   // The 3D view and the export, for the Studio and for the pictures and files the other pages make
   const MAKER = [
     'js/render/parsers.js?v=2',
-    'js/render/preview3d.js?v=128',
+    'js/render/preview3d.js?v=129',
     'js/render/print-guide.js?v=3',
-    'js/render/exporter.js?v=33',
+    'js/render/exporter.js?v=34',
   ];
   // asked for together, run one by one in order
   const fetchAhead = (list) => list.forEach((src) => { if (!document.querySelector(`link[href="${src}"]`)) document.head.append(CL.h('link', { rel: 'preload', as: 'script', href: src })); });
@@ -115,20 +115,20 @@
   // compressed that every visit used to download and parse before the home page could start
   const STUDIO = [
     'js/render/light.js?v=1',
-    'js/render/box.js?v=25',
+    'js/render/box.js?v=26',
     'js/render/booth.js?v=5',
-    'js/render/hq-render.js?v=191',
+    'js/render/hq-render.js?v=192',
     'js/render/logo-vector.js?v=4',
-    'js/components/pantone-picker.js?v=26',
+    'js/components/pantone-picker.js?v=27',
     'js/studio/fields.js?v=2',
     'js/studio/leave-dialog.js?v=9',
     'js/studio/tour.js?v=4',
     'js/studio/fit.js?v=7',
     'js/studio/first-paint.js?v=4',
-    'js/studio/shape-photos.js?v=16',
+    'js/studio/shape-photos.js?v=17',
     'js/studio/box-stage.js?v=26',
     'js/studio/box-panel.js?v=22',
-    'js/pages/editor.js?v=233',
+    'js/pages/editor.js?v=234',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {

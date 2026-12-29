@@ -10,6 +10,23 @@ $mime = @{
   '.woff'='font/woff'; '.woff2'='font/woff2'; '.ttf'='font/ttf'; '.glb'='model/gltf-binary'; '.gltf'='model/gltf+json'
   '.hdr'='application/octet-stream'; '.txt'='text/plain'; '.xml'='application/xml'; '.mp4'='video/mp4'
 }
+# How busy this PC is, for the dashboard: percent of the graphics card and the processor, memory in GB, the card's
+# temperature and power. Read again at most every 2 seconds; a value that cannot be read is left out.
+Add-Type -AssemblyName Microsoft.VisualBasic
+$pcInfo = New-Object Microsoft.VisualBasic.Devices.ComputerInfo
+$cpu = try { New-Object Diagnostics.PerformanceCounter('Processor', '% Processor Time', '_Total') } catch { $null }
+$script:pc = @{}; $script:pcAt = [DateTime]::MinValue
+function Read-PC {
+  if (((Get-Date) - $script:pcAt).TotalSeconds -lt 2) { return $script:pc }
+  $o = @{ ram = [Math]::Round(($pcInfo.TotalPhysicalMemory - $pcInfo.AvailablePhysicalMemory) / 1GB, 1); ramAll = [Math]::Round($pcInfo.TotalPhysicalMemory / 1GB, 1) }
+  if ($cpu) { $o.cpu = [Math]::Round($cpu.NextValue()) }
+  try {
+    $g = (& nvidia-smi '--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw' '--format=csv,noheader,nounits' | Select-Object -First 1) -split ',\s*' | ForEach-Object { [double]::Parse($_, [Globalization.CultureInfo]::InvariantCulture) }
+    $o.gpu = $g[0]; $o.vram = [Math]::Round($g[1] / 1024, 1); $o.vramAll = [Math]::Round($g[2] / 1024, 1); $o.temp = [Math]::Round($g[3]); $o.watt = [Math]::Round($g[4])
+  } catch {}
+  $script:pcAt = Get-Date; $script:pc = $o
+  $o
+}
 $l = New-Object System.Net.HttpListener
 $l.Prefixes.Add("http://localhost:$Port/")
 $l.Start()
@@ -38,6 +55,7 @@ while ($l.IsListening) {
           ids = @(Get-ChildItem (Join-Path $Root 'assets\archive\*.webp') | ForEach-Object { $_.BaseName })
           done = @(Get-ChildItem (Join-Path $SaveDir '*.webp') | Sort-Object LastWriteTime | ForEach-Object { @{ id = $_.BaseName; kb = [int]($_.Length / 1KB) } })
           log = if ($has) { [IO.File]::ReadAllText($log) } else { '' }
+          pc = Read-PC
           idle = if ($has) { [int]((Get-Date) - (Get-Item $log).LastWriteTime).TotalSeconds } else { -1 }
         }
         $bytes = [Text.Encoding]::UTF8.GetBytes(($o | ConvertTo-Json -Depth 4 -Compress)); $res.ContentType = 'application/json'

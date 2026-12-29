@@ -9,6 +9,9 @@ h1{font-size:15px;font-weight:600;margin:0;display:flex;gap:8px;align-items:cent
 .big{font-size:48px;font-weight:700;letter-spacing:-.03em;line-height:1.15;margin-top:6px}.big small{font-size:20px;font-weight:500;color:var(--mute);letter-spacing:0}
 .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:10px 0 12px}.bar b{display:block;height:100%;background:var(--ink);transform-origin:left;transform:scaleX(0);transition:transform 1s ease}
 pre{margin:0;color:var(--mute);font-size:12px;white-space:pre-wrap}
+#pc{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}#pc div{background:var(--card);border-radius:12px;padding:12px 14px}
+#pc span{color:var(--mute);font-size:12px}#pc strong{display:block;font-size:22px;letter-spacing:-.02em;white-space:nowrap}#pc small{color:var(--mute);font-size:13px;font-weight:500;letter-spacing:0}
+#pc .bar{height:4px;margin:8px 0 0}#pc .hot b{background:var(--bad)}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:20px}
 #grid a{aspect-ratio:4/5;border-radius:8px;overflow:hidden;background:var(--line);display:block}
 #grid img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .6s ease}#grid img.on{opacity:1}
@@ -17,9 +20,21 @@ pre{margin:0;color:var(--mute);font-size:12px;white-space:pre-wrap}
 </style>
 <main><section class="top"><h1 id="st"><i></i><span>Đang render</span></h1>
 <div class="big"><span id="n">0</span> <small>/ <span id="all">0</span> ảnh <span id="kind"></span> <span id="eta"></span></small></div>
-<div class="bar"><b id="bar"></b></div><div class="now-line"><span id="now">–</span><span id="pct"></span></div><div class="bar"><b id="nowbar"></b></div><pre id="log"></pre></section><section id="grid"></section></main>
+<div class="bar"><b id="bar"></b></div><div class="now-line"><span id="now">–</span><span id="pct"></span></div><div class="bar"><b id="nowbar"></b></div><pre id="log"></pre></section><section id="pc"></section><section id="grid"></section></main>
 <script>
 const hd = new URLSearchParams(location.search).get('hd') === '4k', sfx = hd ? '-4k' : '', $ = (id) => document.getElementById(id), cells = new Map();
+// how busy the PC is (serve.ps1, Read-PC): [name, value, out of, unit, from where it is too much]
+const METERS = (p) => [['GPU', p.gpu, 100, '%'], ['CPU', p.cpu, 100, '%'], ['RAM', p.ram, p.ramAll, 'GB', 0.9], ['VRAM', p.vram, p.vramAll, 'GB', 0.95], ['Nhiệt độ GPU', p.temp, 100, '°C', 0.83]];
+function meters(p) {
+  METERS(p).forEach(([name, v, all, unit, hot], i) => {
+    let el = $('pc').children[i];
+    if (!el) { el = document.createElement('div'); el.innerHTML = '<span></span><strong></strong><p class="bar"><b></b></p>'; el.firstChild.textContent = name; $('pc').append(el); }
+    const known = typeof v === 'number', share = known && all ? Math.min(1, v / all) : 0;
+    el.children[1].innerHTML = known ? `${v}<small> ${unit === 'GB' ? `/ ${all} GB` : unit}</small>` : '–';
+    el.children[2].classList.toggle('hot', !!hot && share >= hot);
+    el.querySelector('b').style.transform = `scaleX(${share})`;
+  });
+}
 let batch = null; // the pictures of this run (render.ps1 lists them); all of them when there is no list
 $('kind').textContent = hd ? '4K' : 'thường';
 async function tick() {
@@ -45,6 +60,7 @@ async function tick() {
   const took = [...d.log.matchAll(/ done \S+ (\d+)s/g)].map((x) => +x[1]), left = took.length ? Math.max(1, Math.round((took.reduce((a, b) => a + b) / took.length) * (cells.size - n - p) / 60)) : 0;
   $('eta').textContent = n < cells.size && left ? `· còn khoảng ${left >= 60 ? Math.floor(left / 60) + ' giờ ' : ''}${left % 60} phút` : '';
   $('log').textContent = tail;
+  if (d.pc) meters(d.pc);
 }
 tick(); setInterval(tick, 3000);
 </script></html>

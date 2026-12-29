@@ -17,6 +17,9 @@
       "5125 C": "플럼",
       "Clear": "투명",
       "White": "솔리드 화이트",
+      "Gold": "골드 도금",
+      "Copper": "구리 도금",
+      "Silver": "실버 도금",
       "4685 C": "누드",
       "7521 C": "시나몬",
       "7506 C": "크림",
@@ -48,7 +51,7 @@
       worksLabel: "COSLAB 스튜디오",
     },
     surface: {
-      clearSolid: '투명 페이드', clear: '투명 · 내용물 컬러', shimmer: '다층 글리터', solid: '단색', solidGradient: '단색 그라데이션', clearGradient: '투명 그라데이션',
+      clearSolid: '투명 페이드', clear: '투명 · 내용물 컬러', shimmer: '다층 글리터', solid: '단색', solidGradient: '단색 그라데이션', clearGradient: '투명 그라데이션', metal: '메탈',
     },
     prefs: {
       pdfQuality: 'PDF 품질', q150: '표준', q300: '고화질', q600: '인쇄용',

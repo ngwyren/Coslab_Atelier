@@ -17,6 +17,9 @@
       "5125 C": "Ciruela",
       "Clear": "Transparente",
       "White": "Blanco sólido",
+      "Gold": "Baño de oro",
+      "Copper": "Baño de cobre",
+      "Silver": "Baño de plata",
       "4685 C": "Nude",
       "7521 C": "Canela",
       "7506 C": "Crema",
@@ -48,7 +51,7 @@
       worksLabel: "Estudio COSLAB",
     },
     surface: {
-      clearSolid: 'Transparente difuminado', clear: 'Transparente · color interior', shimmer: 'Brillo multicapa', solid: 'Liso', solidGradient: 'Degradado liso', clearGradient: 'Degradado transparente',
+      clearSolid: 'Transparente difuminado', clear: 'Transparente · color interior', shimmer: 'Brillo multicapa', solid: 'Liso', solidGradient: 'Degradado liso', clearGradient: 'Degradado transparente', metal: 'Metal',
     },
     prefs: {
       pdfQuality: 'Calidad PDF', q150: 'Estándar', q300: 'Alta', q600: 'Impresión',

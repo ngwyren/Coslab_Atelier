@@ -17,6 +17,9 @@
       "5125 C": "Mận",
       "Clear": "Trong suốt",
       "White": "Trắng đặc",
+      "Gold": "Mạ vàng",
+      "Copper": "Mạ đồng",
+      "Silver": "Mạ bạc",
       "4685 C": "Nude",
       "7521 C": "Quế",
       "7506 C": "Kem",
@@ -48,7 +51,7 @@
       worksLabel: "Studio COSLAB",
     },
     surface: {
-      clearSolid: 'Trong, nhạt dần', clear: 'Trong suốt · son bên trong', shimmer: 'Nhiều lớp lấp lánh', solid: 'Trơn', solidGradient: 'Trơn gradient', clearGradient: 'Gradient trên nền trong',
+      clearSolid: 'Trong, nhạt dần', clear: 'Trong suốt · son bên trong', shimmer: 'Nhiều lớp lấp lánh', solid: 'Trơn', solidGradient: 'Trơn gradient', clearGradient: 'Gradient trên nền trong', metal: 'Kim loại',
     },
     prefs: {
       pdfQuality: 'Chất lượng PDF', q150: 'Thường', q300: 'Cao', q600: 'In ấn',

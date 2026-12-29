@@ -17,6 +17,9 @@
       "5125 C": "梅子",
       "Clear": "透明",
       "White": "实色白",
+      "Gold": "镀金",
+      "Copper": "镀铜",
+      "Silver": "镀银",
       "4685 C": "裸色",
       "7521 C": "肉桂",
       "7506 C": "奶油",
@@ -48,7 +51,7 @@
       worksLabel: "COSLAB 工作室",
     },
     surface: {
-      clearSolid: '透明渐淡', clear: '透明 · 内含唇色', shimmer: '多层闪粉', solid: '纯色', solidGradient: '纯色渐变', clearGradient: '透明渐变',
+      clearSolid: '透明渐淡', clear: '透明 · 内含唇色', shimmer: '多层闪粉', solid: '纯色', solidGradient: '纯色渐变', clearGradient: '透明渐变', metal: '金属',
     },
     prefs: {
       pdfQuality: 'PDF 质量', q150: '标准', q300: '高清', q600: '印刷级',

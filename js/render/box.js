@@ -157,7 +157,7 @@ ${inside}
     const P = CL.pantone, parts = d.parts || {};
     // a part's plastic colour; a clear one has none
     const plastic = (part) => {
-      const f = (part && part.fill) || {}, all = f.stops ? f.stops.map((s) => P.of({ color: s.c, pantone: s.pantone })) : [P.of(f)];
+      const f = (part && part.fill) || {}, all = f.stops ? f.stops.map((s) => P.of({ color: s.c, pantone: s.pantone })) : [P.plain(P.of(f))];
       return all.find((p) => p && p.code !== 'Clear') || null;
     };
     const lip = parts.base && parts.base.product ? P.of({ color: parts.base.product.color, pantone: parts.base.product.pantone }) : null;

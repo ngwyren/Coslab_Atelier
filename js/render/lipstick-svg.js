@@ -257,6 +257,30 @@
   /** The opaque blend's curve in GLSL, for a float expression x in 0 … 1 (straight). */
   const softGLSL = (x) => `clamp(${x}, 0.0, 1.0)`;
 
+  /* Metal plating mirrors the studio round it: light and dark bands that run the height of the part. BANDS: how
+     light it is (0 its deep tone, 0.5 its own colour, 1 its light one) where the wall is turned u to the side (-1 left, 1 right).
+     A flat wall is taken as bowed by METAL_BOW, or a square container's face would be one even tone. ONE table for the
+     2D drawing and the live 3D view (metalGLSL); the HQ render mirrors its real studio. */
+  const BANDS = [[-1, 0.12], [-0.88, 0.42], [-0.7, 0.96], [-0.5, 0.9], [-0.3, 0.52], [0, 0.36], [0.24, 0.46], [0.5, 0.78], [0.66, 0.7], [0.86, 0.24], [1, 0.1]];
+  const METAL_BOW = 1;
+  const metalTone = (p, k) => (k < 0.5 ? CL.color.mix(p.metal.deep, p.screen, k * 2) : CL.color.mix(p.screen, p.metal.light, k * 2 - 1));
+  /** A metal's colour on a wall turned u to the side. */
+  function metalAt(p, u) {
+    const i = Math.max(1, BANDS.findIndex(([x]) => u <= x)), [x0, k0] = BANDS[i - 1], [x1, k1] = BANDS[i], t = (u - x0) / (x1 - x0);
+    return CL.color.mix(metalTone(p, k0), metalTone(p, k1), t * t * (3 - 2 * t));
+  }
+  /** The same across a part's front, as [place 0 … 1, colour] from its left edge to its right one. */
+  function metalStops(p, square) {
+    return Array.from({ length: 33 }, (_, i) => {
+      const s = i / 16 - 1, u = square ? (METAL_BOW * s) / Math.hypot(METAL_BOW * s, 1 + METAL_BOW) : s;
+      return [i / 32, metalAt(p, u)];
+    });
+  }
+  const metalCSS = (p) => `linear-gradient(90deg, ${metalStops(p).map(([o, c]) => `${c} ${CL.round(o * 100, 2)}%`).join(', ')})`;
+  /** The bands in GLSL: clS, from the float u and the colours clM[]. */
+  const METAL_GLSL = 'vec3 clS = clM[0];\n' + BANDS.slice(1).map(([x], i) => `clS = mix(clS, clM[${i + 1}], smoothstep(${BANDS[i][0].toFixed(3)}, ${x.toFixed(3)}, clU));`).join('\n');
+  const metalTones = (p) => BANDS.map(([, k]) => metalTone(p, k));
+
   /* A colour in clear plastic with no Transparent end: it thins out too, from its bottom up, but never quite away.
      At points x along the blend: how far it has turned into the top colour, how much of it is left. */
   const TINT = { x: [0, 0.3, 0.6, 0.85, 1], turned: [0, 0.25, 0.65, 1, 1], left: [0.95, 0.8, 0.5, 0.26, 0.18] };
@@ -372,8 +396,9 @@
   /**
    * Markup + defs for one part's body according to its surface type.
    * `shape(rect, paint, extra)` draws the outline (cap/base path, or a plain rect for print flats).
+   * `square`: the container's walls are flat; left out for a print flat, where a metal is its plain colour.
    */
-  function surfaceBody(partData, rect, shape, id, isCap) {
+  function surfaceBody(partData, rect, shape, id, isCap, square) {
     const p = partData || {};
     const surface = SURFACES.includes(p.surface) ? p.surface : 'solid';
     const [cA, cB] = fillColors(p.fill);
@@ -437,6 +462,9 @@
       vGrad(id, `<stop offset="0" stop-color="${cA}"/><stop offset="1" stop-color="${CL.color.mix(cB, '#ffffff', 0.18)}"/>`);
       m += shape(rect, `url(#${id})`);
       m += glitter(rect, cA, id.replace(/^[^-]+-/, '') + (isCap ? 'cap' : 'base'));
+    } else if (square !== undefined && CL.pantone.metalOf(p)) {
+      defs.push(`<linearGradient id="${id}">${metalStops(CL.pantone.metalOf(p), square).map(([o, c]) => `<stop offset="${CL.round(o, 4)}" stop-color="${c}"/>`).join('')}</linearGradient>`);
+      m += shape(rect, `url(#${id})`);
     } else {
       const f = fillPaint(p.fill, id);
       if (f.def) defs.push(f.def);
@@ -460,8 +488,9 @@
     const inter = !!opts.interactive;
     const defs = [];
 
-    const sCap = surfaceBody(P.cap, L.capShell, partShape, `${u}-f-cap`, true);
-    const sBase = surfaceBody(P.base, L.baseShell, partShape, `${u}-f-base`, false);
+    const square = (L.model.shape || L.model.silhouette) === 'square';
+    const sCap = surfaceBody(P.cap, L.capShell, partShape, `${u}-f-cap`, true, square);
+    const sBase = surfaceBody(P.base, L.baseShell, partShape, `${u}-f-base`, false, square);
     defs.push(...sCap.defs, ...sBase.defs);
 
     // Exact shape clip paths + Safe Zone clip paths
@@ -644,5 +673,10 @@
     midWarp,
     solidMix,
     softGLSL,
+    metalCSS,
+    metalStops,
+    metalTones,
+    METAL_BOW,
+    METAL_GLSL,
   };
 })(window.CL);

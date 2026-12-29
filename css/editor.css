@@ -1144,6 +1144,15 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* ---------- Colour step, short version ---------- */
 .combo-grid .surface-card { padding: 6px 0; border-radius: 10px; }
 .combo-grid .surface-thumb { height: 56px; }
+/* Metal plating: a card a metal; the chosen one shows the board's white edge, its name stands still */
+.metal-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.metal-card { display: grid; gap: 6px; justify-items: center; font-size: 12px; transition: opacity 0.12s ease; }
+.metal-card i { position: relative; width: 100%; height: 56px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14); }
+.metal-card i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2), inset 0 0 0 1px rgba(0, 0, 0, 0.2); opacity: 0; transition: opacity 0.18s ease; }
+@media (hover: hover) { .metal-card:hover i::after { opacity: 0.5; } }
+.metal-card.is-active i::after { opacity: 1; }
+.metal-card:focus-visible { outline: none; }
+.metal-card:focus-visible i::after { opacity: 1; border-color: var(--fg-focus); }
 /* The colour board (editor.js, colourBoard): white to black along the top, then one family a column, light above and
    deep below, tile against tile like a colour card. The chosen tile and the one under the pointer show a white edge;
    nothing moves. */
@@ -1726,7 +1735,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
    Colours stand still too, pressed or chosen (the board, the Top / Bottom cards): only their ring changes.
    Two wordless round buttons still give a small squeeze, with the `scale` property so it adds to
    whatever transform they already have. */
-:is(.btn, .segmented button, .studio-back-link, .studio-step-pill, .canvas-part-chip, .fg-seg-btn, .pp-near button, .hud-reset, .surface-card, .colour-slot, .studio-upload-dropzone):active:not(:disabled) { opacity: 0.72; }
+:is(.btn, .segmented button, .studio-back-link, .studio-step-pill, .canvas-part-chip, .fg-seg-btn, .pp-near button, .hud-reset, .surface-card, .colour-slot, .metal-card, .studio-upload-dropzone):active:not(:disabled) { opacity: 0.72; }
 :is(.theme-btn, .sc-toggle):active:not(:disabled) { scale: 0.92; }
 /* The Studio's own theme switch stands in its top bar as one of the small round buttons
    (.icon-btn.sm.theme-btn): it gives with the theme button's squeeze, not the icon button's on top of it. */
