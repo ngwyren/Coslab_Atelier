@@ -476,7 +476,7 @@
     mixedSamples,
     createDesign,
     /** The picture of an Archive design (id-box: its paper box, id-set: both): 960 x 1200. */
-    photo: (id) => `assets/archive/${id}.webp?v=46`,
+    photo: (id) => `assets/archive/${id}.webp?v=47`,
     /** The paper box of an Archive design ({ art, fonts, model: the container it is made for }), or null. */
     boxOf: (id) => (BOXES[id] ? Object.assign({ model: TEMPLATES.find((x) => x.templateId === id).model }, BOXES[id]) : null),
     createForModel,

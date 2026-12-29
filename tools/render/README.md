@@ -45,7 +45,7 @@ git push
 
 ## Làm mềm bóng dưới chân
 
-Mỗi ảnh render xong cần chạy một lần (không chạy lần hai, bóng sẽ mềm thêm nữa). Sau `-install`, công cụ đọc ảnh 4K trong `assets/archive/4k/`, ghi cả ảnh 4K và ảnh nhỏ mới vào thư mục riêng (`soft`); xem qua rồi chép đè lên `assets/archive/`:
+Bóng giữ độ đậm ở sát chân son và loang rộng dần khi ra xa. Mỗi ảnh render xong cần chạy một lần (không chạy lần hai, bóng sẽ mềm thêm nữa; ảnh gốc của 159 mẫu hiện nay nằm trong git ở bản `877b1f5`). Sau `-install`, công cụ đọc ảnh 4K trong `assets/archive/4k/`, ghi cả ảnh 4K và ảnh nhỏ mới vào thư mục riêng (`soft`); xem qua rồi chép đè lên `assets/archive/`:
 
 ```powershell
 python tools\render\soft.py assets\archive\4k soft neon-orchid sugar-glaze
