@@ -1,23 +1,66 @@
 /* ==========================================================
    COSLAB — Home Page
-   The name, one button, plain ground. No pictures.
+   The name, a line saying what the site is and the way in; six lipsticks of the Archive; a few words
+   on what can be done here.
    ========================================================== */
 (function (CL) {
   CL.pages = CL.pages || {};
+  const PICKS = ['pastel-prism', 'crimson-no7', 'melon-water', 'cute-bloom', 'sunset-soda', 'neon-orchid'];
 
   CL.pages.home = {
     titleKey: 'nav.home',
     appMode: false,
 
-    render(container) {
-      // Two words as separate spans: one line on desktop, stacked on phones (css/home.css)
+    render(container, ctx = {}) {
+      const still = ctx.rerender || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // what is further down rises into place as it comes on screen; side by side, one after another
+      const eye = still ? null : new IntersectionObserver((seen) => seen.filter((e) => e.isIntersecting).forEach((e, n) => {
+        eye.unobserve(e.target);
+        e.target.style.setProperty('--rd', n * 90 + 'ms');
+        e.target.classList.add('is-in');
+      }), { rootMargin: '0px 0px -6% 0px' });
+      const rise = (el) => { if (eye) { el.classList.add('sc-rise'); eye.observe(el); } return el; };
+
+      const shapeOf = new Map(CL.templates.SAMPLES); // the container each is pictured in
+      /** One of the lipsticks: a press takes it into the Studio (js/components/flight.js), as Customize in the Archive does. */
+      const pick = (id) => {
+        const design = CL.templates.createDesign(id, shapeOf.get(id)), name = t('templates.' + id);
+        design.name = `${name} (${CL.models.getModel(design.model).name})`;
+        const img = CL.h('img', { src: CL.templates.photo(id), alt: '', decoding: 'async' });
+        const card = CL.h('a.sc-card', { href: '#/editor', 'data-key': 'home:' + id, onclick: (e) => {
+          e.preventDefault();
+          CL.store.saveDraft(design);
+          CL.flight.take({ design, card, img });
+          CL.go('#/editor');
+        } }, CL.h('div.sc-media', null, CL.h('div.sc-tube', null, img)), CL.h('div.sc-bar', null, CL.h('h2', { text: name })));
+        card._stand = () => CL.flight.stand(card, CL.templates.photo(id));
+        // the Studio is fetched as a press comes near, so it opens at once
+        card.addEventListener('pointerenter', () => CL.loadStudio().catch(() => {}), { once: true });
+        if (!img.complete) { // it comes softly over the paper it stands on
+          img.style.opacity = 0;
+          const here = () => { img.style.opacity = ''; if (!still) img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease' }); };
+          CL.ahead(img.decode()).then(here, here);
+        }
+        return rise(card);
+      };
+
+      const words = (tag, key) => CL.h(tag, { 'data-i18n': 'home.' + key, text: t('home.' + key) });
       container.appendChild(CL.h('div.page', null,
         CL.h('section.container.lp-hero', null,
+          // Two words as separate spans: one line on desktop, stacked on phones (css/home.css)
           CL.h('h1.lp-title', { 'aria-label': 'COSLAB ATELIER' },
             // the L gets its own span: with tight tracking its foot would touch the next A
             CL.h('span.lp-title-word', null, 'COS', CL.h('span.lp-kern-l', { text: 'L' }), 'AB'), ' ',
             CL.h('span.lp-title-word', { text: 'ATELIER' })),
-          CL.h('a.btn.btn-second.lp-start', { href: '#/design', 'data-i18n': 'nav.start', text: t('nav.start') }))));
+          CL.h('div.lp-line', null,
+            CL.h('p', null, words('span', 'what'), words('span', 'how')),
+            CL.h('a.lp-start', { href: '#/design', 'aria-label': t('nav.start'), onclick: (e) => { if (!(e.ctrlKey || e.metaKey || e.shiftKey)) e.currentTarget.classList.add('is-on'); } },
+              CL.h('span', { 'aria-hidden': 'true' }, CL.h('span', { text: t('nav.start') }), CL.h('span', { text: t('nav.start') }))))),
+        CL.h('section.container', null, CL.h('div.gallery-grid.is-wide.lp-picks', null, ...PICKS.map(pick))),
+        CL.h('section.container.lp-words', null,
+          rise(words('p', 'about')),
+          CL.h('dl', null, ...['design', 'box', 'print'].map((k) => rise(CL.h('div', null, words('dt', k), words('dd', k + 'Text'))))))));
+      return () => { if (eye) eye.disconnect(); };
     },
   };
 })(window.CL);

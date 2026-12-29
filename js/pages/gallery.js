@@ -121,7 +121,7 @@
         reveal(box);
       };
 
-      const photo = (id) => `assets/archive/${id}.webp?v=45`, photo4k = (id) => `assets/archive/4k/${id}.webp?v=9`;
+      const { photo } = CL.templates, photo4k = (id) => `assets/archive/4k/${id}.webp?v=9`;
       // A picture that is not here yet (a first visit) melts in when it comes, over its card's own colour; one the
       // browser has already is simply there, and so is one that came before its card did. (As a CSS transition the
       // melting waited for the card to come near, content-visibility: scrolled to, it was a plain colour at first.)
@@ -498,12 +498,7 @@
           kept.then((had) => card.classList.toggle('is-kept', had.has(keptAs)));
           card._close = () => setOpen(false);
           card.dataset.key = keptAs;
-          /** The card as it stands when closed: which picture, the square it is seen in (frame), where all of it would
-           *  lie (rect: it goes on above and below that), and how far the liptint is from its middle. */
-          card._stand = () => {
-            const media = card.querySelector('.sc-media'), frame = media.getBoundingClientRect(), lies = getComputedStyle(media.querySelector('.sc-tube'));
-            return { src: img, frame, rect: new DOMRect(frame.left, frame.top + parseFloat(lies.top), frame.width, parseFloat(lies.height)), shift: aside() };
-          };
+          card._stand = () => CL.flight.stand(card, img, aside());
           card.addEventListener('pointerenter', makeBlur, { once: true });
           if (!shots) return card;
           card._near = loadShots;

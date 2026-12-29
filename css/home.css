@@ -1,45 +1,97 @@
 /* ==========================================================
-   COSLAB — Home (landing) page: the name and one button on plain ground; the Design page's one screen.
+   COSLAB — Home (landing) page: the name, what the site is, a few lipsticks, a few words; the Design page's one screen.
    ========================================================== */
 
-/* fills the first screen exactly, its two lines in the middle; the footer comes on scroll */
+/* the name and its line; the first pictures look in at the foot of the first screen */
 .lp-hero {
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: center;
-  gap: clamp(28px, 3vw, 56px);
-  min-height: calc(100vh - var(--header-h));
-  min-height: calc(100svh - var(--header-h));
-  padding-block: clamp(28px, 4vw, 56px);
+  gap: clamp(24px, 2.4vw, 48px);
+  min-height: calc(74vh - var(--header-h));
+  min-height: calc(74svh - var(--header-h));
+  padding-block: clamp(40px, 5vw, 88px);
 }
 .lp-title {
-  margin: 0;
-  font-size: calc((100vw - 2 * var(--gutter)) * 0.1323); /* its letters run from one edge of the page's content to the other */
+  /* its letters run from one margin of the page to the other: the C's own room (0.06em) is taken back at the start */
+  margin: 0 0 0 -0.06em;
+  font-size: calc((100vw - 2 * var(--gutter)) * 0.1327);
   font-weight: 400;
   line-height: 0.9;
   letter-spacing: -0.05em;
   word-spacing: 0.06em; /* a clear gap between COSLAB and ATELIER */
-  /* the C's side bearing and the R's reach over its tracking put the ink slightly right of the box's
-     centre; em-based, so it follows the size (phones: each word its own, below) */
-  translate: -0.045em 0;
   font-kerning: none; /* spacing below is measured without kerning */
   white-space: nowrap;
   animation: lpRise var(--dur-editorial) var(--ease) backwards;
 }
 /* Extra room after L so its foot never touches the following A (LA is the only colliding pair) */
 .lp-kern-l { letter-spacing: 0.01em; }
-.lp-start { animation: lpRise var(--dur-editorial) var(--ease) 0.1s backwards; }
+.lp-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px 48px;
+  font-size: clamp(18px, 1.6vw, 30px);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  animation: lpRise var(--dur-editorial) var(--ease) 0.1s backwards;
+}
+.lp-line p > span { display: block; text-wrap: balance; }
+.lp-line p > span + span { color: var(--muted); }
+/* the way in: a pill that fills from below, its colour rising as a dome, while its words roll up to white ones */
+.lp-start {
+  position: relative; isolation: isolate; overflow: clip; flex: none;
+  padding: 1.35em 2.7em;
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 2px var(--second-ink);
+  color: var(--second-ink);
+  font-size: clamp(16px, 1.2vw, 22px); line-height: 1.3; letter-spacing: -0.015em; white-space: nowrap;
+}
+.lp-start::before { /* its flat part, below the dome, is what covers the pill in the end */
+  content: ''; position: absolute; z-index: -1; inset: 0 -15% auto; height: 172%;
+  border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+  background: var(--second);
+  transform: translateY(61%);
+}
+.lp-start > span { display: grid; overflow: clip; }
+.lp-start > span > span { grid-area: 1 / 1; }
+.lp-start > span > span + span { color: var(--on-second); transform: translateY(110%); }
+.lp-start::before, .lp-start > span > span { transition: transform 0.5s cubic-bezier(0.4, 0, 0, 1); }
+/* .is-on: pressed, while the page goes (a tap is too short to see it otherwise) */
+.lp-start:is(:focus-visible, :active, .is-on)::before { transform: translateY(-40.5%); }
+.lp-start:is(:focus-visible, :active, .is-on) > span > span { transform: translateY(-110%); }
+.lp-start:is(:focus-visible, :active, .is-on) > span > span + span { transform: none; }
+@media (hover: hover) {
+  .lp-start:hover::before { transform: translateY(-40.5%); }
+  .lp-start:hover > span > span { transform: translateY(-110%); }
+  .lp-start:hover > span > span + span { transform: none; }
+}
 @keyframes lpRise { from { opacity: 0.004; transform: translateY(18px); } } /* 0.004: drawn before it is seen (base.css, faceWait) */
 
-/* Phones: the two words one above the other */
+/* six: whole rows of three, or of two */
+.gallery-grid.lp-picks { grid-template-columns: repeat(3, 1fr); }
+
+/* what can be done here: one large paragraph, then three small ones in the columns of the pictures and the footer */
+.lp-words { padding-block: clamp(72px, 9vw, 168px) clamp(40px, 5vw, 96px); letter-spacing: -0.02em; }
+.lp-words > p { max-width: 25em; font-size: clamp(24px, 3vw, 56px); font-weight: 500; line-height: 1.16; letter-spacing: -0.03em; text-wrap: pretty; }
+.lp-words dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin: clamp(56px, 7vw, 128px) 0 0; font-size: clamp(16px, 1.25vw, 22px); line-height: 1.45; }
+.page :is(.lp-line, .lp-words):lang(ko) { word-break: keep-all; } /* Korean breaks between words */
+.lp-words dt { font-weight: 500; }
+.lp-words dd { max-width: 24em; margin: 0; color: var(--muted); text-wrap: pretty; }
+@media (max-width: 1040px) { .gallery-grid.lp-picks { grid-template-columns: repeat(2, 1fr); } }
+
+/* Phones: the two words one above the other, then the lines */
 @media (max-width: 640px) {
-  .lp-title { font-size: calc((100vw - 2 * var(--gutter)) * 0.2572); text-align: center; translate: none; }
-  .lp-title-word { display: block; translate: -0.034em 0; }
-  .lp-title-word + .lp-title-word { translate: -0.015em 0; }
+  .lp-title { font-size: calc((100vw - 2 * var(--gutter)) * 0.2572); }
+  .lp-title-word { display: block; }
+  .lp-title-word + .lp-title-word { translate: 0.06em 0; } /* an A has no room of its own to take back */
+  .lp-line { flex-direction: column; align-items: flex-start; }
+  .lp-words dl { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lp-title, .lp-start { animation: none; }
+  .lp-title, .lp-line { animation: none; }
+  .lp-start::before, .lp-start > span > span { transition: none; }
 }
 
 /* ---------- Design route: the row of photos (css/editor.css, .shape-*) on one screen ---------- */

@@ -47,6 +47,7 @@
   --accent: #000000;
   --second: #0b66f0; /* the second button beside the black one, blue in both themes */
   --on-second: #fff; /* … and its words: 5:1 */
+  --second-ink: var(--second); /* words and lines in that blue on the page's ground (lighter in the dark theme) */
   --second-deep: #0955cc; /* … under the pointer */
   --danger: #b42832; /* delete, wrong input: 6:1 on white */
   --danger-soft: rgb(200 50 60 / 0.14);
@@ -68,7 +69,7 @@
 
   /* Layout */
   --container: none; /* pages run the full width of the screen; the gutter below scales with it */
-  --gutter: clamp(16px, 2.6vw, 56px);
+  --gutter: clamp(16px, 1.25vw, 32px);
   /* the page runs under the phone's status bar and Dynamic Island (viewport-fit=cover in index.html):
      bars that sit at the top add this room above their content, so nothing hides under the island */
   --safe-top: env(safe-area-inset-top, 0px);
@@ -99,6 +100,7 @@
   --text: #f4f4f4;
   --text-2: #d6d6d6;
   --muted: #8f8f8f;
+  --second-ink: #5c9bff;
   --danger: #ff8a92; /* 7:1 on the dark surfaces */
   --danger-soft: rgb(255 138 146 / 0.16);
   --muted-2: #555555;

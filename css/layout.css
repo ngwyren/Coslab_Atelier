@@ -1,5 +1,5 @@
 /* ==========================================================
-   COSLAB — Layout: Floating Pill Header, Minimal Footer
+   COSLAB — Layout: the bar at the top and its menu, the footer, page changes
    ========================================================== */
 /* The header's tint is painted as an image, its background-color stays transparent: Safari on
    iPhone (iOS 26) fills the status bar strip (clock, battery, Dynamic Island) with the
@@ -38,190 +38,56 @@
 .brand { font-size: 16px; font-weight: 500; letter-spacing: -0.015em; white-space: nowrap; transition: opacity 0.2s ease; }
 @media (hover: hover) { .brand:hover { opacity: 0.6; } }
 
-/* Nav (Dead center floating pill) */
-.main-nav {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  /* every item is as wide as the widest one: the pill then only slides, it never changes size */
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  align-items: center;
-  gap: 2px;
-  background: var(--track); /* the look of every switch: base.css */
-  padding: 4px;
-  border-radius: var(--r-pill);
-  border: 1px solid transparent;
-  z-index: 2;
-}
-.main-nav a {
-  position: relative;
-  z-index: 1;
-  padding: 7px 15px;
-  border-radius: var(--r-pill);
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--text);
-  opacity: 0.6;
-  letter-spacing: 0.01em;
-  text-align: center;
-  -webkit-text-stroke: 0 currentColor;
-  transition: color 0.35s var(--ease-framer), opacity 0.35s var(--ease-framer), -webkit-text-stroke-width 0.35s var(--ease-framer);
-  white-space: nowrap;
-}
-@media (hover: hover) { .main-nav a:hover { opacity: 0.85; } }
-.main-nav a.is-active, .main-nav a.is-lit { opacity: 1; } /* same weight as the others, so the label keeps its width */
-.main-nav a.is-lit { color: #000; -webkit-text-stroke-width: var(--lit); } /* under the white pill (dark theme too): bold */
-
-/* Sliding pill indicator (Floating Pill Nav). It is made of three pieces, a stretching middle and
-   two round ends, that move by transform alone. The browser animates transforms off the main
-   thread, so the slide stays smooth even while the next page is being built. */
-.nav-indicator {
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 0;
-  width: 0;
-  opacity: 0;
-  pointer-events: none;
-  z-index: 0;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.12));
-  transition: opacity 0.2s var(--ease);
-}
-.nav-indicator i {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  background: #fff;
-  will-change: transform;
-  transition: transform var(--dur-slide) var(--ease-out); /* same glide as the Studio's slide pills */
-}
-.nav-indicator .ni-end { border-radius: 50%; } /* as wide as it is tall: set from the script */
-.nav-indicator .ni-mid { width: 100px; transform-origin: 0 50%; }
-.nav-indicator.no-anim, .nav-indicator.no-anim i, .main-nav.no-anim a { transition: none; }
-[dir="rtl"] .nav-indicator { left: 0; right: auto; }
-
 .header-actions {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-/* Mobile "Menu" toggle: label + two bars that morph into an X */
-.nav-toggle {
-  display: none;
-  align-items: center;
-  gap: 10px;
-  height: 36px;
-  padding-block: 0;
-  padding-inline: 14px 6px;
-  border-radius: var(--r-pill);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  font-size: 13px;
-  font-weight: 600;
-  position: relative;
-  z-index: 120;
-  transition: background 0.3s var(--ease), color 0.3s var(--ease), border-color 0.3s var(--ease);
+/* The menu: one round button, its two lines turning into an x. The bar opens downwards: a sheet comes out from under
+   it with the site's places in large letters, each rising from below its own line (js/core/nav.js) */
+.nav-toggle { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--text); }
+.nav-toggle::before { content: ''; position: absolute; inset: -4px; } /* a finger's room */
+.nav-toggle i { grid-area: 1 / 1; width: 16px; height: 1.5px; background: var(--bg); transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+.nav-toggle i:first-child { transform: translateY(-3px) rotate(0deg); }
+.nav-toggle i:last-child { transform: translateY(3px) rotate(0deg); }
+.nav-open .nav-toggle i:first-child { transform: translateY(0) rotate(45deg); }
+.nav-open .nav-toggle i:last-child { transform: translateY(0) rotate(-45deg); }
+body.nav-open { overflow: hidden; }
+.nav-open #siteHeader { --hdr: var(--bg); border-bottom-color: transparent; z-index: 115; }
+.site-menu { position: absolute; top: 100%; inset-inline: 0; height: 100lvh; overflow: hidden; }
+.site-menu[hidden] { display: none; }
+.site-menu::before { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / 0.32); opacity: 0; transition: opacity 0.42s ease, background-color 0.28s ease; }
+.nav-open .site-menu::before { opacity: 1; }
+/* gone to another page: the whole window is the menu's, its chosen word alone in full, until that page is there */
+.nav-going .site-menu::before { background: var(--bg); }
+.nav-going .site-menu a:not([aria-current]) { opacity: 0.35; }
+/* the sheet comes down while what is on it stands still (it goes up by as much), as a blind being drawn */
+.site-menu-sheet { position: relative; max-height: calc(100dvh - var(--header-h)); overflow: hidden auto; overscroll-behavior: contain; background: var(--bg); transform: translateY(-100%); }
+.site-menu-list { padding-bottom: clamp(20px, 2.4vw, 44px); transform: translateY(100%); }
+.site-menu-sheet, .site-menu-list { transition: transform 0.42s cubic-bezier(0.65, 0, 0.35, 1); }
+.nav-open :is(.site-menu-sheet, .site-menu-list) { transform: none; transition: transform 0.64s cubic-bezier(0.22, 1, 0.36, 1); }
+.site-menu a {
+  display: flex; align-items: center; justify-content: space-between; overflow: clip;
+  padding-block: clamp(8px, 1vw, 20px);
+  border-bottom: 1px solid rgb(127 127 127 / 0.32);
+  font-size: clamp(42px, 5.4vw, 104px); font-weight: 400; line-height: 1.2; letter-spacing: -0.045em;
+  transition: opacity 0.3s ease, color 0.3s ease;
 }
-.nav-toggle-bars {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #000;
+@media (min-width: 961px) { .site-menu a:last-of-type { border-bottom: 0; } } /* below that the languages follow */
+.site-menu a[aria-current] { color: var(--second-ink); }
+@media (hover: hover) { .site-menu-list:has(a:hover) a:not(:hover) { opacity: 0.35; } }
+.site-menu a::after { /* an arrow */
+  content: ''; flex: none; width: 0.5em; height: 0.5em; background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2'%3E%3Cpath d='M1 12h21M13 3l9 9-9 9'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-.nav-toggle-bars i {
-  position: absolute;
-  width: 11px;
-  height: 1.5px;
-  border-radius: 2px;
-  background: #fff;
-  transition: transform 0.45s var(--ease-spring);
-}
-.nav-toggle-bars i:first-child { transform: translateY(-2.5px); }
-.nav-toggle-bars i:last-child { transform: translateY(2.5px); }
-.nav-toggle.is-open { background: #000; color: #fff; border-color: #000; }
-.nav-toggle.is-open .nav-toggle-bars { background: #fff; }
-.nav-toggle.is-open .nav-toggle-bars i { background: #000; }
-.nav-toggle.is-open .nav-toggle-bars i:first-child { transform: rotate(45deg); }
-.nav-toggle.is-open .nav-toggle-bars i:last-child { transform: rotate(-45deg); }
-
-/* Full-screen overlay menu (Motion Overlay Menu) */
-.nav-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 110;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 32px;
-  padding: calc(var(--header-h) + 24px) 24px calc(24px + env(safe-area-inset-bottom));
-  background: #fff;
-  clip-path: inset(0 0 100% 0 round 0 0 32px 32px);
-  transition: clip-path 0.55s var(--ease-in-out-framer);
-  overflow-y: auto;
-}
-.nav-overlay[hidden] { display: none; }
-body.nav-ov-open { overflow: hidden; }
-body.nav-ov-open .nav-overlay { clip-path: inset(0 0 0 0 round 0); }
-body.nav-ov-open .site-header { --hdr: #fff; border-bottom-color: transparent; z-index: 115; }
-
-.nav-ov-links { display: flex; flex-direction: column; }
-.nav-ov-link {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border);
-  opacity: 0;
-  transform: translateY(24px);
-  transition: opacity 0.4s var(--ease), transform 0.6s var(--ease);
-  transition-delay: calc(0.12s + var(--i, 0) * 0.05s);
-}
-body.nav-ov-open .nav-ov-link { opacity: 1; transform: none; }
-.nav-ov-text {
-  font-size: clamp(40px, 12vw, 64px);
-  font-weight: 600;
-  letter-spacing: -0.05em;
-  line-height: 1.02;
-  color: var(--muted-2);
-  transition: color 0.25s var(--ease);
-}
-.nav-ov-link.is-active .nav-ov-text,
-.nav-ov-link:hover .nav-ov-text,
-.nav-ov-link:focus-visible .nav-ov-text { color: var(--text); }
-
-.nav-ov-foot {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  opacity: 0;
-  transition: opacity 0.4s var(--ease) 0.4s;
-}
-body.nav-ov-open .nav-ov-foot { opacity: 1; }
-.nav-ov-langs { display: flex; flex-wrap: wrap; gap: 6px; }
-.nav-ov-lang {
-  min-width: 44px;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--border);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  color: var(--text-2);
-}
-.nav-ov-lang.is-active { background: #000; border-color: #000; color: #fff; }
-
-@media (prefers-reduced-motion: reduce) {
-  .nav-indicator, .nav-indicator i, .nav-overlay, .nav-ov-link, .nav-ov-foot, .nav-toggle-bars i { transition: none !important; }
-}
+.site-menu a > .roll, .site-menu a::after { transform: translateY(125%); transition: transform 0s 0.42s, translate 0.45s cubic-bezier(0.45, 0, 0.15, 1); }
+.site-menu a::after { transform: translateY(260%); }
+.nav-open .site-menu a > .roll, .nav-open .site-menu a::after { transform: none; transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) calc(90ms + var(--n) * 55ms), translate 0.45s cubic-bezier(0.45, 0, 0.15, 1); }
+.site-menu a:is(.is-rolled, :focus-visible)::after { translate: -0.2em; }
+.site-menu-langs { display: none; flex-wrap: wrap; margin-inline: -8px; padding-top: 10px; }
+.site-menu-langs button { min-width: 40px; height: 44px; font-size: 14px; font-weight: 500; color: var(--muted); }
+.site-menu-langs [aria-pressed="true"] { color: var(--text); }
+@media (prefers-reduced-motion: reduce) { .site-menu::before, .site-menu-sheet, .site-menu-list, .site-menu a > .roll, .site-menu a::after, .nav-toggle i { transition: none !important; } }
 
 /* Language switch (Minimal K-Beauty) */
 .lang-switch { position: relative; }
@@ -273,8 +139,9 @@ body.nav-ov-open .nav-ov-foot { opacity: 1; }
    (js/components/footer.js)
    ========================================================== */
 .site-footer {
-  position: relative; overflow: clip; container-type: inline-size;
-  padding: clamp(44px, 5vw, 84px) var(--gutter) clamp(18px, 1.8vw, 32px);
+  position: sticky; top: 100vh; /* on a page shorter than the screen it still ends at the screen's end (body is a screen tall) */
+  overflow: clip; container-type: inline-size;
+  padding: clamp(44px, 5vw, 84px) var(--gutter) var(--gutter);
   background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.6;
   transition: opacity 0.28s cubic-bezier(0.33, 0, 0.67, 1); /* fades with #app when entering or leaving the Studio */
 }
@@ -283,12 +150,12 @@ body.nav-ov-open .nav-ov-foot { opacity: 1; }
 .footer-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px; font-size: clamp(17px, 1.4vw, 22px); line-height: 1.5; }
 .footer-cols > :not([data-info]) { display: flex; flex-direction: column; align-items: flex-start; }
 .footer-cols > [data-info] { max-width: 20em; text-wrap: pretty; }
-.footer-line { display: flex; justify-content: space-between; gap: 6px 24px; margin: clamp(56px, 8vw, 132px) 0 clamp(20px, 2.4vw, 40px); padding-top: 14px; border-top: 1px solid rgb(127 127 127 / 0.32); font-size: 12px; color: var(--muted); }
+.footer-line { display: flex; justify-content: space-between; gap: 6px 24px; margin: clamp(40px, 5vw, 84px) 0 clamp(14px, 1.4vw, 26px); padding-top: 14px; border-top: 1px solid rgb(127 127 127 / 0.32); font-size: 12px; color: var(--muted); }
 /* its ink runs from gutter to gutter: 7.25em wide, 0.0589em in from where the C starts (Inter, measured); 0.85 holds the round letters whole */
 .footer-name {
   overflow: clip; direction: ltr; -webkit-user-select: none; user-select: none; white-space: nowrap;
   font: 400 calc((100vw - 2 * var(--gutter)) / 7.25)/0.85 'Inter', var(--font-ui); /* browsers without cqi */
-  font: 400 calc(100cqi / 7.25)/0.85 'Inter', var(--font-ui); letter-spacing: -0.07em; word-spacing: 0.1em; margin-inline-start: -0.0589em; margin-inline-end: -1em;
+  font: 400 calc(100cqi / 7.25)/0.85 'Inter', var(--font-ui); letter-spacing: -0.07em; word-spacing: 0.1em; margin: 0 -1em -0.068em -0.0589em; /* the letters stand as far from the page's end as from its sides */
 }
 .footer-name span { display: inline-block; transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 24ms); }
 .footer-name .is-near { margin-inline-start: -0.085em; } /* the T under the arm of the A, as the face has it */
@@ -305,10 +172,8 @@ body.app-mode { overflow: hidden; }
 /* Responsive */
 @media (max-width: 960px) {
   .header-actions .theme-btn { order: -1; }
-  /* Pill nav gives way to the overlay menu */
-  .main-nav { display: none; }
-  .nav-toggle { display: inline-flex; }
-  .lang-switch { display: none; }
+  .lang-switch { display: none; } /* the languages are in the menu */
+  .site-menu-langs { display: flex; }
 }
 
 /* text for screen readers only */
@@ -327,7 +192,7 @@ body.app-mode { overflow: hidden; }
   .footer-cols { column-gap: 22px; font-size: 16px; }
 }
 
-/* ---------- Letters roll up on hover (menu and footer links) ---------- */
+/* ---------- Letters roll up on hover (the menu and the footer) ---------- */
 .roll { display: inline-flex; direction: ltr; unicode-bidi: isolate; } /* letters are flex items: keep them left to right on RTL pages (email, phone) */
 /* timing measured on the Framer site: each letter 0.3s, 30ms after the one before, rolls back on leave */
 .roll-ch { position: relative; display: inline-block; overflow: hidden; padding-bottom: 2px; line-height: 1.2; vertical-align: top; }
@@ -370,7 +235,7 @@ a.is-rolled > .roll .roll-ch > span + span, a:focus-visible > .roll .roll-ch > s
 /* a language change redraws the page where it stands (app.js): what rises in on a visit is already in
    place, so the words change without moving. Its time is taken away, not the animation itself: the mark
    comes off later without starting anything again. */
-#app.is-redrawn :is(.lp-title, .lp-start, .gallery-page > .page-head ~ div) { animation-duration: 0s; animation-delay: 0s; }
+#app.is-redrawn :is(.lp-title, .lp-line, .gallery-page > .page-head ~ div) { animation-duration: 0s; animation-delay: 0s; }
 /* the Studio's scripts still on their way (a first visit): a quiet ring in the middle, shown only when
    the wait is long enough to need it */
 /* in the page's flow, a screen tall: #app rises in (a transform), and a fixed ring would be placed in

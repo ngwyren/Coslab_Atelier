@@ -36,6 +36,13 @@
       download: '下载', copy: '复制', close: '关闭', back: '返回',
       next: '下一步',
     },
+    home: {
+      what: '唇釉设计工作室', how: '瓶型、颜色、标志和包装盒，在浏览器里完成',
+      about: '在 Coslab Atelier 设计属于你的唇釉。选择真实瓶型，用潘通色上色，加上名字和标志，生产前先用 3D 转着看。',
+      design: '设计', designText: '从空白瓶开始，或从样品库的设计开始。纯色、渐变、金属色，改了马上看到。',
+      box: '包装', boxText: '需要的话可以加纸盒。尺寸按瓶身而定，始终合适。',
+      print: '印刷', printText: '导出印刷文件，含实际尺寸和潘通色号，可选英语、韩语或越南语。',
+    },
     nav: {
       home: 'CosLab', design: '定制设计', gallery: '样品库', myDesigns: '我的设计', start: '开始设计',
     },

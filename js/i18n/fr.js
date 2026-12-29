@@ -36,6 +36,13 @@
       download: 'Télécharger', copy: 'Dupliquer', close: 'Fermer', back: 'Retour',
       next: 'Suivant',
     },
+    home: {
+      what: 'Studio de design de lip tints', how: 'Forme, couleur, logo et boîte, dans votre navigateur',
+      about: 'Coslab Atelier, l’endroit où créer votre propre lip tint. Choisissez un vrai flacon, colorez-le en Pantone, ajoutez nom et logo, puis faites-le tourner en 3D avant toute fabrication.',
+      design: 'Design', designText: 'Partez d’un flacon vierge ou d’un modèle de la galerie. Uni, dégradé ou métal, chaque changement se voit aussitôt.',
+      box: 'Packaging', boxText: 'Ajoutez un étui en carton si vous le voulez. Il prend la taille du flacon, donc il est toujours ajusté.',
+      print: 'Impression', printText: 'Exportez un fichier d’impression aux dimensions réelles avec codes Pantone, en anglais, coréen ou vietnamien.',
+    },
     nav: {
       home: 'CosLab', design: 'Conception', gallery: 'Galerie', myDesigns: 'Mes créations', start: 'Créer un rouge',
     },

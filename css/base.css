@@ -18,6 +18,9 @@ body {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   overflow-x: hidden;
+  min-height: 100vh;
+  min-height: 100svh;
+  -webkit-tap-highlight-color: transparent; /* phones: no square flash on what is pressed, each control shows its own press */
 }
 
 /* Typography Wrap Defense: Tránh tuyệt đối chữ bị cắt hoặc rớt 1 từ xuống dòng */

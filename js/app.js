@@ -235,17 +235,6 @@
 
   // Page change: fade the old page out, then build the new one and let it rise in
   let leaving = 0;
-  // The menu answers at once: its pill slides to the new page while the old one fades out, so the
-  // slide is over before the work of building the new page begins (that work would stall it).
-  function markNav(route) {
-    document.querySelectorAll('.main-nav a').forEach((a) => {
-      const on = a.dataset.route === route.nav;
-      a.classList.toggle('is-active', on);
-      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-    });
-    if (CL.nav) { CL.nav.close(); CL.nav.sync(); }
-  }
-
   // Leaving the Studio with unsaved edits asks first, whatever the way out (browser Back, menu, links).
   // The page registers CL.leaveGuard(toHash): true to go at once, or a promise of true/false.
   let guarding = false;
@@ -262,7 +251,7 @@
     const restore = () => {
       const st = curId ? { id: curId } : null;
       if (traversed) history.pushState(st, '', current.hash); else history.replaceState(st, '', current.hash);
-      markNav(current.route);
+      CL.nav.mark(current.route.nav);
     };
     if (guarding) { restore(); return true; } // the question is already open
     const ok = CL.leaveGuard(to);
@@ -284,14 +273,12 @@
     if (guardLeave()) return;
     const nextRoute = ROUTES[parse().key] || ROUTES[''];
     const covered = CL.flight.leaving(nextRoute.page); // the Studio's room comes up over the page, which then stays as it is
-    // Into the Studio (Customize in the Archive, a saved design) the menu fades out with the page as it
-    // stands: its pill sliding over to Design first looked like a stop on the Design page on the way in.
-    // The Studio has no menu; render() marks it once it is hidden.
-    if (nextRoute.appMode && !document.body.classList.contains('app-mode')) { if (CL.nav) CL.nav.close(); } else markNav(nextRoute);
+    CL.nav.mark(nextRoute.nav);
+    CL.nav.going();
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const body = document.body;
     body.classList.remove('route-leaving', 'route-entering');
-    if (reduce || !app.firstChild) { render(); return; }
+    if (reduce || !app.firstChild) { render(); CL.nav.close(); return; }
     const id = ++leaving;
     app.classList.add('is-leaving');
     // the header and footer live outside #app: when the Studio's app-mode is about to hide or show
@@ -331,7 +318,7 @@
     draw();
     CL.flight.arrive();
     calm(ENTER).then(() => {
-      if (mine === entering) { app.classList.remove('is-entering'); if (then) then(); }
+      if (mine === entering) { app.classList.remove('is-entering'); CL.nav.close(); if (then) then(); }
       on();
     });
   }
@@ -359,7 +346,7 @@
       // Design, as if the way in stopped there), and a quiet ring if the wait is long. The Studio then
       // rises in as any page does.
       document.body.classList.toggle('app-mode', !!route.appMode);
-      markNav(route);
+      CL.nav.mark(route.nav);
       curId = null; // the old page's place is kept: the short page of the ring is not it
       app.replaceChildren(CL.h('div.studio-wait', { role: 'status', 'aria-label': 'Studio' }));
       const want = location.hash, draft = CL.store.getDraft();
@@ -376,7 +363,7 @@
           CL.flight.leaving('');
           // the menu back, so there is a way on
           document.body.classList.remove('app-mode');
-          markNav(route);
+          CL.nav.mark(route.nav);
           app.replaceChildren(CL.h('div.page.container', { style: { padding: '120px 0', textAlign: 'center' } },
             CL.h('p', { text: t('ui.studioFail') }),
             CL.h('p', null, CL.h('button.btn.btn-second', { type: 'button', text: 'Studio', onclick: () => render(opts) }))));
@@ -404,7 +391,7 @@
     app.classList.toggle('is-redrawn', !!opts.rerender);
     if (opts.rerender) redrawn = setTimeout(() => app.classList.remove('is-redrawn'), 2500);
     document.body.classList.toggle('app-mode', !!page.appMode);
-    markNav(route);
+    CL.nav.mark(route.nav);
     // the Studio remembers which page it was opened from: its way back leads there
     if (route.page === 'editor' && current && current.route.page !== 'editor') {
       CL.studioOrigin = { hash: ROUTES[current.r.key] ? '#/' + current.r.key : '#/', nav: current.route.nav };
@@ -432,8 +419,6 @@
       if (Math.abs(window.scrollY - stay) > 1) window.scrollTo({ top: stay, left: 0, behavior: 'instant' });
     }
     CL.rollLetters();
-    // place the black pill again once the new page is laid out
-    requestAnimationFrame(() => { if (CL.nav) CL.nav.sync(); });
     document.title = route.page === 'home' ? 'COSLAB — Lip Tint Design Studio' : `${t(page.titleKey || 'nav.home')} — COSLAB`;
     if (!opts.rerender) {
       // after a route change, move focus to the new page's heading so screen readers announce it

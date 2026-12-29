@@ -6,6 +6,13 @@
       download: 'Download', copy: 'Duplicate', close: 'Close', back: 'Back',
       next: 'Next',
     },
+    home: {
+      what: 'Lip tint design studio', how: 'Shape, colour, logo and box, right in your browser',
+      about: 'Coslab Atelier is where you design your own lip tint. Pick a real container, colour it in Pantone, add your name and logo, and turn it in 3D before anything is made.',
+      design: 'Design', designText: 'Start from a blank tube or from any design in the Archive. Solid, gradient or metal, every change shows at once.',
+      box: 'Packaging', boxText: 'Add a paper box if you want one. It takes its size from the tube, so the two always fit.',
+      print: 'Print', printText: 'Export a print file with real sizes and Pantone codes, in English, Korean or Vietnamese.',
+    },
     nav: {
       home: 'CosLab', design: 'Design', gallery: 'Archive', myDesigns: 'Saved', start: 'Let’s Create',
     },

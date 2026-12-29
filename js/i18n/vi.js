@@ -36,6 +36,13 @@
       download: 'Tải về', copy: 'Nhân bản', close: 'Đóng', back: 'Quay lại',
       next: 'Tiếp',
     },
+    home: {
+      what: 'Trang web thiết kế son', how: 'Chọn dáng, màu, chữ, logo và hộp ngay trên trình duyệt',
+      about: 'Coslab Atelier là nơi bạn tự thiết kế cây son của mình. Chọn vỏ son thật, phối màu Pantone, thêm tên và logo, rồi xoay xem 3D trước khi sản xuất.',
+      design: 'Thiết kế', designText: 'Bắt đầu từ một cây son trắng hoặc từ mẫu có sẵn. Màu trơn, chuyển màu hay ánh kim, đổi là thấy ngay.',
+      box: 'Bao bì', boxText: 'Cần thì thêm hộp giấy. Hộp lấy kích thước theo cây son nên luôn vừa.',
+      print: 'File in', printText: 'Xuất file in có kích thước thật và mã Pantone, bằng tiếng Việt, Anh hoặc Hàn.',
+    },
     nav: {
       home: 'CosLab', design: 'Thiết kế', gallery: 'Mẫu', myDesigns: 'Đã lưu', start: 'Let’s Create',
     },

@@ -249,6 +249,13 @@
     }, 700);
   }
 
+  /** A card as it stands when closed: which picture, the square it is seen in (frame), where all of it would lie (rect: it goes on
+   *  above and below that, css/pages.css .sc-tube), and how far the lipstick is from its middle. */
+  function stand(card, src, shift = 0) {
+    const media = card.querySelector('.sc-media'), frame = media.getBoundingClientRect(), lies = getComputedStyle(media.querySelector('.sc-tube'));
+    return { src, frame, rect: new DOMRect(frame.left, frame.top + parseFloat(lies.top), frame.width, parseFloat(lies.height)), shift };
+  }
+
   function take({ design, card, img, shift = 0 }) {
     clear();
     home = null;
@@ -259,7 +266,7 @@
     const t = begin(photo ? make(design, room.rect, photo) : {});
     t.out = true;
     t.room = room;
-    t.done = lid(card, !photo);
+    if (card.querySelector('.sc-glass')) t.done = lid(card, !photo); // (Home's have none)
     app.classList.add('is-behind');
     const over = WAIT + ROOM.open * 0.8; // it covers the window a little before it stands still
     // it is there before anything moves: only the shadow at the lipstick's foot is seen to go
@@ -275,8 +282,8 @@
     if (trip && trip.out && page === 'editor') return trip.covered; // on its way there
     clear();
     const { stage } = CL.flight, out = page === 'editor' && !!app.querySelector('.gallery-page');
-    if (!(out || (page === 'gallery' && stage)) || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
     const back = !out && home && home.entry && history.state && history.state.id === home.entry;
+    if (!(out || (stage && (page === 'gallery' || (page === 'home' && back)))) || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
     const known = back && home.photo.model, svg = known && stage.svg(), lifted = known && !svg && stage.lift();
     if (!svg && !lifted) return cover(begin({ out, back }));
     const design = stage.design(), at = inPhoto(home.photo.rect, design.model, home.photo.shift);
@@ -294,10 +301,10 @@
     const mine = () => trip === t, { stage } = CL.flight, wait = !!t.out && !stage;
     t.room.el.classList.toggle('is-waiting', wait);
     if (wait) return; // the Studio's scripts are still on their way: this is called again with them
-    if (!t.out) { // the Archive as it was left: what is in sight stands there at once, neither the cards nor their list rise
-      [...app.querySelectorAll('.sc-card.sc-rise')].filter((c) => { const r = c.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < window.innerHeight + 40; })
+    if (!t.out) { // the page as it was left: what is in sight stands there at once, neither the cards nor their list rise
+      [...app.querySelectorAll('.sc-rise')].filter((c) => { const r = c.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < window.innerHeight + 40; })
         .forEach((c) => c.classList.remove('sc-rise'));
-      app.querySelectorAll('.gallery-page > div').forEach((el) => el.getAnimations().forEach((a) => a.finish()));
+      app.querySelectorAll('.gallery-page > div, .lp-hero > *').forEach((el) => el.getAnimations().forEach((a) => a.finish()));
     }
     // where the lipstick lands, if there is one, or the card the room closes into
     const svg = t.out && t.el && stage.svg();
@@ -337,5 +344,5 @@
 
   const landed = () => (trip && trip.out ? trip.over : null);
 
-  CL.flight = { ready, take, leaving, arrive, landed, stage: null };
+  CL.flight = { ready, stand, take, leaving, arrive, landed, stage: null };
 })(window.CL);
