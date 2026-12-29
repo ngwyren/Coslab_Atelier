@@ -25,8 +25,6 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build. M
 
 ## Việc còn dở
 
-- **9 ảnh 4K** của thẻ Liptint còn theo model và màu cũ, chủ dự án hẹn dựng tiếp ngày 29/12:
-  `.\tools\render\render.ps1 -hd 4k -gentle -ids strawberry-syrup,sugar-glaze,sunny-peach,sunset-soda,tangerine-pop,tomato-glaze,velvet-cocoa,velvet-wine,wine-glass`
 - **Chưa thử trên điện thoại thật:** tốc độ vào web lần đầu, render, và trang mở từ Màn hình chính.
 - **Render bằng AI đang tắt** (`renderApi` rỗng trong `config.js`): Google chặn khóa ở gói Free, muốn dùng phải bật thanh toán cho khóa đó.
 - **Hỏi lại nhà cung cấp trước khi đặt hàng:** dung tích của 7 mã đổi từ g sang ml, và kích thước hộp giấy (số ước tính).

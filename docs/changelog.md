@@ -4,6 +4,7 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 29/12: rà soát toàn bộ mã
 
+- **29/12** Dựng xong 9 ảnh 4K còn lại, cả Archive đã theo model và màu mới. Render luôn được ưu tiên CPU khi máy đang bận việc khác.
 - **29/12** Dashboard render hiện thêm GPU, CPU, RAM, VRAM và nhiệt độ GPU.
 - **29/12** Bước Màu có thêm Kim loại: mạ vàng, mạ đồng, mạ bạc. 2D, 3D và ảnh render cùng một bộ dải sáng.
 - **29/12** Trang hướng dẫn in ghi rõ gradient: cạnh dải màu có mốc 0%, 50%, 100% kèm khoảng cách mm, bảng trên ghi 100% là màu nào và 0% là gì. Ô màu của Cap và Body là đúng màu Pantone đặc.

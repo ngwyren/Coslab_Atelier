@@ -121,7 +121,7 @@
         reveal(box);
       };
 
-      const photo = (id) => `assets/archive/${id}.webp?v=45`, photo4k = (id) => `assets/archive/4k/${id}.webp?v=8`;
+      const photo = (id) => `assets/archive/${id}.webp?v=45`, photo4k = (id) => `assets/archive/4k/${id}.webp?v=9`;
       // A picture that is not here yet (a first visit) melts in when it comes, over its card's own colour; one the
       // browser has already is simply there, and so is one that came before its card did. (As a CSS transition the
       // melting waited for the card to come near, content-visibility: scrolled to, it was a plain colour at first.)

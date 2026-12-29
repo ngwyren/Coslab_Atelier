@@ -81,6 +81,8 @@ for ($round = 1; $round -le 30; $round++) {
     }
     if (((Get-Date) - $last).TotalMinutes -gt $stallMin) { "stalled in round ${round}"; break }
     $alive = Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like "*coslab-render-prof-$port*" }
+    # it needs little of the processor but at once: with other programs filling it, the graphics card stood waiting
+    if (-not $gentle) { foreach ($p in $alive) { try { $q = Get-Process -Id $p.ProcessId -ErrorAction Stop; if ($q.PriorityClass -ne 'High') { $q.PriorityClass = 'High' } } catch {} } }
     if (-not $alive) { "browser closed in round ${round}"; break }
   }
   if (Test-Path $log) { Get-Content $log | Where-Object { $_ -match 'gpu:| done ' } }
