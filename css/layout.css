@@ -38,20 +38,18 @@
 .brand { font-size: 16px; font-weight: 500; letter-spacing: -0.015em; white-space: nowrap; transition: opacity 0.2s ease; }
 @media (hover: hover) { .brand:hover { opacity: 0.6; } }
 
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.header-actions .theme-btn { width: 40px; height: 40px; background: var(--second); color: var(--on-second); }
-@media (hover: hover) { .header-actions .theme-btn:hover { background: var(--second-deep); } }
-/* The menu: one round button, its two lines turning into an x. The bar opens downwards: a sheet comes out from under
+/* Bare signs in the name's own size and weight, no ground under them; each is 40px high to press */
+.header-actions { display: flex; align-items: center; gap: 4px; }
+.header-actions .theme-btn { width: 40px; height: 40px; background: none; transition: opacity 0.2s ease, scale 0.25s var(--ease-ps5); }
+.header-actions .theme-btn svg { width: 20px; height: 20px; stroke-width: 2.2; }
+@media (hover: hover) { .header-actions > .theme-btn:hover, .lang-btn:hover, .nav-toggle:hover { opacity: 0.6; } }
+/* The menu: one button, its two lines turning into an x. The bar opens downwards: a sheet comes out from under
    it with the site's places in large letters, each rising from below its own line (js/core/nav.js) */
-.nav-toggle { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--second); }
+.nav-toggle { position: relative; display: grid; place-items: center end; /* the lines end where the page does */ width: 32px; height: 40px; border-radius: var(--r-sm); transition: opacity 0.2s ease; }
 .nav-toggle::before { content: ''; position: absolute; inset: -4px; } /* a finger's room */
-.nav-toggle i { grid-area: 1 / 1; width: 16px; height: 2px; /* whole pixels: as thick turning as at rest, and in the middle */ background: var(--on-second); transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
-.nav-toggle i:first-child { transform: translateY(-3px) rotate(0deg); }
-.nav-toggle i:last-child { transform: translateY(3px) rotate(0deg); }
+.nav-toggle i { grid-area: 1 / 1; width: 22px; height: 2px; /* whole pixels: as thick turning as at rest, and in the middle */ background: var(--text); transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+.nav-toggle i:first-child { transform: translateY(-4px) rotate(0deg); }
+.nav-toggle i:last-child { transform: translateY(4px) rotate(0deg); }
 .nav-open .nav-toggle i:first-child { transform: translateY(0) rotate(45deg); }
 .nav-open .nav-toggle i:last-child { transform: translateY(0) rotate(-45deg); }
 body.nav-open { overflow: hidden; }
@@ -96,38 +94,24 @@ body.nav-open { overflow: hidden; }
 .lang-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 40px; /* as the round buttons beside it */
-  padding-block: 0;
-  padding-inline: 18.3px 15px; /* the label's round end takes 4.3px (pill geometry, base.css) */
-  border-radius: var(--r-pill);
-  border: 1px solid transparent;
-  background: var(--second);
-  color: var(--on-second);
-  font-size: 11px;
+  gap: 6px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
   cursor: pointer;
-  transition: background-color 0.15s ease, opacity 0.12s ease;
+  transition: opacity 0.2s ease;
   -webkit-user-select: none; user-select: none;
 }
-.lang-btn:active { opacity: 0.8; } /* pressed: it dims, its letters where they are */
-.lang-btn:hover,
-.lang-btn.menu-open,
-.lang-btn[aria-expanded="true"] { background: var(--second-deep); }
-.lang-code-pill {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  opacity: 0.9;
-}
-.lang-label {
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-}
+.lang-btn:active { opacity: 0.6; } /* pressed: it dims, its letters where they are */
+.lang-code-pill { color: var(--muted); }
 .lang-chevron {
-  width: 8px;
-  height: 5px;
-  opacity: 0.85;
+  width: 10px;
+  height: 6px;
+  margin-inline-start: 2px;
   transition: transform 0.2s var(--ease);
   flex-shrink: 0;
 }
