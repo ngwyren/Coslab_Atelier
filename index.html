@@ -43,25 +43,22 @@ try{var lite=sessionStorage.getItem("coslab.lite");if(lite===null){var gl=docume
        with the Studio and Saved (js/data/fonts.js), the Korean/Chinese/Japanese/Arabic faces with those languages -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400&text=COSLAB%20ATELIER&display=swap" media="print" data-async-css />
 
-  <link rel="stylesheet" href="css/tokens.css?v=23" />
+  <link rel="stylesheet" href="css/tokens.css?v=24" />
   <link rel="stylesheet" href="css/base.css?v=51" />
-  <link rel="stylesheet" href="css/layout.css?v=79" />
-  <link rel="stylesheet" href="css/pages.css?v=77" />
-  <link rel="stylesheet" href="css/home.css?v=81" />
+  <link rel="stylesheet" href="css/layout.css?v=80" />
+  <link rel="stylesheet" href="css/pages.css?v=78" />
+  <link rel="stylesheet" href="css/home.css?v=82" />
   <!-- the Studio's, which the Design page, the cards and the dialogs use too: half of all the styles, and the
        home page draws nothing with it. So it does not hold up the first screen (js/app.js, "dressed") -->
   <link rel="stylesheet" href="css/editor.css?v=201" media="print" data-async-css id="moreStyles" />
-  <link rel="stylesheet" href="css/dark.css?v=33" />
+  <link rel="stylesheet" href="css/dark.css?v=34" />
 </head>
 <body>
   <a class="skip-link" href="#app" data-i18n="common.skip">Skip to content</a>
 
   <header class="site-header" id="siteHeader">
     <div class="container header-inner">
-      <a href="#/" class="brand" aria-label="COSLAB ATELIER">
-        <span class="brand-mark"></span>
-        <span class="brand-word">COSLAB ATELIER</span>
-      </a>
+      <a href="#/" class="brand">Coslab Atelier</a>
       <nav class="main-nav" id="mainNav" aria-label="Main" data-i18n-aria="ui.mainNav">
         <a href="#/" data-route="home" data-i18n="nav.home">CosLab</a>
         <a href="#/gallery" data-route="gallery" data-i18n="nav.gallery">Archive</a>
@@ -127,7 +124,7 @@ try{var lite=sessionStorage.getItem("coslab.lite");if(lite===null){var gl=docume
   <script defer src="js/render/lipstick-svg.js?v=69"></script>
   <script defer src="js/components/shape-carousel.js?v=13"></script>
   <script defer src="js/components/footer.js?v=2"></script>
-  <script defer src="js/components/flight.js?v=7"></script>
+  <script defer src="js/components/flight.js?v=8"></script>
 
   <!-- The Studio's own scripts (js/pages/editor.js and what only it uses) are not here: they load
        the first time the Studio opens. Nor are the 3D view and the export, which come before the first
@@ -136,10 +133,10 @@ try{var lite=sessionStorage.getItem("coslab.lite");if(lite===null){var gl=docume
   <!-- Pages -->
   <script defer src="js/pages/home.js?v=53"></script>
   <script defer src="js/pages/design.js?v=34"></script>
-  <script defer src="js/pages/gallery.js?v=106"></script>
-  <script defer src="js/pages/my-designs.js?v=24"></script>
+  <script defer src="js/pages/gallery.js?v=107"></script>
+  <script defer src="js/pages/my-designs.js?v=25"></script>
   <script defer src="js/pages/admin.js?v=5"></script>
 
-  <script defer src="js/app.js?v=136"></script>
+  <script defer src="js/app.js?v=137"></script>
 </body>
 </html>

@@ -35,35 +35,8 @@
 }
 
 /* Brand */
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  font-size: 13px;
-  text-transform: uppercase;
-  transition: opacity 0.3s var(--ease-in-out-framer), transform 0.3s var(--ease-framer);
-}
-@media (hover: hover) { .brand:hover {
-  opacity: 0.75; /* the name fades a little; it does not shrink (its letters would shift) */
-} }
-.brand-mark {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--text);
-  position: relative;
-  transition: transform 0.4s var(--ease-spring);
-}
-@media (hover: hover) { .brand:hover .brand-mark {
-  transform: scale(1.15);
-} }
-.brand-word {
-  white-space: nowrap;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-}
+.brand { font-size: 16px; font-weight: 500; letter-spacing: -0.015em; white-space: nowrap; transition: opacity 0.2s ease; }
+@media (hover: hover) { .brand:hover { opacity: 0.6; } }
 
 /* Nav (Dead center floating pill) */
 .main-nav {
@@ -351,7 +324,6 @@ body.app-mode { overflow: hidden; }
   .footer-line { flex-direction: column; }
 }
 @media (max-width: 350px) { /* the smallest phones: the name and the email on one line each */
-  .brand-word { font-size: 11px; letter-spacing: 0.06em; }
   .footer-cols { column-gap: 22px; font-size: 16px; }
 }
 
@@ -385,7 +357,7 @@ a.is-rolled > .roll .roll-ch > span + span, a:focus-visible > .roll .roll-ch > s
 .flight-room { position: fixed; z-index: 69; overflow: hidden; pointer-events: none; transform-origin: 0 0; will-change: transform, opacity; }
 .flight-room > div { position: absolute; }
 .flight-room > .flight-paper { inset: 0; background: #efedea; opacity: 0; will-change: opacity; } /* as the pictures' backdrop */
-.sc-card.is-open.flight-lid { position: fixed; z-index: 71; margin: 0; border: 0; background: none; pointer-events: none; transform: none; transition: none; }
+.sc-card.flight-lid { position: fixed; z-index: 71; overflow: hidden; pointer-events: none; }
 .flight { position: fixed; z-index: 70; pointer-events: none; transform-origin: 0 0; will-change: transform, opacity; }
 .flight-part, .flight-part > div, .flight-flat, .flight-art, .flight-photo { position: absolute; inset: 0; }
 .flight-part { overflow: hidden; }

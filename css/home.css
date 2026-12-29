@@ -8,21 +8,21 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(22px, 2vw, 32px);
+  gap: clamp(28px, 3vw, 56px);
   min-height: calc(100vh - var(--header-h));
   min-height: calc(100svh - var(--header-h));
   padding-block: clamp(28px, 4vw, 56px);
 }
 .lp-title {
   margin: 0;
-  font-size: max(32px, (100vw - 2 * var(--gutter)) * 0.0523); /* 42% of the page's width */
-  font-weight: 600;
+  font-size: calc((100vw - 2 * var(--gutter)) * 0.1323); /* its letters run from one edge of the page's content to the other */
+  font-weight: 400;
   line-height: 0.9;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.05em;
   word-spacing: 0.06em; /* a clear gap between COSLAB and ATELIER */
-  /* the trailing tracking after R and the C's side bearing push the ink slightly right of the box
-     centre; em-based, so it follows the size (phones reset it below) */
-  translate: -0.02em 0;
+  /* the C's side bearing and the R's reach over its tracking put the ink slightly right of the box's
+     centre; em-based, so it follows the size (phones: each word its own, below) */
+  translate: -0.045em 0;
   font-kerning: none; /* spacing below is measured without kerning */
   white-space: nowrap;
   animation: lpRise var(--dur-editorial) var(--ease) backwards;
@@ -34,8 +34,9 @@
 
 /* Phones: the two words one above the other */
 @media (max-width: 640px) {
-  .lp-title { font-size: max(32px, (100vw - 2 * var(--gutter)) * 0.136); text-align: center; translate: none; }
-  .lp-title-word { display: block; }
+  .lp-title { font-size: calc((100vw - 2 * var(--gutter)) * 0.2572); text-align: center; translate: none; }
+  .lp-title-word { display: block; translate: -0.034em 0; }
+  .lp-title-word + .lp-title-word { translate: -0.015em 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lp-title, .lp-start { animation: none; }

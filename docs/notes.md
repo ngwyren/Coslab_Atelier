@@ -60,6 +60,8 @@ file nào làm gì nằm ở `architecture.md`.
 - Thẻ trồi lên **cùng ảnh của nó và sau thẻ bên trái** (`before` trong `gallery.js`), đợi tối đa 1,8 giây từ lúc trang hiện.
 - Cuộn nhanh (`RUSH`) thì thẻ có sẵn, không đợi hiện dần. Chuyển mục thì các thẻ trồi lên như lúc refresh (`riseAgain`).
 - Ảnh tan vào bằng `animate`, không dùng CSS transition: `content-visibility` giữ transition lại đến lúc cuộn tới.
+- Ảnh dựng 4:5 nằm trong ô vuông, thấy từ 4% đến 84% chiều cao (`.sc-tube`). Chỗ của cả tấm ảnh đọc từ CSS (`card._stand`), nên đổi khung chỉ
+  sửa CSS. Tên và dấu + đứng ngoài ảnh: mở thẻ thì chữ không nhích.
 - Mở thẻ lần đầu được tập trước bằng một bản sao gần như trong suốt (`rehearseOpen`).
 - **Cây son bay giữa thẻ và Studio** (`js/components/flight.js`): cả đường chỉ có một cây. Lúc rời chỗ nó là đúng thứ đang có ở đó (ảnh trong thẻ cắt theo
   viền vỏ trong ảnh, hay hình 2D của Studio), đổi sang thứ kia trong 0,14 giây giữa đường. Hai hình trùng chỗ vì ảnh Archive chụp theo một khuôn

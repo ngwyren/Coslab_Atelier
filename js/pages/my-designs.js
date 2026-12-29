@@ -179,7 +179,7 @@
           return list;
         }
 
-        const grid = CL.h('div.gallery-grid.grid-4'); // the Archive's grid: same gap and breakpoints
+        const grid = CL.h('div.gallery-grid.is-wide'); // the Archive's grid: same gap and breakpoints
         list.forEach((dsn) => {
           const name = dsn.name || t('editor.untitled');
           // each button says which design it acts on (a screen reader lists them all, out of their cards)

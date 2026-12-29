@@ -20,7 +20,7 @@
 [data-theme="dark"] .toast { background: #fff; color: #000; }
 
 /* Archive: the cards keep their tint colour, so their words stay dark */
-[data-theme="dark"] .sc-card { color: #111; --muted: #666; }
+[data-theme="dark"] .sc-glass { --muted: #666; }
 /* ...and their Customize button stays the light-theme black pill, or it vanishes on the light glass */
 [data-theme="dark"] .sc-card .btn-primary { background: #111; color: #fff; }
 @media (hover: hover) { [data-theme="dark"] .sc-card .btn-primary:hover { background: #333; } }

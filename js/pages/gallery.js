@@ -18,9 +18,9 @@
       // The Archive has three parts, named at the other end of that row: the liptints, the packaging
       // (paper boxes), and the concepts (a liptint with its box). Each is drawn when first asked for.
       const KINDS = ['liptint', 'packaging', 'concept'];
-      const grids = KINDS.map(() => CL.h('div.gallery-grid.grid-4', { hidden: true }));
+      const grids = KINDS.map(() => CL.h('div.gallery-grid.is-wide', { hidden: true }));
       const grid = CL.h('div', null, ...grids);
-      const ownGrid = CL.h('div.gallery-grid.grid-4');
+      const ownGrid = CL.h('div.gallery-grid.is-wide');
       const empty = CL.h('p.gallery-empty', { text: t('gallery.communityEmpty') });
       const own = CL.h('div', null, ownGrid, empty);
       // a real heading for the page (screen readers list it; a tablist cannot be one), and tabs that
@@ -179,9 +179,9 @@
       // meets that here instead, unseen: the two waiting pictures of the first concept in sight are drawn at
       // almost nothing and moved a hair, once. A press meanwhile ends it (endRehearsal).
       let endRehearsal = null;
-      const rehearse = (concept, els) => {
-        if (seen.glide || !concept || !concept.isConnected) return;
-        const r = concept.getBoundingClientRect();
+      const rehearse = (card, els) => {
+        if (seen.glide || !card.isConnected) return;
+        const r = card.getBoundingClientRect();
         if (r.bottom < 0 || r.top > window.innerHeight) return; // out of sight nothing is drawn: a later card does it
         seen.glide = true;
         const hid = els.filter((el) => !el.classList.contains('is-on'));
@@ -191,7 +191,7 @@
           moved.forEach(([el, at, to]) => { el.style.opacity = ''; if (el.style.transform === to) el.style.transform = at; });
           endRehearsal = null;
         };
-        concept.classList.add('is-near');
+        card.classList.add('is-near');
         requestAnimationFrame(() => requestAnimationFrame(() => {
           if (!endRehearsal) return;
           moved = hid.map((el) => {
@@ -202,7 +202,7 @@
           });
           timer = setTimeout(() => {
             if (endRehearsal) endRehearsal();
-            setTimeout(() => { if (!concept.matches(':hover')) concept.classList.remove('is-near'); }, 700);
+            setTimeout(() => { if (!card.matches(':hover')) card.classList.remove('is-near'); }, 700);
           }, 520);
         }));
       };
@@ -305,13 +305,11 @@
       const kept = CL.store.listDesigns().catch(() => []) // (not to be read: none shown as kept)
         .then((list) => new Set(list.map((d) => keyOf(typeof d.archive === 'string' ? d.archive : null, d.name, d.model))));
 
-      /** One Archive card: picture, name bar, and the details that open over it.
+      /** One Archive card: a square picture, its name and a + below it, and the details that open over the picture.
        *  boxed: it opens in the Studio with its paper box; shots: its picture can also show the liptint or the box alone. */
       function makeCard({ design, title, img, large, author, pending, onRemove, first, load, archiveId, boxed, shots }) {
           const m = CL.models.getModel(design.model) || CL.models.getModel('cl-sc01');
 
-          /* Showcase card: closed = image + overlaid name bar with "+";
-             open = card grows and spec rows rise in one after another. */
           const P = design.parts;
           const swatch = (part) => {
             const f = P[part] && P[part].fill;
@@ -395,7 +393,7 @@
             shotEls = pics.map(([, src], k) => CL.h('div.sc-shot', { style: { zIndex: k === SET ? 0 : 1 } }, pic(src), pic(src), pic(src)));
             layShots(SET);
             card.querySelector('.sc-tube').append(...shotEls);
-            Promise.all(shotEls.map((el) => el.lastChild.decode())).then(() => rehearse(card.parentNode, shotEls), () => {});
+            Promise.all(shotEls.map((el) => el.lastChild.decode())).then(() => rehearse(card, shotEls), () => {});
           };
           const pickShot = async (i) => {
             if (endRehearsal) endRehearsal();
@@ -408,7 +406,7 @@
             void shotEls[SET].offsetWidth; // pictures added just now glide from their place too
             layShots(i);
           };
-          const shotBar = shots ? CL.h('div.segmented.sc-shots', { role: 'group', 'aria-label': title },
+          const shotBar = shots ? CL.h('div.sc-shots', { role: 'group', 'aria-label': title, onclick: (e) => e.stopPropagation() },
             ...pics.map(([k], i) =>
               CL.h('button' + (i === SET ? '.is-active' : ''), { type: 'button', 'aria-pressed': String(i === SET), text: t(k), onclick: () => pickShot(i) }))) : null;
 
@@ -420,13 +418,11 @@
             onclick: (e) => { e.stopPropagation(); setOpen(!card.classList.contains('is-open')); },
           });
 
-          /* The name sits on a glass pill over the picture. Opening it, the glass grows upward over
-             the picture (which blurs behind it) and the details rise into it; the card keeps its size. */
+          // Opened, glass comes up over the picture's lower part (which blurs behind it) and the details rise
+          // into it; the card keeps its size, and its name its place.
           const keptAs = keyOf(savedAs, title, design.model);
-          const card = CL.h('article.sc-card', null,
-            CL.h('div.sc-media', {
-              onclick: () => setOpen(!card.classList.contains('is-open')),
-            },
+          const card = CL.h('article.sc-card', { onclick: () => setOpen(!card.classList.contains('is-open')) },
+            CL.h('div.sc-media', null,
               CL.h('div.sc-tube', null, coming(
                 CL.h('img', { src: img, alt: title, loading: first ? 'eager' : 'lazy', fetchpriority: first ? 'high' : null, decoding: 'async' }))),
               // still in review: only this browser shows it, with this tag
@@ -475,16 +471,11 @@
                       }) : null
                     )
                   )
-                ),
-                CL.h('div.sc-bar', null,
-                  CL.h('div.sc-title', null,
-                    CL.h('h2', { text: title }),
-                    author ? CL.h('p.sc-by', null, CL.h('span', { html: CL.icon('user'), 'aria-hidden': 'true' }), CL.h('span', { text: author })) : null
-                  ),
-                  toggle
                 )
               )
-            )
+            ),
+            CL.h('div.sc-bar', null, CL.h('h2', { text: title }), author ? CL.h('p.sc-by', { text: author }) : null, toggle),
+            shotBar
           );
 
           // closed, the details are only faded and clipped: inert keeps their buttons out of the Tab order
@@ -507,19 +498,20 @@
           kept.then((had) => card.classList.toggle('is-kept', had.has(keptAs)));
           card._close = () => setOpen(false);
           card.dataset.key = keptAs;
-          /** The card as it stands when closed: where its picture is, which, and how far the liptint is from its middle. */
+          /** The card as it stands when closed: which picture, the square it is seen in (frame), where all of it would
+           *  lie (rect: it goes on above and below that), and how far the liptint is from its middle. */
           card._stand = () => {
-            const r = card.querySelector('.sc-media').getBoundingClientRect(), up = new DOMMatrix(getComputedStyle(card).transform).f;
-            return { src: img, rect: new DOMRect(r.left, r.top - up, r.width, r.height), shift: aside() };
+            const media = card.querySelector('.sc-media'), frame = media.getBoundingClientRect(), lies = getComputedStyle(media.querySelector('.sc-tube'));
+            return { src: img, frame, rect: new DOMRect(frame.left, frame.top + parseFloat(lies.top), frame.width, parseFloat(lies.height)), shift: aside() };
           };
           card.addEventListener('pointerenter', makeBlur, { once: true });
           if (!shots) return card;
-          // the switch stands under the card: over the picture it hid the caps of the tallest containers
           card._near = loadShots;
           // is-near: the browser draws the waiting pictures while the pointer is on its way, not at the press (css/pages.css)
-          const near = (on) => { loadShots(); concept.classList.toggle('is-near', on); };
-          const concept = CL.h('div.sc-concept', { onpointerenter: () => near(true), onpointerleave: () => near(false) }, card, shotBar);
-          return concept;
+          const near = (on) => { loadShots(); card.classList.toggle('is-near', on); };
+          card.addEventListener('pointerenter', () => near(true));
+          card.addEventListener('pointerleave', () => near(false));
+          return card;
       }
 
       renderOwn();

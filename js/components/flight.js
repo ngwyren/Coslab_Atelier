@@ -25,14 +25,13 @@
   const MS = 640, WAIT = 60, EASE = 'cubic-bezier(0.5, 0, 0.1, 1)'; // slow away, fast in the middle, a soft landing
   // WAIT: it stands still for a moment first, while the one under it goes: never two of them side by side
   const ROOM = { in: 200, out: 240, open: 420, shut: 440, full: 0.996 }; // full: not quite, or the browser would not draw the page behind it until it is gone
-  const CORNER = 16; // a card's (css/pages.css, --r-card)
   // How the Archive's pictures are framed (docs/archive-renders.md), and from where they are taken (aimShot, js/render/booth.js)
   const FILL = 0.585, LIFT = 0.0765, YAW = 0.28, RISE = 0.09, LENS = 2 * Math.tan((13 * Math.PI) / 180);
   const tallest = Math.max(...CL.models.MODELS.map((m) => m.h));
   const app = document.getElementById('app');
   const SCENE = CL.models.SCENE;
   let trip = null; // the flight under way: { el, cut, at, to, lettered } (make), out: into the Studio, aim and moved (fly), done: what to put right after it
-  let home = null; // the card the Studio was opened from: { entry (of the history), key, photo { src, rect, shift, model: whose outline is in it, if known }, look (the design as the Studio opened it) }
+  let home = null; // the card the Studio was opened from: { entry (of the history), key, photo { src, rect, frame, shift, model: whose outline is in it, if known }, look (the design as the Studio opened it) }
 
   // A place is where the drawing's scene lies on the screen: its corner (x, y) and its size (k px to a unit).
   /** The place where the drawing covers the lipstick of an Archive photo shown at r. shift: how far that one stands from the middle (of the photo's width). */
@@ -57,9 +56,8 @@
     return `matrix(${wide}, 0, 0, ${near}, ${mid * (1 - wide) + b.k * deep * side * near}, ${level * (1 - near)})`;
   }
   /** The Studio's empty room over the page, as flat as a sheet: { el, paper: the card's own tone over it, rect: where the Studio will show
-   *  its drawing, onto(r): the transform that makes it the picture of a card at r }. card: such a place, for its corners: they are a
-   *  card's when it is that small, and out of sight when it fills the window. */
-  function emptyRoom(card) {
+   *  its drawing, onto(r): the transform that makes it the picture of a card at r }. */
+  function emptyRoom() {
     const holder = CL.h('div#canvasSvgHolder');
     const page = CL.h('div.editor-layout', null,
       CL.h('div.editor-topbar', null, // (on a phone two rows, as high as what is in them)
@@ -69,22 +67,18 @@
       CL.h('div.studio-workspace', null, CL.h('div.editor-canvas-container', null, CL.h('div.canvas-viewport', null, holder)), CL.h('aside.studio-panel')));
     const probe = CL.h('div.flight-probe', { inert: true, 'aria-hidden': 'true' }, page);
     document.body.append(probe);
-    const rect = holder.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
-    const by = card || { width: W, height: H }, w = W / (1 - (0.6 * CORNER) / by.width), h = (H + 90) / (1 - (0.6 * CORNER) / by.height); // 90: a phone's address bar may go meanwhile
-    const x = (W - w) / 2, y = (H + 90 - h) / 2, px = (n) => n + 'px';
-    const el = CL.h('div.flight-room', { inert: true, 'aria-hidden': 'true', style: {
-      left: px(x), top: px(y), width: px(w), height: px(h), borderRadius: `${(CORNER * w) / by.width}px / ${(CORNER * h) / by.height}px`, opacity: 0 } });
+    const rect = holder.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight, h = H + 90, px = (n) => n + 'px'; // 90: a phone's address bar may go meanwhile
+    const el = CL.h('div.flight-room', { inert: true, 'aria-hidden': 'true', style: { left: 0, top: 0, width: px(W), height: px(h), opacity: 0 } });
     ['.editor-canvas-container', '.editor-topbar', '.studio-panel'].forEach((name) => { // what ends at the window's edge goes on to the sheet's
       const part = page.querySelector(name), q = part.getBoundingClientRect();
       el.append(CL.h('div' + (name === '.studio-panel' ? '.flight-panel' : ''), { style: {
-        left: px(q.left < 1 ? 0 : q.left - x), top: px(q.top < 1 ? 0 : q.top - y),
-        right: px(q.right > W - 1 ? 0 : x + w - q.right), bottom: px(q.bottom > H - 1 ? 0 : y + h - q.bottom), background: getComputedStyle(part).backgroundColor } }));
+        left: px(q.left), top: px(q.top), right: px(W - q.right), bottom: px(q.bottom > H - 1 ? 0 : h - q.bottom), background: getComputedStyle(part).backgroundColor } }));
     });
     probe.remove();
     const paper = CL.h('div.flight-paper');
     el.append(paper);
     document.body.append(el);
-    return { el, paper, rect, onto: (r) => `translate(${r.left - x}px, ${r.top - y}px) scale(${r.width / w}, ${r.height / h})` };
+    return { el, paper, rect, onto: (r) => `translate(${r.left}px, ${r.top}px) scale(${r.width / W}, ${r.height / h})` };
   }
   /** The room opens out of the card's picture at r, or closes into it (home). */
   function swing(t, r, home) {
@@ -96,7 +90,7 @@
   /** What lies over the card's picture (its glass), laid over the flight as it is: it slides down and away, and the lipstick behind it is
    *  seen whole. bare: there is no lipstick to go on, so the picture lies under the glass and fades. */
   function lid(card, bare) {
-    const glass = card.querySelector('.sc-glass'), r = glass.parentNode.getBoundingClientRect(), shut = 'inset(100% 0px 0px round 6px)';
+    const glass = card.querySelector('.sc-glass'), r = glass.parentNode.getBoundingClientRect(), shut = 'inset(100% 0px 0px)';
     const copy = glass.cloneNode(true), tube = bare && card.querySelector('.sc-tube').cloneNode(true);
     const el = CL.h('div.sc-card.is-open.flight-lid', { inert: true, 'aria-hidden': 'true', style: { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' } }, tube || null, copy);
     el.querySelectorAll('img').forEach((img) => { img.decoding = 'sync'; img.loading = 'eager'; });
@@ -208,7 +202,7 @@
   }
   /** The empty room comes up over the page. Once it is there (the promise) the next page can be built behind it. */
   function cover(t) {
-    t.room = emptyRoom(home && home.photo.rect);
+    t.room = emptyRoom();
     app.classList.add('is-behind');
     t.covered = t.room.el.animate([{ opacity: 0 }, { opacity: ROOM.full }], { duration: ROOM.in, delay: 30, easing: 'cubic-bezier(0.33, 0, 0.67, 1)', fill: 'both' }).finished.catch(() => {});
     return t.covered;
@@ -241,13 +235,13 @@
     (design.layers || []).forEach((l) => { if (l.type === 'text' && l.text) CL.fonts.ready(l.text).catch(() => {}); });
     if (met) return;
     setTimeout(() => {
-      const { src, rect, shift } = card._stand();
+      const { src, rect, frame, shift } = card._stand();
       if (met || trip || !card.isConnected || !card.matches('.is-open') || app.matches('.is-leaving')) return;
       met = true;
-      const at = inPhoto(rect, design.model, shift), room = emptyRoom(rect), t = make(design, room.rect, { src, rect, at, shift, model: design.model });
+      const at = inPhoto(rect, design.model, shift), room = emptyRoom(), t = make(design, room.rect, { src, rect, at, shift, model: design.model });
       t.el.style.opacity = room.el.style.opacity = 0.004;
       room.el.append(studioKinds());
-      room.el.animate([{ transform: room.onto(rect) }, { transform: 'none' }], { duration: 1000 });
+      room.el.animate([{ transform: room.onto(frame) }, { transform: 'none' }], { duration: 1000 });
       t.cut.style.opacity = 0.5;
       t.el.animate([{ transform: t.to(at) }, { transform: t.to(t.at) }], { duration: 1000 });
       t.shapes.forEach(([el, there]) => el.animate([{ transform: there }, { transform: 'none' }], { duration: 1000 }));
@@ -260,7 +254,7 @@
     home = null;
     const from = card.querySelector('.sc-media').getBoundingClientRect();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden || !from.width) return;
-    const room = emptyRoom(from), rect = img && img.naturalWidth && room.rect.width && img.getBoundingClientRect();
+    const room = emptyRoom(), rect = img && img.naturalWidth && room.rect.width && img.getBoundingClientRect();
     const photo = rect && { src: img.currentSrc || img.src, rect, at: inPhoto(rect, design.model, shift), shift, model: design.model };
     const t = begin(photo ? make(design, room.rect, photo) : {});
     t.out = true;
@@ -308,11 +302,11 @@
     // where the lipstick lands, if there is one, or the card the room closes into
     const svg = t.out && t.el && stage.svg();
     const card = t.back && document.querySelector(`.sc-card[data-key="${CSS.escape(home.key)}"]`), at = card && card._stand();
-    if (!svg && !(at && at.rect.bottom > 0 && at.rect.top < window.innerHeight)) { CL.shown.then(() => { if (mine()) clear(ROOM.out); }); return; }
+    if (!svg && !(at && at.frame.bottom > 0 && at.frame.top < window.innerHeight)) { CL.shown.then(() => { if (mine()) clear(ROOM.out); }); return; }
     // the page is drawn behind the room: that gives way to it
     const bare = CL.shown.then(() => {
       if (!mine()) return null;
-      if (card) return swing(t, card._stand().rect, true).finished;
+      if (card) return swing(t, card._stand().frame, true).finished;
       t.bare = true;
       return fade(t.room.el, ROOM.out);
     });

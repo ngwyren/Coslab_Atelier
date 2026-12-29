@@ -36,6 +36,7 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build. M
 - Logo Cute chỉ có chữ, không tai, không mắt.
 - Ảnh trong hàng Shape trông như 3D ở bước Color, không bóng dưới chân.
 - Nút màu xanh dương, Don't save màu đỏ, không có nút viền mảnh.
+- Archive và Saved: ảnh vuông, góc vuông, to, sát nhau; tên nằm dưới ảnh. Liptint / Set / Box và tên thương hiệu ở góc trái là chữ trơn, không khung.
 - Trang Home tối giản: chỉ có tên, một nút và chân trang, không phim, không ảnh. Ảnh khi gửi link (`assets/og.jpg`) cũng chỉ có tên.
 
 ## Quy ước làm việc

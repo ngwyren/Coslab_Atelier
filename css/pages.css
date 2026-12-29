@@ -33,15 +33,15 @@
   line-height: 1.4;
 }
 
-/* ---------- Archive & Vault (4-Column Symmetric Grid) ---------- */
+/* ---------- Archive & Vault ---------- */
 .gallery-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: 18px;
 }
-.gallery-grid.grid-4 {
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px; /* the Archive cards sit close together */
+.gallery-grid.is-wide { /* the Archive and Saved: few and large, close together (each card's name stands in the gap below it) */
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px 10px;
 }
 .gallery-card {
   display: grid;
@@ -52,12 +52,10 @@
 }
 .gallery-media {
   position: relative;
-  aspect-ratio: 4 / 5;
-  border-radius: 16px; /* same corners as the Archive cards (.sc-media) */
+  aspect-ratio: 1; /* the same square as the Archive's (.sc-media) */
   background: var(--tint, var(--surface-2));
   overflow: hidden;
   cursor: pointer;
-  transition: border-radius 0.45s var(--ease-framer);
 }
 .gallery-media::after {
   content: '';
@@ -83,7 +81,7 @@
 } }
 
 .gallery-body {
-  padding: 10px 4px 0;
+  padding: 6px 0 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -108,46 +106,16 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Saved cards carry four action icons; wider columns leave room for the name */
-#myDesignsContent .gallery-grid {
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-}
 
 /* ---------- Responsive Breakpoints ---------- */
-@media (max-width: 1040px) {
-  .gallery-grid.grid-4 {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-@media (max-width: 860px) {
-  .gallery-grid.grid-4 {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-@media (max-width: 560px) {
-  .gallery-grid.grid-4{
-    grid-template-columns: 1fr;
-  }
-}
+@media (max-width: 1040px) { .gallery-grid.is-wide { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .gallery-grid.is-wide { grid-template-columns: 1fr; } }
 
 /* ---------- Archive: showcase cards (expand in place) ---------- */
 #galleryGrid .gallery-grid { align-items: start; }
-/* Nested corners share a centre: each inner radius is its parent's less the gap between them,
-   never under the smallest token (--r-xs). The closed name bar is a pill and its buttons round,
-   concentric in its ends (23 - 7 = 16px, a circle); opened, the glass takes the card's corner less
-   the gap (16 - 10 = 6px). The card keeps 16px (less round, the owner's choice), though around the
-   pill a concentric corner would be 23 + 10 = 33px. */
-.sc-card {
-  --r-card: 16px;
-  --sc-gap: 10px;
-  position: relative;
-  border-radius: var(--r-card);
-  background: var(--surface);
-  border: 1px solid transparent;
-  overflow: hidden;
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.sc-card.is-open { transform: translateY(-4px); }
+/* A square picture with square corners; its name and the + stand on the page below it. Open, the details come
+   up on glass over the picture's lower part: nothing else moves, so no letter does */
+.sc-card { position: relative; cursor: pointer; }
 /* an unseen copy of a card, opened and closed once ahead of the visitor, so that the first card they
    open does not stand still while the browser makes what it draws (js/pages/gallery.js, rehearseOpen) */
 .sc-card.sc-ghost { position: fixed; z-index: 3; margin: 0; opacity: 0.004; pointer-events: none; }
@@ -158,8 +126,7 @@
 .sc-card.sc-rise { opacity: 0.004; translate: 0 36px; }
 .sc-card.sc-rise.is-in {
   opacity: 1; translate: none;
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.6s ease var(--rd, 0ms), translate 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--rd, 0ms);
+  transition: opacity 0.6s ease var(--rd, 0ms), translate 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--rd, 0ms);
 }
 /* a first visit: the cards rise as the page comes on show, not unseen before it */
 :is(html:not(.has-face), #app.is-entering) .sc-card.sc-rise.is-in { opacity: 0.004; translate: 0 36px; transition: none; }
@@ -168,18 +135,20 @@
 .sc-card.sc-rise:not(.is-in), :is(html:not(.has-face), #app.is-entering) .sc-card.sc-rise { will-change: opacity, translate; }
 .sc-media {
   position: relative;
-  aspect-ratio: 4 / 5;
-  border-radius: var(--r-card);
+  aspect-ratio: 1;
   background: #eeebe6; /* the pictures' own paper: one still on its way comes without a change of colour */
   overflow: hidden;
-  cursor: pointer;
 }
-/* studio render fills the whole card (4:5, its own tinted backdrop). Only transform and opacity
-   move here, which the graphics card does on its own: opening never lags. */
+/* The render (4:5, its own tinted backdrop) is as wide as the square, which shows it from 4% to 84% of its
+   height: as much room over the tallest lipstick as looks even with that under its foot. (js/pages/gallery.js,
+   _stand, reads the place from here.) Only transform and opacity move here, which the graphics card does on its
+   own: opening never lags. */
 .sc-tube {
-  isolation: isolate; /* the pictures stack among themselves, never over the switch or the name */
+  isolation: isolate; /* the pictures stack among themselves, never over the glass */
   position: absolute;
-  inset: 0;
+  inset-inline: 0;
+  top: -5%;
+  height: 125%;
   transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
 }
 /* a layer of its own only while it can move (hovered or open): one per card for all 134 held
@@ -187,7 +156,7 @@
 .sc-card:hover .sc-tube, .sc-card.is-open .sc-tube { will-change: transform; }
 /* touch screens: a tap can leave :hover stuck on a card; only the open one keeps a layer */
 @media (hover: none) { .sc-card:hover:not(.is-open) .sc-tube { will-change: auto; } }
-/* cards out of view are not laid out or painted until they come near (their 4:5 frame keeps its
+/* cards out of view are not laid out or painted until they come near (their square frame keeps its
    size meanwhile, so nothing moves): coming into the Archive, only the first cards are drawn. Once near,
    a card stays drawn (is-drawn, js/pages/gallery.js): scrolled back to, it was empty for a moment */
 .sc-media { content-visibility: auto; }
@@ -208,42 +177,32 @@
 .sc-glass .sc-blur {
   position: absolute;
   z-index: 0;
-  inset-inline-start: calc(-1 * var(--sc-gap));
-  bottom: calc(-1 * var(--sc-gap));
-  width: calc(100% + 2 * var(--sc-gap));
-  max-width: none;
+  inset-inline-start: 0;
+  bottom: 0;
+  width: 100%;
   height: auto;
   aspect-ratio: 4 / 5;
   object-fit: cover;
   pointer-events: none;
   filter: blur(32px) saturate(1.15);
-  transform: scale(1.24); /* the open picture's 1.08 times 1.15, as when this copy sat inside it */
+  transform: translateY(16%) scale(1.24); /* down to where the picture is (84% to 100% of it is under the square's edge); the open picture's 1.08 times 1.15 */
   opacity: 0;
   transition: opacity 0.55s ease;
   will-change: opacity;
 }
 .sc-card.is-open .sc-glass .sc-blur { opacity: 1; }
 
-/* The glass over the picture is always its full size; closed, only its bottom (the pill with the
-   name) is uncovered, and opening uncovers the rest from the bottom up. Nothing is laid out again
-   while it moves, so the motion stays smooth. */
+/* The glass over the picture is always its full size; closed, all of it is clipped away, and opening uncovers it
+   from the bottom up. Nothing is laid out again while it moves, so the motion stays smooth. */
 .sc-glass {
-  --pill: 46px;
-  --r-glass: calc(var(--r-card) - var(--sc-gap));
-  --r-bar: calc(var(--pill) / 2);
-  --bar-pad: 7px;
-  --r-btn: max(var(--r-bar) - var(--bar-pad), var(--r-xs));
   position: absolute;
-  inset-inline: var(--sc-gap);
-  bottom: var(--sc-gap);
-  display: flex;
-  flex-direction: column;
-  border-radius: var(--r-glass);
+  inset-inline: 0;
+  bottom: 0;
   color: #111;
   /* glass look without a live backdrop blur (that re-blurred the moving picture every frame and
      lagged): frosted white with a soft sheen over a ready-blurred copy of the picture (above). The
      white is a layer of its own, between that copy and the details */
-  clip-path: inset(calc(100% - var(--pill)) 0 0 0 round var(--r-bar));
+  clip-path: inset(100% 0 0);
   transition: clip-path 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .sc-glass::before {
@@ -251,79 +210,53 @@
   position: absolute;
   z-index: 1;
   inset: 0;
-  border-radius: inherit;
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.1) 46%, rgba(255, 255, 255, 0.32)),
     rgba(255, 255, 255, 0.55);
   pointer-events: none;
 }
-.sc-glass > .sc-expand, .sc-glass > .sc-bar { position: relative; z-index: 2; }
-.sc-card.is-open .sc-glass {
-  clip-path: inset(0 0 0 0 round var(--r-glass));
-}
-/* name bar: the bottom of the glass, with its own bright rim while it is a pill */
-.sc-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  height: var(--pill);
-  padding-block: var(--bar-pad);
-  padding-inline: 18px var(--bar-pad); /* the name on the labels' edge, the + button nested in the other end */
-  border-radius: var(--r-bar);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 0 14px rgba(255, 255, 255, 0.22);
-  transition: box-shadow 0.4s ease;
-}
-.sc-title { min-width: 0; }
-.sc-title h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sc-title p { font-size: 12px; color: var(--muted); }
+.sc-glass > .sc-expand { position: relative; z-index: 2; }
+.sc-card.is-open .sc-glass { clip-path: inset(0 0 0); }
 
-/* + that turns into ×: the two strokes turn, not the button (its corners would spin with it) */
+/* the name, whose it is (a design of the Community), and the + right after them (at the picture's other edge it
+   stood beside the next card's name) */
+.sc-bar { display: flex; align-items: center; gap: 0.4em; height: 44px; font-size: 15px; letter-spacing: -0.01em; }
+.sc-bar h2, .sc-by { min-width: 0; font: inherit; letter-spacing: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-bar h2 { font-weight: 500; }
+.sc-by { color: var(--muted); }
+
+/* + that turns into ×: the two strokes turn, not the button */
 .sc-toggle {
   position: relative;
-  flex-shrink: 0;
+  flex: none;
   width: 32px;
   height: 32px;
-  border-radius: var(--r-btn);
-  background: #000;
-  transition: background-color 0.2s ease, scale 0.25s var(--ease-ps5);
+  transition: opacity 0.2s ease, scale 0.25s var(--ease-ps5);
 }
-@media (hover: hover) { .sc-toggle:hover { background: #2c2c2e; } }
+.sc-toggle::after { content: ''; position: absolute; inset: -6px; } /* easy to tap */
+@media (hover: hover) { .sc-toggle:hover { opacity: 0.6; } }
 .sc-toggle i {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 12px;
+  width: 14px;
   height: 1.6px;
-  margin: -0.8px 0 0 -6px;
-  border-radius: 2px;
-  background: #fff;
+  margin: -0.8px 0 0 -7px;
+  background: currentColor;
   transition: transform 0.5s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 .sc-toggle i:last-child { transform: rotate(90deg); }
 .sc-card.is-open .sc-toggle i:first-child { transform: rotate(135deg); }
 .sc-card.is-open .sc-toggle i:last-child { transform: rotate(225deg); }
 
-/* the details, above the name inside the glass; rows rise in one after another */
-.sc-inner { padding: 4px 18px 0; cursor: default; }
+/* the details, on the glass; rows rise in one after another */
+.sc-inner { padding: 4px 16px 0; cursor: default; }
 .sc-glass .sc-row { border-bottom-color: rgba(0, 0, 0, 0.08); }
 .sc-glass .sc-label { color: rgba(0, 0, 0, 0.55); }
-.sc-glass .sc-actions { padding: 12px 0 6px; border-bottom: 1px solid rgba(0, 0, 0, 0.08); }
-/* the action row keeps to the edges of the rows above it: the button runs from their left edge with
-   its name in the middle (as a pill of its own width, the name stood in from the labels above);
-   the download button matches the × below (size and corners) and sits directly above it (both centres 23px
-   from the bar's end: the rows' 18px inset - 11px = the toggle's 7px inset) */
 .sc-glass .sc-actions .btn { flex: 1; --h: 36px; }
-.sc-glass .sc-actions .icon-btn { width: 32px; height: 32px; border-radius: var(--r-btn); color: #111; background: rgba(0, 0, 0, 0.07); }
-.sc-glass .sc-actions .icon-btn:last-child { margin-inline-end: -11px; } /* the last one (download) over the × */
+.sc-glass .sc-actions .icon-btn { width: 36px; height: 36px; border-radius: 50%; color: #111; background: rgba(0, 0, 0, 0.07); }
 .sc-card.is-kept .sc-save svg { fill: currentColor; } /* kept in Saved */
 @media (hover: hover) { .sc-glass .sc-actions .icon-btn:hover { background: rgba(0, 0, 0, 0.13); } }
-/* open: the pill's rim goes; the line between the details and the name is the action row's own
-   (above), inset and coloured as the rows' lines */
-.sc-card.is-open .sc-bar { box-shadow: none; }
 .sc-row,
 .sc-actions {
   opacity: 0;
@@ -369,7 +302,7 @@
 .sc-card.is-open .sc-actions { transition-delay: 0.28s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .sc-card, .sc-row, .sc-actions, .sc-toggle i, .sc-tube, .sc-shot, .sc-glass .sc-blur, .sc-glass, .sc-bar { transition: none !important; }
+  .sc-card, .sc-row, .sc-actions, .sc-toggle i, .sc-tube, .sc-shot, .sc-glass .sc-blur, .sc-glass { transition: none !important; }
 }
 
 /* Vault without designs: one quiet line */
@@ -392,8 +325,8 @@
 
 /* Full-width pages: the card grid gains columns on wide screens so cards keep a sensible size;
    the counts (3, 4, 6, 9) all divide the 36 Archive cards, so the last row is never left part-empty */
-@media (min-width: 1900px) { .gallery-grid.grid-4 { grid-template-columns: repeat(6, 1fr); } }
-@media (min-width: 2500px) { .gallery-grid.grid-4 { grid-template-columns: repeat(9, 1fr); } }
+@media (min-width: 1900px) { .gallery-grid.is-wide { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 2500px) { .gallery-grid.is-wide { grid-template-columns: repeat(5, 1fr); } }
 
 .gallery-page [hidden] { display: none !important; }
 /* Archive | Community: two titles in one row, the other one quieter; a tap switches the grid below.
@@ -414,29 +347,21 @@
 @media (prefers-reduced-motion: reduce) { .gallery-page > .page-head ~ div { animation: none !important; } }
 .gallery-empty { margin: 8px 0 40px; font-size: 14px; color: var(--muted); }
 .gallery-empty[hidden] { display: none; }
-/* the author of a community design, under its name */
-.sc-by { display: flex; align-items: center; gap: 4px; margin-top: 1px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; }
-.sc-by span:first-child { display: inline-flex; flex: none; }
-.sc-by svg { width: 12px; height: 12px; }
-.sc-by span:last-child { overflow: hidden; text-overflow: ellipsis; }
-/* one's own design still waiting for review */
-/* a design with a paper box: both / liptint / box, under the card */
-.sc-concept { display: grid; justify-items: center; gap: 10px; }
-.sc-concept .sc-card { width: 100%; }
-.gallery-grid:has(> .sc-concept) { row-gap: 32px; } /* each switch plainly belongs to the card above it */
-.sc-concept .sc-shots { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; transition: opacity 0.6s ease 0.2s; } /* even thirds: Set stands under the middle of the card */
-.sc-concept .sc-shots button { justify-content: center; }
-.sc-rise:not(.is-in) + .sc-shots, :is(html:not(.has-face), #app.is-entering) .sc-rise + .sc-shots { opacity: 0; } /* it comes with its card */
-@media (max-width: 640px) { .sc-shots { padding: 2px; gap: 0; } .sc-shots button { padding-inline: 8px; font-size: 11px; } }
+/* a concept: liptint / set / box, plain words under its name (as the page's own titles: the one on show in full, the
+   others faded) */
+.sc-shots { display: flex; width: fit-content; height: 40px; margin: -12px -6px 4px; font-size: 14px; letter-spacing: -0.01em; }
+.sc-shots button { padding: 0 6px 4px; color: var(--muted); opacity: 0.7; transition: color 0.3s ease, opacity 0.3s ease; }
+.sc-shots .is-active, .sc-shots button:focus-visible { color: inherit; opacity: 1; }
+@media (hover: hover) { .sc-shots button:hover { color: inherit; opacity: 1; } }
 /* they glide from wherever they are, so another press halfway just turns them round (js/pages/gallery.js, layShots) */
 .sc-shot { position: absolute; inset: 0 -30%; overflow: hidden; opacity: 0; transition: transform 0.72s cubic-bezier(0.45, 0.05, 0.15, 1), opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1); }
 /* at 0 the browser skips a picture, and the first glide stalled for 60 ms while it was drawn */
-.sc-concept.is-near .sc-shot { opacity: 0.002; will-change: transform, opacity; }
+.sc-card.is-near .sc-shot { opacity: 0.002; will-change: transform, opacity; }
 /* the picture in the middle, over a mirrored one on either side that goes on where it ends (1px under it: no gap) */
 .sc-shot img { inset: 0 auto 0 18.75%; width: 62.5%; }
 .sc-shot img:nth-child(1) { left: calc(-43.75% + 1px); transform: scaleX(-1); }
 .sc-shot img:nth-child(2) { left: calc(81.25% - 1px); transform: scaleX(-1); }
-.sc-concept .sc-shot.is-on { opacity: 1; }
+.sc-card .sc-shot.is-on { opacity: 1; }
 .sc-pending { position: absolute; top: 10px; left: 10px; z-index: 2; padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 500; color: var(--text); background: rgb(255 255 255 / 0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06); pointer-events: none; }
 
 /* #/admin: the owner's review of community designs */
@@ -445,8 +370,8 @@
 .admin-msg.is-error { color: var(--danger); }
 .admin-head { margin: 8px 0 14px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
 .admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-bottom: 40px; }
-.admin-card { display: grid; gap: 10px; padding: 10px; border-radius: var(--r-card); background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
-.admin-card img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: calc(var(--r-card) - 10px); background: var(--bg-soft, #f2f1ee); }
+.admin-card { display: grid; gap: 10px; padding: 10px; border-radius: 16px; background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
+.admin-card img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 6px; background: var(--bg-soft, #f2f1ee); }
 .admin-info { display: grid; gap: 2px; font-size: 13px; padding-inline: 4px; }
 .admin-info span { display: inline-flex; align-items: center; color: var(--muted); }
 .admin-info svg { width: 12px; height: 12px; }
