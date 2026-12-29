@@ -43,13 +43,6 @@
       address: "住所：{v}", bizNo: "事業者登録番号：{v}",
       studio: 'スタジオ',
     },
-    home: {
-      alt1: "日差しの入るリビングのコーヒーテーブルに置かれたリップグロスのジャー",
-      alt2: "透明ケースに入ったアイシャドウパレット2つ",
-      alt3: "暖かな日差しの部屋に置かれた特大のリップグロスジャー",
-      alt4: "2つの岩の間に浮かぶリップグロスのジャー",
-      worksLabel: "COSLAB スタジオ",
-    },
     surface: {
       clearSolid: 'クリアフェード', clear: 'クリア・中身の色', shimmer: '多層ラメ', solid: 'ソリッド', solidGradient: '2色グラデーション', clearGradient: 'クリアグラデーション', metal: 'メタル',
     },

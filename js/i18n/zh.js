@@ -43,13 +43,6 @@
       address: "地址：{v}", bizNo: "营业执照号：{v}",
       studio: '设计工坊',
     },
-    home: {
-      alt1: "阳光客厅咖啡桌上的唇彩罐",
-      alt2: "透明盒中的两盘眼影",
-      alt3: "温暖阳光房间里的超大唇彩罐",
-      alt4: "悬浮在两块岩石之间的唇彩罐",
-      worksLabel: "COSLAB 工作室",
-    },
     surface: {
       clearSolid: '透明渐淡', clear: '透明 · 内含唇色', shimmer: '多层闪粉', solid: '纯色', solidGradient: '双色渐变', clearGradient: '透明渐变', metal: '金属',
     },

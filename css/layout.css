@@ -398,7 +398,7 @@ a.is-rolled > .roll .roll-ch > span + span, a:focus-visible > .roll .roll-ch > s
 /* a language change redraws the page where it stands (app.js): what rises in on a visit is already in
    place, so the words change without moving. Its time is taken away, not the animation itself: the mark
    comes off later without starting anything again. */
-#app.is-redrawn :is(.lp-title, .lp-hero-note, .gallery-page > .page-head ~ div) { animation-duration: 0s; animation-delay: 0s; }
+#app.is-redrawn :is(.lp-title, .lp-start, .gallery-page > .page-head ~ div) { animation-duration: 0s; animation-delay: 0s; }
 /* the Studio's scripts still on their way (a first visit): a quiet ring in the middle, shown only when
    the wait is long enough to need it */
 /* in the page's flow, a screen tall: #app rises in (a transform), and a fixed ring would be placed in

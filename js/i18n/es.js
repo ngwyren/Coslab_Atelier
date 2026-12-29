@@ -43,13 +43,6 @@
       address: "Dirección: {v}", bizNo: "Número de registro mercantil: {v}",
       studio: 'Estudio',
     },
-    home: {
-      alt1: "Tarros de brillo labial sobre una mesa de centro en un salón soleado",
-      alt2: "Dos paletas de sombras en estuches transparentes",
-      alt3: "Tarro de brillo labial gigante en una sala cálida y soleada",
-      alt4: "Tarro de brillo labial suspendido entre dos formas rocosas",
-      worksLabel: "Estudio COSLAB",
-    },
     surface: {
       clearSolid: 'Transparente difuminado', clear: 'Transparente · color interior', shimmer: 'Brillo multicapa', solid: 'Liso', solidGradient: 'Degradado de dos colores', clearGradient: 'Degradado transparente', metal: 'Metal',
     },

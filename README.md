@@ -46,7 +46,7 @@ Then open `http://localhost:8000`. With Node 22 or later, `node server/local.mjs
 | `js/render/` | 2D artwork, 3D preview, high-quality render, exports |
 | `js/data/` | Containers, templates, fonts, Pantone colours |
 | `js/i18n/` | The seven languages |
-| `assets/` | 3D models, lighting, Archive and home images |
+| `assets/` | 3D models, lighting, Archive images |
 | `server/` | Two optional services: the shared Archive and AI renders (see their READMEs) |
 | `docs/` | Start at `handoff.md`; how the site is built is in `architecture.md`, how a server connects in `backend.md` |
 | `tools/`, `tests/` | Code checks, the Archive render kit, browser checks (see `tests/README.md`) |

@@ -36,7 +36,7 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build. M
 - Logo Cute chỉ có chữ, không tai, không mắt.
 - Ảnh trong hàng Shape trông như 3D ở bước Color, không bóng dưới chân.
 - Nút màu xanh dương, Don't save màu đỏ, không có nút viền mảnh.
-- Phim trang chủ `assets/video/hero.mp4` giữ bản gốc, không nén lại.
+- Trang Home tối giản: chỉ có tên, một nút và chân trang, không phim, không ảnh. Ảnh khi gửi link (`assets/og.jpg`) cũng chỉ có tên.
 
 ## Quy ước làm việc
 

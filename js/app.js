@@ -145,9 +145,6 @@
 
   const ROUTES = {
     '': { page: 'home', nav: 'home' },
-    works: { page: 'home', nav: 'home', anchor: 'worksSection' },
-    about: { page: 'home', nav: 'home', anchor: 'about' },
-    media: { page: 'home', nav: 'home', anchor: 'media' },
     design: { page: 'design', nav: 'design' },
     editor: { page: 'editor', nav: 'design', studio: true, appMode: true },
     gallery: { page: 'gallery', nav: 'gallery' },
@@ -395,7 +392,7 @@
     CL.closeMenu();
     // jump to the top while #app is empty and faded out: otherwise the footer becomes the scroll
     // anchor, the new page is built above it, and the smooth page scroll glides through it
-    if (!opts.rerender && !route.anchor) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    if (!opts.rerender) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     // a language change keeps the place scrolled to: the emptied page would be a short one, and the scroll
     // would slip to its top (a phone's long Archive went back to the start), so its height is held meanwhile
     const stay = opts.rerender ? window.scrollY : 0;
@@ -420,7 +417,7 @@
     current = { route, r, hash: location.hash || '#/' };
     CL.leaveGuardPass = false;
     try {
-      cleanup = page.render(app, { query: r.query, sub: r.sub, anchor: route.anchor, rerender: !!opts.rerender });
+      cleanup = page.render(app, { query: r.query, sub: r.sub, rerender: !!opts.rerender });
     } catch (err) {
       // a page that fails to build leaves a way on instead of a blank screen
       console.error('[router] page failed to render', route.page, err);
@@ -439,28 +436,17 @@
     requestAnimationFrame(() => { if (CL.nav) CL.nav.sync(); });
     document.title = route.page === 'home' ? 'COSLAB — Lip Tint Design Studio' : `${t(page.titleKey || 'nav.home')} — COSLAB`;
     if (!opts.rerender) {
-      if (route.anchor) setTimeout(() => {
-        const el = document.getElementById(route.anchor);
-        if (!el) return;
-        // measured from layout (offsetTop), not the box on screen: the page is still rising in, and
-        // scrollIntoView would bake that offset in; scroll-margin-top (home.css) clears the header
-        let y = -(parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
-        for (let n = el; n; n = n.offsetParent) y += n.offsetTop;
-        window.scrollTo({ top: Math.max(0, y), left: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      }, 60);
-      else {
-        // after a route change, move focus to the new page's heading so screen readers announce it
-        // and Tab starts from the page, not from the nav link that was used (the first load keeps focus)
-        if (routed) {
-          const h = app.querySelector('h1');
-          if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } else app.focus({ preventScroll: true });
-        }
-        // a new page opens at the top; Back/Forward return to the saved spot ('instant': not html's smooth scroll)
-        const to = () => window.scrollTo({ top: savedY, left: 0, behavior: 'instant' });
-        to();
-        // once more after layout settles, in case the page was still too short to reach it
-        if (savedY) { requestAnimationFrame(to); setTimeout(to, 120); }
+      // after a route change, move focus to the new page's heading so screen readers announce it
+      // and Tab starts from the page, not from the nav link that was used (the first load keeps focus)
+      if (routed) {
+        const h = app.querySelector('h1');
+        if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } else app.focus({ preventScroll: true });
       }
+      // a new page opens at the top; Back/Forward return to the saved spot ('instant': not html's smooth scroll)
+      const to = () => window.scrollTo({ top: savedY, left: 0, behavior: 'instant' });
+      to();
+      // once more after layout settles, in case the page was still too short to reach it
+      if (savedY) { requestAnimationFrame(to); setTimeout(to, 120); }
     }
   }
 

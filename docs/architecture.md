@@ -11,7 +11,7 @@ object, `window.CL`. There is no build step and no framework. Routes are hashes 
 | `js/core/` | Helpers every page uses: `utils` (`CL.h` builds elements, `CL.clamp`…), `api` (every call to a server), `store` (all the browser keeps: designs, draft, settings), `ui` (toasts, dialogs), `nav`, `icons`, `slide-pill` (the sliding highlight in switches), `community` (Archive uploads), `config` | i18n |
 | `js/data/` | Fixed data: containers and their print areas, models, Archive templates, fonts, Pantone colours | core |
 | `js/render/` | Pictures of a design: `lipstick-svg` (the 2D drawing), `preview3d` (live 3D), `hq-render` (studio render, Archive recipe), `exporter` (PNG, JPG, SVG, PDF), `box` (the paper box: die, artwork, print file, 3D box), `logo-vector` (redraws a logo as vectors) | data |
-| `js/components/` | `pantone-picker` (colour list, copy and bookmark buttons), `glass-rim` (the moving light round the glass panes), `shape-carousel` (the twelve shapes as a row of photos: the Design page and step 01 of the Studio), `flight` (the lipstick carried between its Archive card and the Studio), `footer` | data |
+| `js/components/` | `pantone-picker` (colour list, copy and bookmark buttons), `shape-carousel` (the twelve shapes as a row of photos: the Design page and step 01 of the Studio), `flight` (the lipstick carried between its Archive card and the Studio), `footer` | data |
 | `js/studio/` | Parts of the Studio that stand on their own: `fit` (sizes and places of text and logos in the print area), `fields` (number boxes, sliders), `box-stage` (the sheet that folds into the box), `box-panel` (its controls), `shape-photos` (step 01: takes the photos of the row), `first-paint` (draws each kind of thing once ahead, for a new browser), `leave-dialog`, `tour` | core, data |
 | `js/pages/` | One file per page; each sets `CL.pages.<name> = { render(container, ctx) }` and `render` returns a clean-up function | everything above |
 | `js/app.js` | Router (`ROUTES`), page change, header | pages |
@@ -105,17 +105,14 @@ the geometry of a layer (largest size that fits, Small/Medium/Large, Top/Middle/
 - **A file is lettered in the page's own faces or not made.** `CL.exporter.fontCSS` throws when a font cannot be fetched;
   the export says so. What is only looked at (3D, render, box) catches it and draws a stand-in.
 - **Comments** say why, not what: what the visitor sees, and what would go wrong otherwise.
-- **The home film** has three copies in `assets/video/`: `hero-720.mp4` (portrait phones, a cut of
-  the middle), `hero-1280.mp4` and `hero.mp4` (2048, very wide screens), each with a poster of its
-  first frame. A new film needs all of them again, made the same way (the first frame as poster).
 - **Designs are not trusted.** A design is drawn by writing SVG markup as text, and designs come back
   from storage and from other people (the community Archive). Every design read from either goes
   through `CL.safeDesign` (`js/core/design-safe.js`) first: `CL.store` and `CL.community` do this, so
   a new way of loading designs must too. The community worker cleans designs by the same rules.
 - **Content Security Policy** (the `<meta http-equiv>` at the top of `index.html`). Only the site's
   own scripts run: no `onclick="…"` attributes and no inline `<script>`, apart from the first one
-  in `<head>`, allowed by its sha256 (it sets the theme before the first paint and, on Home only, asks
-  for the film's poster). Change that script and the hash must change with it:
+  in `<head>`, allowed by its sha256 (it sets the theme before the first paint and
+  marks a computer without a graphics card). Change that script and the hash must change with it:
   `printf '%s' "<the script's text>" | openssl dgst -sha256 -binary | base64`. A worker on an address
   other than `*.workers.dev` must be added to `connect-src`.
 

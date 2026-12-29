@@ -13,13 +13,6 @@
       address: "Address: {v}", bizNo: "Business registration number: {v}",
       studio: 'Studio',
     },
-    home: {
-      alt1: "Lip gloss jars on a coffee table in a sunlit living room",
-      alt2: "Two eyeshadow palettes in clear cases",
-      alt3: "Oversized lip gloss jar in a warm, sunlit room",
-      alt4: "Lip gloss jar suspended between two rock forms",
-      worksLabel: "COSLAB studio",
-    },
     surface: {
       clearSolid: 'Clear fade', clear: 'Clear · tint inside', shimmer: 'Shimmer layers', solid: 'Solid', solidGradient: 'Two-color gradient', clearGradient: 'Gradient on clear', metal: 'Metal',
     },

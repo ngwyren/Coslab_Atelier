@@ -55,7 +55,6 @@ for (const dn of ['web', 'iphone', 'ipad']) for (const theme of ['light', 'dark'
   try {
     await p.goto(`${BASE}/`); await p.waitForFunction(() => window.CL && CL.store); await p.waitForTimeout(1500);
     await snap('home');
-    await go('#/about'); await snap('about');
     await go('#/gallery'); await snap('gallery');
     if (await click('.gallery-tab >> nth=1')) await snap('gallery-community');
     await click('.gallery-tab >> nth=0');

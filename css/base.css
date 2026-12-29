@@ -571,12 +571,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
 }
 @media (prefers-reduced-motion: reduce) { .slide-pill { transition: opacity 0.1s linear; } }
 
-/* What keeps moving (the home film) is not cross-faded: the frozen picture of the old page slid apart from the
-   moving new one and left a ghost. It switches at once instead. */
-.lp-hero-film { view-transition-name: hero-film; }
-::view-transition-old(hero-film) { display: none; }
-::view-transition-new(hero-film) { animation: none; }
-
 /* ---- A computer without a graphics card (html.is-lite, set in index.html) ----
    The browser draws everything with the CPU there. Blur behind bars and panels is worked out again on
    every frame of scrolling, video or dragging, which makes the whole site lag, so it is off; the

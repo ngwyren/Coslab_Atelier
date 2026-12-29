@@ -43,13 +43,6 @@
       address: "Địa chỉ: {v}", bizNo: "Mã số doanh nghiệp: {v}",
       studio: 'Studio',
     },
-    home: {
-      alt1: "Hũ son bóng trên bàn cà phê trong phòng khách ngập nắng",
-      alt2: "Hai bảng phấn mắt trong hộp trong suốt",
-      alt3: "Hũ son bóng cỡ lớn trong căn phòng ấm áp đầy nắng",
-      alt4: "Hũ son bóng lơ lửng giữa hai khối đá",
-      worksLabel: "Studio COSLAB",
-    },
     surface: {
       clearSolid: 'Trong, nhạt dần', clear: 'Trong suốt · son bên trong', shimmer: 'Nhiều lớp lấp lánh', solid: 'Trơn', solidGradient: 'Gradient 2 màu', clearGradient: 'Gradient trên nền trong', metal: 'Kim loại',
     },

@@ -4,6 +4,7 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 29/12: rà soát toàn bộ mã
 
+- **29/12** Trang Home tối giản: bỏ phim, bốn ảnh lớn và nút kính, chỉ còn tên COSLAB ATELIER, một nút và chân trang. Ảnh hiện khi gửi link cũng chỉ có tên. Web nhẹ đi khoảng 29 MB.
 - **29/12** Cây son đã sửa màu, chữ, dáng hay đang xem 3D cũng bay về đúng thẻ của nó, không còn mờ dần rồi để thẻ trống. Cây vuông đáp xuống không còn viền đôi.
 - **29/12** Hết bóng ma giữa Archive và Studio: tấm thẻ mở ra thành phòng Studio, lúc về thì phòng thu lại đúng vào thẻ, không còn hai trang mờ lẫn vào nhau.
   Lớp kính trên thẻ trượt xuống trước mặt cây son. Mọi thẻ như nhau: son, hộp, bộ, Community.

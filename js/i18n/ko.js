@@ -43,13 +43,6 @@
       address: "주소: {v}", bizNo: "사업자등록번호: {v}",
       studio: '스튜디오',
     },
-    home: {
-      alt1: "햇살 가득한 거실 커피 테이블 위의 립글로스 용기",
-      alt2: "투명 케이스에 담긴 아이섀도 팔레트 두 개",
-      alt3: "따뜻한 햇살이 드는 방 안의 대형 립글로스 용기",
-      alt4: "두 개의 암석 사이에 떠 있는 립글로스 용기",
-      worksLabel: "COSLAB 스튜디오",
-    },
     surface: {
       clearSolid: '투명 페이드', clear: '투명 · 내용물 컬러', shimmer: '다층 글리터', solid: '단색', solidGradient: '2색 그라데이션', clearGradient: '투명 그라데이션', metal: '메탈',
     },

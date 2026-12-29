@@ -43,13 +43,6 @@
       address: "Adresse : {v}", bizNo: "N° d’immatriculation : {v}",
       studio: 'Studio',
     },
-    home: {
-      alt1: "Pots de gloss sur une table basse dans un salon ensoleillé",
-      alt2: "Deux palettes de fards à paupières dans des boîtiers transparents",
-      alt3: "Pot de gloss géant dans une pièce chaude et ensoleillée",
-      alt4: "Pot de gloss suspendu entre deux formes rocheuses",
-      worksLabel: "Studio COSLAB",
-    },
     surface: {
       clearSolid: 'Transparent dégradé', clear: 'Transparent · teinte visible', shimmer: 'Paillettes multicouches', solid: 'Uni', solidGradient: 'Dégradé bicolore', clearGradient: 'Dégradé sur transparent', metal: 'Métal',
     },

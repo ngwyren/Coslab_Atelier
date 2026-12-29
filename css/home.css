@@ -1,203 +1,44 @@
 /* ==========================================================
-   COSLAB — Home (landing) page
-   Typographic hero, full-bleed renders; the Design page's one screen.
+   COSLAB — Home (landing) page: the name and one button on plain ground; the Design page's one screen.
    ========================================================== */
 
-/* ---------- 1. Hero: fitted wordmark + quiet info row ---------- */
+/* fills the first screen exactly, its two lines in the middle; the footer comes on scroll */
 .lp-hero {
   display: flex;
   flex-direction: column;
-  justify-content: center; /* wordmark + action sit in the vertical middle */
-  /* fills the first screen exactly, so the renders only appear on scroll */
+  align-items: center;
+  justify-content: center;
+  gap: clamp(22px, 2vw, 32px);
   min-height: calc(100vh - var(--header-h));
   min-height: calc(100svh - var(--header-h));
   padding-block: clamp(28px, 4vw, 56px);
-  overflow: hidden;
 }
-.lp-hero-grid { display: flex; flex-direction: column; gap: clamp(14px, 1.5vw, 22px); }
 .lp-title {
   margin: 0;
-  align-self: center;
-  font-size: clamp(32px, 4.6vw, 96px); /* JS refines this to a share of the width */
+  font-size: max(32px, (100vw - 2 * var(--gutter)) * 0.0523); /* 42% of the page's width */
   font-weight: 600;
   line-height: 0.9;
   letter-spacing: -0.025em;
   word-spacing: 0.06em; /* a clear gap between COSLAB and ATELIER */
   /* the trailing tracking after R and the C's side bearing push the ink slightly right of the box
-     centre; em-based, so it follows the size fitTitle sets (phones reset it below) */
+     centre; em-based, so it follows the size (phones reset it below) */
   translate: -0.02em 0;
   font-kerning: none; /* spacing below is measured without kerning */
   white-space: nowrap;
-  width: max-content;
-  animation: lpRise var(--dur-editorial) var(--ease) both;
+  animation: lpRise var(--dur-editorial) var(--ease) backwards;
 }
-/* Action row: a quiet hairline pill centred under the wordmark */
-.lp-hero-note {
-  display: flex;
-  justify-content: center;
-  width: 100%;
-  margin-top: 0;
-  animation: lpRise var(--dur-editorial) var(--ease) 0.1s both;
-}
-.lp-hero-cta {
-  /* a .btn: its label and the 11px arrow sit by the pill geometry in base.css; the gap is that
-     less the tracking the uppercase label already leaves after its last letter */
-  --h: 34px;
-  --px: 18px;
-  --icon: 11px;
-  gap: 12.5px;
-  gap: calc(max((var(--h) - var(--icon)) / 2, var(--px) - (1lh - 1cap) / 2) - 0.14em);
-  border: 1px solid rgba(128, 128, 128, 0.35);
-  border: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
-  background: transparent;
-  color: var(--text);
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  /* transform too: a .btn squeezes when pressed (editor.css), and it should not snap */
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform 0.28s var(--ease-ps5);
-}
-.lp-hero-cta svg { width: 11px; height: 11px; transition: transform var(--dur-fast) var(--ease); }
-@media (hover: hover) { .lp-hero-cta:hover { background: var(--text); color: var(--bg); border-color: var(--text); box-shadow: none; } }
-@media (hover: hover) { .lp-hero-cta:hover svg { transform: translateX(3px); } }
+/* Extra room after L so its foot never touches the following A (LA is the only colliding pair) */
+.lp-kern-l { letter-spacing: 0.01em; }
+.lp-start { animation: lpRise var(--dur-editorial) var(--ease) 0.1s backwards; }
+@keyframes lpRise { from { opacity: 0.004; transform: translateY(18px); } } /* 0.004: drawn before it is seen (base.css, faceWait) */
 
-/* Full-screen film behind the hero: covers the first screen, light type on top */
-.lp-hero.has-film { position: relative; isolation: isolate; background: #000; margin-bottom: 6px; } /* same gutter as the works grid */
-.lp-hero-film {
-  position: absolute; inset: 0; z-index: -1;
-  width: 100%; height: 100%;
-  object-fit: cover;
-  pointer-events: none;
-}
-.lp-hero.has-film::after { /* a soft veil so the wordmark always reads over the film */
-  content: ''; position: absolute; inset: 0; z-index: -1;
-  background: radial-gradient(ellipse at center, rgba(0,0,0,0.28), rgba(0,0,0,0.05) 70%);
-  pointer-events: none;
-}
-.lp-hero.has-film .lp-title { color: #fff; }
-/* Over the film the action is liquid glass, drawn as the Skills map draws its panes: a clear pane that blurs
-   and brightens the film behind it, a thin bright rim that catches the light at the top and fades along the
-   sides, a soft glow just inside the edge, and pockets of light travelling round the rim (the canvas from
-   CL.glassRim, js/components/glass-rim.js), which also bends the film through the glass like a lens. It answers the hand: a light follows the pointer (--mx/--my, set
-   in home.js) and a press swells the glass with a small spring instead of the usual squeeze */
-.lp-hero.has-film .lp-hero-cta {
-  isolation: isolate;
-  color: #fff;
-  border-color: transparent;
-  background: linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.08));
-  -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(1.06);
-          backdrop-filter: blur(18px) saturate(190%) brightness(1.06);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.9),        /* lit top lip */
-    inset 0 -1px 0 rgba(255,255,255,0.4),       /* fainter bottom lip */
-    inset 0 0 12px rgba(255,255,255,0.32),      /* glow just inside the edge */
-    inset 0 -6px 12px -8px rgba(0,0,0,0.12),
-    0 8px 28px -6px rgba(0,0,0,0.3);            /* lifts it off the film */
-  text-shadow: 0 1px 3px rgba(0,0,0,0.22);
-  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), background var(--dur-fast) var(--ease), box-shadow 0.3s var(--ease);
-}
-.lp-hero.has-film .lp-hero-cta::before { /* a soft light: resting at the top left, under the pointer once it is over */
-  content: ''; position: absolute; inset: 0; z-index: -1;
-  border-radius: inherit;
-  background: radial-gradient(110px circle at var(--mx, 20%) var(--my, 0%), rgba(255,255,255,0.4), rgba(255,255,255,0) 70%);
-  opacity: 0.7;
-  transition: opacity 0.3s var(--ease);
-  pointer-events: none;
-}
-.lp-hero.has-film .lp-hero-cta::after { /* the rim: a 1px ring, bright at the top, fading along the sides */
-  content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px;
-  background: linear-gradient(160deg, rgba(255,255,255,0.95), rgba(255,255,255,0.35) 35%, rgba(255,255,255,0.15) 65%, rgba(255,255,255,0.6));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-          mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  pointer-events: none;
-}
-.lp-hero-cta .glass-rim { /* the glass drawn on the GPU (film through the lens, light round the rim), under the label */
-  position: absolute; inset: 0; z-index: -2;
-  width: 100%; height: 100%;
-  border-radius: inherit;
-  pointer-events: none;
-  /* it melts in once its first frame is drawn (a first visit: the graphics card takes a moment to make it) */
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-.lp-hero-cta .glass-rim.is-on { opacity: 1; }
-@media (hover: hover) { .lp-hero.has-film .lp-hero-cta:hover {
-  color: #fff;
-  border-color: transparent;
-  background: linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0.12));
-} }
-.lp-hero.has-film .lp-hero-cta:hover::before,
-.lp-hero.has-film .lp-hero-cta:active::before { opacity: 1; }
-/* pressed: the light under the pointer comes up (::before above); the button does not grow, so its
-   words stay where they are */
-/* While the GPU draws the film through the glass, the CSS blur and fill under it would be wasted work */
-.lp-hero.has-film .lp-hero-cta.has-lens,
-.lp-hero.has-film .lp-hero-cta.has-lens:hover { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
-/* No backdrop blur (old browsers): a darker tint keeps the white label readable */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .lp-hero.has-film .lp-hero-cta { background: rgba(30,28,26,0.45); }
-}
-
-/* Extra room after L so its foot never touches the following A (LA is the only colliding pair) */.lp-kern-l{ letter-spacing: 0.01em; }
-@keyframes lpRise { from { opacity: 0.004; transform: translateY(18px); } to { opacity: 1; transform: none; } } /* 0.004: drawn before it is seen (base.css, faceWait) */
-
-/* Phones: stack the two words and put a smaller action in the middle */
+/* Phones: the two words one above the other */
 @media (max-width: 640px) {
-  .lp-title { text-align: center; line-height: 0.9; translate: none; }
+  .lp-title { font-size: max(32px, (100vw - 2 * var(--gutter)) * 0.136); text-align: center; translate: none; }
   .lp-title-word { display: block; }
-  .lp-hero-note { margin-top: 4px; }
-  .lp-hero-cta { --h: 32px; --px: 16px; font-size: 10px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lp-title, .lp-hero-note { animation: none !important; }
-}
-
-/* ---------- 2. Works grid: edge to edge, tight gutters, images only ---------- */
-/* #/works lands below the sticky header, with a little air */
-#worksSection { scroll-margin-top: calc(var(--header-h) + 16px); }
-.lp-works {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 0; /* edge to edge */
-}
-.lp-works-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.lp-works-row.is-full { grid-template-columns: 1fr; }
-.lp-work {
-  position: relative;
-  margin: 0;
-  overflow: hidden;
-  aspect-ratio: 1 / 1.08;
-  background: transparent; /* nothing shows until the image itself fades in */
-}
-/* full-width rows: always 100% wide; height follows 16:9 but never taller than the screen
-   (aspect-ratio + max-height would shrink the width on wide screens) */
-.lp-works-row.is-full .lp-work { aspect-ratio: auto; width: 100%; height: min(56.25vw, 94vh); }
-.lp-work img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scale(1.06);
-  opacity: 0.001;
-  transition: transform 1.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.9s ease;
-}
-.lp-work.is-in img { transform: scale(1); opacity: 1; }
-@media (hover: hover) { .lp-work:hover img { transform: scale(1.025); } }
-
-@media (max-width: 640px) {
-  .lp-works { gap: 4px; }
-  .lp-hero.has-film { margin-bottom: 4px; }
-  .lp-works-row { grid-template-columns: 1fr; gap: 4px; }
-  .lp-works-row.is-full .lp-work { height: 75vw; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lp-work img { transform: none; opacity: 1; transition: none; }
+  .lp-title, .lp-start { animation: none; }
 }
 
 /* ---------- Design route: the row of photos (css/editor.css, .shape-*) on one screen ---------- */
@@ -220,6 +61,3 @@
 }
 /* the wheel turns the row, so there is nothing to scroll to */
 #app:has(.design-pick) + .site-footer { display: none; }
-
-/* the glass button sits on the film: the page's dark focus ring would vanish there */
-.lp-hero.has-film .lp-hero-cta:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
