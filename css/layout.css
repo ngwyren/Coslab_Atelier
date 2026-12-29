@@ -387,8 +387,10 @@ a.is-rolled > .roll .roll-ch > span + span, a:focus-visible > .roll .roll-ch > s
 .flight-room > .flight-paper { inset: 0; background: #efedea; opacity: 0; will-change: opacity; } /* as the pictures' backdrop */
 .sc-card.is-open.flight-lid { position: fixed; z-index: 71; margin: 0; border: 0; background: none; pointer-events: none; transform: none; transition: none; }
 .flight { position: fixed; z-index: 70; pointer-events: none; transform-origin: 0 0; will-change: transform, opacity; }
-.flight-flat, .flight-art, .flight-photo { position: absolute; inset: 0; }
-.flight-art { transform-origin: 0 0; }
+.flight-part, .flight-part > div, .flight-flat, .flight-art, .flight-photo { position: absolute; inset: 0; }
+.flight-part { overflow: hidden; }
+.flight-part canvas { position: absolute; max-width: none; }
+.flight-flat, .flight-art { transform-origin: 0 0; }
 :is(.flight-flat, .flight-art) > svg { display: block; }
 .flight-photo { will-change: opacity; }
 .flight-photo > img { position: absolute; max-width: none; }

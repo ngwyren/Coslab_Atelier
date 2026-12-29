@@ -62,8 +62,13 @@ file nào làm gì nằm ở `architecture.md`.
 - Ảnh tan vào bằng `animate`, không dùng CSS transition: `content-visibility` giữ transition lại đến lúc cuộn tới.
 - Mở thẻ lần đầu được tập trước bằng một bản sao gần như trong suốt (`rehearseOpen`).
 - **Cây son bay giữa thẻ và Studio** (`js/components/flight.js`): cả đường chỉ có một cây. Lúc rời chỗ nó là đúng thứ đang có ở đó (ảnh trong thẻ cắt theo
-  viền vỏ, hay hình 2D của Studio), đổi sang thứ kia trong 0,17 giây lúc bay nhanh nhất. Hai hình trùng viền vì ảnh Archive chụp theo một khuôn
+  viền vỏ trong ảnh, hay hình 2D của Studio), đổi sang thứ kia trong 0,14 giây giữa đường. Hai hình trùng chỗ vì ảnh Archive chụp theo một khuôn
   (`FILL`, `LIFT`): đổi khuôn chụp thì đổi hai số đó. Cây trong thẻ phải biến mất trước khi cây kia nhúc nhích (`WAIT`).
+- **Viền vỏ trong ảnh không phải viền của hình 2D**: ảnh chụp hơi nghiêng nên cây vuông lộ thêm một mặt, rộng hơn khoảng 20%. Viền thật của từng dáng nằm ở
+  `seen` (`js/data/containers.js`). Lúc hai hình đổi cho nhau thì hình 2D rộng đúng bằng ảnh (`swollen`), phần góc thừa ra ngoài viền (`rest`) mờ cùng lúc
+  với ảnh, rồi hình 2D mới tự co về dáng của nó. Cắt ảnh theo viền 2D thì lúc đáp có một viền thứ hai hiện lên quanh cây vuông.
+- Về mà cây son khác ảnh trong thẻ (đã sửa, đổi dáng, hay đang xem 3D) thì không hòa hai hình: một đường ngang chạy từ đáy lên đỉnh, dưới đường là ảnh, trên
+  đường là cây đang có (`line` trong `turn`). Ở 3D thì cây được chụp ra khỏi khung (`Preview3D.lift`), khung chỉ còn cái bóng.
 - Ảnh chụp hơi nghiêng nên chữ trong ảnh lệch phải so với hình 2D. Chữ là một lớp riêng (`.flight-art`): lúc ảnh nhường chỗ nó nằm đúng chỗ chữ của ảnh
   (`asInPhoto`, tính từ máy ảnh trong `aimShot`), rồi mới lướt về chỗ của mình. Đổi góc chụp thì đổi `YAW`, `RISE`.
 - Dưới cây son, tấm thẻ mở ra thành căn phòng Studio trống (`emptyRoom`: nền, thanh trên, bảng bên, phẳng) và lúc về thì phòng thu lại đúng vào thẻ (`swing`).
@@ -74,7 +79,7 @@ file nào làm gì nằm ở `architecture.md`.
   Khung bay nằm sẵn ở chỗ đáp và chỉ `transform` lúc đang bay, nên tới nơi chữ không nhích. Về tới Archive thì thẻ trong tầm mắt đứng sẵn, không trồi lên lại.
 - Khung 3D của Studio chỉ dựng sau khi cây son đã đáp (`CL.flight.landed`): dựng nó làm cả trang đứng lại.
 - Mở thẻ thì những kiểu hình chỉ Studio mới có được vẽ trước, gần như trong suốt (`studioKinds`), để lần đầu vào không khựng.
-- Chỉ bay về khi thiết kế còn nguyên như lúc mở và đang ở 2D. Hộp giấy (Studio mở ra tờ trải phẳng) và Community thì chỉ có tấm thẻ mở ra và thu lại.
+- Hộp giấy (Studio mở ra tờ trải phẳng), Community, và lúc rời Studio ở bước Shape hay Box thì chỉ có tấm thẻ mở ra và thu lại, không có cây son bay.
 - `CL.goBack` (`app.js`): nút ← của Studio là Back thật khi trang trước đúng là trang đã mở nó, nên thẻ và chỗ cuộn còn nguyên.
 - Tên file ảnh: `<id>.webp` là son, `<id>-box` là hộp, `<id>-set` là cả bộ. Bản 4K nằm ở `assets/archive/4k/`; mẫu chưa có 4K thì tải
   bản thường.

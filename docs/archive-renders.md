@@ -11,6 +11,8 @@ to each other.
   from the top as from the name bar on the card, and every container stands on the same line. The
   pictures made before 23-12-2026 (0.68, 0.08) were brought to this frame by drawing them at 86%
 - `size`: the container's height divided by the tallest container's height
+- another framing, camera or container: `seen` in `js/data/containers.js`, each container's outline in these pictures, is
+  to be traced again (the 3D view through `aimShot`, the container itself made smaller, not the picture of it)
 - backdrop and studio: left to the renderer, which picks one of four sets from the product's own
   colours (`SETS` in `js/render/hq-render.js`): white for dark products, ivory for yellow and
   orange ones and for all-clear ones, soft yellow cream for pinks, reds and purples, and a deeper

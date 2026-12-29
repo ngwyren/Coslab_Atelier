@@ -526,6 +526,17 @@
         const stage = CL.flight.stage = {
           svg: () => (activeView === '2d' && !boxShown() && !noPanel() && !canvasContainer.matches('.is-turning, .is-passing, .is-flying, .is-away')
             ? canvasContainer.querySelector('#canvasSvgHolder .canvas-svg-root:not(.canvas-ghost)') : null),
+          lift: () => {
+            if (!stands() || noPanel()) return null;
+            const lifted = preview3DInstance.lift();
+            if (!lifted) return null;
+            const L = CL.models.layout(design.model), S = CL.models.SCENE, { pic, box, foot, top } = lifted, at = preview3DInstance.container.getBoundingClientRect();
+            const k = (foot.y - top.y) / (L.baseShell.y + L.baseShell.h - L.capShell.y), rect = new DOMRect(at.left + foot.x - S.cx * k, at.top + foot.y - (L.baseShell.y + L.baseShell.h) * k, S.w * k, S.h * k);
+            const x = at.left - rect.left, y = at.top - rect.top;
+            Object.assign(pic.style, { left: x + 'px', top: y + 'px', width: at.width + 'px', height: at.height + 'px', transformOrigin: `${-x}px ${-y}px` });
+            return { pic, rect, box: Object.assign(box, { x: x + box.x, y: y + box.y }) };
+          },
+          design: () => design,
           look: () => snap(design),
         };
 
