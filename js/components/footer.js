@@ -21,9 +21,8 @@
     const word = name.textContent;
     name.replaceChildren(...[...word].map((c, i) => {
       const s = document.createElement('span');
-      s.textContent = c === ' ' ? '\u00a0' : c;
+      s.textContent = c;
       s.style.setProperty('--i', i);
-      if (word.slice(i - 1, i + 1) === 'AT') s.className = 'is-near';
       return s;
     }));
   }

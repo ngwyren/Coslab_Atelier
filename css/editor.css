@@ -13,9 +13,9 @@
   --fg-text: #111111;
   --fg-text-2: #4b4b52;
   --fg-muted: #71717a;
-  --fg-accent: #0d99ff;
-  --fg-accent-soft: rgba(13, 153, 255, 0.14);
-  /* a darker accent for focus rings: #0d99ff is only 2.99:1 on white, this stays above 3:1 on every panel */
+  --fg-accent: var(--fg-text); /* what is in hand: a field, a handle (on the lipstick itself its frame is blue, to be seen on any colour) */
+  --fg-accent-soft: rgb(127 127 127 / 0.2);
+  /* the keyboard's focus rings: above 3:1 on every panel */
   --fg-focus: #0077d6;
 
   display: flex;
@@ -147,14 +147,14 @@
   color: var(--fg-text-2);
   transition: color 0.2s var(--ease-framer), background-color 0.2s var(--ease-framer);
 }
-/* finished step: blue circle with a drawn, centred tick (::before below) */
+/* finished step: a full circle with a drawn, centred tick (::before below) */
 .studio-step-pill.is-done .step-num {
   position: relative;
   font-size: 0;
   background: var(--second);
   color: var(--on-second);
 }
-/* the step that is open: its number in blue */
+/* the step that is open: its number in a full one too */
 .studio-step-pill.is-active .step-num {
   background: var(--second);
   color: var(--on-second);
@@ -680,7 +680,7 @@
 }
 @media (hover: hover) { .studio-upload-dropzone:hover {
   border-color: var(--fg-accent);
-  background: rgba(13, 153, 255, 0.04);
+  background: var(--fg-field-hover);
 } }
 .upload-icon-circle {
   width: 42px;
@@ -1205,7 +1205,8 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   content: '';
   position: absolute;
   inset: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 12.4l3.4 3.4L17 8.8'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 12.4l3.4 3.4L17 8.8'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 
 /* Fewer words: code shown quietly */

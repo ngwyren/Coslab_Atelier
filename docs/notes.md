@@ -100,7 +100,7 @@ file nào làm gì nằm ở `architecture.md`.
 - **Hoàn tác** mà chỉ đổi chỗ thì lớp trượt về (`glideLayers`), đổi màu hay font thì mờ chuyển.
 - **Mọi thanh chọn một kiểu:** nền xám `--track`, viên trắng trượt, chữ đang chọn đậm bằng nét viền `--lit` nên không xê dịch. Thanh mới
   không cần tô màu riêng ("One look for every switch" trong `base.css`).
-- **Nút:** phụ và chính màu xanh dương (`--second`), Don't save và xóa màu đỏ, không có nút viền mảnh.
+- **Nút:** phụ và chính màu đen, nền tối thì trắng (`--second`), Don't save và xóa màu đỏ, không có nút viền mảnh.
 
 ## Studio, bước Shape
 

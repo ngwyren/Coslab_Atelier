@@ -142,7 +142,7 @@ html:not(.has-mq) .footer-name { animation: faceWait 4s step-end; }
 /* a destructive answer (delete): the danger colour, so it never looks like the safe choice */
 .btn-danger { background: #d42a37; color: #fff; } /* 5:1, light and dark */
 @media (hover: hover) { .btn-danger:hover { background: #d42a37; filter: brightness(1.08); box-shadow: 0 8px 24px -6px var(--danger-soft); } }
-/* blue: the Studio's buttons (Save, Export, Next, Back) and second buttons elsewhere; a filled shape, no outline */
+/* the Studio's buttons (Save, Export, Next, Back) and second buttons elsewhere; a filled shape, no outline */
 .btn-second {
   background: var(--second);
   color: var(--on-second);
@@ -511,7 +511,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
 .ex-formats { display: grid; gap: 8px; }
 .ex-formats button { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px; border: 1.5px solid var(--border); border-radius: 12px; text-align: start; }
 @media (hover: hover) { .ex-formats button:hover { background: var(--surface-2); } }
-.ex-formats button.is-active { border-color: #111; background: var(--surface-2); }
+.ex-formats button.is-active { border-color: var(--text); background: var(--surface-2); }
 .ex-formats i { display: inline-flex; }
 .ex-formats i svg { width: 18px; height: 18px; }
 .ex-formats span { display: flex; flex-direction: column; min-width: 0; }

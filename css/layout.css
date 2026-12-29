@@ -60,7 +60,6 @@ body.nav-open { overflow: hidden; }
 .nav-open .site-menu::before { opacity: 1; }
 /* gone to another page: the whole window is the menu's, its chosen word alone in full, until that page is there */
 .nav-going .site-menu::before { background: var(--bg); }
-.nav-going .site-menu a:not([aria-current]) { opacity: 0.35; }
 /* the sheet comes down while what is on it stands still (it goes up by as much), as a blind being drawn */
 .site-menu-sheet { position: relative; max-height: calc(100dvh - var(--header-h)); overflow: hidden auto; overscroll-behavior: contain; background: var(--bg); transform: translateY(-100%); }
 .site-menu-list { padding-bottom: clamp(20px, 2.4vw, 44px); transform: translateY(100%); }
@@ -74,7 +73,8 @@ body.nav-open { overflow: hidden; }
   transition: opacity 0.3s ease, color 0.3s ease;
 }
 @media (min-width: 961px) { .site-menu a:last-of-type { border-bottom: 0; } } /* below that the languages follow */
-.site-menu a[aria-current] { color: var(--second-ink); }
+/* the page on show stands in full, the others fainter (as the Archive's titles) */
+.site-menu-list:has(a[aria-current]) a:not([aria-current], :hover) { color: var(--muted-2); }
 @media (hover: hover) { .site-menu-list:has(a:hover) a:not(:hover) { opacity: 0.35; } }
 .site-menu a::after { /* an arrow */
   content: ''; flex: none; width: 0.5em; height: 0.5em; background: currentColor;
@@ -147,18 +147,17 @@ body.nav-open { overflow: hidden; }
 }
 .site-footer a { color: inherit; }
 .site-footer address { font-style: normal; }
-.footer-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px; font-size: clamp(17px, 1.4vw, 22px); line-height: 1.5; }
+.footer-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--gutter); font-size: clamp(17px, 1.4vw, 22px); line-height: 1.5; }
 .footer-cols > :not([data-info]) { display: flex; flex-direction: column; align-items: flex-start; }
 .footer-cols > [data-info] { max-width: 20em; text-wrap: pretty; }
 .footer-line { display: flex; justify-content: space-between; gap: 6px 24px; margin: clamp(40px, 5vw, 84px) 0 clamp(14px, 1.4vw, 26px); padding-top: 14px; border-top: 1px solid rgb(127 127 127 / 0.32); font-size: 12px; color: var(--muted); }
-/* its ink runs from gutter to gutter: 7.25em wide, 0.0589em in from where the C starts (Inter, measured); 0.85 holds the round letters whole */
+/* its ink runs from gutter to gutter: 5.93em wide, 0.06em in from where the C starts (Inter, measured); 0.85 holds the round letters whole */
 .footer-name {
-  overflow: clip; direction: ltr; -webkit-user-select: none; user-select: none; white-space: nowrap;
-  font: 400 calc((100vw - 2 * var(--gutter)) / 7.25)/0.85 'Inter', var(--font-ui); /* browsers without cqi */
-  font: 400 calc(100cqi / 7.25)/0.85 'Inter', var(--font-ui); letter-spacing: -0.07em; word-spacing: 0.1em; margin: 0 -1em -0.068em -0.0589em; /* the letters stand as far from the page's end as from its sides */
+  overflow: clip; direction: ltr; -webkit-user-select: none; user-select: none; white-space: pre; /* its space is a letter too (footer.js) */
+  font: 400 calc((100vw - 2 * var(--gutter)) / 5.93)/0.85 'Inter', var(--font-ui); /* browsers without cqi */
+  font: 400 calc(100cqi / 5.93)/0.85 'Inter', var(--font-ui); letter-spacing: -0.045em; margin: 0 -1em -0.061em -0.06em; /* the letters stand as far from the page's end as from its sides */
 }
 .footer-name span { display: inline-block; transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 24ms); }
-.footer-name .is-near { margin-inline-start: -0.085em; } /* the T under the arm of the A, as the face has it */
 /* its letters come up one after the other the first time it is seen (footer.js) */
 .site-footer.is-waiting .footer-name span { transform: translateY(104%); }
 

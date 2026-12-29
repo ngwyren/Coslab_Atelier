@@ -35,8 +35,8 @@ Mở `http://localhost:8000`. Không cần cài gì, không có bước build. M
 - Hộp giấy đơn giản, chuyển màu nhẹ, không ghi dung tích. Ảnh tham khảo chỉ lấy tinh thần, không vẽ giống.
 - Logo Cute chỉ có chữ, không tai, không mắt.
 - Ảnh trong hàng Shape trông như 3D ở bước Color, không bóng dưới chân.
-- Nút màu xanh dương, Don't save màu đỏ, không có nút viền mảnh.
-- Archive và Saved: ảnh vuông, góc vuông, to, sát nhau; tên nằm dưới ảnh. Liptint / Set / Box và tên thương hiệu ở góc trái là chữ trơn, không khung. Ảnh tràn sát hai mép màn hình, chữ đứng ở lề trang.
+- Nút màu đen (nền tối thì trắng), Don't save màu đỏ, không có nút viền mảnh.
+- Archive và Saved: ảnh vuông, góc vuông, to; khe giữa các ảnh bằng khe ở hai mép màn hình (`--gutter`). Dưới ảnh một hàng: tên, dấu +, ba dấu chấm (son, cả bộ, hộp). Tên thương hiệu ở góc trái là chữ trơn, viết "Coslab Atelier" ở mọi nơi.
 - Menu: một nút tròn, tấm giấy kéo xuống với chữ lớn, một kiểu cho mọi màn hình. Về Home bằng tên thương hiệu, menu không có mục Home.
 - Trang Home tối giản: tên, dòng giới thiệu và nút Let’s Create, sáu cây son (`PICKS` trong `js/pages/home.js`), vài đoạn chữ, chân trang. Không phim. Ảnh khi gửi link (`assets/og.jpg`) cũng chỉ có tên.
 

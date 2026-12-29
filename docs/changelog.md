@@ -4,11 +4,11 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 29/12: rà soát toàn bộ mã
 
+- **29/12** Mọi nút màu xanh thành đen (nền tối thì trắng), Don't save vẫn đỏ. Tên thương hiệu viết "Coslab Atelier" ở mọi nơi, kể cả ảnh khi gửi link.
+- **29/12** Home, Archive, Saved: khe giữa các ảnh bằng khe ở hai mép màn hình, chữ và ảnh chung một lề. Tên và ba dấu chấm (son, cả bộ, hộp) nằm một hàng; dấu + hai nét đều nhau.
 - **29/12** Menu mới, một kiểu cho mọi màn hình: một nút tròn ở góc phải, bấm thì tấm giấy kéo xuống từ thanh trên cùng với Archive, Design, Saved chữ lớn.
   Bấm một mục: tấm giấy che kín cho đến khi trang mới sẵn sàng rồi mới kéo lên, không còn lúc màn hình trống. Bỏ mục CosLab vì tên thương hiệu ở góc trái đã về Home.
 - **29/12** Home nói rõ đây là trang thiết kế son: một dòng giới thiệu, sáu cây son đẹp, vài đoạn chữ (7 ngôn ngữ). Bấm một cây là nó bay vào Studio, quay lại thì về đúng chỗ.
-  Nút Let’s Create đổ màu xanh từ dưới lên khi rê chuột.
-- **29/12** Ảnh ở Archive và Saved tràn sát hai mép màn hình; lề trang hẹp lại.
 - **29/12** Chân trang: chữ COSLAB ATELIER xuống sát đáy, cách đáy bằng lề hai bên; trang ngắn thì chân trang vẫn nằm ở đáy màn hình.
 - **29/12** Archive và Saved: ảnh vuông, góc vuông, to hơn (3 cột trên máy tính), tên nằm ngay dưới ảnh. Liptint / Set / Box còn ba chữ trơn.
   Góc trái trên cùng là tên Coslab Atelier chữ trơn, bấm vào về Home. Chữ COSLAB ATELIER ở Home rộng hết trang.

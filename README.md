@@ -1,4 +1,4 @@
-# COSLAB ATELIER
+# Coslab Atelier
 
 **Design your lip tint. We make it.**
 

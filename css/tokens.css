@@ -45,10 +45,9 @@
 
   /* Accents */
   --accent: #000000;
-  --second: #0b66f0; /* the second button beside the black one, blue in both themes */
-  --on-second: #fff; /* … and its words: 5:1 */
-  --second-ink: var(--second); /* words and lines in that blue on the page's ground (lighter in the dark theme) */
-  --second-deep: #0955cc; /* … under the pointer */
+  --second: var(--accent); /* the buttons of the Studio and the bar: black, as the first one (blue until 29/12/2026: #0b66f0, #fff, #0955cc) */
+  --on-second: var(--on-accent); /* … and their words */
+  --second-deep: #333; /* … under the pointer */
   --danger: #b42832; /* delete, wrong input: 6:1 on white */
   --danger-soft: rgb(200 50 60 / 0.14);
 
@@ -100,7 +99,7 @@
   --text: #f4f4f4;
   --text-2: #d6d6d6;
   --muted: #8f8f8f;
-  --second-ink: #5c9bff;
+  --second-deep: #d9d9d9;
   --danger: #ff8a92; /* 7:1 on the dark surfaces */
   --danger-soft: rgb(255 138 146 / 0.16);
   --muted-2: #555555;

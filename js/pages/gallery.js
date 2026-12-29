@@ -408,7 +408,7 @@
           };
           const shotBar = shots ? CL.h('div.sc-shots', { role: 'group', 'aria-label': title, onclick: (e) => e.stopPropagation() },
             ...pics.map(([k], i) =>
-              CL.h('button' + (i === SET ? '.is-active' : ''), { type: 'button', 'aria-pressed': String(i === SET), text: t(k), onclick: () => pickShot(i) }))) : null;
+              CL.h('button' + (i === SET ? '.is-active' : ''), { type: 'button', 'aria-pressed': String(i === SET), 'aria-label': t(k), title: t(k), onclick: () => pickShot(i) }))) : null;
 
           const toggle = CL.h('button.sc-toggle', {
             type: 'button',
@@ -474,9 +474,7 @@
                 )
               )
             ),
-            CL.h('div.sc-bar', null, CL.h('h2', { text: title }), author ? CL.h('p.sc-by', { text: author }) : null, toggle),
-            shotBar
-          );
+            CL.h('div.sc-bar', null, CL.h('h2', { text: title }), author ? CL.h('p.sc-by', { text: author }) : null, toggle, shotBar));
 
           // closed, the details are only faded and clipped: inert keeps their buttons out of the Tab order
           expand.inert = true;

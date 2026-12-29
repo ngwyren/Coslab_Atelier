@@ -34,8 +34,10 @@
           CL.go('#/editor');
         } }, CL.h('div.sc-media', null, CL.h('div.sc-tube', null, img)), CL.h('div.sc-bar', null, CL.h('h2', { text: name })));
         card._stand = () => CL.flight.stand(card, CL.templates.photo(id));
-        // the Studio is fetched as a press comes near, so it opens at once
+        // the Studio is fetched as a press comes near, so it opens at once; its letters' faces before that, once the pictures are in
         card.addEventListener('pointerenter', () => CL.loadStudio().catch(() => {}), { once: true });
+        const faces = () => (window.requestIdleCallback || setTimeout)(() => design.layers.forEach((l) => { if (l.type === 'text' && card.isConnected) CL.fonts.ready(l.text).catch(() => {}); }));
+        if (document.readyState === 'complete') faces(); else addEventListener('load', faces, { once: true });
         if (!img.complete) { // it comes softly over the paper it stands on
           img.style.opacity = 0;
           const here = () => { img.style.opacity = ''; if (!still) img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease' }); };
@@ -48,10 +50,8 @@
       container.appendChild(CL.h('div.page', null,
         CL.h('section.container.lp-hero', null,
           // Two words as separate spans: one line on desktop, stacked on phones (css/home.css)
-          CL.h('h1.lp-title', { 'aria-label': 'COSLAB ATELIER' },
-            // the L gets its own span: with tight tracking its foot would touch the next A
-            CL.h('span.lp-title-word', null, 'COS', CL.h('span.lp-kern-l', { text: 'L' }), 'AB'), ' ',
-            CL.h('span.lp-title-word', { text: 'ATELIER' })),
+          CL.h('h1.lp-title', null,
+            CL.h('span.lp-title-word', { text: 'Coslab' }), ' ', CL.h('span.lp-title-word', { text: 'Atelier' })),
           CL.h('div.lp-line', null,
             CL.h('p', null, words('span', 'what'), words('span', 'how')),
             CL.h('a.lp-start', { href: '#/design', 'aria-label': t('nav.start'), onclick: (e) => { if (!(e.ctrlKey || e.metaKey || e.shiftKey)) e.currentTarget.classList.add('is-on'); } },
