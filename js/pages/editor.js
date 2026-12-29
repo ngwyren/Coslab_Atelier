@@ -2895,7 +2895,7 @@
           let n = 0;
           rows.forEach((row, r) => {
             const at = wait + n++ * 34;
-            if (!row.classList.contains('board')) { row.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: at, easing: ease, fill: 'backwards' }); return; }
+            if (!row.classList.contains('board')) { row.style.willChange = 'transform'; /* css/base.css: no jump at the end */ row.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: at, easing: ease, fill: 'backwards' }); return; }
             seen[r].forEach((el, i) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, delay: at + ((i % ACROSS) + Math.floor(i / ACROSS) * 1.5) * 18, easing: ease, fill: 'backwards' }));
             n += 2;
           });

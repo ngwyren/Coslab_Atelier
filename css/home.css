@@ -52,7 +52,7 @@
   transform: translateY(61%);
 }
 .lp-start > span { display: grid; overflow: clip; }
-.lp-start > span > span { grid-area: 1 / 1; }
+.lp-start > span > span { grid-area: 1 / 1; will-change: transform; /* css/base.css: no jump at the end */ }
 .lp-start > span > span + span { color: var(--bg); transform: translateY(110%); }
 .lp-start::before, .lp-start > span > span { transition: transform 0.5s cubic-bezier(0.4, 0, 0, 1); }
 /* .is-on: pressed, while the page goes (a tap is too short to see it otherwise) */
@@ -72,7 +72,7 @@
 /* what can be done here: one large paragraph, then three small ones in the columns of the pictures and the footer */
 .lp-words { padding-block: clamp(72px, 9vw, 168px) clamp(40px, 5vw, 96px); letter-spacing: -0.02em; }
 .lp-words > p { max-width: 25em; font-size: clamp(24px, 3vw, 56px); font-weight: 500; line-height: 1.16; letter-spacing: -0.03em; text-wrap: pretty; }
-.lp-words dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px var(--gutter); margin: clamp(56px, 7vw, 128px) 0 0; font-size: clamp(16px, 1.25vw, 22px); line-height: 1.45; }
+.lp-words dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px var(--gutter); /* in line with the pictures */ margin: clamp(56px, 7vw, 128px) 0 0; font-size: clamp(16px, 1.25vw, 22px); line-height: 1.45; }
 .page :is(.lp-line, .lp-words):lang(ko) { word-break: keep-all; } /* Korean breaks between words */
 .lp-words dt { font-weight: 500; }
 .lp-words dd { max-width: 24em; margin: 0; color: var(--muted); text-wrap: pretty; }

@@ -1065,7 +1065,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .pp > summary { position: absolute; z-index: 1; top: 4px; inset-inline-end: 4px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; list-style: none; }
 .pp > summary::-webkit-details-marker { display: none; }
 .pp > summary i { width: 24px; height: 24px; border-radius: 50%; background: conic-gradient(#e4002b, #ffcd00, #00b140, #00a3e0, #753bbd, #e4002b); transition: transform 0.62s cubic-bezier(0.4, 0, 0.2, 1); }
-.pp > summary:focus-visible:not(.by-pointer) { outline: 2px solid var(--fg-focus); outline-offset: -2px; }
+.pp > summary:focus-visible { outline: 2px solid var(--fg-focus); outline-offset: -2px; }
 .pp[open]:not(.is-closing) > summary i { transform: rotate(180deg); }
 .pp-body { overflow: hidden; }
 /* (the drag ring stays inside the field, pantone-picker.js RING) */

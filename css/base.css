@@ -39,6 +39,8 @@ a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; }
 :focus-visible { outline: 1.5px solid var(--text); outline-offset: 2px; }
+/* the ring is for the keyboard: none while a mouse or a finger is at work, also where a script moves the focus (js/app.js) */
+.by-pointer :focus-visible:not(input, textarea) { outline: none !important; }
 ::selection { background: var(--text); color: var(--on-accent); }
 
 .container {
@@ -85,8 +87,10 @@ html:not(.has-face) :is(.site-header, #app, .site-footer) { animation: faceWait 
 html.face-in :is(.site-header, #app, .site-footer) { animation: faceIn 0.24s ease; }
 /* what plays as a page comes in is held at its first frame meanwhile, and is seen from its start */
 html:not(.has-face) #app *, #app.is-entering * { animation-play-state: paused !important; }
-/* the footer's big name, the same for its own face (Inter) */
-html:not(.has-mq) .footer-name { animation: faceWait 4s step-end; }
+/* A moving word is drawn on a layer of its own, which stands on whole pixels; if the layer goes as the motion ends, the word
+   is drawn between them again and is seen to jump by up to half a pixel. So the few words that move keep theirs. */
+:is(.lp-title, .lp-line, .footer-name span, .site-menu a > .roll, .sc-card.is-open :is(.sc-row, .sc-actions)) { will-change: transform; }
+@media (hover: hover) { .roll-ch > span { will-change: transform; } }
 /* first load only: route changes use #app's rise, language changes the view-transition blend */
 .is-routed .page { animation: none; will-change: auto; }
 
@@ -240,7 +244,6 @@ html:not(.has-mq) .footer-name { animation: faceWait 4s step-end; }
 /* Forms */
 .field { display: grid; gap: 6px; }
 .field > label, .label {
-  font-family: var(--font-mono);
   font-size: 11px;
   color: var(--muted);
   letter-spacing: 0.05em;
@@ -341,7 +344,6 @@ svg.ic {
   white-space: nowrap;
 }
 .lang-opt-code {
-  font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.05em;

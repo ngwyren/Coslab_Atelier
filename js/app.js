@@ -58,14 +58,6 @@
     };
     requestAnimationFrame(look);
   })]);
-  // the footer's big name has a face of its own (Inter, which comes late on purpose): it waits for it too
-  const inter = document.querySelector('link[data-async-css][href*="Inter"]');
-  const nameIn = () => html.classList.add('has-mq');
-  if (inter && faces) {
-    const ask = (again) => faces.load('400 80px Inter', 'Coslab Atelier').then((got) => { if (got.length || again) nameIn(); else setTimeout(() => ask(true), 300); }, nameIn);
-    if (inter.sheet) setTimeout(ask, 0); else inter.addEventListener('load', () => setTimeout(ask, 0), { once: true });
-    inter.addEventListener('error', nameIn, { once: true });
-  } else nameIn();
   // A picture of the site that did not come (a lost answer on a busy first visit) is asked for again,
   // a few times: it used to stay an empty card until the page was loaded again
   document.addEventListener('error', (e) => {
@@ -121,7 +113,7 @@
     'js/render/booth.js?v=5',
     'js/render/hq-render.js?v=192',
     'js/render/logo-vector.js?v=4',
-    'js/components/pantone-picker.js?v=27',
+    'js/components/pantone-picker.js?v=28',
     'js/studio/fields.js?v=2',
     'js/studio/leave-dialog.js?v=9',
     'js/studio/tour.js?v=4',
@@ -130,7 +122,7 @@
     'js/studio/shape-photos.js?v=17',
     'js/studio/box-stage.js?v=26',
     'js/studio/box-panel.js?v=22',
-    'js/pages/editor.js?v=237',
+    'js/pages/editor.js?v=238',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
@@ -521,6 +513,9 @@
       const done = () => CL.toast && CL.toast(tel ? t('ui.phoneCopied', { tel: text }) : t('ui.emailCopied', { mail: text }));
       if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, done); else done();
     }));
+    // the ring of what has the focus is for the keyboard (css/base.css)
+    document.addEventListener('pointerdown', () => html.classList.add('by-pointer'), true);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) html.classList.remove('by-pointer'); }, true);
     CL.footer.init();
     // footer address lines (index.html holds the English): the leading words follow the language
     const info = [...document.querySelectorAll('.site-footer [data-info]')].map((el) => ({ el, v: el.textContent.replace(/^[^:]*:\s*/, '') }));

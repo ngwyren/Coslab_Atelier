@@ -346,10 +346,6 @@
 
     // opening and closing slide the panel's height instead of popping
     let anim = null;
-    // the focus ring is for the keyboard: a click or tap on the header does not draw it
-    summary.addEventListener('pointerdown', () => summary.classList.add('by-pointer'));
-    summary.addEventListener('keydown', () => summary.classList.remove('by-pointer'));
-    summary.addEventListener('blur', () => summary.classList.remove('by-pointer'));
     summary.addEventListener('click', (e) => {
       if (matchMedia('(prefers-reduced-motion: reduce)').matches || !body.animate) return;
       e.preventDefault();

@@ -4,8 +4,10 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 29/12: rà soát toàn bộ mã
 
+- **29/12** Chữ chuyển động xong là đứng yên: trước đây lúc hết chuyển động chữ nhảy nửa điểm ảnh (Let's Create, tên lớn, menu, thẻ ảnh, bảng trong Studio). Cả trang dùng một bộ font, Plus Jakarta Sans.
 - **29/12** Mọi nút màu xanh thành đen (nền tối thì trắng), Don't save vẫn đỏ. Tên thương hiệu viết "Coslab Atelier" ở mọi nơi, kể cả ảnh khi gửi link.
-- **29/12** Home, Archive, Saved: khe giữa các ảnh bằng khe ở hai mép màn hình, chữ và ảnh chung một lề. Tên và ba dấu chấm (son, cả bộ, hộp) nằm một hàng; dấu + hai nét đều nhau.
+- **29/12** Home, Archive, Saved: khe giữa các ảnh bằng khe ở hai mép màn hình (8 đến 12px tùy màn hình), chữ và ảnh chung một lề. Tên và ba dấu chấm (son, cả bộ, hộp) nằm một hàng; dấu + hai nét đều nhau.
+- **29/12** Nút menu và dấu +: vạch dày đúng 2px nên lúc xoay và lúc đứng yên như nhau, nằm đúng tâm. Vòng viền quanh nút chỉ hiện khi dùng bàn phím, không còn hiện nhầm sau khi bấm chuột.
 - **29/12** Menu mới, một kiểu cho mọi màn hình: một nút tròn ở góc phải, bấm thì tấm giấy kéo xuống từ thanh trên cùng với Archive, Design, Saved chữ lớn.
   Bấm một mục: tấm giấy che kín cho đến khi trang mới sẵn sàng rồi mới kéo lên, không còn lúc màn hình trống. Bỏ mục CosLab vì tên thương hiệu ở góc trái đã về Home.
 - **29/12** Home nói rõ đây là trang thiết kế son: một dòng giới thiệu, sáu cây son đẹp, vài đoạn chữ (7 ngôn ngữ). Bấm một cây là nó bay vào Studio, quay lại thì về đúng chỗ.

@@ -47,7 +47,7 @@
    it with the site's places in large letters, each rising from below its own line (js/core/nav.js) */
 .nav-toggle { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--text); }
 .nav-toggle::before { content: ''; position: absolute; inset: -4px; } /* a finger's room */
-.nav-toggle i { grid-area: 1 / 1; width: 16px; height: 1.5px; background: var(--bg); transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+.nav-toggle i { grid-area: 1 / 1; width: 16px; height: 2px; /* whole pixels: as thick turning as at rest, and in the middle */ background: var(--bg); transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
 .nav-toggle i:first-child { transform: translateY(-3px) rotate(0deg); }
 .nav-toggle i:last-child { transform: translateY(3px) rotate(0deg); }
 .nav-open .nav-toggle i:first-child { transform: translateY(0) rotate(45deg); }
@@ -112,7 +112,6 @@ body.nav-open { overflow: hidden; }
 .lang-btn.menu-open,
 .lang-btn[aria-expanded="true"] { background: var(--second-deep); }
 .lang-code-pill {
-  font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -151,11 +150,11 @@ body.nav-open { overflow: hidden; }
 .footer-cols > :not([data-info]) { display: flex; flex-direction: column; align-items: flex-start; }
 .footer-cols > [data-info] { max-width: 20em; text-wrap: pretty; }
 .footer-line { display: flex; justify-content: space-between; gap: 6px 24px; margin: clamp(40px, 5vw, 84px) 0 clamp(14px, 1.4vw, 26px); padding-top: 14px; border-top: 1px solid rgb(127 127 127 / 0.32); font-size: 12px; color: var(--muted); }
-/* its ink runs from gutter to gutter: 5.93em wide, 0.06em in from where the C starts (Inter, measured); 0.85 holds the round letters whole */
+/* its ink runs from gutter to gutter: 5.992em wide, 0.0625em in from where the C starts (measured, without kerning: each letter stands alone); 0.85 holds the round letters whole */
 .footer-name {
   overflow: clip; direction: ltr; -webkit-user-select: none; user-select: none; white-space: pre; /* its space is a letter too (footer.js) */
-  font: 400 calc((100vw - 2 * var(--gutter)) / 5.93)/0.85 'Inter', var(--font-ui); /* browsers without cqi */
-  font: 400 calc(100cqi / 5.93)/0.85 'Inter', var(--font-ui); letter-spacing: -0.045em; margin: 0 -1em -0.061em -0.06em; /* the letters stand as far from the page's end as from its sides */
+  font: 400 calc((100vw - 2 * var(--gutter)) / 5.992)/0.85 var(--font-ui); /* browsers without cqi */
+  font: 400 calc(100cqi / 5.992)/0.85 var(--font-ui); font-kerning: none; letter-spacing: -0.045em; margin: 0 -1em 0 -0.0625em; /* the letters stand as far from the page's end as from its sides */
 }
 .footer-name span { display: inline-block; transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 24ms); }
 /* its letters come up one after the other the first time it is seen (footer.js) */

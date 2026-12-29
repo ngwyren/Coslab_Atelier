@@ -24,6 +24,7 @@
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.05;
+  line-height: round(1.05em, 1px); /* what comes below stands on whole pixels */
   color: var(--text);
 }
 .page-head p {
@@ -131,8 +132,9 @@
 /* a first visit: the cards rise as the page comes on show, not unseen before it */
 :is(html:not(.has-face), #app.is-entering) .sc-rise.is-in { opacity: 0.004; translate: 0 36px; transition: none; }
 /* and a waiting card is a layer of its own already, as it will be while it rises: made at the start
-   of the rise, the layers held its first frames */
-.sc-rise:not(.is-in), :is(html:not(.has-face), #app.is-entering) .sc-rise { will-change: opacity, translate; }
+   of the rise, the layers held its first frames. It stays one while on screen (css/base.css: no jump at the end;
+   js/pages/gallery.js, "left") */
+.sc-rise { will-change: opacity, translate; }
 .sc-media {
   position: relative;
   aspect-ratio: 1;
@@ -240,18 +242,18 @@
 .sc-toggle i {
   position: absolute;
   inset: 0;
-  width: 13px;
+  width: 14px;
   height: 0;
   margin: auto;
   border: solid;
-  border-width: 1.5px 0 0;
+  border-width: 2px 0 0;
   transition: transform 0.5s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
-.sc-toggle i:last-child { width: 0; height: 13px; border-width: 0 0 0 1.5px; }
+.sc-toggle i:last-child { width: 0; height: 14px; border-width: 0 0 0 2px; }
 .sc-card.is-open .sc-toggle i { transform: rotate(135deg); }
 
 /* the details, on the glass; rows rise in one after another */
-.sc-inner { padding: 4px var(--gutter) 0; cursor: default; }
+.sc-inner { padding: 4px clamp(16px, 1.25vw, 32px) 0; cursor: default; }
 .sc-glass .sc-row { border-bottom-color: rgba(0, 0, 0, 0.08); }
 .sc-glass .sc-label { color: rgba(0, 0, 0, 0.55); }
 .sc-glass .sc-actions .btn { flex: 1; --h: 36px; }
@@ -354,7 +356,7 @@
 .sc-shots button::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .sc-shots .is-active { opacity: 1; }
 @media (hover: hover) { .sc-shots button:not(.is-active):hover { opacity: 0.55; } }
-@media (pointer: coarse) { .sc-shots { margin-inline-end: -12px; } .sc-shots button { width: 32px; } }
+@media (pointer: coarse) { .sc-shots { margin-inline-end: -8px; /* no more than the page's margin */ } .sc-shots button { width: 28px; } }
 /* they glide from wherever they are, so another press halfway just turns them round (js/pages/gallery.js, layShots) */
 .sc-shot { position: absolute; inset: 0 -30%; overflow: hidden; opacity: 0; transition: transform 0.72s cubic-bezier(0.45, 0.05, 0.15, 1), opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1); }
 /* at 0 the browser skips a picture, and the first glide stalled for 60 ms while it was drawn */

@@ -99,6 +99,10 @@
         waiting[e.isIntersecting ? 'add' : 'delete'](e.target);
         if (e.isIntersecting) e.target.classList.add('is-drawn');
       }), { rootMargin: '0px 0px 200% 0px' });
+      // a card that has risen gives its layer back once it is out of sight
+      const left = revealer && new IntersectionObserver((entries) => entries.forEach((e) => {
+        if (!e.isIntersecting && e.target.matches('.is-in')) { left.unobserve(e.target); e.target.classList.remove('sc-rise'); }
+      }));
       let lastY = window.scrollY, lastAt = 0;
       const onScroll = () => {
         const y = window.scrollY, at = performance.now(), fast = Math.abs(y - lastY) > RUSH * Math.min(100, Math.max(8, at - lastAt));
@@ -111,7 +115,7 @@
       if (revealer) window.addEventListener('scroll', onScroll, { passive: true });
       const reveal = (box) => {
         if (!revealer || (ctx.rerender && !opened)) return; // a language change redraws the cards in place: no rise again
-        box.querySelectorAll('.sc-card:not(.sc-rise, .is-in)').forEach((c) => { c.classList.add('sc-rise'); revealer.observe(c); soon.observe(c); });
+        box.querySelectorAll('.sc-card:not(.sc-rise, .is-in)').forEach((c) => { c.classList.add('sc-rise'); [revealer, soon, left].forEach((o) => o.observe(c)); });
       };
       // Another list comes on show: its cards in sight rise just as they do when the page is opened, each time
       const riseAgain = (box) => {
@@ -534,7 +538,7 @@
         document.removeEventListener('keydown', onKey);
         window.removeEventListener('coslab:community', renderOwn);
         gone = true;
-        if (revealer) { revealer.disconnect(); soon.disconnect(); window.removeEventListener('scroll', onScroll); }
+        if (revealer) { [revealer, soon, left].forEach((o) => o.disconnect()); window.removeEventListener('scroll', onScroll); }
       };
     },
   };
