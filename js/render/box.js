@@ -747,11 +747,11 @@ ${inside}
   async function save(design, fmt) {
     const box = of(design), L = layout(design.model), name = `${CL.slug(design.name || L.model.name)}-box.${fmt}`;
     const note = CL.toast(t('editor.exporting'), 'download');
+    let done = 'editor.exported';
     try {
       if (fmt === 'svg') {
-        const url = URL.createObjectURL(new Blob([flatSVG(box, design.model, { css: await fontsOf(box, true), cut: true })], { type: 'image/svg+xml' }));
-        CL.download(url, name);
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        const css = await fontsOf(box, true), svg = (fonts) => flatSVG(box, design.model, { css: fonts, cut: true });
+        done = await CL.exporter.saveSVG(svg(''), () => svg(css), name);
       } else if (fmt === 'pdf') {
         await CL.loadPdf();
         const size = [L.W, L.H], way = L.W > L.H ? 'landscape' : 'portrait';
@@ -766,7 +766,7 @@ ${inside}
         const c = await flatCanvas(box, design.model, { px: 600 / 25.4, cut: true, file: true });
         CL.download(c.toDataURL(fmt === 'jpg' ? 'image/jpeg' : 'image/png', 0.95), name);
       }
-      note.update(t('editor.exported'));
+      note.update(t(done));
       return true;
     } catch (e) {
       console.error(e);

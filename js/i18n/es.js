@@ -77,6 +77,7 @@
       exportPng: 'Fondo transparente', exportJpg: 'Fondo liso',
       exportPdf: 'Ficha de producción', exportSvg: 'Vector editable', exportRender: 'Foto de estudio, JPG',
       exporting: 'Generando archivos de producción...', exported: '¡Archivo exportado con éxito!',
+      exportedFonts: '¡Exportado! Este texto no se pudo convertir en trazados: el taller necesita la fuente.',
       exportFailed: 'Error al exportar, inténtalo de nuevo.', saved: '¡Diseño guardado en Mis diseños!',
       quotaWarning: 'Espacio del navegador limitado; por favor exporta tus archivos.',
       partsShort: { base: "Cuerpo", cap: "Tapa", ring: "Anillo" },

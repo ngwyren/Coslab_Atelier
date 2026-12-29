@@ -42,6 +42,7 @@ Load order in `index.html` follows this table from top to bottom: a file only us
 | `js/render/light.js`, `parsers.js`, `parse-worker.js` | Work done off the page: the studio light of a render, the model and font files |
 | `js/render/booth.js`, `photo-worker.js` | Pictures by the 3D view's renderer: the camera, and the worker that takes those of step 01 off the page |
 | `js/render/exporter.js` | PNG, JPG, SVG, PDF files |
+| `js/render/outline.js` | `CL.outline`: the lettering of an SVG file as outlines. Loaded with the first SVG saved (`CL.loadOutline`), with `js/data/font-files.js`, the list of whole font files that `tools/font-files.mjs` writes |
 | `js/render/print-guide.js` | The print guideline: the page of the PDF the printer works from, 480 × 270 mm, 1:1 |
 | `js/render/logo-vector.js` | Turns an uploaded logo into vectors |
 | `js/pages/home.js`, `design.js`, `gallery.js`, `my-designs.js`, `admin.js` | Home, shape picker, Archive, Saved, Archive review (owner only) |

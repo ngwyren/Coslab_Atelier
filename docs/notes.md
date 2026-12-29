@@ -171,6 +171,10 @@ theo size cây son.
   toàn của Studio, **chưa phải vùng in nhà máy xác nhận**.
 - PDF gửi cho xưởng bên Hàn nên có ngôn ngữ riêng (Hàn, Anh, Việt; mặc định Hàn, `settings.exportLang`), không theo ngôn ngữ của web. Chữ trang 2 ở
   bảng `WORDS` trong `print-guide.js`; trang 1 lấy từ điển của web qua `I18N.speak`. Màu luôn ghi từ trên xuống.
+- **Chữ trong file SVG là nét vẽ**, son và hộp (`CL.exporter.saveSVG`, `outline.js`): xưởng không cần có font. Nét lấy từ file font gốc của Google, chỗ đứng
+  từng chữ lấy từ trình duyệt. Chữ Ả Rập và emoji thì chưa đổi được: file giữ font như trước và báo cho khách. Thêm font hay độ đậm trong `fonts.js` thì chạy
+  `node tools/font-files.mjs`.
+- Google thỉnh thoảng trả file font với nhãn `text/html`, ảnh sẽ bỏ font đó và vẽ bằng font khác: `toDataURL` trong `exporter.js` luôn ghi lại nhãn `font/woff2`.
 - Dấu cộng trên hai hình trải để xưởng chồng khớp lớp màu với lớp in, đặt cùng chỗ ở cả hai hình, **không in lên son**. Cỡ theo mẫu của xưởng: 3 mm, cách
   5 mm theo chiều dọc, hàng sau lệch nửa bước.
 - Dung tích ghi ml cho cả 12 mã. Bảy mã (SC03–SC06, SS01, SS04, SS05) nhà cung cấp ghi g, đổi 1 g = 1 ml: hỏi lại trước khi đặt hàng.

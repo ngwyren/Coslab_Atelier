@@ -58,11 +58,35 @@
     return exact.length ? exact : style;
   }
 
+  /** For CL.outline: which slice of a face (Google cuts each into some, by letters) the browser takes a letter from. */
+  async function slicesOf(family, weight, italic) {
+    const cuts = facesFor(await facesOf(family), italic, weight).map((b) => parseRanges((b.match(/unicode-range:\s*([^;]+);/) || [])[1]));
+    return (cp) => cuts.map((r) => inRanges(cp, r)).lastIndexOf(true);
+  }
+  /** Saves an SVG with its lettering as outlines; one whose letters cannot be drawn so keeps its fonts (withFonts makes that
+   *  one), and says it. The faces must be on the page. Resolves to the message for the customer. */
+  async function saveSVG(svg, withFonts, name) {
+    let file, note = 'editor.exported';
+    try {
+      await CL.loadOutline();
+      file = await CL.outline(svg, slicesOf);
+    } catch (e) {
+      console.warn(e);
+      file = await withFonts();
+      note = 'editor.exportedFonts';
+    }
+    const url = URL.createObjectURL(new Blob([file], { type: 'image/svg+xml' }));
+    CL.download(url, name);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return note;
+  }
+
   async function toDataURL(url) {
     if (fileCache.has(url)) return fileCache.get(url);
     const r = await ask(url);
     if (!r.ok) throw new Error(`font: ${r.status} ${url}`);
-    const b = await r.blob();
+    // named a font whatever the answer calls itself: now and then Google sends one as text/html, and a picture leaves that out
+    const b = new Blob([await r.arrayBuffer()], { type: 'font/woff2' });
     const d = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); });
     fileCache.set(url, d);
     return d;
@@ -467,13 +491,12 @@
   async function exportDesign(design, fmt, view = '2d', lang = 'ko') {
     const base = CL.slug(design.name || ('coslab-liptint-' + design.model)) + (view === '3d' && fmt !== 'svg' ? '-3d' : '');
     const note = CL.toast(t('editor.exporting'), 'download');
+    let done = 'editor.exported';
     try {
       if (fmt === 'svg') {
         const S = CL.models.SCENE, mm = (v) => `${CL.round(v / CL.models.layout(design.model).scale, 3)}mm`; // true size, as the box's
-        const svg = CL.render.renderSVG(design, { fontCSS: await fontCSS(design), width: mm(S.w), height: mm(S.h), dieline: true });
-        const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-        CL.download(url, base + '.svg');
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        const css = await fontCSS(design), svg = (fonts) => CL.render.renderSVG(design, { fontCSS: fonts, width: mm(S.w), height: mm(S.h), dieline: true });
+        done = await saveSVG(svg(''), () => svg(css), base + '.svg');
       } else if (fmt === 'png' || fmt === 'jpg') {
         const background = fmt === 'jpg' ? '#faf9f6' : null;
         const c = view === '3d' ? await renderCanvas3D(design, { background }) : await renderCanvas(design, { scale: 4, background });
@@ -493,7 +516,7 @@
         pdf.setProperties({ title: design.name || 'COSLAB Liptint Spec', creator: 'COSLAB KOREA Liptint Studio' });
         pdf.save(`${base}-${lang}.pdf`);
       }
-      note.update(t('editor.exported'));
+      note.update(t(done));
       return true;
     } catch (e) {
       console.error(e);
@@ -504,6 +527,8 @@
 
   CL.exporter = {
     fontCSS,
+    saveSVG,
+    slicesOf,
     rasterize,
     renderCanvas,
     renderCanvas3D,

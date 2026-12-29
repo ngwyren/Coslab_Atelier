@@ -4,6 +4,8 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 29/12: rà soát toàn bộ mã
 
+- **29/12** Chữ trong file SVG của son và hộp thành nét vẽ, xưởng mở không cần font. Sửa lỗi lâu lâu ảnh PNG, PDF và 3D bị thay font khác. Hướng dẫn in ghi
+  gradient từ 0% tới 100%.
 - **29/12** PDF xuất ra chọn được tiếng Hàn, Anh hoặc Việt. Trang hướng dẫn in gọn lại: màu ghi rõ trên và dưới, tên Pantone đứng ngay đầu dải gradient, nắp
   một màu ghi "Một màu", có dấu cộng căn vị trí như mẫu của xưởng. Trang 1 ghi Nắp và Thân thay cho Up và Button Liptint.
 - **29/12** Dựng xong 9 ảnh 4K còn lại, cả Archive đã theo model và màu mới. Render luôn được ưu tiên CPU khi máy đang bận việc khác.

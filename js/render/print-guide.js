@@ -252,12 +252,12 @@
     cell(half, y0 + 16, say('printed'), printed, rows);
     shown.forEach((i, n) => pen.rect(half + 7.5, y0 + 23 + (n * 14) / shown.length, 14, 14 / shown.length, { fill: i.color }));
     pen.rect(half + 7.5, y0 + 23, 14, 14, { stroke: RULE });
-    // which colour is 100 % at one end, and what is at the other
+    // what is at 0 % and which colour is 100 %, always in that order
     const fades = parts.some((p) => p.fade), tall = fades ? 2 : 1;
     cell(x0, y0 + 44, say('gradation'), fades ? parts.map(({ id, fade, kind }) => {
       if (!fade) return [say(id), kind];
       const ends = fade.marks.map((k) => k.pct), most = Math.max(...ends), least = Math.min(...ends);
-      return [say(id), fade.from === fade.to ? `${most}%  →  ${least}%  ${fade.from}` : `${most}%  ${fade.from}  →  ${least}%  ${fade.to}`];
+      return [say(id), fade.from === fade.to ? `${least}%  →  ${most}%  ${fade.from}` : `${least}%  ${fade.to}  →  ${most}%  ${fade.from}`];
     }) : [say('none')], tall);
     if (fades) pen.picture(d.key, x0 + 7.5, y0 + 51, 14, 14);
     pen.rect(x0 + 7.5, y0 + 51, 14, 14, { stroke: RULE });

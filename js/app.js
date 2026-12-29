@@ -95,12 +95,14 @@
   const MAKER = [
     'js/render/parsers.js?v=2',
     'js/render/preview3d.js?v=129',
-    'js/render/print-guide.js?v=4',
-    'js/render/exporter.js?v=35',
+    'js/render/print-guide.js?v=5',
+    'js/render/exporter.js?v=36',
   ];
   // asked for together, run one by one in order
   const fetchAhead = (list) => list.forEach((src) => { if (!document.querySelector(`link[href="${src}"]`)) document.head.append(CL.h('link', { rel: 'preload', as: 'script', href: src })); });
   const runAll = (list, first) => list.reduce((p, src) => p.then(() => CL.loadScript(src)), first);
+  /** Lettering into outlines, for an SVG file (exporter.js saveSVG). */
+  CL.loadOutline = () => CL.loadScript('js/data/font-files.js?v=1').then(() => CL.loadScript('js/render/outline.js?v=1'));
   let makerLoad = null;
   CL.loadMaker = () => {
     if (!makerLoad) {
@@ -115,7 +117,7 @@
   // compressed that every visit used to download and parse before the home page could start
   const STUDIO = [
     'js/render/light.js?v=1',
-    'js/render/box.js?v=26',
+    'js/render/box.js?v=27',
     'js/render/booth.js?v=5',
     'js/render/hq-render.js?v=192',
     'js/render/logo-vector.js?v=4',

@@ -124,6 +124,7 @@
       exportPng: 'Transparent background', exportJpg: 'Solid background',
       exportPdf: 'Production Spec Sheet', exportSvg: 'Editable vector artwork', exportRender: 'Studio photo, JPG',
       exporting: 'Rendering...', exported: 'File exported!',
+      exportedFonts: 'Exported! This lettering could not become outlines: the workshop needs the font.',
       exportFailed: 'Export failed.', saved: 'Saved!',
       quotaWarning: 'Storage space low.',
       partsShort: { base: 'Body', cap: 'Cap', ring: 'Ring' },
