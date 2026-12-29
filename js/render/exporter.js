@@ -223,9 +223,9 @@
   }
 
   // Colours are specified by Pantone code only (no HEX on customer-facing documents)
+  /** From the top down, as on the print guide (a blend's stops go from the bottom up). */
   function fillDesc(fill) {
-    if (!fill) return '-';
-    return CL.pantone.describeFill(fill, true);
+    return CL.pantone.describeFill(fill && fill.stops ? { ...fill, stops: fill.stops.slice().reverse() } : fill, true);
   }
 
   /** Wrap text into lines that fit maxWidth on a canvas context. */
@@ -299,164 +299,172 @@
 
   /** The first page of the production PDF: the design at a glance, its data, colours and layers. (The second is the
    *  print guideline: print-guide.js) */
-  async function buildSpecPage(design, view, fonts, dpi) {
+  async function buildSpecPage(design, view, fonts, dpi, lang) {
     const W = 3508, H = 2480; // A4 landscape layout units (@300dpi)
     const K = dpi / 300; // canvas pixel scale vs. 300dpi layout units
     const UI = "'Plus Jakarta Sans', 'Noto Sans KR', sans-serif";
     const author = CL.store.settings.author || {};
-    const name = design.name || t('editor.untitled');
+    const prod = view === '3d' ? await renderCanvas3D(design) : await renderCanvas(design, { scale: 3.2 * K, fonts });
+    await I18N.load(lang);
 
-    // Page 1: Product Presentation Sheet
+    const paint = (ctx) => {
+      const name = design.name || t('editor.untitled');
+      ctx.fillStyle = '#fcfbf9';
+      ctx.fillRect(0, 0, W, H);
+
+      // Header
+      ctx.fillStyle = '#171615';
+      ctx.font = `800 60px ${UI}`;
+      ctx.fillText('COSLAB KOREA', 160, 210);
+      ctx.font = `500 40px ${UI}`;
+      ctx.fillStyle = '#736e65';
+      ctx.textAlign = 'right';
+      // headings in the sheet's language, like its rows; maxWidth keeps a long one off 'COSLAB KOREA'
+      ctx.fillText(t('pdf.title'), W - 160, 210, W - 320 - 600);
+      ctx.textAlign = 'left';
+
+      ctx.fillStyle = '#e5dfd5';
+      ctx.fillRect(160, 255, W - 320, 2);
+
+      // Single Liptint Tube Render Panel
+      ctx.fillStyle = '#f3efe6';
+      roundRectPath(ctx, 160, 320, 1400, 1920, 40);
+      ctx.fill();
+
+      const k = Math.min(1280 / prod.width, 1800 / prod.height);
+      ctx.drawImage(prod, 160 + (1400 - prod.width * k) / 2, 320 + (1920 - prod.height * k) / 2, prod.width * k, prod.height * k);
+
+      // Details Column
+      let x = 1720, y = 410;
+      ctx.fillStyle = '#171615';
+      ctx.font = `700 80px ${UI}`;
+      ctx.fillText(name, x, y);
+
+      y += 76;
+      ctx.font = `400 36px ${UI}`;
+      ctx.fillStyle = '#736e65';
+      ctx.fillText(`COSLAB-${CL.models.getModel(design.model).name} · ${CL.formatDate(Date.now())}`, x, y);
+
+      const model = CL.models.getModel(design.model);
+      const rows = [
+        [t('pdf.model'), model.name],
+        ...CL.models.specRows(model),
+        [t('pdf.template'), t('templates.' + (design.templateId || 'blank-liptint'))],
+        [t('pdf.author'), author.name || '—'],
+        [t('pdf.brand'), author.brand || '—'],
+      ];
+
+      y += 100;
+      rows.forEach(([a, b]) => {
+        ctx.fillStyle = '#8a8479';
+        ctx.font = `500 36px ${UI}`;
+        ctx.fillText(a, x, y);
+        ctx.fillStyle = '#171615';
+        ctx.font = `600 40px ${UI}`;
+        ctx.fillText(b, x + 440, y);
+        y += 62;
+      });
+
+      y += 10;
+      ctx.fillStyle = '#e5dfd5';
+      ctx.fillRect(x, y, W - 160 - x, 2);
+      y += 80;
+
+      ctx.fillStyle = '#171615';
+      ctx.font = `700 44px ${UI}`;
+      ctx.fillText(t('pdf.parts'), x, y, W - 160 - x);
+      y += 76;
+
+      const partsList = [
+        ['cap', t('flow.cap'), design.parts.cap],
+        ['base', t('flow.body'), design.parts.base],
+        // seen through a clear body
+        ['lip', t('ui.lip'), CL.render.isClear(design.parts.base) && design.parts.base.product && { fill: Object.assign({ type: 'solid' }, design.parts.base.product) }],
+      ].filter(([, , part]) => part);
+
+      partsList.forEach(([pKey, pLabel, part]) => {
+        paintSwatch(ctx, part.fill, x + 30, y - 14, 28);
+        ctx.fillStyle = '#171615';
+        ctx.font = `600 38px ${UI}`;
+        ctx.fillText(pLabel, x + 84, y);
+        ctx.fillStyle = '#59544c';
+        ctx.font = `400 34px ${UI}`;
+        ctx.fillText(pKey === 'lip' ? fillDesc(part.fill) : `${t(CL.pantone.surfaceKey(part))} · ${fillDesc(part.fill)}${CL.pantone.metalOf(part) ? '' : ' · ' + t('editor.colors.' + (part.finish || 'matte'))}`, x + 440, y, W - 160 - (x + 440));
+        y += 80;
+      });
+
+      y += 30;
+      ctx.fillStyle = '#e5dfd5';
+      ctx.fillRect(x, y, W - 160 - x, 2);
+      y += 80;
+
+      ctx.fillStyle = '#171615';
+      ctx.font = `700 44px ${UI}`;
+      ctx.fillText(t('pdf.layers'), x, y, W - 160 - x);
+      y += 72;
+
+      const layers = (design.layers || []).filter((l) => l.visible);
+      if (!layers.length) {
+        ctx.fillStyle = '#8a8479';
+        ctx.font = `400 34px ${UI}`;
+        ctx.fillText(`— ${t('editor.layers.empty')} —`, x, y, W - 160 - x);
+      }
+      // every one of them is on the sheet: many stand closer, down to the note under them
+      const line = Math.min(62, Math.floor((H - 420 - y) / Math.max(1, layers.length))), big = Math.min(34, line - 6), L = CL.models.layout(design.model);
+      // as large as it is printed: from the drawing's units to mm to points
+      const points = (l) => CL.round((CL.render.textSize(l, L[l.part]) / L.scale) * (72 / 25.4), 1);
+      layers.forEach((l, i) => {
+        ctx.fillStyle = '#9c9589';
+        ctx.font = `600 ${big - 2}px ${UI}`;
+        ctx.fillText(String(i + 1).padStart(2, '0'), x, y);
+
+        ctx.fillStyle = '#171615';
+        ctx.font = `400 ${big}px ${UI}`;
+        let label = l.type === 'text'
+          ? `“${l.text.content.replace(/\s*\n\s*/g, ' ')}” · ${l.text.font} ${points(l)} pt · ${CL.pantone.label(CL.pantone.of({ color: l.text.color, pantone: l.text.pantone }, { ink: true }), true)}`
+          : l.type === 'image' ? t('landing.step4') + (l.name ? ` · ${l.name}` : '')
+            + (l.image && l.image.ink ? ` · ${CL.pantone.label(CL.pantone.of({ color: l.image.ink.color, pantone: l.image.ink.pantone }, { ink: true }), true)}` : '')
+          : t('editor.shapes.' + l.shape.kind);
+
+        if (label.length > 74) label = label.slice(0, 72) + '…';
+        ctx.fillText(label, x + 80, y);
+
+        ctx.fillStyle = '#8a8479';
+        ctx.textAlign = 'right';
+        ctx.fillText(t(l.part === 'cap' ? 'flow.cap' : 'flow.body'), W - 160, y);
+        ctx.textAlign = 'left';
+        y += line;
+      });
+
+      // Colour disclaimer at the bottom of the spec column (never above the layer list)
+      drawColorNote(ctx, x, Math.max(y + 40, H - 420), W - 160 - x, UI);
+
+      ctx.fillStyle = '#9e978c';
+      ctx.font = `400 30px ${UI}`;
+      ctx.fillText('COSLAB KOREA · 20, 423 Cheongcheon-dong, Bupyeong District, Incheon · Tel: 032-715-4277', 160, H - 90);
+    };
+
+    // written once for the words alone: a canvas does not wait for their faces
+    const said = [], trial = document.createElement('canvas').getContext('2d');
+    trial.fillText = (s) => said.push(s);
+    I18N.speak(lang, () => paint(trial));
+    await CL.fonts.forWords(said.join(''));
     const c1 = document.createElement('canvas');
     c1.width = Math.round(W * K); c1.height = Math.round(H * K);
     const ctx = c1.getContext('2d');
     ctx.scale(K, K);
-    ctx.fillStyle = '#fcfbf9';
-    ctx.fillRect(0, 0, W, H);
-
-    // Header
-    ctx.fillStyle = '#171615';
-    ctx.font = `800 60px ${UI}`;
-    ctx.fillText('COSLAB KOREA', 160, 210);
-    ctx.font = `500 40px ${UI}`;
-    ctx.fillStyle = '#736e65';
-    ctx.textAlign = 'right';
-    // headings in the sheet's language, like its rows; maxWidth keeps a long one off 'COSLAB KOREA'
-    ctx.fillText(t('pdf.title'), W - 160, 210, W - 320 - 600);
-    ctx.textAlign = 'left';
-
-    ctx.fillStyle = '#e5dfd5';
-    ctx.fillRect(160, 255, W - 320, 2);
-
-    // Single Liptint Tube Render Panel
-    ctx.fillStyle = '#f3efe6';
-    roundRectPath(ctx, 160, 320, 1400, 1920, 40);
-    ctx.fill();
-
-    const prod = view === '3d' ? await renderCanvas3D(design) : await renderCanvas(design, { scale: 3.2 * K, fonts });
-    const k = Math.min(1280 / prod.width, 1800 / prod.height);
-    ctx.drawImage(prod, 160 + (1400 - prod.width * k) / 2, 320 + (1920 - prod.height * k) / 2, prod.width * k, prod.height * k);
-
-    // Details Column
-    let x = 1720, y = 410;
-    ctx.fillStyle = '#171615';
-    ctx.font = `700 80px ${UI}`;
-    ctx.fillText(name, x, y);
-
-    y += 76;
-    ctx.font = `400 36px ${UI}`;
-    ctx.fillStyle = '#736e65';
-    ctx.fillText(`COSLAB-${CL.models.getModel(design.model).name} · ${CL.formatDate(Date.now())}`, x, y);
-
-    const model = CL.models.getModel(design.model);
-    const rows = [
-      [t('pdf.model'), model.name],
-      ...CL.models.specRows(model),
-      [t('pdf.template'), t('templates.' + (design.templateId || 'blank-liptint'))],
-      [t('pdf.author'), author.name || '—'],
-      [t('pdf.brand'), author.brand || '—'],
-    ];
-
-    y += 100;
-    rows.forEach(([a, b]) => {
-      ctx.fillStyle = '#8a8479';
-      ctx.font = `500 36px ${UI}`;
-      ctx.fillText(a, x, y);
-      ctx.fillStyle = '#171615';
-      ctx.font = `600 40px ${UI}`;
-      ctx.fillText(b, x + 440, y);
-      y += 62;
-    });
-
-    y += 10;
-    ctx.fillStyle = '#e5dfd5';
-    ctx.fillRect(x, y, W - 160 - x, 2);
-    y += 80;
-
-    ctx.fillStyle = '#171615';
-    ctx.font = `700 44px ${UI}`;
-    ctx.fillText(t('pdf.parts'), x, y, W - 160 - x);
-    y += 76;
-
-    const partsList = [
-      ['cap', t('editor.upPart'), design.parts.cap],
-      ['base', t('editor.btnPart'), design.parts.base],
-      // seen through a clear body
-      ['lip', t('ui.lip'), CL.render.isClear(design.parts.base) && design.parts.base.product && { fill: Object.assign({ type: 'solid' }, design.parts.base.product) }],
-    ].filter(([, , part]) => part);
-
-    partsList.forEach(([pKey, pLabel, part]) => {
-      paintSwatch(ctx, part.fill, x + 30, y - 14, 28);
-      ctx.fillStyle = '#171615';
-      ctx.font = `600 38px ${UI}`;
-      ctx.fillText(pLabel, x + 84, y);
-      ctx.fillStyle = '#59544c';
-      ctx.font = `400 34px ${UI}`;
-      ctx.fillText(pKey === 'lip' ? fillDesc(part.fill) : `${t(CL.pantone.surfaceKey(part))} · ${fillDesc(part.fill)}${CL.pantone.metalOf(part) ? '' : ' · ' + t('editor.colors.' + (part.finish || 'matte'))}`, x + 620, y, W - 160 - (x + 620));
-      y += 80;
-    });
-
-    y += 30;
-    ctx.fillStyle = '#e5dfd5';
-    ctx.fillRect(x, y, W - 160 - x, 2);
-    y += 80;
-
-    ctx.fillStyle = '#171615';
-    ctx.font = `700 44px ${UI}`;
-    ctx.fillText(t('pdf.layers'), x, y, W - 160 - x);
-    y += 72;
-
-    const layers = (design.layers || []).filter((l) => l.visible);
-    if (!layers.length) {
-      ctx.fillStyle = '#8a8479';
-      ctx.font = `400 34px ${UI}`;
-      ctx.fillText(`— ${t('editor.layers.empty')} —`, x, y, W - 160 - x);
-    }
-    // every one of them is on the sheet: many stand closer, down to the note under them
-    const line = Math.min(62, Math.floor((H - 420 - y) / Math.max(1, layers.length))), big = Math.min(34, line - 6), L = CL.models.layout(design.model);
-    // as large as it is printed: from the drawing's units to mm to points
-    const points = (l) => CL.round((CL.render.textSize(l, L[l.part]) / L.scale) * (72 / 25.4), 1);
-    layers.forEach((l, i) => {
-      ctx.fillStyle = '#9c9589';
-      ctx.font = `600 ${big - 2}px ${UI}`;
-      ctx.fillText(String(i + 1).padStart(2, '0'), x, y);
-
-      ctx.fillStyle = '#171615';
-      ctx.font = `400 ${big}px ${UI}`;
-      let label = l.type === 'text'
-        ? `“${l.text.content.replace(/\s*\n\s*/g, ' ')}” · ${l.text.font} ${points(l)} pt · ${CL.pantone.label(CL.pantone.of({ color: l.text.color, pantone: l.text.pantone }, { ink: true }), true)}`
-        : l.type === 'image' ? t('landing.step4') + (l.name ? ` · ${l.name}` : '')
-          + (l.image && l.image.ink ? ` · ${CL.pantone.label(CL.pantone.of({ color: l.image.ink.color, pantone: l.image.ink.pantone }, { ink: true }), true)}` : '')
-        : t('editor.shapes.' + l.shape.kind);
-
-      if (label.length > 74) label = label.slice(0, 72) + '…';
-      ctx.fillText(label, x + 80, y);
-
-      ctx.fillStyle = '#8a8479';
-      ctx.textAlign = 'right';
-      ctx.fillText(l.part === 'cap' ? t('editor.upPart') : t('editor.btnPart'), W - 160, y);
-      ctx.textAlign = 'left';
-      y += line;
-    });
-
-    // Colour disclaimer at the bottom of the spec column (never above the layer list)
-    drawColorNote(ctx, x, Math.max(y + 40, H - 420), W - 160 - x, UI);
-
-    ctx.fillStyle = '#9e978c';
-    ctx.font = `400 30px ${UI}`;
-    ctx.fillText('COSLAB KOREA · 20, 423 Cheongcheon-dong, Bupyeong District, Incheon · Tel: 032-715-4277', 160, H - 90);
-
+    I18N.speak(lang, () => paint(ctx));
     return c1;
   }
 
-  /** Both pages of the production PDF as pictures, for the export dialog. */
-  async function specPreview(design, view) {
+  /** Both pages of the production PDF as pictures, for the export dialog. lang: 'ko' | 'en' | 'vi', the PDF's own. */
+  async function specPreview(design, view, lang) {
     const fonts = await fontCSS(design);
-    return [await buildSpecPage(design, view, fonts, 150), await CL.printGuide.canvas(design, fonts, 110)];
+    return [await buildSpecPage(design, view, fonts, 150, lang), await CL.printGuide.canvas(design, fonts, 110, lang)];
   }
 
-  /** view: '2d' | '3d' — how the tube is pictured (SVG artwork is always 2D) */
-  async function exportDesign(design, fmt, view = '2d') {
+  /** view: '2d' | '3d' — how the tube is pictured (SVG artwork is always 2D). lang: the PDF's language */
+  async function exportDesign(design, fmt, view = '2d', lang = 'ko') {
     const base = CL.slug(design.name || ('coslab-liptint-' + design.model)) + (view === '3d' && fmt !== 'svg' ? '-3d' : '');
     const note = CL.toast(t('editor.exporting'), 'download');
     try {
@@ -473,7 +481,7 @@
       } else if (fmt === 'pdf') {
         await CL.loadPdf();
         const set = CL.store.settings.exportDPI, dpi = [150, 300, 600].includes(set) ? set : 300, fonts = await fontCSS(design);
-        const pageAt = async (d) => (await buildSpecPage(design, view, fonts, d)).toDataURL('image/jpeg', 0.92);
+        const pageAt = async (d) => (await buildSpecPage(design, view, fonts, d, lang)).toDataURL('image/jpeg', 0.92);
         // a phone may not give a picture of 35 million pixels (it answers with an empty one): 300 dpi then
         let page = await pageAt(dpi);
         if (page.length < 1000 && dpi > 300) page = await pageAt(300);
@@ -481,9 +489,9 @@
         if (!JsPDF) throw new Error('jsPDF missing');
         const pdf = new JsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
         pdf.addImage(page, 'JPEG', 0, 0, 297, 210);
-        await CL.printGuide.addTo(pdf, design, fonts, dpi);
+        await CL.printGuide.addTo(pdf, design, fonts, dpi, lang);
         pdf.setProperties({ title: design.name || 'COSLAB Liptint Spec', creator: 'COSLAB KOREA Liptint Studio' });
-        pdf.save(base + '.pdf');
+        pdf.save(`${base}-${lang}.pdf`);
       }
       note.update(t('editor.exported'));
       return true;

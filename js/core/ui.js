@@ -256,6 +256,9 @@
     let view = [opts.view, design.focus, saved.exportView].find((v) => VIEWS.some(([id]) => id === v)) || '2d';
     let fmt = FORMATS.some(([id]) => id === saved.exportFormat) ? saved.exportFormat : 'png';
     let dpi = [150, 300, 600].includes(saved.exportDPI) ? saved.exportDPI : 300;
+    // the PDF goes to the factory in Korea, so Korean unless another was chosen before
+    const TONGUES = ['ko', 'en', 'vi'].map((id) => [id, I18N.LANGS.find((l) => l.code === id).name]);
+    let lang = TONGUES.some(([id]) => id === saved.exportLang) ? saved.exportLang : 'ko';
 
     let open = true;
     const close = () => { open = false; take(); };
@@ -280,7 +283,8 @@
       FORMATS.map(([id, icon, key]) => [id, CL.h('i', { html: CL.icon(icon), 'aria-hidden': 'true' }), CL.h('span', null, CL.h('strong', { text: id === 'render' ? t('ui.render') : id.toUpperCase() }), CL.h('small', { text: t(key) }))]),
       () => fmt, (v) => { fmt = v; });
     const dpiPick = choice('.segmented.block', t('prefs.pdfQuality'), [[150, t('prefs.q150')], [300, t('prefs.q300')], [600, t('prefs.q600')]], () => dpi, (v) => { dpi = v; });
-    const dpiRow = CL.h('div.ex-quality', null, CL.h('span', { text: t('prefs.pdfQuality') }), dpiPick);
+    const langPick = choice('.segmented.block', t('prefs.pdfLang'), TONGUES, () => lang, (v) => { lang = v; });
+    const pdfRow = CL.h('div.ex-quality', null, CL.h('span', { text: t('prefs.pdfLang') }), langPick, CL.h('span', { text: t('prefs.pdfQuality') }), dpiPick);
 
     /* ---- preview ---- */
     const stage = CL.h('div.ex-preview', { 'aria-live': 'polite' });
@@ -321,7 +325,7 @@
       await CL.loadMaker();
       const X = CL.exporter;
       if (v === 'box') return CL.loadStudio().then(() => CL.box.flatCanvas(CL.box.of(design), design.model, { px: 7, cut: true, file: true })).then((c) => [c]);
-      if (f === 'pdf') return X.specPreview(design, v);
+      if (f === 'pdf') return X.specPreview(design, v, lang);
       if (f === 'svg') return X.renderCanvas(design, { scale: 1.5, dieline: true }).then((c) => [c]);
       if (v === '3d') return X.renderCanvas3D(design, { pixelRatio: 1 }).then((c) => [c]);
       return X.renderCanvas(design, { scale: 1.5 }).then((c) => [c]);
@@ -329,7 +333,7 @@
     async function preview() {
       const v = shownView() || '2d';
       const kind = v !== 'box' && (fmt === 'pdf' || fmt === 'svg' || fmt === 'render') ? fmt : 'image';
-      const key = v + kind;
+      const key = v + kind + (kind === 'pdf' ? lang : '');
       stage.dataset.format = fmt;
       if (shown === key && !stage.classList.contains('is-loading')) return;
       shown = key;
@@ -350,11 +354,11 @@
     }
 
     function sync() {
-      viewPick._sync(); fmtPick._sync(); dpiPick._sync();
+      viewPick._sync(); fmtPick._sync(); dpiPick._sync(); langPick._sync();
       // SVG artwork is flat by nature; the photo is what it is
       viewPick.querySelector('[data-id="3d"]').disabled = fmt === 'svg' || fmt === 'render';
       viewPick.querySelectorAll('[data-id="2d"], [data-id="box"]').forEach((b) => { b.disabled = fmt === 'render'; });
-      dpiRow.hidden = fmt !== 'pdf' || view === 'box';
+      pdfRow.hidden = fmt !== 'pdf' || view === 'box';
       preview();
     }
 
@@ -364,12 +368,12 @@
       onclick: async () => {
         saveBtn.disabled = true;
         // the photo is not kept as the choice: the Studio, which has none, opens on the last format
-        CL.store.saveSettings(fmt === 'render' ? { exportDPI: dpi } : { exportView: view, exportFormat: fmt, exportDPI: dpi });
+        CL.store.saveSettings(fmt === 'render' ? { exportDPI: dpi } : { exportView: view, exportFormat: fmt, exportDPI: dpi, exportLang: lang });
         let ok = false;
         try {
           ok = fmt === 'render' ? await savePhoto()
             : view === 'box' ? await CL.loadStudio().then(() => CL.box.save(design, fmt))
-              : await CL.loadMaker().then(() => CL.exporter.exportDesign(design, fmt, view));
+              : await CL.loadMaker().then(() => CL.exporter.exportDesign(design, fmt, view, lang));
         } catch (e) { console.error(e); CL.toast(t('editor.exportFailed'), 'info'); } // its scripts did not come: it may be pressed again
         saveBtn.disabled = false;
         if (ok && open) close();
@@ -382,7 +386,7 @@
         CL.h('div.ex-head', null,
           CL.h('h3', { text: t('editor.export') }),
           CL.h('button.icon-btn.sm', { type: 'button', 'aria-label': t('common.close'), html: CL.icon('close'), onclick: close })),
-        viewPick, fmtPick, dpiRow,
+        viewPick, fmtPick, pdfRow,
         CL.h('div.modal-actions', null,
           CL.h('button.btn.btn-ghost', { type: 'button', text: t('common.cancel'), onclick: close }),
           saveBtn))

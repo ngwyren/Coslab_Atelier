@@ -95,8 +95,8 @@
   const MAKER = [
     'js/render/parsers.js?v=2',
     'js/render/preview3d.js?v=129',
-    'js/render/print-guide.js?v=3',
-    'js/render/exporter.js?v=34',
+    'js/render/print-guide.js?v=4',
+    'js/render/exporter.js?v=35',
   ];
   // asked for together, run one by one in order
   const fetchAhead = (list) => list.forEach((src) => { if (!document.querySelector(`link[href="${src}"]`)) document.head.append(CL.h('link', { rel: 'preload', as: 'script', href: src })); });

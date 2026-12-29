@@ -127,6 +127,14 @@
     } catch (e) { /* fallback font is used */ }
   }
 
+  /** The site's own faces for these words, before a canvas writes them (words on the page fetch theirs by themselves). */
+  async function forWords(content) {
+    const korean = /[ᄀ-ᇿ가-힯]/.test(content), sheet = INTL.find((s) => s.startsWith('Noto+Sans+KR'));
+    if (korean) await (inPiece.get(sheet) || addSheet('face:Noto Sans KR', [sheet]));
+    const faces = [UI_FACE].concat(korean ? 'Noto Sans KR' : []);
+    await Promise.all(faces.flatMap((f) => [400, 500, 600, 700, 800].map((w) => document.fonts.load(`${w} 20px '${f}'`, content).catch(() => 0)))); // else a stand-in is used
+  }
+
   // The weights each face really has (and are loaded above): the Studio offers only these, so no
   // weight is ever faked by the browser. A face missing here has one weight, 400.
   const THREE = [400, 600, 700], TWO = [400, 700];
@@ -142,5 +150,5 @@
   /** The face's own weight nearest to `w` (a heavier one on a tie). */
   const snapWeight = (family, w = 400) => weights(family).reduce((best, x) => (Math.abs(x - w) < Math.abs(best - w) || (Math.abs(x - w) === Math.abs(best - w) && x > best) ? x : best));
 
-  CL.fonts = { GROUPS, load, loadIntl, sheetOf, ready, weights, snapWeight };
+  CL.fonts = { GROUPS, load, loadIntl, sheetOf, ready, forWords, weights, snapWeight };
 })(window.CL);

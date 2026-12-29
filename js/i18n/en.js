@@ -21,10 +21,10 @@
       worksLabel: "COSLAB studio",
     },
     surface: {
-      clearSolid: 'Clear fade', clear: 'Clear · tint inside', shimmer: 'Shimmer layers', solid: 'Solid', solidGradient: 'Solid gradient', clearGradient: 'Gradient on clear', metal: 'Metal',
+      clearSolid: 'Clear fade', clear: 'Clear · tint inside', shimmer: 'Shimmer layers', solid: 'Solid', solidGradient: 'Two-color gradient', clearGradient: 'Gradient on clear', metal: 'Metal',
     },
     prefs: {
-      pdfQuality: 'PDF quality', q150: 'Standard', q300: 'High', q600: 'Print',
+      pdfLang: 'PDF language', pdfQuality: 'PDF quality', q150: 'Standard', q300: 'High', q600: 'Print',
     },
     flow: {
       pickShape: 'Choose a shape', colorCode: 'Colour code', cap: 'Cap', body: 'Body',
@@ -120,7 +120,6 @@
     },
     editor: {
       untitled: 'Untitled Lip Tint',
-      upPart: 'Up Liptint (Cap)', btnPart: 'Button Liptint (Body)',
       save: 'Save', export: 'Export',
       exportPng: 'Transparent background', exportJpg: 'Solid background',
       exportPdf: 'Production Spec Sheet', exportSvg: 'Editable vector artwork', exportRender: 'Studio photo, JPG',

@@ -51,10 +51,10 @@
       worksLabel: "COSLAB 工作室",
     },
     surface: {
-      clearSolid: '透明渐淡', clear: '透明 · 内含唇色', shimmer: '多层闪粉', solid: '纯色', solidGradient: '纯色渐变', clearGradient: '透明渐变', metal: '金属',
+      clearSolid: '透明渐淡', clear: '透明 · 内含唇色', shimmer: '多层闪粉', solid: '纯色', solidGradient: '双色渐变', clearGradient: '透明渐变', metal: '金属',
     },
     prefs: {
-      pdfQuality: 'PDF 质量', q150: '标准', q300: '高清', q600: '印刷级',
+      pdfLang: 'PDF 语言', pdfQuality: 'PDF 质量', q150: '标准', q300: '高清', q600: '印刷级',
     },
     flow: {
       pickShape: '选择瓶型', colorCode: '颜色代码', cap: '盖', body: '瓶身',
@@ -73,7 +73,6 @@
     },
     editor: {
       untitled: '未命名口红',
-      upPart: '上盖设计 (Up Liptint)', btnPart: '底座管身 (Button Liptint)',
       save: '保存设计', export: '导出图纸',
       exportPng: '透明背景', exportJpg: '纯色背景',
       exportPdf: '生产规格书', exportSvg: '可编辑矢量图', exportRender: '影棚照片，JPG',

@@ -515,12 +515,13 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
 .ex-formats strong { font-size: 13.5px; }
 .ex-formats small { font-size: 12px; color: var(--muted); }
 .ex-quality { display: grid; gap: 8px; font-size: 13px; font-weight: 600; }
+.ex-quality span:nth-of-type(2) { margin-top: 8px; }
 .ex-quality[hidden] { display: none; }
 @media (min-width: 761px) { .ex-quality[hidden] { display: grid; visibility: hidden; } } /* its place is kept: the dialog is as tall for every format */
 .ex-side .modal-actions { margin-top: auto; }
 .ex-side .modal-actions .btn-second { flex: 1; justify-content: center; padding-inline: var(--px); }
 /* a low window: the choices scroll, the buttons stay in view */
-@media (min-width: 761px) and (max-height: 660px) { .ex-side .modal-actions { position: sticky; bottom: -22px; margin-bottom: -22px; padding-block: 10px 22px; background: var(--surface); } }
+@media (min-width: 761px) and (max-height: 690px) { .ex-side .modal-actions { position: sticky; bottom: -22px; margin-bottom: -22px; padding-block: 10px 22px; background: var(--surface); } }
 @media (max-width: 760px) {
   .modal-backdrop:has(.ex-modal) { padding: 8px; }
   .ex-modal { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }

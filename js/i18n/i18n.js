@@ -19,7 +19,7 @@
 
   // The languages fetched when they are chosen: all seven at once were a sixth of what a first visit had to
   // download before its page came. The number is the file's ?v= stamp (raise it when the file changes)
-  const FILES = { zh: 63, ko: 63, ja: 63, fr: 63, es: 63 };
+  const FILES = { zh: 64, ko: 64, ja: 64, fr: 64, es: 64 };
 
   const dicts = {}, asked = {};
   let current = 'vi';
@@ -60,6 +60,13 @@
     }
     return asked[code];
   }
+  /** What `fn` returns with t() in another language (a file for someone else); the page keeps its own. fn must not wait for
+   *  anything: the page would speak that language meanwhile. The language must be here (load). */
+  function speak(code, fn) {
+    const own = current;
+    if (dicts[code]) current = code;
+    try { return fn(); } finally { current = own; }
+  }
   /** The first of the browser's languages the site speaks. */
   function guess() {
     const nav = (navigator.languages || [navigator.language || 'vi']).map((l) => l.slice(0, 2).toLowerCase());
@@ -81,6 +88,7 @@
     LANGS,
     register(code, dict) { dicts[code] = dict; },
     load,
+    speak,
     has,
     guess,
     t,

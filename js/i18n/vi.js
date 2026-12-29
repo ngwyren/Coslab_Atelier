@@ -51,10 +51,10 @@
       worksLabel: "Studio COSLAB",
     },
     surface: {
-      clearSolid: 'Trong, nhạt dần', clear: 'Trong suốt · son bên trong', shimmer: 'Nhiều lớp lấp lánh', solid: 'Trơn', solidGradient: 'Trơn gradient', clearGradient: 'Gradient trên nền trong', metal: 'Kim loại',
+      clearSolid: 'Trong, nhạt dần', clear: 'Trong suốt · son bên trong', shimmer: 'Nhiều lớp lấp lánh', solid: 'Trơn', solidGradient: 'Gradient 2 màu', clearGradient: 'Gradient trên nền trong', metal: 'Kim loại',
     },
     prefs: {
-      pdfQuality: 'Chất lượng PDF', q150: 'Thường', q300: 'Cao', q600: 'In ấn',
+      pdfLang: 'Ngôn ngữ PDF', pdfQuality: 'Chất lượng PDF', q150: 'Thường', q300: 'Cao', q600: 'In ấn',
     },
     flow: {
       pickShape: 'Chọn mẫu vỏ', colorCode: 'Mã màu', cap: 'Nắp', body: 'Thân',
@@ -73,7 +73,6 @@
     },
     editor: {
       untitled: 'Son tint chưa đặt tên',
-      upPart: 'Up Liptint (Nắp)', btnPart: 'Button Liptint (Thân)',
       save: 'Lưu', export: 'Xuất file',
       exportPng: 'Nền trong suốt', exportJpg: 'Nền sáng',
       exportPdf: 'Hồ sơ kỹ thuật sản xuất', exportSvg: 'Bản vẽ vector, sửa được', exportRender: 'Ảnh chụp studio, JPG',
@@ -116,7 +115,7 @@
       copySuffix: " (bản sao)", duplicated: "Đã nhân bản", deleted: "Đã xóa",
     },
     pdf: {
-      title: 'LIPTINT SPECIFICATION SHEET', model: 'Dáng vỏ', template: 'Phong cách',
+      title: 'PHIẾU THÔNG SỐ SON', model: 'Dáng vỏ', template: 'Phong cách',
       author: 'Người thiết kế', brand: 'Thương hiệu', parts: 'Màu & Chất liệu', layers: 'Danh mục Layer',
     },
     // editor, colour picker and render dialog

@@ -4,6 +4,8 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 29/12: rà soát toàn bộ mã
 
+- **29/12** PDF xuất ra chọn được tiếng Hàn, Anh hoặc Việt. Trang hướng dẫn in gọn lại: màu ghi rõ trên và dưới, tên Pantone đứng ngay đầu dải gradient, nắp
+  một màu ghi "Một màu", có dấu cộng căn vị trí như mẫu của xưởng. Trang 1 ghi Nắp và Thân thay cho Up và Button Liptint.
 - **29/12** Dựng xong 9 ảnh 4K còn lại, cả Archive đã theo model và màu mới. Render luôn được ưu tiên CPU khi máy đang bận việc khác.
 - **29/12** Dashboard render hiện thêm GPU, CPU, RAM, VRAM và nhiệt độ GPU.
 - **29/12** Bước Màu có thêm Kim loại: mạ vàng, mạ đồng, mạ bạc. 2D, 3D và ảnh render cùng một bộ dải sáng.

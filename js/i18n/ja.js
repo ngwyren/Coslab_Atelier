@@ -51,10 +51,10 @@
       worksLabel: "COSLAB スタジオ",
     },
     surface: {
-      clearSolid: 'クリアフェード', clear: 'クリア・中身の色', shimmer: '多層ラメ', solid: 'ソリッド', solidGradient: 'ソリッドグラデーション', clearGradient: 'クリアグラデーション', metal: 'メタル',
+      clearSolid: 'クリアフェード', clear: 'クリア・中身の色', shimmer: '多層ラメ', solid: 'ソリッド', solidGradient: '2色グラデーション', clearGradient: 'クリアグラデーション', metal: 'メタル',
     },
     prefs: {
-      pdfQuality: 'PDF品質', q150: '標準', q300: '高画質', q600: '印刷用',
+      pdfLang: 'PDFの言語', pdfQuality: 'PDF品質', q150: '標準', q300: '高画質', q600: '印刷用',
     },
     flow: {
       pickShape: '容器の形を選ぶ', colorCode: 'カラーコード', cap: 'キャップ', body: 'ボディ',
@@ -73,7 +73,6 @@
     },
     editor: {
       untitled: '無題のリップスティック',
-      upPart: 'キャップ意匠 (Up Liptint)', btnPart: 'ボディ意匠 (Button Liptint)',
       save: '保存', export: 'エクスポート',
       exportPng: '透過背景', exportJpg: '単色背景',
       exportPdf: '製造仕様書', exportSvg: '編集可能なベクター', exportRender: 'スタジオ写真、JPG',

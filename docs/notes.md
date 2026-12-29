@@ -167,8 +167,12 @@ theo size cây son.
 
 ## Xuất file
 
-- PDF trang 2 là Print Guideline 480 × 270 mm, tỉ lệ 1:1 (`print-guide.js`), theo bố cục mẫu in của nhà máy. "Proposed print area" là vùng an
+- PDF trang 2 là hướng dẫn in 480 × 270 mm, tỉ lệ 1:1 (`print-guide.js`), theo bố cục mẫu in của nhà máy. "Proposed print area" là vùng an
   toàn của Studio, **chưa phải vùng in nhà máy xác nhận**.
+- PDF gửi cho xưởng bên Hàn nên có ngôn ngữ riêng (Hàn, Anh, Việt; mặc định Hàn, `settings.exportLang`), không theo ngôn ngữ của web. Chữ trang 2 ở
+  bảng `WORDS` trong `print-guide.js`; trang 1 lấy từ điển của web qua `I18N.speak`. Màu luôn ghi từ trên xuống.
+- Dấu cộng trên hai hình trải để xưởng chồng khớp lớp màu với lớp in, đặt cùng chỗ ở cả hai hình, **không in lên son**. Cỡ theo mẫu của xưởng: 3 mm, cách
+  5 mm theo chiều dọc, hàng sau lệch nửa bước.
 - Dung tích ghi ml cho cả 12 mã. Bảy mã (SC03–SC06, SS01, SS04, SS05) nhà cung cấp ghi g, đổi 1 g = 1 ml: hỏi lại trước khi đặt hàng.
 - **CL-SC02 là nắp 30 / thân 45 mm** theo mẫu in, trong khi file Blender R14 là 31 / 44. Xuất lại model từ R14 sẽ mất chỗ sửa này.
 

@@ -51,10 +51,10 @@
       worksLabel: "COSLAB 스튜디오",
     },
     surface: {
-      clearSolid: '투명 페이드', clear: '투명 · 내용물 컬러', shimmer: '다층 글리터', solid: '단색', solidGradient: '단색 그라데이션', clearGradient: '투명 그라데이션', metal: '메탈',
+      clearSolid: '투명 페이드', clear: '투명 · 내용물 컬러', shimmer: '다층 글리터', solid: '단색', solidGradient: '2색 그라데이션', clearGradient: '투명 그라데이션', metal: '메탈',
     },
     prefs: {
-      pdfQuality: 'PDF 품질', q150: '표준', q300: '고화질', q600: '인쇄용',
+      pdfLang: 'PDF 언어', pdfQuality: 'PDF 품질', q150: '표준', q300: '고화질', q600: '인쇄용',
     },
     flow: {
       pickShape: '용기 형태 선택', colorCode: '색상 코드', cap: '캡', body: '바디',
@@ -73,7 +73,6 @@
     },
     editor: {
       untitled: '제목 없는 립스틱',
-      upPart: '캡 아트워크 (Up Liptint)', btnPart: '바디 아트워크 (Button Liptint)',
       save: '디자인 저장', export: '파일 내보내기',
       exportPng: '투명 배경', exportJpg: '단색 배경',
       exportPdf: '생산 사양서', exportSvg: '편집 가능한 벡터', exportRender: '스튜디오 사진, JPG',

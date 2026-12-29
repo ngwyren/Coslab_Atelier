@@ -51,10 +51,10 @@
       worksLabel: "Estudio COSLAB",
     },
     surface: {
-      clearSolid: 'Transparente difuminado', clear: 'Transparente · color interior', shimmer: 'Brillo multicapa', solid: 'Liso', solidGradient: 'Degradado liso', clearGradient: 'Degradado transparente', metal: 'Metal',
+      clearSolid: 'Transparente difuminado', clear: 'Transparente · color interior', shimmer: 'Brillo multicapa', solid: 'Liso', solidGradient: 'Degradado de dos colores', clearGradient: 'Degradado transparente', metal: 'Metal',
     },
     prefs: {
-      pdfQuality: 'Calidad PDF', q150: 'Estándar', q300: 'Alta', q600: 'Impresión',
+      pdfLang: 'Idioma del PDF', pdfQuality: 'Calidad PDF', q150: 'Estándar', q300: 'Alta', q600: 'Impresión',
     },
     flow: {
       pickShape: 'Elige una forma', colorCode: 'Código de color', cap: 'Tapa', body: 'Cuerpo',
@@ -73,7 +73,6 @@
     },
     editor: {
       untitled: 'Labial sin título',
-      upPart: 'Tapa (Up Liptint)', btnPart: 'Cuerpo (Button Liptint)',
       save: 'Guardar', export: 'Exportar',
       exportPng: 'Fondo transparente', exportJpg: 'Fondo liso',
       exportPdf: 'Ficha de producción', exportSvg: 'Vector editable', exportRender: 'Foto de estudio, JPG',

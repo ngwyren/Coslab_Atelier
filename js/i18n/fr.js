@@ -51,10 +51,10 @@
       worksLabel: "Studio COSLAB",
     },
     surface: {
-      clearSolid: 'Transparent dégradé', clear: 'Transparent · teinte visible', shimmer: 'Paillettes multicouches', solid: 'Uni', solidGradient: 'Dégradé uni', clearGradient: 'Dégradé sur transparent', metal: 'Métal',
+      clearSolid: 'Transparent dégradé', clear: 'Transparent · teinte visible', shimmer: 'Paillettes multicouches', solid: 'Uni', solidGradient: 'Dégradé bicolore', clearGradient: 'Dégradé sur transparent', metal: 'Métal',
     },
     prefs: {
-      pdfQuality: 'Qualité PDF', q150: 'Standard', q300: 'Haute', q600: 'Impression',
+      pdfLang: 'Langue du PDF', pdfQuality: 'Qualité PDF', q150: 'Standard', q300: 'Haute', q600: 'Impression',
     },
     flow: {
       pickShape: 'Choisissez une forme', colorCode: 'Code couleur', cap: 'Capuchon', body: 'Corps',
@@ -73,7 +73,6 @@
     },
     editor: {
       untitled: 'Rouge sans titre',
-      upPart: 'Capot (Up Liptint)', btnPart: 'Corps (Button Liptint)',
       save: 'Enregistrer', export: 'Exporter',
       exportPng: 'Fond transparent', exportJpg: 'Fond uni',
       exportPdf: 'Fiche de production', exportSvg: 'Vectoriel modifiable', exportRender: 'Photo studio, JPG',
