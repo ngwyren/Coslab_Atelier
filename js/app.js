@@ -130,7 +130,7 @@
     'js/studio/shape-photos.js?v=17',
     'js/studio/box-stage.js?v=26',
     'js/studio/box-panel.js?v=22',
-    'js/pages/editor.js?v=234',
+    'js/pages/editor.js?v=235',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
@@ -286,7 +286,7 @@
     if (curId) scrollPos.set(curId, window.scrollY);
     if (guardLeave()) return;
     const nextRoute = ROUTES[parse().key] || ROUTES[''];
-    CL.flight.leaving(nextRoute.page);
+    const covered = CL.flight.leaving(nextRoute.page); // the Studio's room comes up over the page, which then stays as it is
     // Into the Studio (Customize in the Archive, a saved design) the menu fades out with the page as it
     // stands: its pill sliding over to Design first looked like a stop on the Design page on the way in.
     // The Studio has no menu; render() marks it once it is hidden.
@@ -301,7 +301,7 @@
     // them, fade them with the page instead of letting them pop at the swap (layout.css)
     const nextPage = CL.pages[nextRoute.page];
     const modeFlips = !!(nextPage ? nextPage.appMode : nextRoute.appMode) !== body.classList.contains('app-mode');
-    if (modeFlips) body.classList.add('route-leaving');
+    if (modeFlips && !covered) body.classList.add('route-leaving');
     // swap once the old page has fully faded (#app's 0.28 s opacity transition, layout.css), not
     // on a fixed timer that cut the last ~15% to blank in one frame; 320 ms covers a missed event
     let swapped = false, timer = 0;
@@ -317,8 +317,8 @@
       if (body.classList.contains('route-leaving')) body.classList.replace('route-leaving', 'route-entering');
       comeIn(render, () => body.classList.remove('route-entering'));
     };
-    app.addEventListener('transitionend', onEnd);
-    timer = setTimeout(swap, 320);
+    if (covered) covered.then(swap); else app.addEventListener('transitionend', onEnd);
+    timer = setTimeout(swap, covered ? 700 : 320);
   }
 
   // A page that comes after another: built and drawn unseen first (#app.is-entering: almost nothing,
@@ -376,6 +376,7 @@
         (err) => {
           console.error('[router] the Studio could not load', err);
           if (location.hash !== want) return;
+          CL.flight.leaving('');
           // the menu back, so there is a way on
           document.body.classList.remove('app-mode');
           markNav(route);

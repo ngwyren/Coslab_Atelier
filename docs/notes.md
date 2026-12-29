@@ -62,10 +62,15 @@ file nào làm gì nằm ở `architecture.md`.
 - Ảnh tan vào bằng `animate`, không dùng CSS transition: `content-visibility` giữ transition lại đến lúc cuộn tới.
 - Mở thẻ lần đầu được tập trước bằng một bản sao gần như trong suốt (`rehearseOpen`).
 - **Cây son bay giữa thẻ và Studio** (`js/components/flight.js`): cả đường chỉ có một cây. Lúc rời chỗ nó là đúng thứ đang có ở đó (ảnh trong thẻ cắt theo
-  viền vỏ, hay hình 2D của Studio), đổi sang thứ kia trong 0,08 giây lúc bay nhanh nhất. Hai hình trùng viền vì ảnh Archive chụp theo một khuôn
+  viền vỏ, hay hình 2D của Studio), đổi sang thứ kia trong 0,17 giây lúc bay nhanh nhất. Hai hình trùng viền vì ảnh Archive chụp theo một khuôn
   (`FILL`, `LIFT`): đổi khuôn chụp thì đổi hai số đó. Cây trong thẻ phải biến mất trước khi cây kia nhúc nhích (`WAIT`).
-- Chỗ đáp tính trước bằng một trang Studio rỗng dàn ra trong chốc lát (`stageRect`); đổi khung Studio thì xem lại chỗ này. Khung bay nằm sẵn ở chỗ đáp
-  và chỉ `transform` lúc đang bay, nên tới nơi chữ không nhích.
+- Ảnh chụp hơi nghiêng nên chữ trong ảnh lệch phải so với hình 2D. Chữ là một lớp riêng (`.flight-art`): lúc ảnh nhường chỗ nó nằm đúng chỗ chữ của ảnh
+  (`asInPhoto`, tính từ máy ảnh trong `aimShot`), rồi mới lướt về chỗ của mình. Đổi góc chụp thì đổi `YAW`, `RISE`.
+- Lúc đi, căn phòng Studio trống (`emptyRoom`: nền, thanh trên, bảng bên) hiện đè lên Archive, trang mới dựng phía sau rồi phòng mới tan. Nó đậm 0,996 chứ
+  không phải 1, vì che kín hẳn thì trình duyệt không vẽ trang phía sau. Chỗ đáp cũng đo từ phòng này; đổi khung Studio thì xem lại chỗ này. Khung bay nằm
+  sẵn ở chỗ đáp và chỉ `transform` lúc đang bay, nên tới nơi chữ không nhích.
+- Khung 3D của Studio chỉ dựng sau khi cây son đã đáp (`CL.flight.landed`): dựng nó làm cả trang đứng lại.
+- Mở thẻ thì những kiểu hình chỉ Studio mới có được vẽ trước, gần như trong suốt (`studioKinds`), để lần đầu vào không khựng.
 - Chỉ bay về khi thiết kế còn nguyên như lúc mở và đang ở 2D. Hộp giấy (Studio mở ra tờ trải phẳng) và Community thì mờ chuyển như mọi trang.
 - `CL.goBack` (`app.js`): nút ← của Studio là Back thật khi trang trước đúng là trang đã mở nó, nên thẻ và chỗ cuộn còn nguyên.
 - Tên file ảnh: `<id>.webp` là son, `<id>-box` là hộp, `<id>-set` là cả bộ. Bản 4K nằm ở `assets/archive/4k/`; mẫu chưa có 4K thì tải

@@ -1102,6 +1102,7 @@
         // what moves by itself and comes to an end (a hover, a panel coming in); a sign that turns for ever is not waited for
         const moving = () => document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime !== Infinity);
         let hurry3D = false; // a press waits for the view (syncShapes)
+        const landing = CL.flight.landed(); // the lipstick is on its way in from its card: nothing heavy until it stands here
         /** Makes the 3D view and has it draw its first frame, unseen. The page waits for it (CL.ahead) within its limit;
          *  on a slower device the rest follows in short pieces, between two movements of the page for a second and
          *  a half, then in any case. It does not wait for the pointer to rest: on its way to the first press on
@@ -1121,6 +1122,7 @@
             for (let i = 0; i < others.length && here3D(); i += 4) await Promise.all(others.slice(i, i + 4).map((id) => CL.Preview3D.preload(id)));
           });
           await CL.loadThree();
+          await landing;
           // the photos of step 01 are taken off the page: at once, when the letters are there to measure
           if (!boxSide && CL.photoBooth.away) (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { if (here3D()) syncPhotos(); });
           await pause();
@@ -1136,7 +1138,8 @@
           if (unseen()) view.warm();
         }
         /** The 3D view is made and has drawn its first frame, or will not be made ahead. */
-        const warmed3D = CL.ahead(raise3D().catch((e) => console.warn('[3D ahead]', e))); // (the switch tries, and tells, again)
+        const warmed3D = raise3D().catch((e) => console.warn('[3D ahead]', e)); // (the switch tries, and tells, again)
+        if (!landing) CL.ahead(warmed3D);
         // A piece holds the page for up to a third of a second (the graphics card is taught its programs, and
         // every picture on the page waits for it meanwhile). So a piece waits until nothing has been touched for
         // a moment and nothing on the page moves by itself: only then does nobody see it.

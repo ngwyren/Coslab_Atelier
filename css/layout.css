@@ -378,9 +378,15 @@ a.is-rolled > .roll .roll-ch > span + span, a:focus-visible > .roll .roll-ch > s
 /* a lipstick on its way between its card and the Studio (js/components/flight.js): it is the one that moves, so
    the page it goes to only comes up under it, without its own */
 #app.is-carried { transform: none; }
+/* on the way in the Studio's empty room comes up over the page: that neither goes nor comes by itself */
+#app.is-behind { opacity: 1; transition: none; }
+.flight-room { position: fixed; inset: 0; z-index: 69; pointer-events: none; will-change: opacity; }
+.flight-room .editor-layout { width: 100vw; }
+.flight-room .editor-topbar > * { visibility: hidden; }
 .flight { position: fixed; z-index: 70; pointer-events: none; transform-origin: 0 0; will-change: transform, opacity; }
-.flight-flat, .flight-photo { position: absolute; inset: 0; }
-.flight-flat > svg { display: block; }
+.flight-flat, .flight-art, .flight-photo { position: absolute; inset: 0; }
+.flight-art { transform-origin: 0 0; }
+:is(.flight-flat, .flight-art) > svg { display: block; }
 .flight-photo { will-change: opacity; }
 .flight-photo > img { position: absolute; max-width: none; }
 .canvas-viewport.is-awaited { opacity: 0; }

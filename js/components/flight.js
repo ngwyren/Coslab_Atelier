@@ -3,18 +3,27 @@
    Customize: the lipstick leaves its card and stands on the Studio's stage; the way back: it goes home to that
    card. There is one lipstick all the way. It leaves as what is there (the card's photo cut out along the
    container's outline, or the Studio's drawing) and turns into the other while it is fastest: both have the same
-   outline, so where it stands still nothing is seen to change.
+   outline, so where it stands still nothing is seen to change. The photo is taken a little from the side: the
+   drawing's lettering lies exactly where the photo's is while the one gives way to the other (seen twice, it was
+   a ghost), and glides between that place and its own, as if the lipstick turned its face to the visitor.
+   On the way in the Studio's empty room (its stage, bar and panel) comes up over the Archive under the lipstick,
+   the page is built behind it, and the room then gives way to it: only what stands in it is seen to come.
    A box, a view in 3D, a design changed meanwhile: no flight, the pages change as they always do.
 
    CL.flight.ready(design, card)                      a card has been opened
    CL.flight.take({ design, card, img, shift })       the press on Customize (js/pages/gallery.js)
    CL.flight.stage = { svg(), look() }                the Studio: its drawing, if that is what stands on the stage; its design, to compare
-   CL.flight.leaving(page), CL.flight.arrive()        the router, as a page goes and once the next is drawn (js/app.js)
+   CL.flight.leaving(page), CL.flight.arrive()        the router, as a page goes and once the next is drawn (js/app.js).
+                                                      leaving() returns a promise when a room comes up over the page: it is hidden by then
+   CL.flight.landed()                                 a promise while a lipstick is on its way in: it stands there; else null
    ========================================================== */
 (function (CL) {
   const MS = 640, WAIT = 60, EASE = 'cubic-bezier(0.5, 0, 0.1, 1)'; // slow away, fast in the middle, a soft landing
   // WAIT: it stands still for a moment first, while the one under it goes: never two of them side by side
-  const FILL = 0.585, LIFT = 0.0765; // how the Archive's pictures are framed (docs/archive-renders.md)
+  const ROOM = { in: 230, out: 260, full: 0.996 }; // full: not quite, or the browser would not draw the page behind it until it is gone
+  // How the Archive's pictures are framed (docs/archive-renders.md), and from where they are taken (aimShot, js/render/booth.js)
+  const FILL = 0.585, LIFT = 0.0765, YAW = 0.28, RISE = 0.09, LENS = 2 * Math.tan((13 * Math.PI) / 180);
+  const tallest = Math.max(...CL.models.MODELS.map((m) => m.h));
   const app = document.getElementById('app');
   const SCENE = CL.models.SCENE;
   let trip = null; // the flight under way: { el, cut, at, to, lettered } (make), out: into the Studio, aim and moved (fly), done: what to put right after it
@@ -24,7 +33,6 @@
   /** The place where the drawing covers the lipstick of an Archive photo shown at r. shift: how far that one stands from the middle (of the photo's width). */
   function inPhoto(r, model, shift) {
     const L = CL.models.layout(model), foot = L.baseShell.y + L.baseShell.h;
-    const tallest = Math.max(...CL.models.MODELS.map((m) => m.h));
     const k = (r.height * FILL * (CL.models.getModel(model).h / tallest)) / (foot - L.capShell.y);
     return { x: r.left + r.width * (0.5 + shift) - SCENE.cx * k, y: r.top + r.height * (0.5 + FILL / 2 - LIFT) - foot * k, k };
   }
@@ -33,40 +41,54 @@
     const k = Math.min(r.width / SCENE.w, r.height / SCENE.h);
     return { x: r.left + (r.width - SCENE.w * k) / 2, y: r.top + (r.height - SCENE.h * k) / 2, k };
   }
-  /** Where the Studio will show its drawing: its page, empty, laid out for a moment in its own styles. */
-  function stageRect() {
+  /** What the photo does to lettering laid flat on the front of the body, as a transform of the flat drawing (b: its place in
+   *  that box): it stands nearer to the camera than the axis, turned aside, and is seen from a little above. On a round body
+   *  it bends away at both ends: 0.9 keeps the middle and the ends of a name equally near to their places (measured on the photos). */
+  function asInPhoto(L, b, ox, oy) {
+    const side = Math.sin(YAW) * (L.model.shape === 'round' ? 0.9 : 1);
+    const T = tallest * L.scale, far = T / (FILL * LENS), eye = T * (0.5 - LIFT / FILL) + Math.sin(RISE) * far;
+    const deep = L.baseShell.w / 2, near = far / (Math.cos(RISE) * far - deep * Math.cos(YAW)), wide = near * Math.cos(YAW);
+    const level = oy + b.k * (L.baseShell.y + L.baseShell.h - eye), mid = ox + b.k * SCENE.cx;
+    return `matrix(${wide}, 0, 0, ${near}, ${mid * (1 - wide) + b.k * deep * side * near}, ${level * (1 - near)})`;
+  }
+  /** The Studio's page with nothing in it, in its own styles, over the page: { el, rect: where it will show its drawing }. */
+  function emptyRoom() {
     const holder = CL.h('div#canvasSvgHolder');
-    const page = CL.h('div.editor-layout', { style: { position: 'fixed', top: 0, left: 0, width: '100vw', visibility: 'hidden' } },
+    const page = CL.h('div.editor-layout', null,
       CL.h('div.editor-topbar', null, // (on a phone two rows, as high as what is in them)
         CL.h('div.editor-topbar-left', null, CL.h('a.studio-back-link', { text: 'A' })),
         CL.h('div.editor-topbar-center', null, CL.h('div.studio-steppers', null, CL.h('nav.studio-stepper', null, CL.h('button.studio-step-pill', null, CL.h('span', { text: 'A' }))))),
         CL.h('div.editor-topbar-right', null, CL.h('button.btn.btn-sm.btn-second', { text: 'A' }))),
       CL.h('div.studio-workspace', null, CL.h('div.editor-canvas-container', null, CL.h('div.canvas-viewport', null, holder)), CL.h('aside.studio-panel')));
-    document.body.append(page);
-    const r = holder.getBoundingClientRect();
-    page.remove();
-    return r;
+    const el = CL.h('div.flight-room', { inert: true, 'aria-hidden': 'true', style: { opacity: 0 } }, page);
+    document.body.append(el);
+    const rect = holder.getBoundingClientRect();
+    holder.remove(); // (the Studio's own has the same id)
+    return { el, rect };
   }
 
   /** The lipstick in flight, laid out where it stands in the Studio (base: its svg there) and moved from that by a transform:
    *  once there it is moved by nothing, and drawn on the very same pixels (placed by a transform, its letters gave a jerk at the end). */
   function make(design, base, photo) {
     const b = inFrame(base), ox = b.x - base.left, oy = b.y - base.top, L = CL.models.layout(design.model), id = CL.uid('fl');
-    const flat = CL.h('div.flight-flat'), size = { left: base.left + 'px', top: base.top + 'px', width: base.width + 'px', height: base.height + 'px' };
-    const draw = (d) => { flat.innerHTML = CL.render.renderSVG(d, { width: base.width, height: base.height }); };
+    const flat = CL.h('div.flight-flat'), art = CL.h('div.flight-art'), size = { left: base.left + 'px', top: base.top + 'px', width: base.width + 'px', height: base.height + 'px' };
+    const draw = (d) => CL.render.renderSVG(d, { width: base.width, height: base.height });
+    flat.innerHTML = draw(Object.assign({}, design, { layers: [] }));
     // its letters come with their own face only
     const words = (design.layers || []).filter((l) => l.type === 'text' && l.visible !== false && l.text);
-    if (words.length) draw(Object.assign({}, design, { layers: design.layers.filter((l) => l.type !== 'text') }));
-    const lettered = Promise.race([Promise.all(words.map((l) => CL.fonts.ready(l.text))), new Promise((r) => setTimeout(r, 1500))]).catch(() => {}).then(() => draw(design));
+    const lettered = Promise.race([Promise.all(words.map((l) => CL.fonts.ready(l.text))), new Promise((r) => setTimeout(r, 1500))]).catch(() => {}).then(() => {
+      art.innerHTML = draw(design);
+      [...art.firstChild.children].forEach((n) => { if (n.tagName !== 'defs' && !/-safe-/.test(n.getAttribute('clip-path'))) n.remove(); }); // the artwork alone
+    });
     const s = b.k / photo.at.k, r = photo.rect;
     const cut = CL.h('div.flight-photo', { style: { clipPath: `url(#${id})` } }, CL.h('img', { src: photo.src, alt: '', decoding: 'sync', style: {
       left: ox + (r.left - photo.at.x) * s + 'px', top: oy + (r.top - photo.at.y) * s + 'px', width: r.width * s + 'px', height: r.height * s + 'px' } }));
     const el = CL.h('div.flight', { inert: true, 'aria-hidden': 'true', style: size, html:
       `<svg width="0" height="0"><clipPath id="${id}"><path transform="translate(${ox} ${oy}) scale(${b.k})" d="${L.capShell.d} ${L.baseShell.d}"/></clipPath></svg>` });
-    el.append(flat, cut);
+    el.append(flat, art, cut);
     document.body.append(el);
     const to = (p) => { const z = p.k / b.k; return `translate(${p.x - ox * z - base.left}px, ${p.y - oy * z - base.top}px) scale(${z})`; };
-    return { el, cut, at: b, to, lettered };
+    return { el, cut, art, at: b, to, lettered, turned: asInPhoto(L, b, ox, oy) };
   }
   /** Fly to a place. Once more on the way, if it turns out to be another one: what is missing is added to the flight,
    *  which goes on as it was (taken over from where it seemed to be, it jumped back by as long as the page was busy). */
@@ -81,42 +103,58 @@
     t.moved = Promise.all([t.moved, run.finished]).catch(() => {});
     return t.moved;
   }
-  const turn = (t, frames) => t.cut.animate(frames, { duration: MS, delay: WAIT, fill: 'both' });
+  /** The photo gives way to the drawing on the way in, and the other way round on the way home. */
+  function turn(t, home) {
+    const run = { duration: MS, delay: WAIT, fill: 'both', direction: home ? 'reverse' : 'normal' };
+    t.cut.animate([{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0, offset: 0.46 }, { opacity: 0 }], run);
+    const face = t.art.animate([{ transform: t.turned }, { transform: t.turned, offset: 0.36, easing: 'cubic-bezier(0.35, 0, 0.15, 1)' }, { transform: 'none' }], run);
+    if (!home) face.finished.then(() => face.cancel(), () => {}); // in their own place they are drawn anew, as sharp as the Studio's
+  }
   function begin(t) {
     trip = t;
     app.classList.add('is-carried');
     t.late = setTimeout(() => clear(160), 9000);
+    t.over = new Promise((r) => { t.end = r; });
     return t;
   }
+  const fade = (el, from, ms) => el.animate([{ opacity: from }, { opacity: 0 }], { duration: ms, easing: 'cubic-bezier(0.33, 0, 0.67, 1)', fill: 'forwards' }).finished.catch(() => {}).then(() => el.remove());
   function clear(ms) {
     const t = trip;
     if (!t) return;
     trip = null;
     clearTimeout(t.late);
-    app.classList.remove('is-carried');
+    app.classList.remove('is-carried', 'is-behind');
     if (t.done) t.done();
-    if (ms) t.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }).finished.then(() => t.el.remove(), () => t.el.remove());
-    else t.el.remove();
+    if (t.room && t.room.isConnected && !t.bare) fade(t.room, ROOM.full, 160);
+    if (ms) fade(t.el, 1, ms); else t.el.remove();
+    t.end();
   }
   /** Once the page it lands on is on show and stands still. */
   const settled = () => CL.shown.then(() => new Promise((r) => requestAnimationFrame(r))).then(() => Promise.all(app.getAnimations().map((a) => a.finished))).catch(() => {});
   const HANDS = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
 
+  /** The kinds of drawing the Studio opens with that no other page has: the tile of no colour, the colour wheel, small lipsticks in
+   *  a blend and in a colour fading into clear. */
+  const studioKinds = () => CL.h('div.studio-panel', { style: { position: 'absolute', top: '100px', right: 0 } },
+    CL.h('div.board', { style: { width: '80px' } }, CL.h('i.tone.is-none')), CL.h('div.pp', null, CL.h('summary', null, CL.h('i'))),
+    ['sunset-soda', 'glass-lychee'].map((id) => CL.h('div', { html: CL.render.renderTight(CL.templates.createDesign(id), { width: 34 }) })));
   let met = false;
-  /** A card has been opened, Customize is a press away: its letters' faces are asked for. And once a visit the
-   *  flight's kind of drawing is met, unseen, at rest: a browser stands still the first time it draws one. */
+  /** A card has been opened, Customize is a press away: its letters' faces are asked for. And once a visit what
+   *  is about to be drawn is met, unseen, at rest: a browser stands still the first time it draws a kind of thing. */
   function ready(design, card) {
     (design.layers || []).forEach((l) => { if (l.type === 'text' && l.text) CL.fonts.ready(l.text).catch(() => {}); });
     if (met) return;
     setTimeout(() => {
       const { src, rect, shift } = card._stand();
-      if (met || trip || !card.isConnected || !card.matches('.is-open')) return;
+      if (met || trip || !card.isConnected || !card.matches('.is-open') || app.matches('.is-leaving')) return;
       met = true;
-      const at = inPhoto(rect, design.model, shift), t = make(design, stageRect(), { src, rect, at });
-      t.el.style.opacity = 0.004;
+      const at = inPhoto(rect, design.model, shift), room = emptyRoom(), t = make(design, room.rect, { src, rect, at });
+      t.el.style.opacity = room.el.style.opacity = 0.004;
+      room.el.append(studioKinds());
       t.cut.style.opacity = 0.5;
       t.el.animate([{ transform: t.to(at) }, { transform: t.to(t.at) }], { duration: 1000 });
-      setTimeout(() => t.el.remove(), 200);
+      t.art.animate([{ transform: t.turned }, { transform: 'none' }], { duration: 1000 });
+      setTimeout(() => { t.el.remove(); room.el.remove(); }, 200);
     }, 700);
   }
 
@@ -124,13 +162,16 @@
     clear();
     home = null;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden || !img || !img.naturalWidth) return;
-    const rect = img.getBoundingClientRect(), base = stageRect();
-    if (!rect.width || !base.width) return;
+    const rect = img.getBoundingClientRect(), room = emptyRoom();
+    if (!rect.width || !room.rect.width) { room.el.remove(); return; }
     const photo = { src: img.currentSrc || img.src, rect, at: inPhoto(rect, design.model, shift) };
-    const t = begin(make(design, base, photo));
+    const t = begin(make(design, room.rect, photo));
     t.out = true;
+    t.room = room.el;
+    app.classList.add('is-behind');
+    t.covered = room.el.animate([{ opacity: 0 }, { opacity: ROOM.full }], { duration: ROOM.in, delay: 30, easing: 'cubic-bezier(0.33, 0, 0.67, 1)', fill: 'both' }).finished.catch(() => {});
     t.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 70 }); // the part the card's glass covered
-    turn(t, [{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0, offset: 0.43 }, { opacity: 0 }]);
+    turn(t);
     fly(t, t.at, photo.at);
     card.classList.add('is-away');
     // where it comes home to: the card as it is when closed, with the picture it shows first
@@ -139,15 +180,16 @@
   }
 
   function leaving(page) {
-    if (trip && trip.out && page === 'editor') return; // on its way there
+    if (trip && trip.out && page === 'editor') return trip.covered; // on its way there
     clear();
     const { stage } = CL.flight, back = page === 'gallery' && stage && home && home.entry && history.state && history.state.id === home.entry;
     const svg = back && home.look === stage.look() && stage.svg(); // the design is still what that card shows
-    if (!svg || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!svg || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
     const base = svg.getBoundingClientRect(), t = begin(make(home.design, base, home.photo));
     svg.closest('.canvas-viewport').classList.add('is-awaited');
-    turn(t, [{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1, offset: 0.43 }, { opacity: 1 }]);
+    turn(t, true);
     fly(t, home.photo.at, t.at);
+    return null;
   }
 
   function arrive() {
@@ -157,13 +199,15 @@
     if (t.out) {
       const { stage } = CL.flight, svg = stage && stage.svg();
       if (!stage) return; // its scripts are still on their way: this is called again with them
-      if (!svg) { clear(160); return; }
+      // the page is drawn behind the room: that gives way to it
+      const bare = CL.shown.then(() => { if (!mine()) return null; t.bare = true; return fade(t.room, ROOM.full, ROOM.out); });
+      if (!svg) { CL.shown.then(() => { if (mine()) clear(160); }); return; }
       home.look = stage.look();
       const view = svg.closest('.canvas-viewport');
       view.classList.add('is-awaited');
       t.done = () => view.classList.remove('is-awaited');
       fly(t, inFrame(svg.getBoundingClientRect()));
-      Promise.all([t.moved, t.lettered, settled()]).then(() => { if (mine()) clear(); });
+      Promise.all([t.moved, t.lettered, bare, settled()]).then(() => { if (mine()) clear(); });
     } else {
       const card = document.querySelector(`.sc-card[data-key="${CSS.escape(home.key)}"]`), at = card && card._stand();
       if (!at || at.rect.bottom < 0 || at.rect.top > window.innerHeight) { clear(160); return; }
@@ -182,5 +226,7 @@
     CL.shown.then(() => { if (mine()) HANDS.forEach((e) => window.addEventListener(e, hand, { capture: true, passive: true })); });
   }
 
-  CL.flight = { ready, take, leaving, arrive, stage: null };
+  const landed = () => (trip && trip.out ? trip.over : null);
+
+  CL.flight = { ready, take, leaving, arrive, landed, stage: null };
 })(window.CL);
