@@ -344,7 +344,8 @@
           const openStudio = withFull((d) => {
             CL.store.saveDraft(d);
             const at = shots ? pics.indexOf(shot) : -1;
-            if (archiveId && (shots ? at < 2 : !boxed)) CL.flight.take({ design: d, card, img: at < 0 || !shotEls ? card.querySelector('.sc-tube > img') : shotEls[at].lastChild, shift: at === 0 ? 0 : aside() });
+            CL.flight.take(Object.assign({ card }, archiveId && (shots ? at < 2 : !boxed)
+              ? { design: d, img: at < 0 || !shotEls ? card.querySelector('.sc-tube > img') : shotEls[at].lastChild, shift: at === 0 ? 0 : aside() } : null));
             CL.go('#/editor');
           });
 

@@ -4,6 +4,8 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 29/12: rà soát toàn bộ mã
 
+- **29/12** Hết bóng ma giữa Archive và Studio: tấm thẻ mở ra thành phòng Studio, lúc về thì phòng thu lại đúng vào thẻ, không còn hai trang mờ lẫn vào nhau.
+  Lớp kính trên thẻ trượt xuống trước mặt cây son. Mọi thẻ như nhau: son, hộp, bộ, Community.
 - **29/12** Từ Studio về Archive cũng liền một mạch, không còn khoảng trắng; các thẻ đứng sẵn đúng chỗ lúc rời đi, kể cả khi đã sửa thiết kế. Thẻ hộp vào và ra
   Studio cũng vậy.
 - **29/12** Bấm Customize trong Archive vào Studio liền mạch hơn: hết khoảng trắng giữa đường, chữ trên son không còn hiện đôi, Studio hiện đủ sớm hơn khoảng một nửa thời gian.

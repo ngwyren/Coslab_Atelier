@@ -6,10 +6,10 @@
    outline, so where it stands still nothing is seen to change. The photo is taken a little from the side: the
    drawing's lettering lies exactly where the photo's is while the one gives way to the other (seen twice, it was
    a ghost), and glides between that place and its own, as if the lipstick turned its face to the visitor.
-   Both ways the Studio's empty room (its stage, bar and panel) comes up over the page under the lipstick, the next
-   page is built behind it, and the room then gives way to that: of the Studio only what stands in it is seen to come
-   and go. So it is without a lipstick too (a box, a design that was edited).
-   A box, a view in 3D, a design changed meanwhile: no flight, the pages change as they always do.
+   Under it the card opens out into the Studio's empty room (its stage, bar and panel, flat), and the room closes into
+   that card again: one sheet that hides what is under it, so no page is ever seen half through another. Once it
+   covers the window the next page is built behind it. Of the Studio only what stands in the room fades in and out.
+   A box, a view in 3D, a design changed meanwhile: the same without a lipstick.
 
    CL.flight.ready(design, card)                      a card has been opened
    CL.flight.take({ design, card, img, shift })       the press on Customize (js/pages/gallery.js)
@@ -21,7 +21,8 @@
 (function (CL) {
   const MS = 640, WAIT = 60, EASE = 'cubic-bezier(0.5, 0, 0.1, 1)'; // slow away, fast in the middle, a soft landing
   // WAIT: it stands still for a moment first, while the one under it goes: never two of them side by side
-  const ROOM = { in: 230, out: 260, full: 0.996 }; // full: not quite, or the browser would not draw the page behind it until it is gone
+  const ROOM = { in: 200, out: 240, open: 420, shut: 440, full: 0.996 }; // full: not quite, or the browser would not draw the page behind it until it is gone
+  const CORNER = 16; // a card's (css/pages.css, --r-card)
   // How the Archive's pictures are framed (docs/archive-renders.md), and from where they are taken (aimShot, js/render/booth.js)
   const FILL = 0.585, LIFT = 0.0765, YAW = 0.28, RISE = 0.09, LENS = 2 * Math.tan((13 * Math.PI) / 180);
   const tallest = Math.max(...CL.models.MODELS.map((m) => m.h));
@@ -52,8 +53,10 @@
     const level = oy + b.k * (L.baseShell.y + L.baseShell.h - eye), mid = ox + b.k * SCENE.cx;
     return `matrix(${wide}, 0, 0, ${near}, ${mid * (1 - wide) + b.k * deep * side * near}, ${level * (1 - near)})`;
   }
-  /** The Studio's page with nothing in it, in its own styles, over the page: { el, rect: where it will show its drawing }. */
-  function emptyRoom() {
+  /** The Studio's empty room over the page, as flat as a sheet: { el, paper: the card's own tone over it, rect: where the Studio will show
+   *  its drawing, onto(r): the transform that makes it the picture of a card at r }. card: such a place, for its corners: they are a
+   *  card's when it is that small, and out of sight when it fills the window. */
+  function emptyRoom(card) {
     const holder = CL.h('div#canvasSvgHolder');
     const page = CL.h('div.editor-layout', null,
       CL.h('div.editor-topbar', null, // (on a phone two rows, as high as what is in them)
@@ -61,11 +64,46 @@
         CL.h('div.editor-topbar-center', null, CL.h('div.studio-steppers', null, CL.h('nav.studio-stepper', null, CL.h('button.studio-step-pill', null, CL.h('span', { text: 'A' }))))),
         CL.h('div.editor-topbar-right', null, CL.h('button.btn.btn-sm.btn-second', { text: 'A' }))),
       CL.h('div.studio-workspace', null, CL.h('div.editor-canvas-container', null, CL.h('div.canvas-viewport', null, holder)), CL.h('aside.studio-panel')));
-    const el = CL.h('div.flight-room', { inert: true, 'aria-hidden': 'true', style: { opacity: 0 } }, page);
+    const probe = CL.h('div.flight-probe', { inert: true, 'aria-hidden': 'true' }, page);
+    document.body.append(probe);
+    const rect = holder.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+    const by = card || { width: W, height: H }, w = W / (1 - (0.6 * CORNER) / by.width), h = (H + 90) / (1 - (0.6 * CORNER) / by.height); // 90: a phone's address bar may go meanwhile
+    const x = (W - w) / 2, y = (H + 90 - h) / 2, px = (n) => n + 'px';
+    const el = CL.h('div.flight-room', { inert: true, 'aria-hidden': 'true', style: {
+      left: px(x), top: px(y), width: px(w), height: px(h), borderRadius: `${(CORNER * w) / by.width}px / ${(CORNER * h) / by.height}px`, opacity: 0 } });
+    ['.editor-canvas-container', '.editor-topbar', '.studio-panel'].forEach((name) => { // what ends at the window's edge goes on to the sheet's
+      const part = page.querySelector(name), q = part.getBoundingClientRect();
+      el.append(CL.h('div' + (name === '.studio-panel' ? '.flight-panel' : ''), { style: {
+        left: px(q.left < 1 ? 0 : q.left - x), top: px(q.top < 1 ? 0 : q.top - y),
+        right: px(q.right > W - 1 ? 0 : x + w - q.right), bottom: px(q.bottom > H - 1 ? 0 : y + h - q.bottom), background: getComputedStyle(part).backgroundColor } }));
+    });
+    probe.remove();
+    const paper = CL.h('div.flight-paper');
+    el.append(paper);
     document.body.append(el);
-    const rect = holder.getBoundingClientRect();
-    holder.remove(); // (the Studio's own has the same id)
-    return { el, rect };
+    return { el, paper, rect, onto: (r) => `translate(${r.left - x}px, ${r.top - y}px) scale(${r.width / w}, ${r.height / h})` };
+  }
+  /** The room opens out of the card's picture at r, or closes into it (home). */
+  function swing(t, r, home) {
+    const { el, paper, onto } = t.room, ways = [{ transform: onto(r) }, { transform: 'none' }], tones = [{ opacity: 1 }, { opacity: 1, offset: 0.16 }, { opacity: 0, offset: 0.52 }, { opacity: 0 }];
+    const run = { duration: home ? ROOM.shut : ROOM.open, delay: home ? 0 : WAIT, fill: 'both' };
+    paper.animate(home ? [{ opacity: 0 }, { opacity: 0, offset: 0.25 }, { opacity: 1, offset: 0.7 }, { opacity: 1 }] : tones, run);
+    return el.animate(home ? ways.reverse() : ways, Object.assign({ easing: EASE }, run));
+  }
+  /** What lies over the card's picture (its glass), laid over the flight as it is: it slides down and away, and the lipstick behind it is
+   *  seen whole. bare: there is no lipstick to go on, so the picture lies under the glass and fades. */
+  function lid(card, bare) {
+    const glass = card.querySelector('.sc-glass'), r = glass.parentNode.getBoundingClientRect(), shut = 'inset(100% 0px 0px round 6px)';
+    const copy = glass.cloneNode(true), tube = bare && card.querySelector('.sc-tube').cloneNode(true);
+    const el = CL.h('div.sc-card.is-open.flight-lid', { inert: true, 'aria-hidden': 'true', style: { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' } }, tube || null, copy);
+    el.querySelectorAll('img').forEach((img) => { img.decoding = 'sync'; img.loading = 'eager'; });
+    const open = getComputedStyle(glass).clipPath;
+    document.body.append(el);
+    const runs = [copy.animate([{ clipPath: open }, { clipPath: shut }], { duration: 230, easing: 'cubic-bezier(0.4, 0, 0.3, 1)', fill: 'both' })];
+    if (tube) runs.push(tube.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, delay: WAIT, easing: 'ease', fill: 'both' }));
+    Promise.all(runs.map((a) => a.finished)).catch(() => {}).then(() => el.remove());
+    glass.style.visibility = 'hidden'; // the card's own
+    return () => { glass.style.visibility = ''; };
   }
 
   /** The lipstick in flight, laid out where it stands in the Studio (base: its svg there) and moved from that by a transform:
@@ -119,10 +157,10 @@
     return t;
   }
   /** The empty room comes up over the page. Once it is there (the promise) the next page can be built behind it. */
-  function cover(t, el = emptyRoom().el) {
-    t.room = el;
+  function cover(t) {
+    t.room = emptyRoom(home && home.photo.rect);
     app.classList.add('is-behind');
-    t.covered = el.animate([{ opacity: 0 }, { opacity: ROOM.full }], { duration: ROOM.in, delay: 30, easing: 'cubic-bezier(0.33, 0, 0.67, 1)', fill: 'both' }).finished.catch(() => {});
+    t.covered = t.room.el.animate([{ opacity: 0 }, { opacity: ROOM.full }], { duration: ROOM.in, delay: 30, easing: 'cubic-bezier(0.33, 0, 0.67, 1)', fill: 'both' }).finished.catch(() => {});
     return t.covered;
   }
   const fade = (el, ms) => el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: ms, easing: 'cubic-bezier(0.33, 0, 0.67, 1)', fill: 'forwards' }).finished.catch(() => {}).then(() => el.remove());
@@ -133,7 +171,7 @@
     clearTimeout(t.late);
     app.classList.remove('is-carried', 'is-behind');
     if (t.done) t.done();
-    if (!t.bare) fade(t.room, ms || 160);
+    if (!t.bare) fade(t.room.el, ms || 160);
     if (t.el) { if (ms) fade(t.el, ms); else t.el.remove(); }
     t.end();
   }
@@ -156,9 +194,10 @@
       const { src, rect, shift } = card._stand();
       if (met || trip || !card.isConnected || !card.matches('.is-open') || app.matches('.is-leaving')) return;
       met = true;
-      const at = inPhoto(rect, design.model, shift), room = emptyRoom(), t = make(design, room.rect, { src, rect, at });
+      const at = inPhoto(rect, design.model, shift), room = emptyRoom(rect), t = make(design, room.rect, { src, rect, at });
       t.el.style.opacity = room.el.style.opacity = 0.004;
       room.el.append(studioKinds());
+      room.el.animate([{ transform: room.onto(rect) }, { transform: 'none' }], { duration: 1000 });
       t.cut.style.opacity = 0.5;
       t.el.animate([{ transform: t.to(at) }, { transform: t.to(t.at) }], { duration: 1000 });
       t.art.animate([{ transform: t.turned }, { transform: 'none' }], { duration: 1000 });
@@ -169,20 +208,23 @@
   function take({ design, card, img, shift = 0 }) {
     clear();
     home = null;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden || !img || !img.naturalWidth) return;
-    const rect = img.getBoundingClientRect(), room = emptyRoom();
-    if (!rect.width || !room.rect.width) { room.el.remove(); return; }
-    const photo = { src: img.currentSrc || img.src, rect, at: inPhoto(rect, design.model, shift) };
-    const t = begin(make(design, room.rect, photo));
+    const from = card.querySelector('.sc-media').getBoundingClientRect();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden || !from.width) return;
+    const room = emptyRoom(from), rect = img && img.naturalWidth && room.rect.width && img.getBoundingClientRect();
+    const photo = rect && { src: img.currentSrc || img.src, rect, at: inPhoto(rect, design.model, shift) };
+    const t = begin(photo ? make(design, room.rect, photo) : {});
     t.out = true;
-    cover(t, room.el);
-    t.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 70 }); // the part the card's glass covered
-    turn(t);
-    fly(t, t.at, photo.at);
-    card.classList.add('is-away');
+    t.room = room;
+    t.done = lid(card, !photo);
+    app.classList.add('is-behind');
+    const over = WAIT + ROOM.open * 0.8; // it covers the window a little before it stands still
+    // it is there before anything moves: only the shadow at the lipstick's foot is seen to go
+    room.el.animate([{ opacity: 0 }, { opacity: 1, offset: (WAIT + 20) / over }, { opacity: 1, offset: 0.98 }, { opacity: ROOM.full }], { duration: over, fill: 'both' });
+    t.covered = swing(t, from).ready.then(() => new Promise((r) => setTimeout(r, over))).catch(() => {});
+    if (photo) { turn(t); fly(t, t.at, photo.at); }
     // where it comes home to: the card as it is when closed, with the picture it shows first
     const shut = card._stand();
-    home = { entry: history.state && history.state.id, key: card.dataset.key, design, photo: { src: shut.src, rect: shut.rect, at: inPhoto(shut.rect, design.model, shut.shift) } };
+    home = { entry: history.state && history.state.id, key: card.dataset.key, design, photo: { src: shut.src, rect: shut.rect, at: photo && inPhoto(shut.rect, design.model, shut.shift) } };
   }
 
   function leaving(page) {
@@ -191,9 +233,10 @@
     const { stage } = CL.flight, out = page === 'editor' && !!app.querySelector('.gallery-page');
     if (!(out || (page === 'gallery' && stage)) || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
     const back = !out && home && home.entry && history.state && history.state.id === home.entry;
-    const svg = back && home.look === stage.look() && stage.svg(); // the design is still what that card shows
-    if (!svg) return cover(begin({ out }));
+    const svg = back && home.look && home.look === stage.look() && stage.svg(); // the design is still what that card shows
+    if (!svg) return cover(begin({ out, back }));
     const t = begin(make(home.design, svg.getBoundingClientRect(), home.photo));
+    t.back = back;
     svg.closest('.canvas-viewport').classList.add('is-awaited');
     turn(t, true);
     fly(t, home.photo.at, t.at);
@@ -203,20 +246,25 @@
   function arrive() {
     const t = trip;
     if (!t) return;
-    const mine = () => trip === t, { stage } = CL.flight, wait = t.out && !stage;
-    t.room.classList.toggle('is-waiting', wait);
+    const mine = () => trip === t, { stage } = CL.flight, wait = !!t.out && !stage;
+    t.room.el.classList.toggle('is-waiting', wait);
     if (wait) return; // the Studio's scripts are still on their way: this is called again with them
     if (!t.out) { // the Archive as it was left: what is in sight stands there at once, neither the cards nor their list rise
       [...app.querySelectorAll('.sc-card.sc-rise')].filter((c) => { const r = c.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < window.innerHeight + 40; })
         .forEach((c) => c.classList.remove('sc-rise'));
       app.querySelectorAll('.gallery-page > div').forEach((el) => el.getAnimations().forEach((a) => a.finish()));
     }
-    // where the lipstick lands, if there is one
+    // where the lipstick lands, if there is one, or the card the room closes into
     const svg = t.out && t.el && stage.svg();
-    const card = !t.out && t.el && document.querySelector(`.sc-card[data-key="${CSS.escape(home.key)}"]`), at = card && card._stand();
+    const card = t.back && document.querySelector(`.sc-card[data-key="${CSS.escape(home.key)}"]`), at = card && card._stand();
     if (!svg && !(at && at.rect.bottom > 0 && at.rect.top < window.innerHeight)) { CL.shown.then(() => { if (mine()) clear(ROOM.out); }); return; }
     // the page is drawn behind the room: that gives way to it
-    const bare = CL.shown.then(() => { if (!mine()) return null; t.bare = true; return fade(t.room, ROOM.out); });
+    const bare = CL.shown.then(() => {
+      if (!mine()) return null;
+      if (card) return swing(t, card._stand().rect, true).finished;
+      t.bare = true;
+      return fade(t.room.el, ROOM.out);
+    });
     if (svg) {
       home.look = stage.look();
       const view = svg.closest('.canvas-viewport');
@@ -225,17 +273,16 @@
       fly(t, inFrame(svg.getBoundingClientRect()));
       Promise.all([t.moved, t.lettered, bare, settled()]).then(() => { if (mine()) clear(); });
     } else {
-      card.classList.add('is-away');
-      t.done = () => card.classList.remove('is-away');
-      const spot = () => { const s = card._stand(); return inPhoto(s.rect, home.design.model, s.shift); };
-      fly(t, spot());
-      // the photo comes back under it, then it goes: they are the same picture, but for what lies around the outline (its shadow,
-      // the edges nearest to the camera), which so comes softly
-      Promise.all([t.moved, bare, settled()]).then(() => mine() && fly(t, spot())).then(() => {
+      card.classList.add('is-away'); // a pointer over it does not move its picture until the lipstick is gone from above it
+      t.done = () => setTimeout(() => card.classList.remove('is-away'), 160);
+      const land = () => { const s = card._stand(); return t.el && fly(t, inPhoto(s.rect, home.design.model, s.shift)); };
+      land();
+      // the sheet lies on the card and gives way to it, then the lipstick goes: they are the same picture, but for what lies around the
+      // outline (its shadow, the edges nearest to the camera), which so comes softly
+      Promise.all([t.moved, bare, settled()]).then(() => mine() && land()).then(() => {
         if (!mine()) return;
-        t.done();
-        card.querySelector('.sc-tube').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
-        setTimeout(() => mine() && clear(120), 260);
+        t.bare = true;
+        fade(t.room.el, 200).then(() => mine() && clear(120));
       });
     }
     // whoever takes hold of the page meanwhile has it at once

@@ -66,13 +66,15 @@ file nào làm gì nằm ở `architecture.md`.
   (`FILL`, `LIFT`): đổi khuôn chụp thì đổi hai số đó. Cây trong thẻ phải biến mất trước khi cây kia nhúc nhích (`WAIT`).
 - Ảnh chụp hơi nghiêng nên chữ trong ảnh lệch phải so với hình 2D. Chữ là một lớp riêng (`.flight-art`): lúc ảnh nhường chỗ nó nằm đúng chỗ chữ của ảnh
   (`asInPhoto`, tính từ máy ảnh trong `aimShot`), rồi mới lướt về chỗ của mình. Đổi góc chụp thì đổi `YAW`, `RISE`.
-- Cả đi lẫn về, căn phòng Studio trống (`emptyRoom`: nền, thanh trên, bảng bên) hiện đè lên trang cũ, trang mới dựng phía sau rồi phòng mới tan (`cover`).
-  Không có cây son bay (thẻ hộp, thiết kế đã sửa) thì vẫn có phòng này. Về tới Archive thì thẻ trong tầm mắt đứng sẵn, không trồi lên lại. Phòng đậm 0,996 chứ
-  không phải 1, vì che kín hẳn thì trình duyệt không vẽ trang phía sau. Chỗ đáp cũng đo từ phòng này; đổi khung Studio thì xem lại chỗ này. Khung bay nằm
-  sẵn ở chỗ đáp và chỉ `transform` lúc đang bay, nên tới nơi chữ không nhích.
+- Dưới cây son, tấm thẻ mở ra thành căn phòng Studio trống (`emptyRoom`: nền, thanh trên, bảng bên, phẳng) và lúc về thì phòng thu lại đúng vào thẻ (`swing`).
+  Nó đặc, che hẳn những gì nằm dưới, nên không trang nào thấy mờ mờ qua trang khác (trước đây hai trang tan vào nhau, nhìn ra bóng ma). Tấm kính của thẻ trượt
+  xuống trước mặt cây son (`lid`). Che kín cửa sổ rồi thì trang mới dựng phía sau. Về mà thẻ không còn trong tầm mắt thì phòng chỉ tan đi.
+- Phòng chỉ dùng `transform` và `opacity`: góc bo tính ngược theo tỉ lệ, nhỏ bằng thẻ thì bo đúng như thẻ, to bằng cửa sổ thì góc nằm ngoài mép. Lúc che kín
+  nó đậm 0,996 chứ không phải 1, vì che kín hẳn thì trình duyệt không vẽ trang phía sau. Chỗ đáp cũng đo từ khung Studio; đổi khung đó thì xem lại chỗ này.
+  Khung bay nằm sẵn ở chỗ đáp và chỉ `transform` lúc đang bay, nên tới nơi chữ không nhích. Về tới Archive thì thẻ trong tầm mắt đứng sẵn, không trồi lên lại.
 - Khung 3D của Studio chỉ dựng sau khi cây son đã đáp (`CL.flight.landed`): dựng nó làm cả trang đứng lại.
 - Mở thẻ thì những kiểu hình chỉ Studio mới có được vẽ trước, gần như trong suốt (`studioKinds`), để lần đầu vào không khựng.
-- Chỉ bay về khi thiết kế còn nguyên như lúc mở và đang ở 2D. Hộp giấy (Studio mở ra tờ trải phẳng) và Community thì mờ chuyển như mọi trang.
+- Chỉ bay về khi thiết kế còn nguyên như lúc mở và đang ở 2D. Hộp giấy (Studio mở ra tờ trải phẳng) và Community thì chỉ có tấm thẻ mở ra và thu lại.
 - `CL.goBack` (`app.js`): nút ← của Studio là Back thật khi trang trước đúng là trang đã mở nó, nên thẻ và chỗ cuộn còn nguyên.
 - Tên file ảnh: `<id>.webp` là son, `<id>-box` là hộp, `<id>-set` là cả bộ. Bản 4K nằm ở `assets/archive/4k/`; mẫu chưa có 4K thì tải
   bản thường.

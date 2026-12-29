@@ -198,8 +198,7 @@
 .sc-tube > img.is-coming { opacity: 0; }
 @media (hover: hover) { .sc-card:hover .sc-tube { transform: scale(1.04); } }
 .sc-card.is-open .sc-tube { transform: scale(1.08); }
-/* its lipstick is in the Studio, or on its way home (js/components/flight.js): the card stands empty meanwhile */
-.sc-card.is-away .sc-tube, .sc-card.is-away .sc-glass .sc-blur { opacity: 0; transition: opacity 0.09s linear; }
+/* its lipstick is on its way home (js/components/flight.js): the picture keeps still, also under a pointer */
 .sc-card.is-away:not(.is-open) .sc-tube { transform: none; }
 /* open: the glass frosts the picture behind it, and only there; the picture above it stays sharp
    (blurring the whole picture read as a broken photo). The frost is a ready-blurred copy of the picture
