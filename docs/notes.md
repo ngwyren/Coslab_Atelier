@@ -66,7 +66,8 @@ file nào làm gì nằm ở `architecture.md`.
   (`FILL`, `LIFT`): đổi khuôn chụp thì đổi hai số đó. Cây trong thẻ phải biến mất trước khi cây kia nhúc nhích (`WAIT`).
 - Ảnh chụp hơi nghiêng nên chữ trong ảnh lệch phải so với hình 2D. Chữ là một lớp riêng (`.flight-art`): lúc ảnh nhường chỗ nó nằm đúng chỗ chữ của ảnh
   (`asInPhoto`, tính từ máy ảnh trong `aimShot`), rồi mới lướt về chỗ của mình. Đổi góc chụp thì đổi `YAW`, `RISE`.
-- Lúc đi, căn phòng Studio trống (`emptyRoom`: nền, thanh trên, bảng bên) hiện đè lên Archive, trang mới dựng phía sau rồi phòng mới tan. Nó đậm 0,996 chứ
+- Cả đi lẫn về, căn phòng Studio trống (`emptyRoom`: nền, thanh trên, bảng bên) hiện đè lên trang cũ, trang mới dựng phía sau rồi phòng mới tan (`cover`).
+  Không có cây son bay (thẻ hộp, thiết kế đã sửa) thì vẫn có phòng này. Về tới Archive thì thẻ trong tầm mắt đứng sẵn, không trồi lên lại. Phòng đậm 0,996 chứ
   không phải 1, vì che kín hẳn thì trình duyệt không vẽ trang phía sau. Chỗ đáp cũng đo từ phòng này; đổi khung Studio thì xem lại chỗ này. Khung bay nằm
   sẵn ở chỗ đáp và chỉ `transform` lúc đang bay, nên tới nơi chữ không nhích.
 - Khung 3D của Studio chỉ dựng sau khi cây son đã đáp (`CL.flight.landed`): dựng nó làm cả trang đứng lại.

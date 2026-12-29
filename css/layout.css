@@ -378,7 +378,7 @@ a.is-rolled > .roll .roll-ch > span + span, a:focus-visible > .roll .roll-ch > s
 /* a lipstick on its way between its card and the Studio (js/components/flight.js): it is the one that moves, so
    the page it goes to only comes up under it, without its own */
 #app.is-carried { transform: none; }
-/* on the way in the Studio's empty room comes up over the page: that neither goes nor comes by itself */
+/* the Studio's empty room comes up over the page, into the Studio and out of it: that neither goes nor comes by itself */
 #app.is-behind { opacity: 1; transition: none; }
 .flight-room { position: fixed; inset: 0; z-index: 69; pointer-events: none; will-change: opacity; }
 .flight-room .editor-layout { width: 100vw; }
@@ -399,7 +399,8 @@ a.is-rolled > .roll .roll-ch > span + span, a:focus-visible > .roll .roll-ch > s
 /* in the page's flow, a screen tall: #app rises in (a transform), and a fixed ring would be placed in
    #app's empty box at the top until the rise ended, then jump to the middle */
 .studio-wait { height: 100vh; height: 100dvh; display: grid; place-items: center; pointer-events: none; }
-.studio-wait::after {
+.flight-room.is-waiting .studio-panel { display: grid; place-items: center; }
+.studio-wait::after, .flight-room.is-waiting .studio-panel::after {
   content: ''; width: 26px; height: 26px; border-radius: 50%;
   border: 2px solid var(--border); border-top-color: var(--text);
   animation: exSpin 0.8s linear infinite, fadeIn 0.3s ease 0.4s both;
