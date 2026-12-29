@@ -59,7 +59,22 @@
   CL.slowNet = () => { const net = navigator.connection; return !!net && (net.saveData || /^(slow-2g|2g)$/.test(net.effectiveType || '')); };
   CL.loadPdf = () => CL.loadScript('vendor/jspdf.umd.min.js');
 
-  CL.esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /** Pasted words without what no file may hold: a soft line break of PowerPoint (\x0B) is a line break, other control characters go.
+   *  One of them in the lettering, and neither the 3D view nor any file could be made. */
+  CL.plain = (s) => String(s ?? '').replace(/\x0B/g, '\n').replace(/[\x00-\x08\x0C\x0E-\x1F\uFFFE\uFFFF]/g, '');
+  CL.esc = (s) => CL.plain(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /** Follows the pointer of the press `e` over the whole window: move(ev) each time, up(ev) once as it is let go. Another
+   *  finger is not it. Returns stop(). */
+  CL.follow = function (e, move, up) {
+    const ends = ['pointerup', 'pointercancel'];
+    const onMove = (ev) => { if (ev.pointerId === e.pointerId) move(ev); };
+    const onEnd = (ev) => { if (ev.pointerId === e.pointerId) { stop(); up(ev); } };
+    const stop = () => { window.removeEventListener('pointermove', onMove); ends.forEach((n) => window.removeEventListener(n, onEnd)); };
+    window.addEventListener('pointermove', onMove);
+    ends.forEach((n) => window.addEventListener(n, onEnd));
+    return stop;
+  };
 
   /** Tiny element helper: h('div.cls#id', {attrs}, children) */
   CL.h = function (tag, attrs, ...children) {

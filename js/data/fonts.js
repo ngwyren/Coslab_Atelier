@@ -30,6 +30,8 @@
     'Titan+One', 'Bagel+Fat+One', 'Sniglet:wght@400;800', 'Grandstander:wght@600;800;900', 'Gluten:wght@600;800',
   ];
 
+  const UI_FACE = 'Plus Jakarta Sans'; // the site's own (css/tokens.css), upright too
+
   // Korean, Chinese, Japanese and Arabic faces: the UI needs them only in those languages, lettering always
   const INTL = ['Noto+Sans+KR:wght@400;500;700', 'Noto+Sans+SC:wght@400;700', 'Noto+Sans+JP:wght@400;700', 'Noto+Naskh+Arabic:wght@400;700'];
 
@@ -110,6 +112,13 @@
     return Promise.all(want);
   }
 
+  /** The stylesheet of one family, with the faces the page has of it (exporter.js puts them into its files). Asked for otherwise
+   *  a file had other letters than the page: an italic the page only slants, or one weight for all. */
+  const sheetOf = (family) => {
+    const name = family.replace(/ /g, '+'), own = (s) => s.split(':')[0] === name;
+    return `https://fonts.googleapis.com/css2?family=${EXTRA.find(own) || INTL.find(own) || (family === UI_FACE ? name + ':wght@400;600;700' : name)}&display=swap`;
+  };
+
   /** Resolves when `tx.font` can be measured (or could not be loaded). */
   async function ready(tx) {
     await sheetsFor(tx);
@@ -133,5 +142,5 @@
   /** The face's own weight nearest to `w` (a heavier one on a tie). */
   const snapWeight = (family, w = 400) => weights(family).reduce((best, x) => (Math.abs(x - w) < Math.abs(best - w) || (Math.abs(x - w) === Math.abs(best - w) && x > best) ? x : best));
 
-  CL.fonts = { GROUPS, load, loadIntl, ready, weights, snapWeight };
+  CL.fonts = { GROUPS, load, loadIntl, sheetOf, ready, weights, snapWeight };
 })(window.CL);

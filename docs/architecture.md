@@ -97,6 +97,12 @@ the geometry of a layer (largest size that fits, Small/Medium/Large, Top/Middle/
   a key shows the English one; `tools/check-i18n.js` lists what each language still lacks.
 - **Motion.** Transitions name the properties that change (never `transition: all`). A new
   animation gets its own `@media (prefers-reduced-motion: reduce)` rule next to it.
+- **Dialogs** are opened through `CL.dialog(modal, onAway)` (`js/core/ui.js`): it closes the one before, keeps the
+  keyboard inside, and calls `onAway` on Escape, a press beside it, or when the visitor leaves the page.
+- **A press that is followed** (dragging, turning, resizing) uses `CL.follow(e, move, up)` (`js/core/utils.js`): it hears
+  that one finger only, over the whole window, and takes its listeners away by itself.
+- **A file is lettered in the page's own faces or not made.** `CL.exporter.fontCSS` throws when a font cannot be fetched;
+  the export says so. What is only looked at (3D, render, box) catches it and draws a stand-in.
 - **Comments** say why, not what: what the visitor sees, and what would go wrong otherwise.
 - **The home film** has three copies in `assets/video/`: `hero-720.mp4` (portrait phones, a cut of
   the middle), `hero-1280.mp4` and `hero.mp4` (2048, very wide screens), each with a poster of its
@@ -107,7 +113,8 @@ the geometry of a layer (largest size that fits, Small/Medium/Large, Top/Middle/
   a new way of loading designs must too. The community worker cleans designs by the same rules.
 - **Content Security Policy** (the `<meta http-equiv>` at the top of `index.html`). Only the site's
   own scripts run: no `onclick="…"` attributes and no inline `<script>`, apart from the first one
-  in `<head>`, allowed by its sha256. Change that script and the hash must change with it:
+  in `<head>`, allowed by its sha256 (it sets the theme before the first paint and, on Home only, asks
+  for the film's poster). Change that script and the hash must change with it:
   `printf '%s' "<the script's text>" | openssl dgst -sha256 -binary | base64`. A worker on an address
   other than `*.workers.dev` must be added to `connect-src`.
 

@@ -40,14 +40,6 @@
     };
   }
 
-  /** Closed SVG path of a [height, half-width] profile (mm), mirrored around the tube axis. */
-  function profilePath(pts, s) {
-    const n = (v) => CL.round(v, 2);
-    const right = pts.map(([z, r]) => `${n(SCENE.cx + r * s)},${n(SCENE.ground - z * s)}`);
-    const left = pts.map(([z, r]) => `${n(SCENE.cx - r * s)},${n(SCENE.ground - z * s)}`).reverse();
-    return `M${right.concat(left).join(' L')} Z`;
-  }
-
   /**
    * Outline of a cap or body for the 2D view: the tiny factory corner radii are squared off and
    * every corner is drawn with one even round instead (except the edge at the seam, which stays
@@ -123,8 +115,6 @@
       capShell: shell(flush(m.cap, m.seam, 'start'), m.seam, m.h),
       baseShell: shell(flush(m.body, m.seam, 'end'), 0, m.seam),
       seamY: yOf(m.seam),
-      neckPath: profilePath(m.neck, s),
-      // the neck as one smooth block (no thread teeth) for the 2D view
       // the neck as one smooth tube (no thread teeth) for the 2D view: its walls line up
       // with the opening of the cavity, so it runs on into the shoulder below the cap
       neckBox: (() => {
@@ -133,7 +123,6 @@
         const z1 = Math.max(...m.neck.map((p) => p[0]));
         return { x: cx - r * s, y: yOf(z1), w: 2 * r * s, h: (z1 - top[0]) * s };
       })(),
-      cavityPath: profilePath(m.cavity, s),
       wand: { x: cx - 1.1 * s, y: yOf(m.wand[1]), w: 2.2 * s, h: (m.wand[1] - m.foot[1]) * s },
       foot: { cx, cy: yOf((m.foot[0] + m.foot[1]) / 2), rx: 2.25 * s, ry: ((m.foot[1] - m.foot[0]) / 2) * s },
     };

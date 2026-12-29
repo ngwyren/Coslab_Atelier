@@ -15,7 +15,7 @@
 
   function fallbackFamilies(text) {
     const fams = [];
-    if (/[\uac00-\ud7af\u1100-\u11ff]/.test(text)) fams.push('Noto Serif KR', 'Noto Sans KR');
+    if (/[\uac00-\ud7af\u1100-\u11ff]/.test(text)) fams.push('Noto Sans KR');
     if (/[\u4e00-\u9fff\u3400-\u4dbf]/.test(text)) fams.push('Noto Sans SC');
     if (/[\u3040-\u30ff]/.test(text)) fams.push('Noto Sans JP');
     if (/[\u0600-\u06ff\u0750-\u077f]/.test(text)) fams.push('Noto Naskh Arabic');
@@ -36,35 +36,40 @@
     });
   }
 
-  async function fetchCSS(family, variants) {
-    const fam = family.replace(/ /g, '+');
-    const v = [...variants].sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([i, w]) => `${i},${w}`).join(';');
-    const urls = [
-      `https://fonts.googleapis.com/css2?family=${fam}:ital,wght@${v}&display=swap`,
-      `https://fonts.googleapis.com/css2?family=${fam}&display=swap`
-    ];
-    for (const url of urls) {
-      if (cssCache.has(url)) return cssCache.get(url);
-      try {
-        const r = await fetch(url);
-        if (!r.ok) continue;
-        const css = await r.text();
-        cssCache.set(url, css);
-        return css;
-      } catch (e) { }
+  /** A file of Google Fonts, asked for once more when it did not come. */
+  async function ask(url) {
+    const r = await fetch(url).catch(() => new Promise((next) => setTimeout(next, 600)).then(() => fetch(url)));
+    if (r.status === 429 || r.status >= 500) throw new Error(`font: ${r.status} ${url}`);
+    return r;
+  }
+  /** The @font-face rules of a family; none for a font Google does not have (the page shows a stand-in for it too). */
+  async function facesOf(family) {
+    const url = CL.fonts.sheetOf(family);
+    if (!cssCache.has(url)) {
+      const r = await ask(url);
+      cssCache.set(url, r.ok ? (await r.text()).match(/@font-face\s*{[^}]*}/g) || [] : []);
     }
-    return '';
+    return cssCache.get(url);
+  }
+  /** Those of them the browser draws this lettering with: an italic if there is one, else the upright it slants. */
+  function facesFor(blocks, italic, weight) {
+    const slanted = blocks.filter((b) => /font-style:\s*italic/.test(b)), upright = blocks.filter((b) => !slanted.includes(b));
+    const style = italic && slanted.length ? slanted : upright, exact = style.filter((b) => new RegExp(`font-weight:\\s*${weight}\\b`).test(b));
+    return exact.length ? exact : style;
   }
 
   async function toDataURL(url) {
     if (fileCache.has(url)) return fileCache.get(url);
-    const r = await fetch(url);
+    const r = await ask(url);
+    if (!r.ok) throw new Error(`font: ${r.status} ${url}`);
     const b = await r.blob();
     const d = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); });
     fileCache.set(url, d);
     return d;
   }
 
+  /** The faces of a design's lettering, to put into its picture or file. Throws when one cannot be fetched: a print file in
+   *  a stand-in face, called done, would go to the factory (what is only looked at goes on without: preview3d.js, hq-render.js, box.js). */
   async function fontCSS(design) {
     // The faces must be in the page as well, not only in the picture: the lettering is sized by measuring
     // it in the page, and a face not loaded yet measures as the fallback (about 30% narrower for Shrikhand),
@@ -89,17 +94,14 @@
 
     const out = [];
     for (const [fam, set] of fams) {
-      const variants = [...set].map((s) => s.split('|').map(Number));
-      const css = await fetchCSS(fam, variants);
-      if (!css) continue;
-      const blocks = css.match(/@font-face\s*{[^}]*}/g) || [];
-      for (const blk of blocks) {
+      const blocks = await facesOf(fam);
+      const used = new Set([...set].flatMap((s) => { const [italic, weight] = s.split('|').map(Number); return facesFor(blocks, italic, weight); }));
+      for (const blk of used) {
         const ur = (blk.match(/unicode-range:\s*([^;]+);/) || [])[1];
         const ranges = parseRanges(ur);
         if (!cps.some((cp) => inRanges(cp, ranges))) continue;
         const m = blk.match(/url\((https:[^)]+)\)/);
-        if (!m) continue;
-        try { out.push(blk.replace(m[1], await toDataURL(m[1]))); } catch (e) { }
+        if (m) out.push(blk.replace(m[1], await toDataURL(m[1])));
       }
     }
     return out.join('\n');
@@ -296,8 +298,7 @@
   async function buildSpecPage(design, view, fonts, dpi) {
     const W = 3508, H = 2480; // A4 landscape layout units (@300dpi)
     const K = dpi / 300; // canvas pixel scale vs. 300dpi layout units
-    const UI = "'Plus Jakarta Sans', 'Noto Sans KR', 'Noto Serif KR', sans-serif";
-    const rtl = I18N.meta.dir === 'rtl';
+    const UI = "'Plus Jakarta Sans', 'Noto Sans KR', sans-serif";
     const author = CL.store.settings.author || {};
     const name = design.name || t('editor.untitled');
 
@@ -308,7 +309,6 @@
     ctx.scale(K, K);
     ctx.fillStyle = '#fcfbf9';
     ctx.fillRect(0, 0, W, H);
-    ctx.direction = rtl ? 'rtl' : 'ltr';
 
     // Header
     ctx.fillStyle = '#171615';
@@ -377,6 +377,8 @@
     const partsList = [
       ['cap', t('editor.upPart'), design.parts.cap],
       ['base', t('editor.btnPart'), design.parts.base],
+      // seen through a clear body
+      ['lip', t('ui.lip'), CL.render.isClear(design.parts.base) && design.parts.base.product && { fill: Object.assign({ type: 'solid' }, design.parts.base.product) }],
     ].filter(([, , part]) => part);
 
     partsList.forEach(([pKey, pLabel, part]) => {
@@ -386,7 +388,7 @@
       ctx.fillText(pLabel, x + 84, y);
       ctx.fillStyle = '#59544c';
       ctx.font = `400 34px ${UI}`;
-      ctx.fillText(`${t(CL.pantone.surfaceKey(part))} · ${fillDesc(part.fill)} · ${t('editor.colors.' + (part.finish || 'matte'))}`, x + 620, y, W - 160 - (x + 620));
+      ctx.fillText(pKey === 'lip' ? fillDesc(part.fill) : `${t(CL.pantone.surfaceKey(part))} · ${fillDesc(part.fill)} · ${t('editor.colors.' + (part.finish || 'matte'))}`, x + 620, y, W - 160 - (x + 620));
       y += 80;
     });
 
@@ -406,15 +408,19 @@
       ctx.font = `400 34px ${UI}`;
       ctx.fillText(`— ${t('editor.layers.empty')} —`, x, y, W - 160 - x);
     }
-    layers.slice(0, 7).forEach((l, i) => {
+    // every one of them is on the sheet: many stand closer, down to the note under them
+    const line = Math.min(62, Math.floor((H - 420 - y) / Math.max(1, layers.length))), big = Math.min(34, line - 6), L = CL.models.layout(design.model);
+    // as large as it is printed: from the drawing's units to mm to points
+    const points = (l) => CL.round((CL.render.textSize(l, L[l.part]) / L.scale) * (72 / 25.4), 1);
+    layers.forEach((l, i) => {
       ctx.fillStyle = '#9c9589';
-      ctx.font = `600 32px ${UI}`;
+      ctx.font = `600 ${big - 2}px ${UI}`;
       ctx.fillText(String(i + 1).padStart(2, '0'), x, y);
 
       ctx.fillStyle = '#171615';
-      ctx.font = `400 34px ${UI}`;
+      ctx.font = `400 ${big}px ${UI}`;
       let label = l.type === 'text'
-        ? `“${l.text.content}” · ${l.text.font} ${l.text.size}pt · ${CL.pantone.label(CL.pantone.of({ color: l.text.color, pantone: l.text.pantone }, { ink: true }), true)}`
+        ? `“${l.text.content.replace(/\s*\n\s*/g, ' ')}” · ${l.text.font} ${points(l)} pt · ${CL.pantone.label(CL.pantone.of({ color: l.text.color, pantone: l.text.pantone }, { ink: true }), true)}`
         : l.type === 'image' ? t('landing.step4') + (l.name ? ` · ${l.name}` : '')
           + (l.image && l.image.ink ? ` · ${CL.pantone.label(CL.pantone.of({ color: l.image.ink.color, pantone: l.image.ink.pantone }, { ink: true }), true)}` : '')
         : t('editor.shapes.' + l.shape.kind);
@@ -426,7 +432,7 @@
       ctx.textAlign = 'right';
       ctx.fillText(l.part === 'cap' ? t('editor.upPart') : t('editor.btnPart'), W - 160, y);
       ctx.textAlign = 'left';
-      y += 62;
+      y += line;
     });
 
     // Colour disclaimer at the bottom of the spec column (never above the layer list)
@@ -451,12 +457,8 @@
     const note = CL.toast(t('editor.exporting'), 'download');
     try {
       if (fmt === 'svg') {
-        const svg = CL.render.renderSVG(design, {
-          fontCSS: await fontCSS(design),
-          width: 920,
-          height: 1280,
-          dieline: true,
-        });
+        const S = CL.models.SCENE, mm = (v) => `${CL.round(v / CL.models.layout(design.model).scale, 3)}mm`; // true size, as the box's
+        const svg = CL.render.renderSVG(design, { fontCSS: await fontCSS(design), width: mm(S.w), height: mm(S.h), dieline: true });
         const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
         CL.download(url, base + '.svg');
         setTimeout(() => URL.revokeObjectURL(url), 4000);
@@ -467,11 +469,14 @@
       } else if (fmt === 'pdf') {
         await CL.loadPdf();
         const set = CL.store.settings.exportDPI, dpi = [150, 300, 600].includes(set) ? set : 300, fonts = await fontCSS(design);
-        const page = await buildSpecPage(design, view, fonts, dpi);
+        const pageAt = async (d) => (await buildSpecPage(design, view, fonts, d)).toDataURL('image/jpeg', 0.92);
+        // a phone may not give a picture of 35 million pixels (it answers with an empty one): 300 dpi then
+        let page = await pageAt(dpi);
+        if (page.length < 1000 && dpi > 300) page = await pageAt(300);
         const JsPDF = window.jspdf && window.jspdf.jsPDF;
         if (!JsPDF) throw new Error('jsPDF missing');
         const pdf = new JsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
-        pdf.addImage(page.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 297, 210);
+        pdf.addImage(page, 'JPEG', 0, 0, 297, 210);
         await CL.printGuide.addTo(pdf, design, fonts, dpi);
         pdf.setProperties({ title: design.name || 'COSLAB Liptint Spec', creator: 'COSLAB KOREA Liptint Studio' });
         pdf.save(base + '.pdf');

@@ -525,8 +525,8 @@
         this._onTouch = () => { this._touchAt = performance.now(); };
         ['pointerdown', 'keydown'].forEach((t) => window.addEventListener(t, this._onTouch, { capture: true, passive: true }));
       }
-      // a restored context starts blank: draw again even when nothing moves
-      el.addEventListener('webglcontextrestored', () => { this._dirty = true; });
+      // a restored context starts blank: draw again even when nothing moves, and what is mirrored in it is made anew
+      el.addEventListener('webglcontextrestored', () => { if (this.opts.env) this.scene.environment = makeEnv(this.renderer); this._dirty = true; });
 
       if (!this.opts.interactive) return;
 

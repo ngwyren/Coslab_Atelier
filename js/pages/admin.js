@@ -35,10 +35,12 @@
           CL.h('span.admin-date', { text: new Date(e.at).toLocaleString() })),
         CL.h('div.admin-actions', null, ...actions));
 
-      async function act(btn, fn) {
-        btn.disabled = true;
+      // one at a time: the server writes the whole list each time, so of two at once the first would be lost
+      async function act(fn) {
+        body.inert = true;
         try { await fn(); await load(); }
-        catch (err) { btn.disabled = false; CL.toast(err.message, 'close'); }
+        catch (err) { CL.toast(err.message, 'close'); }
+        body.inert = false;
       }
 
       async function load() {
@@ -56,11 +58,11 @@
         const del = (e) => {
           const b = CL.h('button.btn.btn-ghost.btn-sm', { type: 'button', text: t('admin.delete') });
           b.onclick = async () => {
-            if (await CL.confirm({ title: t('admin.deleteAsk'), message: e.name || '', okText: t('admin.delete'), danger: true })) act(b, () => C.admin.remove(key(), e.id));
+            if (await CL.confirm({ title: t('admin.deleteAsk'), message: e.name || '', okText: t('admin.delete'), danger: true })) act(() => C.admin.remove(key(), e.id));
           };
           return b;
         };
-        const ok = (e) => { const b = CL.h('button.btn.btn-primary.btn-sm', { type: 'button', text: t('admin.approve') }); b.onclick = () => act(b, () => C.admin.approve(key(), e.id)); return b; };
+        const ok = (e) => { const b = CL.h('button.btn.btn-primary.btn-sm', { type: 'button', text: t('admin.approve') }); b.onclick = () => act(() => C.admin.approve(key(), e.id)); return b; };
         const section = (title, list, actions) => [
           CL.h('h2.admin-head', { text: `${title} (${list.length})` }),
           list.length ? CL.h('div.admin-grid', null, ...list.map((e) => card(e, actions(e)))) : CL.h('p.admin-msg', { text: t('admin.none') }),

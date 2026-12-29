@@ -7,9 +7,12 @@
        hash: change that script and its sha256 here must change with it, see docs/architecture.md);
        fonts from Google; network calls only to this site, Google Fonts and the Cloudflare workers.
        GitHub Pages cannot send headers, so it is set here; frame-ancestors cannot be set this way -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pOV+JTn5c07oeeHIQdCRefrXigsq5tw7Oduff3NjgzM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' data: blob: https://fonts.googleapis.com https://fonts.gstatic.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jQj4Ud7hEazZWgjfUAnJU5f/UMkhJcBDy9mPFx7gLb0='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' data: blob: https://fonts.googleapis.com https://fonts.gstatic.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <script>try{if(JSON.parse(localStorage.getItem("coslab.settings")||"{}").theme==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}
+/* The home page: the first frame of its film at once, so the first screen is not black while the film loads
+   (js/pages/home.js picks the same copy: portrait screens the 720 cut, others the 1280) */
+if(/^(#\/?)?$/.test(location.hash)){var poster=document.createElement("link");poster.rel="preload";poster.as="image";poster.fetchPriority="high";poster.href="assets/video/hero-poster-"+(matchMedia("(orientation: portrait)").matches?720:1280)+".jpg?v=1";document.head.appendChild(poster)}
 /* A computer without a graphics card: the browser draws everything with the CPU, so the page uses
    lighter effects there (html.is-lite, end of base.css and preview3d.js). Asked once per visit. */
 try{var lite=sessionStorage.getItem("coslab.lite");if(lite===null){var gl=document.createElement("canvas").getContext("webgl"),gpu="";if(gl){var dbg=gl.getExtension("WEBGL_debug_renderer_info");gpu=dbg?String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)):"";var lose=gl.getExtension("WEBGL_lose_context");if(lose)lose.loseContext()}lite=!gl||/basic render|swiftshader|llvmpipe|softpipe|software/i.test(gpu)?"1":"0";sessionStorage.setItem("coslab.lite",lite)}if(lite==="1")document.documentElement.classList.add("is-lite")}catch(e){}</script>
@@ -33,10 +36,6 @@ try{var lite=sessionStorage.getItem("coslab.lite");if(lite===null){var gl=docume
   <meta property="og:url" content="https://ngwyren.github.io/Coslab_Atelier/" />
   <meta property="og:image" content="https://ngwyren.github.io/Coslab_Atelier/assets/og.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
-  <!-- the first frame of the home page's film, so the first screen is not black while the film loads
-       (js/pages/home.js picks the same copy: portrait screens the 720 cut, others the 1280) -->
-  <link rel="preload" as="image" href="assets/video/hero-poster-720.jpg?v=1" media="(orientation: portrait)" fetchpriority="high" />
-  <link rel="preload" as="image" href="assets/video/hero-poster-1280.jpg?v=1" media="(orientation: landscape)" fetchpriority="high" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <!-- The two files of the page's own face (its rules: css/tokens.css) a first screen needs, Latin letters and
@@ -48,13 +47,13 @@ try{var lite=sessionStorage.getItem("coslab.lite");if(lite===null){var gl=docume
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400&text=COSLAB%20ATELIER&display=swap" media="print" data-async-css />
 
   <link rel="stylesheet" href="css/tokens.css?v=23" />
-  <link rel="stylesheet" href="css/base.css?v=48" />
-  <link rel="stylesheet" href="css/layout.css?v=73" />
+  <link rel="stylesheet" href="css/base.css?v=49" />
+  <link rel="stylesheet" href="css/layout.css?v=74" />
   <link rel="stylesheet" href="css/pages.css?v=76" />
   <link rel="stylesheet" href="css/home.css?v=80" />
   <!-- the Studio's, which the Design page, the cards and the dialogs use too: half of all the styles, and the
        home page draws nothing with it. So it does not hold up the first screen (js/app.js, "dressed") -->
-  <link rel="stylesheet" href="css/editor.css?v=199" media="print" data-async-css id="moreStyles" />
+  <link rel="stylesheet" href="css/editor.css?v=200" media="print" data-async-css id="moreStyles" />
   <link rel="stylesheet" href="css/dark.css?v=33" />
 </head>
 <body>
@@ -108,27 +107,27 @@ try{var lite=sessionStorage.getItem("coslab.lite");if(lite===null){var gl=docume
 
   <!-- i18n: the site's first language and English, which stands in for a missing word. The others are
        fetched when they are chosen (js/i18n/i18n.js, FILES) -->
-  <script defer src="js/i18n/i18n.js?v=19"></script>
+  <script defer src="js/i18n/i18n.js?v=20"></script>
   <script defer src="js/i18n/en.js?v=72"></script>
   <script defer src="js/i18n/vi.js?v=66"></script>
 
   <!-- Core -->
   <script defer src="js/core/config.js?v=3"></script>
-  <script defer src="js/core/utils.js?v=15"></script>
+  <script defer src="js/core/utils.js?v=16"></script>
   <script defer src="js/core/design-safe.js?v=6"></script>
   <script defer src="js/core/slide-pill.js?v=10"></script>
   <script defer src="js/core/icons.js?v=14"></script>
-  <script defer src="js/core/store.js?v=14"></script>
+  <script defer src="js/core/store.js?v=15"></script>
   <script defer src="js/core/api.js?v=1"></script>
-  <script defer src="js/core/community.js?v=8"></script>
-  <script defer src="js/core/ui.js?v=27"></script>
+  <script defer src="js/core/community.js?v=9"></script>
+  <script defer src="js/core/ui.js?v=28"></script>
   <script defer src="js/core/nav.js?v=13"></script>
   <script defer src="js/data/containers.js?v=14"></script>
-  <script defer src="js/data/models.js?v=25"></script>
+  <script defer src="js/data/models.js?v=26"></script>
   <script defer src="js/data/templates.js?v=49"></script>
-  <script defer src="js/data/fonts.js?v=9"></script>
+  <script defer src="js/data/fonts.js?v=10"></script>
   <script defer src="js/data/pantone.js?v=23"></script>
-  <script defer src="js/render/lipstick-svg.js?v=66"></script>
+  <script defer src="js/render/lipstick-svg.js?v=67"></script>
   <script defer src="js/components/glass-rim.js?v=6"></script>
   <script defer src="js/components/shape-carousel.js?v=13"></script>
   <script defer src="js/components/footer.js?v=2"></script>
@@ -139,12 +138,12 @@ try{var lite=sessionStorage.getItem("coslab.lite");if(lite===null){var gl=docume
        picture or file is made. Their lists and cache stamps are in js/app.js (STUDIO, MAKER) -->
 
   <!-- Pages -->
-  <script defer src="js/pages/home.js?v=51"></script>
-  <script defer src="js/pages/design.js?v=33"></script>
-  <script defer src="js/pages/gallery.js?v=103"></script>
-  <script defer src="js/pages/my-designs.js?v=23"></script>
-  <script defer src="js/pages/admin.js?v=4"></script>
+  <script defer src="js/pages/home.js?v=52"></script>
+  <script defer src="js/pages/design.js?v=34"></script>
+  <script defer src="js/pages/gallery.js?v=104"></script>
+  <script defer src="js/pages/my-designs.js?v=24"></script>
+  <script defer src="js/pages/admin.js?v=5"></script>
 
-  <script defer src="js/app.js?v=125"></script>
+  <script defer src="js/app.js?v=126"></script>
 </body>
 </html>

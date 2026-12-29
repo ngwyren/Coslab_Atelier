@@ -104,7 +104,8 @@
           await shown;
           for (const [dsn, el] of jobs) {
             await rest(id);
-            if (!mine() || !el.isConnected) return;
+            if (!mine()) return;
+            if (!el.isConnected) continue; // deleted meanwhile: the others still get theirs
             if (!shot) {
               try {
                 await Promise.all([CL.loadThree(), CL.loadMaker()]);
@@ -115,7 +116,8 @@
                 return; // no 3D on this device: the flat drawings stay
               }
               await rest(id);
-              if (!mine() || !el.isConnected) return;
+              if (!mine()) return;
+              if (!el.isConnected) continue;
             }
             try {
               const url = await picture(await CL.exporter.shotFrom(shot.view, dsn, null, () => rest(id), mine));
@@ -125,7 +127,8 @@
               const img = shotImg(url);
               img.classList.add('is-new');
               await img.decode().catch(() => {}); // ready to be drawn: the flat drawing is not taken away for an empty card
-              if (!mine() || !el.isConnected) return;
+              if (!mine()) return;
+              if (!el.isConnected) continue;
               el.replaceChildren(img);
               el.classList.add('is-3d');
             } catch (e) {
@@ -163,6 +166,8 @@
       async function renderList(focus) {
         const id = ++pass, list = await CL.store.listDesigns();
         if (id !== pass) return list;
+        const now = new Set(list.map(shotKey)); // the pictures of what was deleted, or saved anew, are let go
+        shots.forEach((url, key) => { if (!now.has(key)) { URL.revokeObjectURL(url); shots.delete(key); } });
         content.innerHTML = '';
         queue = [];
 

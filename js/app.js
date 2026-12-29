@@ -94,9 +94,9 @@
   // The 3D view and the export, for the Studio and for the pictures and files the other pages make
   const MAKER = [
     'js/render/parsers.js?v=2',
-    'js/render/preview3d.js?v=127',
-    'js/render/print-guide.js?v=1',
-    'js/render/exporter.js?v=32',
+    'js/render/preview3d.js?v=128',
+    'js/render/print-guide.js?v=2',
+    'js/render/exporter.js?v=33',
   ];
   // asked for together, run one by one in order
   const fetchAhead = (list) => list.forEach((src) => { if (!document.querySelector(`link[href="${src}"]`)) document.head.append(CL.h('link', { rel: 'preload', as: 'script', href: src })); });
@@ -115,20 +115,20 @@
   // compressed that every visit used to download and parse before the home page could start
   const STUDIO = [
     'js/render/light.js?v=1',
-    'js/render/box.js?v=24',
+    'js/render/box.js?v=25',
     'js/render/booth.js?v=5',
     'js/render/hq-render.js?v=191',
     'js/render/logo-vector.js?v=4',
     'js/components/pantone-picker.js?v=26',
-    'js/studio/fields.js?v=1',
-    'js/studio/leave-dialog.js?v=8',
+    'js/studio/fields.js?v=2',
+    'js/studio/leave-dialog.js?v=9',
     'js/studio/tour.js?v=4',
-    'js/studio/fit.js?v=6',
+    'js/studio/fit.js?v=7',
     'js/studio/first-paint.js?v=4',
     'js/studio/shape-photos.js?v=16',
-    'js/studio/box-stage.js?v=25',
-    'js/studio/box-panel.js?v=21',
-    'js/pages/editor.js?v=232',
+    'js/studio/box-stage.js?v=26',
+    'js/studio/box-panel.js?v=22',
+    'js/pages/editor.js?v=233',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
@@ -225,7 +225,6 @@
     [vt.ready, vt.finished, vt.updateCallbackDone].forEach((p) => p.catch(() => {}));
   };
 
-  // the same address again is a fresh visit: open at the top, not where it was
   // Back to the page this one was opened from, as it was left (its scroll, the Archive's order); false if that is not the one before
   const cameFrom = new Map(); // history entry -> the page it was opened from
   CL.goBack = (hash) => {
@@ -233,7 +232,7 @@
     history.back();
     return true;
   };
-  CL.go = (hash) => { if (location.hash === hash) { scrollPos.delete(curId); render(); } else location.hash = hash; };
+  CL.go = (hash) => { if (location.hash !== hash) location.hash = hash; }; // (pressed twice: once is enough)
 
   // Page change: fade the old page out, then build the new one and let it rise in
   let leaving = 0;
@@ -362,6 +361,7 @@
       // rises in as any page does.
       document.body.classList.toggle('app-mode', !!route.appMode);
       markNav(route);
+      curId = null; // the old page's place is kept: the short page of the ring is not it
       app.replaceChildren(CL.h('div.studio-wait', { role: 'status', 'aria-label': 'Studio' }));
       const want = location.hash, draft = CL.store.getDraft();
       const scripts = CL.loadStudio();
@@ -485,7 +485,7 @@
         code: l.code.toUpperCase(),
         active: l.code === I18N.lang,
         onClick: () => { langRefocus = true; CL.setLang(l.code); },
-      })), { align: 'end', type: 'lang' });
+      })));
     });
     host.appendChild(btn);
     if (langRefocus) { langRefocus = false; btn.focus({ preventScroll: true }); }

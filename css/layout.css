@@ -371,7 +371,7 @@ a.is-rolled > .roll .roll-ch > span + span, a:focus-visible > .roll .roll-ch > s
 
 /* ---------- Page change: the old page fades out, the new one rises in ---------- */
 #app { transition: opacity 0.28s cubic-bezier(0.33, 0, 0.67, 1), transform 0.5s cubic-bezier(0.33, 0, 0.67, 1); }
-#app.is-leaving { opacity: 0; }
+#app.is-leaving { opacity: 0; pointer-events: none; }
 /* entering: drawn already, at almost nothing (not nothing: a browser does not draw that at all, and
    then did everything in the first frames of the rise). js/app.js lets it rise once its frames come evenly. */
 #app.is-entering { opacity: 0.004; transform: translateY(14px); transition: none; }

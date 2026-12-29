@@ -101,16 +101,39 @@
     };
   };
 
+  /** Puts a dialog on show, in place of the one before, with the keys kept in it (trapModal). Escape, a press beside it,
+   *  another dialog and leaving the page all call onAway. Returns take(): away with it; false once it is gone. */
+  let shut = null;
+  CL.dialog = function (modal, onAway) {
+    if (shut) shut();
+    const bd = CL.h('div.modal-backdrop', { onclick: (e) => { if (e.target === bd) onAway(); } }, modal);
+    // read once the router is through: asking before the Studio is left, it puts the Studio's address back
+    let page = null, on = true;
+    queueMicrotask(() => { page = location.hash; });
+    const left = () => { if (page !== null && location.hash !== page) onAway(); };
+    document.getElementById('modalHost').replaceChildren(bd);
+    const release = CL.trapModal(modal, onAway);
+    window.addEventListener('hashchange', left);
+    shut = onAway;
+    return () => {
+      if (!on) return false;
+      on = false;
+      if (shut === onAway) shut = null;
+      window.removeEventListener('hashchange', left);
+      release(); // focus back to what opened it
+      CL.fadeOut(bd);
+      return true;
+    };
+  };
+
   CL.confirm = function ({ title, message, body, okText, cancelText, danger }) {
     return new Promise((resolve) => {
-      const host = document.getElementById('modalHost');
-      let release = null;
-      const close = (v) => { CL.fadeOut(bd); document.removeEventListener('keydown', onKey); release(); resolve(v); };
+      const close = (v) => { if (!take()) return; document.removeEventListener('keydown', onKey); resolve(v); };
       const onKey = (e) => {
         if (e.key !== 'Enter' || danger) return; // a destructive question is answered with its buttons only
         // A focused modal button handles Enter itself (native click) — don't override Cancel.
         const f = document.activeElement;
-        if (f && f.tagName === 'BUTTON' && host.contains(f)) return;
+        if (f && f.tagName === 'BUTTON' && modal.contains(f)) return;
         e.preventDefault();
         close(true);
       };
@@ -122,105 +145,66 @@
         message ? CL.h('p', { text: message }) : null,
         body || null,
         CL.h('div.modal-actions', null, cancelB, okB));
-      const bd = CL.h('div.modal-backdrop', { onclick: (e) => { if (e.target === bd) close(false); } }, modal);
-      host.innerHTML = ''; host.appendChild(bd);
-      release = CL.trapModal(modal, () => close(false));
+      const take = CL.dialog(modal, () => close(false));
       document.addEventListener('keydown', onKey);
       // a delete waits on a deliberate press: Cancel has the focus, so Enter does no harm
-      setTimeout(() => { if (bd.isConnected) (danger ? cancelB : okB).focus(); }, 30);
+      setTimeout(() => { if (modal.isConnected) (danger ? cancelB : okB).focus(); }, 30);
     });
   };
 
-  /** Open a dropdown menu anchored to an element. items: [{label, icon, onClick, active, sep, note, disabled, code}] */
+  /** The menu of languages, dropping from its button. items: [{ label, code, active, onClick }] */
   let openMenu = null;
   let menuAnchor = null;
-  CL.menu = function (anchor, items, opts = {}) {
+  CL.menu = function (anchor, items) {
     // a second click on the trigger closes its menu instead of opening a fresh one
-    if (anchor && anchor === menuAnchor && openMenu) { CL.closeMenu(); return null; }
+    if (anchor === menuAnchor && openMenu) { CL.closeMenu(); return; }
     CL.closeMenu();
     menuAnchor = anchor;
-    if (anchor) {
-      anchor.classList.add('menu-open');
-      anchor.setAttribute('aria-expanded', 'true');
-    }
-    const isLang = opts.type === 'lang';
-    const m = CL.h('div.menu' + (isLang ? '.menu-simple-lang' : '') + (opts.className ? '.' + opts.className : ''), { role: 'menu' });
-    items.forEach((it) => {
-      if (it.sep) return m.appendChild(CL.h('div.menu-sep'));
-      if (it.note) return m.appendChild(CL.h('div.menu-note', { text: it.note }));
-      
-      let b;
-      if (isLang) {
-        // each name is read in its own language; the current one is checked
-        b = CL.h('button.menu-lang-opt' + (it.active ? '.is-active' : ''), {
-          type: 'button',
-          role: 'menuitemradio',
-          'aria-checked': it.active ? 'true' : 'false',
-          html: `<span class="lang-opt-name" lang="${(it.code || '').toLowerCase()}">${it.label}</span><span class="lang-opt-code">${it.code || ''}</span>`
-        });
-      } else {
-        b = CL.h('button.menu-item' + (it.active ? '.is-active' : ''), {
-          type: 'button',
-          role: 'menuitem',
-          disabled: it.disabled,
-          html: (it.icon ? `<span class="menu-icon-left">${CL.icon(it.icon)}</span>` : '') +
-                `<span class="menu-item-text">${it.label}</span>` +
-                (it.right ? `<span class="menu-item-right">${it.right}</span>` : '')
-        });
-        if (it.disabled) b.style.opacity = .5;
-      }
-      b.addEventListener('click', (e) => {
-        e.stopPropagation();
-        CL.closeMenu();
-        it.onClick && it.onClick();
-      });
-      m.appendChild(b);
-    });
+    anchor.classList.add('menu-open');
+    anchor.setAttribute('aria-expanded', 'true');
+    // each name is read in its own language; the current one is checked
+    const rows = items.map((it) => CL.h('button.menu-lang-opt' + (it.active ? '.is-active' : ''), {
+      type: 'button',
+      role: 'menuitemradio',
+      'aria-checked': String(it.active),
+      onclick: (e) => { e.stopPropagation(); CL.closeMenu(); it.onClick(); },
+    }, CL.h('span.lang-opt-name', { lang: it.code.toLowerCase(), text: it.label }), CL.h('span.lang-opt-code', { text: it.code })));
+    const m = CL.h('div.menu.menu-simple-lang', { role: 'menu' }, ...rows);
     const r = anchor.getBoundingClientRect();
     m.style.position = 'fixed';
     document.body.appendChild(m);
     const mw = m.offsetWidth, mh = m.offsetHeight;
-    let left = opts.align === 'start' ? r.left : r.right - mw;
-    if (document.dir === 'rtl') left = opts.align === 'start' ? r.right - mw : r.left;
-    left = CL.clamp(left, 8, window.innerWidth - mw - 8);
+    const left = CL.clamp(r.right - mw, 8, window.innerWidth - mw - 8);
     let top = r.bottom + 6;
     if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 6);
     m.style.left = Math.round(left) + 'px'; // on whole pixels: its letters are sharp and do not shift
     m.style.top = Math.round(top) + 'px';
     m.style.setProperty('--shut', top < r.top ? '100% 0 0 0' : '0 0 100% 0'); // it rolls out of the trigger, whichever side it landed on
     openMenu = m;
-    if (isLang) {
-      // the names drop in one after another, and one soft pill glides to the name under the
-      // pointer (or focused by keys), back to the current language when the pointer leaves
-      const rows = [...m.querySelectorAll('.menu-lang-opt')];
-      rows.forEach((b, i) => b.style.setProperty('--i', i));
-      const pill = CL.h('span.menu-glide', { 'aria-hidden': 'true' });
-      m.prepend(pill);
-      const glide = (b, now) => {
-        if (!b) { pill.style.opacity = '0'; return; }
-        if (now) pill.classList.add('no-anim');
-        pill.style.width = b.offsetWidth + 'px';
-        pill.style.height = b.offsetHeight + 'px';
-        pill.style.transform = `translate(${b.offsetLeft}px, ${b.offsetTop}px)`;
-        pill.style.opacity = '1';
-        if (now) { void pill.offsetWidth; pill.classList.remove('no-anim'); }
-      };
-      const home = () => rows.find((b) => b.classList.contains('is-active'));
-      glide(home(), true);
-      rows.forEach((b) => {
-        b.addEventListener('pointerenter', () => glide(b));
-        b.addEventListener('focus', () => glide(b));
-      });
-      m.addEventListener('pointerleave', () => glide(m.contains(document.activeElement) && document.activeElement !== m ? document.activeElement : home()));
-    }
+    // the names drop in one after another, and one soft pill glides to the name under the
+    // pointer (or focused by keys), back to the current language when the pointer leaves
+    rows.forEach((b, i) => b.style.setProperty('--i', i));
+    const pill = CL.h('span.menu-glide', { 'aria-hidden': 'true' });
+    m.prepend(pill);
+    const glide = (b, now) => {
+      if (now) pill.classList.add('no-anim');
+      pill.style.width = b.offsetWidth + 'px';
+      pill.style.height = b.offsetHeight + 'px';
+      pill.style.transform = `translate(${b.offsetLeft}px, ${b.offsetTop}px)`;
+      pill.style.opacity = '1';
+      if (now) { void pill.offsetWidth; pill.classList.remove('no-anim'); }
+    };
+    const home = rows.find((b) => b.classList.contains('is-active')) || rows[0];
+    glide(home, true);
+    rows.forEach((b) => {
+      b.addEventListener('pointerenter', () => glide(b));
+      b.addEventListener('focus', () => glide(b));
+    });
+    m.addEventListener('pointerleave', () => glide(rows.includes(document.activeElement) ? document.activeElement : home));
     // keyboard: focus lands in the menu, arrows/Home/End move, Escape and Tab close it from the trigger
-    const opts2 = [...m.querySelectorAll('button:not([disabled])')];
-    const first = opts2.find((b) => b.classList.contains('is-active')) || opts2[0];
-    if (first) first.focus({ preventScroll: true });
+    home.focus({ preventScroll: true });
     m.addEventListener('keydown', (e) => {
-      const n = opts2.length;
-      if (!n) return;
-      const i = opts2.indexOf(document.activeElement);
+      const n = rows.length, i = rows.indexOf(document.activeElement);
       let to = -1;
       if (e.key === 'ArrowDown') to = (i + 1) % n;
       else if (e.key === 'ArrowUp') to = (i - 1 + n) % n;
@@ -235,13 +219,12 @@
       }
       if (to < 0) return;
       e.preventDefault();
-      opts2[to].focus();
+      rows[to].focus();
     });
     setTimeout(() => document.addEventListener('pointerdown', outside), 0);
     // presses on the trigger are left to its click, which toggles (see the top of CL.menu)
-    function outside(e) { if (!m.contains(e.target) && !(anchor && anchor.contains(e.target))) CL.closeMenu(); }
+    function outside(e) { if (!m.contains(e.target) && !anchor.contains(e.target)) CL.closeMenu(); }
     m._outside = outside;
-    return m;
   };
   CL.closeMenu = function () {
     if (menuAnchor) {
@@ -274,16 +257,8 @@
     let fmt = FORMATS.some(([id]) => id === saved.exportFormat) ? saved.exportFormat : 'png';
     let dpi = [150, 300, 600].includes(saved.exportDPI) ? saved.exportDPI : 300;
 
-    const host = document.getElementById('modalHost');
     let open = true;
-    let release = null;
-    const close = () => {
-      if (!open) return;
-      open = false;
-      [...host.children].forEach((el) => CL.fadeOut(el));
-      window.removeEventListener('hashchange', close);
-      release(); // focus back to the button that opened the dialog
-    };
+    const close = () => { open = false; take(); };
 
     /* ---- choices ---- */
     const choice = (cls, label, options, get, set) => {
@@ -345,7 +320,7 @@
       if (f === 'render') return loadPhoto().then((im) => [im]);
       await CL.loadMaker();
       const X = CL.exporter;
-      if (v === 'box') return CL.loadStudio().then(() => CL.box.flatCanvas(CL.box.of(design), design.model, { px: 7, cut: true })).then((c) => [c]);
+      if (v === 'box') return CL.loadStudio().then(() => CL.box.flatCanvas(CL.box.of(design), design.model, { px: 7, cut: true, file: true })).then((c) => [c]);
       if (f === 'pdf') return X.specPreview(design, v);
       if (f === 'svg') return X.renderCanvas(design, { scale: 1.5, dieline: true }).then((c) => [c]);
       if (v === '3d') return X.renderCanvas3D(design, { pixelRatio: 1 }).then((c) => [c]);
@@ -390,9 +365,12 @@
         saveBtn.disabled = true;
         // the photo is not kept as the choice: the Studio, which has none, opens on the last format
         CL.store.saveSettings(fmt === 'render' ? { exportDPI: dpi } : { exportView: view, exportFormat: fmt, exportDPI: dpi });
-        const ok = fmt === 'render' ? await savePhoto()
-          : view === 'box' ? await CL.loadStudio().then(() => CL.box.save(design, fmt))
-            : await CL.loadMaker().then(() => CL.exporter.exportDesign(design, fmt, view));
+        let ok = false;
+        try {
+          ok = fmt === 'render' ? await savePhoto()
+            : view === 'box' ? await CL.loadStudio().then(() => CL.box.save(design, fmt))
+              : await CL.loadMaker().then(() => CL.exporter.exportDesign(design, fmt, view));
+        } catch (e) { console.error(e); CL.toast(t('editor.exportFailed'), 'info'); } // its scripts did not come: it may be pressed again
         saveBtn.disabled = false;
         if (ok && open) close();
       },
@@ -409,11 +387,7 @@
           CL.h('button.btn.btn-ghost', { type: 'button', text: t('common.cancel'), onclick: close }),
           saveBtn))
     );
-    const bd = CL.h('div.modal-backdrop', { onclick: (e) => { if (e.target === bd) close(); } }, modal);
-    window.addEventListener('hashchange', close);
-    host.replaceChildren(bd);
-    // Keys stay in the dialog (the Studio behind it has its own shortcuts)
-    release = CL.trapModal(modal, close);
+    const take = CL.dialog(modal, close);
     sync();
     saveBtn.focus();
   };

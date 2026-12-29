@@ -43,10 +43,11 @@ async function allow(env, ip) {
     const [a, b] = await Promise.all([env.LIMITS.get(ipKey), env.LIMITS.get(dayKey)]);
     const nIp = Number(a) || 0, nDay = Number(b) || 0;
     if (nIp >= perHour || nDay >= perDay) return false;
+    // KV takes one write a second per key: two visitors at once must not turn into an error (counted enough by then)
     await Promise.all([
       env.LIMITS.put(ipKey, String(nIp + 1), { expirationTtl: 3700 }),
       env.LIMITS.put(dayKey, String(nDay + 1), { expirationTtl: 90000 }),
-    ]);
+    ].map((put) => put.catch(() => {})));
     return true;
   }
   const nIp = memory.get(ipKey) || 0, nDay = memory.get(dayKey) || 0;

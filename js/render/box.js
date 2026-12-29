@@ -728,15 +728,17 @@ ${inside}
 
   /** The lettering on a Studio box, each with its font: [{ font, weight, italic, content }]. */
   const faces = (box) => [...texts(box).map(([, tx]) => tx), Object.assign({}, NOTE_FONT, box.note)].filter((tx) => tx && tx.content);
-  /** Its web fonts as CSS to put into its SVG. They are on the page too by then: lettering is sized by its letters. */
-  async function fontsOf(box) {
+  /** Its web fonts as CSS to put into its SVG. They are on the page too by then: lettering is sized by its letters.
+   *  file: for one that is saved, it throws when a font does not come (exporter.js, fontCSS); else a stand-in is drawn. */
+  async function fontsOf(box, file) {
     await Promise.all(faces(box).map(CL.fonts.ready));
-    return CL.exporter.fontCSS({ layers: faces(box).map((text) => ({ type: 'text', visible: true, text })) });
+    const css = CL.exporter.fontCSS({ layers: faces(box).map((text) => ({ type: 'text', visible: true, text })) });
+    return file ? css : css.catch((e) => { console.warn(e); return ''; });
   }
 
-  /** The flat sheet as a canvas, `px` pixels to the mm. */
-  async function flatCanvas(box, modelId, { px = 12, cut = false } = {}) {
-    const L = layout(modelId), svg = flatSVG(box, modelId, { css: await fontsOf(box), cut, unit: 'px', k: px });
+  /** The flat sheet as a canvas, `px` pixels to the mm. file: for a file (fontsOf). */
+  async function flatCanvas(box, modelId, { px = 12, cut = false, file = false } = {}) {
+    const L = layout(modelId), svg = flatSVG(box, modelId, { css: await fontsOf(box, file), cut, unit: 'px', k: px });
     return CL.exporter.rasterize(svg, Math.round(L.W * px), Math.round(L.H * px), '#ffffff');
   }
 
@@ -747,7 +749,7 @@ ${inside}
     const note = CL.toast(t('editor.exporting'), 'download');
     try {
       if (fmt === 'svg') {
-        const url = URL.createObjectURL(new Blob([flatSVG(box, design.model, { css: await fontsOf(box), cut: true })], { type: 'image/svg+xml' }));
+        const url = URL.createObjectURL(new Blob([flatSVG(box, design.model, { css: await fontsOf(box, true), cut: true })], { type: 'image/svg+xml' }));
         CL.download(url, name);
         setTimeout(() => URL.revokeObjectURL(url), 4000);
       } else if (fmt === 'pdf') {
@@ -756,12 +758,12 @@ ${inside}
         const pdf = new window.jspdf.jsPDF({ orientation: way, unit: 'mm', format: size, compress: true });
         for (const cut of [false, true]) {
           if (cut) pdf.addPage(size, way);
-          pdf.addImage((await flatCanvas(box, design.model, { px: 600 / 25.4, cut })).toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, L.W, L.H);
+          pdf.addImage((await flatCanvas(box, design.model, { px: 600 / 25.4, cut, file: true })).toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, L.W, L.H);
         }
         pdf.setProperties({ title: name, creator: 'COSLAB KOREA Liptint Studio' });
         pdf.save(name);
       } else {
-        const c = await flatCanvas(box, design.model, { px: 600 / 25.4, cut: true });
+        const c = await flatCanvas(box, design.model, { px: 600 / 25.4, cut: true, file: true });
         CL.download(c.toDataURL(fmt === 'jpg' ? 'image/jpeg' : 'image/png', 0.95), name);
       }
       note.update(t('editor.exported'));
@@ -847,7 +849,7 @@ ${inside}
     const blob = await res.blob();
     if (!/svg/.test(blob.type) || !(box.fonts || []).length) return blob;
     // a picture cannot reach the page's web fonts: they go into the SVG itself
-    const css = await CL.exporter.fontCSS({ layers: box.fonts.map(([font, weight, content]) => ({ type: 'text', visible: true, text: { font, weight, content } })) });
+    const css = await CL.exporter.fontCSS({ layers: box.fonts.map(([font, weight, content]) => ({ type: 'text', visible: true, text: { font, weight, content } })) }).catch((e) => { console.warn(e); return ''; });
     return new Blob([(await blob.text()).replace(/<svg[^>]*>/, (tag) => `${tag}<style>${css}</style>`)], { type: 'image/svg+xml' });
   }
 

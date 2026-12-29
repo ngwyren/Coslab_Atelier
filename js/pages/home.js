@@ -80,8 +80,8 @@
         CL.h('img', {
           loading: 'lazy', decoding: 'async', width: 2560, height: 1440, alt: t(w.altKey),
           sizes: full ? '100vw' : '(max-width: 760px) 100vw, 50vw',
-          // sharp on retina: 800 (phones) / 1280 / 2560 / 3840 wide (exported from the full-size originals)
-          srcset: [800, 1280, 2560, 3840].filter((x) => x <= (w.max || 3840)).map((x) => `${w.src}-${x}.webp ${x}w`).join(', '),
+          // sharp on retina: 800 (phones) / 1280 / 1920 (laptops) / 2560 / 3840 wide
+          srcset: [800, 1280, 1920, 2560, 3840].filter((x) => x <= (w.max || 3840)).map((x) => `${w.src}-${x}.webp ${x}w`).join(', '),
           src: `${w.src}-1280.webp`,
         }));
       const works = CL.h('section.lp-works#worksSection', { 'aria-label': t('home.worksLabel') },

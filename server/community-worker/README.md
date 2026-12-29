@@ -49,7 +49,7 @@ Khóa chỉ được giữ trong tab đó; đóng tab hoặc bấm **Thoát** l�
 ## Giới hạn và rủi ro
 
 - **Chống spam:** mỗi địa chỉ IP gửi tối đa 6 thiết kế mỗi giờ; ảnh tối đa 400 KB; tên tác giả 16 ký tự.
-- **Chống dò khóa admin:** mỗi địa chỉ IP nhập sai khóa tối đa 10 lần mỗi giờ, sau đó bị chặn đến hết giờ đó.
+- **Chống dò khóa admin:** mỗi địa chỉ IP nhập sai khóa tối đa 10 lần mỗi giờ, sau đó khóa sai nào cũng bị từ chối ngay đến hết giờ đó (khóa đúng vẫn vào được).
   Không có gì hiện công khai trước khi bạn duyệt.
 - **Gói miễn phí của KV:** khoảng 100.000 lượt đọc và 1.000 lượt ghi mỗi ngày, 1 GB dữ liệu. Mỗi lần gửi
   tốn khoảng 4 lượt ghi, nên đủ cho vài trăm lượt gửi mỗi ngày.

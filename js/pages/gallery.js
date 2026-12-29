@@ -253,7 +253,7 @@
           else {
             // a dozen a moment: all at once, 120 pictures asked for held a phone for 0.2 s
             const ask = () => { const left = box.querySelectorAll('.sc-tube img[loading="lazy"]'); [...left].slice(0, 12).forEach((im) => { im.loading = 'eager'; }); if (left.length > 12) whenIdle(ask); };
-            whenIdle(ask);
+            if (!CL.slowNet()) whenIdle(ask); // else each as it is scrolled to
           }
         };
         if (at >= all.length) return;
@@ -292,7 +292,8 @@
           reveal(ownGrid);
         };
         draw([]);
-        draw(await CL.community.shared().catch(() => []));
+        const shared = await CL.community.shared();
+        if (shared.length) draw(shared);
       }
       // once per visit: designs of this browser that were approved or deleted in review
       if (CL.community.server()) CL.community.refresh();

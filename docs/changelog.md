@@ -2,6 +2,17 @@
 
 Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa: `git log`. Vì sao làm như vậy: `notes.md`.
 
+## 29/12: rà soát toàn bộ mã
+
+- **29/12** Hộp phẳng: kéo, zoom xong thì khung nghỉ hẳn (trước nó tưởng còn đang chuyển động nên ảnh và Render không được chuẩn bị trước, hộp 3D nhòe sau khi zoom).
+- **29/12** File xuất ra đúng phông như trên màn hình (trước chữ nghiêng đậm của vài phông in ra nét thường). Thiếu mạng, phông không tải được thì báo lỗi, không xuất file sai chữ.
+- **29/12** PDF: ghi đủ mọi lớp (trước chỉ 7), cỡ chữ là cỡ in thật, thêm dòng màu bên trong của vỏ trong; logo trắng hiện màu xanh in ở trang hướng dẫn. SVG mở ra đúng kích thước thật (mm).
+- **29/12** Lưu, hoàn tác rồi lưu lại không còn ra hai bản. Lưu một thiết kế từ Community không còn ghi đè bản của mình. Bộ nhớ trình duyệt đầy thì bản nháp vẫn giữ.
+- **29/12** Nút quay lại của trình duyệt khi đang mở Lưu, Export hay hộp hỏi: hộp đóng lại gọn, không còn nằm đè lên trang khác. Bấm Customize hai lần liền không còn mở Studio hai lần.
+- **29/12** Studio: đổi bước thì khung chọn theo đúng chữ hoặc logo, ô số để trống thì về số cũ, Ctrl+Z chạy cả sau khi kéo thanh trượt, bấm Large sát mép không bị cắt, kéo qua một màu nền không làm đổi màu chữ.
+- **29/12** Saved: xóa một thẻ thì ảnh 3D của các thẻ sau vẫn hiện tiếp.
+- **29/12** Vào Archive và Studio không còn tải ảnh bìa phim của Home. Home ở màn hình thường dùng ảnh vừa cỡ, nhẹ hơn.
+
 ## 28/12: chỗ nối backend, độ mượt lần đầu vào
 
 - **28/12** Bấm Customize trong Archive thì cây son bay từ thẻ vào giữa Studio, quay lại thì bay về đúng thẻ đó (Liptint và Concept). Nút ← Archive giữ chỗ đang cuộn và thứ tự thẻ.

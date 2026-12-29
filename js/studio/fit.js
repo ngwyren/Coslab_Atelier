@@ -5,7 +5,7 @@
    - maxFit(model, lyr)            largest size that still fits: font size, or a logo's scale
    - applyLevel(model, lyr, level) Small / Medium / Large ('s' | 'm' | 'l'), then keepInside
    - xRange / yRange(model, lyr)   centre limits that keep the whole layer in the print area
-   - keepInside(model, lyr)        pulls the layer's height back inside
+   - keepInside(model, lyr)        pulls the whole layer back inside
    - applySpot / spotOf(model, lyr) the Top / Middle / Bottom places
    - refit(from, to, lyr, filled)  the layer on another container: same size level and place, never cut
    ========================================================== */
@@ -154,8 +154,8 @@
   }
 
   function keepInside(model, lyr) {
-    const [top, bottom] = yRange(model, lyr);
-    lyr.y = CL.clamp(lyr.y ?? 0.5, top, bottom);
+    lyr.x = CL.clamp(lyr.x ?? 0.5, ...xRange(model, lyr));
+    lyr.y = CL.clamp(lyr.y ?? 0.5, ...yRange(model, lyr));
   }
 
   function applySpot(model, lyr, spot) {

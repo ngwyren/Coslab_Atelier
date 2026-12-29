@@ -54,6 +54,28 @@
 
   const { setRange, scrubField, askLeave } = CL.studio; // js/studio/*.js
 
+  /** A vector logo in one ink, a Pantone (p); its own colours are kept for going back to them. */
+  function inkLogo(im, p) {
+    const LV = CL.logoVector;
+    if (!im.orig) im.orig = im.src; // from before one-ink logos: its colours are the original
+    im.ink = { color: p.screen, pantone: p.code };
+    im.src = LV.toDataURL(LV.recolor(LV.svgText(im.orig), p.screen));
+  }
+
+  /** A design as it was kept, brought up to today: containers, colours and surfaces by their present names and values. */
+  function renew(design) {
+    design.model = CL.models.getModel(design.model).id; // from before the real containers
+    CL.pantone.normalizeDesign(design); // free HEX colours are Pantone codes now
+    // "Clear · tint inside" is no longer offered: the closest there is
+    Object.values(design.parts || {}).forEach((p) => { if (p && p.surface === 'clear') p.surface = 'clear-gradient'; });
+    // a logo in one ink has that ink's colour in its picture
+    (design.layers || []).forEach(({ type, image }) => {
+      const p = type === 'image' && image && image.ink && CL.logoVector.isSvg(image.src) && CL.pantone.byCode.get(image.ink.pantone);
+      if (p && p.screen !== image.ink.color) inkLogo(image, p);
+    });
+    return design;
+  }
+
   function createStudioPage(defaultStep) {
     return {
       titleKey: 'footer.studio',
@@ -67,11 +89,7 @@
         if (!design || !design.model || !design.parts?.cap) {
           design = CL.templates.createForModel('cl-sc01');
         }
-        design.model = CL.models.getModel(design.model).id; // drafts from before the real containers
-        // Older drafts may hold free HEX colours — snap them to Pantone codes
-        CL.pantone.normalizeDesign(design);
-        // "Clear · tint inside" is no longer offered — move such parts to the closest option
-        Object.values(design.parts || {}).forEach((p) => { if (p && p.surface === 'clear') p.surface = 'clear-gradient'; });
+        renew(design);
         CL.store.saveDraft(design);
 
         const history = [CL.clone(design)];
@@ -102,32 +120,21 @@
           else if (boxFirst()) boxPhotos.later(() => syncBoxPhotos());
         }
 
-        function undo() {
-          if (historyIdx > 0) {
-            historyIdx--;
-            fadeNext = true; // the tube blends back instead of jumping (layers that only moved glide: glideLayers)
-            design = CL.clone(history[historyIdx]);
-            persistDraft();
-            refreshAll(true);
-            updateUndoRedoUI();
-            photosAhead();
-          }
+        /** One change back (-1) or forward again (1). */
+        function toHistory(by) {
+          if (!history[historyIdx + by]) return;
+          historyIdx += by;
+          fadeNext = true; // the tube blends back instead of jumping (layers that only moved glide: glideLayers)
+          design = CL.clone(history[historyIdx]);
+          persistDraft();
+          refreshAll(true);
+          updateUndoRedoUI();
+          photosAhead();
         }
-
-        function redo() {
-          if (historyIdx < history.length - 1) {
-            historyIdx++;
-            fadeNext = true;
-            design = CL.clone(history[historyIdx]);
-            persistDraft();
-            refreshAll(true);
-            updateUndoRedoUI();
-            photosAhead();
-          }
-        }
+        const undo = () => toHistory(-1), redo = () => toHistory(1);
 
         const queryStep = ctx.query && ctx.query.step;
-        let activeStepIdx = queryStep ? Math.max(0, Math.min(STEPS.length - 1, parseInt(queryStep, 10) - 1)) : (defaultStep || 0);
+        let activeStepIdx = queryStep ? CL.clamp((parseInt(queryStep, 10) || 1) - 1, 0, STEPS.length - 1) : (defaultStep || 0);
         // Whose steps are on show: the lipstick's, or the box's. A design made for its box (design.focus
         // 'box': a Packaging card of the Archive) opens on the box, at its colours: like a lipstick's shape, its
         // size is chosen by then (step 01, a row of the twelve sizes: section 12c).
@@ -439,10 +446,7 @@
         if (design.id) {
           CL.store.getDesign(design.id).then((stored) => {
             if (!stored || savedSnap) return;
-            stored.model = CL.models.getModel(stored.model).id;
-            CL.pantone.normalizeDesign(stored);
-            Object.values(stored.parts || {}).forEach((p) => { if (p && p.surface === 'clear') p.surface = 'clear-gradient'; });
-            savedSnap = snap(stored);
+            savedSnap = snap(renew(stored));
           }).catch((e) => console.warn('[saved copy]', e));
         }
         const isDirty = () => snap(design) !== savedSnap;
@@ -450,8 +454,8 @@
           const res = await CL.store.saveDesign(design);
           if (res) {
             // keep the saved copy's identity, so saving again updates it instead of adding another
-            design.id = res.id;
-            design.createdAt = res.createdAt;
+            // (the steps back too: saved again after an undo, it is the same design)
+            [design, ...history].forEach((d) => { d.id = res.id; d.createdAt = res.createdAt; });
             persistDraft();
             savedSnap = snap(design);
             visitSnap = null; // from now on any change from the saved copy counts as an edit
@@ -657,12 +661,7 @@
         const stepBody = CL.h('div.studio-step-body#studioStepBody');
         // a finger or button held down on the panel (the text field waits for it: onchange there)
         let pressedInPanel = false;
-        stepBody.addEventListener('pointerdown', () => {
-          pressedInPanel = true;
-          const up = () => { pressedInPanel = false; };
-          window.addEventListener('pointerup', up, { once: true, capture: true });
-          window.addEventListener('pointercancel', up, { once: true, capture: true });
-        }, true);
+        stepBody.addEventListener('pointerdown', () => { pressedInPanel = true; }, true);
         const stepFooter = CL.h('div.studio-step-footer');
 
         const studioPanel = CL.h('aside.studio-panel', null,
@@ -879,9 +878,6 @@
           };
 
           const onPanUp = (ev) => {
-            window.removeEventListener('pointermove', onPanMove);
-            window.removeEventListener('pointerup', onPanUp);
-            window.removeEventListener('pointercancel', onPanUp);
             canvasContainer.classList.remove('is-panning');
             // a flick carries on: the speed over the last 0.1 s, if the pointer was still moving
             const last = track[track.length - 1];
@@ -895,9 +891,7 @@
             }
           };
 
-          window.addEventListener('pointermove', onPanMove);
-          window.addEventListener('pointerup', onPanUp);
-          window.addEventListener('pointercancel', onPanUp);
+          CL.follow(e, onPanMove, onPanUp);
         });
 
         // A plain click beside the text / logo hides its blue frame (dragging to pan does not)
@@ -1032,6 +1026,9 @@
           activeStepIdx = CL.clamp(idx, 0, steps().length - 1);
           matchSide();
           deselected = false;
+          // the frame goes with the step: a word is not framed while the panel is about the logo
+          const framed = design.layers.find((l) => l.id === selectedLayerId);
+          if (framed && onLayers() && (framed.type === 'text') !== (stepId() === 'text')) selectedLayerId = null;
           syncStepper();
           syncBoxStage();
           syncPartChips();
@@ -1397,9 +1394,10 @@
            It starts as the lipstick's own colours, lettering and logo, or as the Archive's box for it.
            ========================================================== */
         let boxStage = null, boxView = '3d';
-        let sampleBox = null; // Promise: the box of the Archive design this one started from, or null
+        let sampleBox = null, sampleOf; // Promise: the box of the Archive design this one started from, or null; which design that is
         let boxOff = null; // the box as it was when it was switched off, for switching it on again
         let boxWord = 'text'; // the lettering step Type is about, by its name
+        const boxSeen = { colour: '' }; // what its colour step is about (box-panel.js)
         const wordOn = () => (CL.box.item(design.box, boxWord) ? boxWord : CL.box.texts(design.box)[0][0]);
         const itemStep = (what) => BOX_ITEM[CL.box.isText(what) ? 'text' : what];
         const openExport = () => CL.openExport(design, boxShown() ? { view: 'box' } : undefined);
@@ -1435,8 +1433,9 @@
         /** The lipstick makes room for the box, or comes back: they pass side by side (.is-passing). */
         function syncBoxStage() {
           const on = boxShown();
-          if (onBox() && !design.box && !sampleBox) {
+          if (onBox() && !design.box && (!sampleBox || sampleOf !== design.templateId)) { // (a colour pairing is another one)
             // asked for ahead, so the switch does not wait for it
+            sampleOf = design.templateId;
             sampleBox = CL.templates.boxOf(design.templateId)
               ? CL.box.sampleBox(design.templateId).catch((e) => { console.warn(e); return null; }) : Promise.resolve(null);
           }
@@ -1527,7 +1526,7 @@
           if (!design.box) { stepBody.append(boxSwitch(), buildSummarySection()); return; }
           if (step === 'box-size' && !boxFirst()) stepBody.append(boxSwitch());
           CL.studio.boxPanel[step.slice(4)](stepBody, {
-            box: CL.box.of(design), model: design.model, edit, alone: boxFirst(), word: wordOn(), choose: pickWord,
+            box: CL.box.of(design), model: design.model, edit, alone: boxFirst(), word: wordOn(), choose: pickWord, seen: boxSeen,
             match: () => { design.box = CL.box.fromDesign(design); pushHistory(); drawBox(true); renderStepPanel(); },
             template: () => {
               const url = URL.createObjectURL(new Blob([CL.box.dieline(design.model)], { type: 'image/svg+xml' }));
@@ -1582,11 +1581,11 @@
         // the layer it holds: a new drawing would leave it behind) and while a tap's blend (260 ms) runs
         let held = false, lastDraw = 0;
         root.addEventListener('pointerdown', () => { held = true; }, true);
-        const letGo = () => { held = false; };
+        const letGo = () => { held = pressedInPanel = false; };
         window.addEventListener('pointerup', letGo, true);
         window.addEventListener('pointercancel', letGo, true);
         const whenFree = (fn) => {
-          if (!root.isConnected) { window.removeEventListener('pointerup', letGo, true); window.removeEventListener('pointercancel', letGo, true); return; }
+          if (!root.isConnected) return;
           if (held || performance.now() - lastDraw < 320) { setTimeout(() => whenFree(fn), 120); return; }
           fn();
         };
@@ -2080,11 +2079,8 @@
                   };
 
                   const onUp = () => {
-                    window.removeEventListener('pointermove', onMove);
-                    window.removeEventListener('pointerup', onUp);
                     if (guideV) guideV.style.display = 'none';
                     if (guideH) guideH.style.display = 'none';
-                    window.removeEventListener('pointercancel', onUp);
                     hideHud();
                     if (!moved) return; // a plain click changes nothing
                     pushHistory();
@@ -2092,9 +2088,7 @@
                     renderStepPanel(); // Place / X / Y follow the drag
                   };
 
-                  window.addEventListener('pointermove', onMove);
-                  window.addEventListener('pointerup', onUp);
-                  window.addEventListener('pointercancel', onUp);
+                  CL.follow(e, onMove, onUp);
                 });
               };
 
@@ -2135,9 +2129,6 @@
                 };
 
                 const onRotUp = () => {
-                  window.removeEventListener('pointermove', onRotMove);
-                  window.removeEventListener('pointerup', onRotUp);
-                  window.removeEventListener('pointercancel', onRotUp);
                   hideHud();
                   gizmoG.classList.remove('is-turning');
                   document.body.style.cursor = gizmoG.style.cursor = '';
@@ -2147,9 +2138,7 @@
                   renderStepPanel();
                 };
 
-                window.addEventListener('pointermove', onRotMove);
-                window.addEventListener('pointerup', onRotUp);
-                window.addEventListener('pointercancel', onRotUp);
+                CL.follow(e, onRotMove, onRotUp);
               };
               gizmoG.querySelectorAll('.gizmo-rot-handle, .gizmo-turn').forEach((el) => el.addEventListener('pointerdown', (e) => {
                 if (targetLayer.locked || isSpaceDown || e.button === 1) return;
@@ -2207,25 +2196,15 @@
                         render2DCanvas();
                       }
                       hudVal = `${nextSz}px`;
-                    } else if (targetLayer.type === 'image') {
-                      const nextW = CL.clamp(Math.round(origSize * factor), 14, 190);
-                      if (nextW !== targetLayer.image.w) {
-                        targetLayer.image.w = nextW;
+                    } else if (targetLayer.type === 'image' || targetLayer.type === 'shape') {
+                      const isImage = targetLayer.type === 'image', art = targetLayer[targetLayer.type];
+                      const nextW = CL.clamp(Math.round(origSize * factor), isImage ? 14 : 12, isImage ? 190 : 90);
+                      if (nextW !== art.w) {
+                        art.w = nextW;
                         delete targetLayer.fit;
                         targetLayer.free = true; // sized by hand: no auto-fit, may fill the print band
-                        targetLayer.image.h = nextW * origRatio;
-                        const wIn = document.getElementById('fgInputGraphicW');
-                        if (wIn) wIn.value = String(nextW);
-                        render2DCanvas();
-                      }
-                      hudVal = `${nextW}px`;
-                    } else if (targetLayer.type === 'shape') {
-                      const nextW = CL.clamp(Math.round(origSize * factor), 12, 90);
-                      if (nextW !== targetLayer.shape.w) {
-                        targetLayer.shape.w = nextW;
-                        delete targetLayer.fit;
-                        targetLayer.free = true; // sized by hand: no auto-fit, may fill the print band
-                        if (targetLayer.shape.kind !== 'line') targetLayer.shape.h = nextW;
+                        if (isImage) art.h = nextW * origRatio;
+                        else if (art.kind !== 'line') art.h = nextW;
                         const wIn = document.getElementById('fgInputGraphicW');
                         if (wIn) wIn.value = String(nextW);
                         render2DCanvas();
@@ -2249,22 +2228,14 @@
 
                   const sizeNow = () => JSON.stringify(targetLayer[targetLayer.type]);
                   const startSize = sizeNow();
-                  const release = () => {
-                    window.removeEventListener('pointermove', onScaleMove);
-                    window.removeEventListener('pointerup', onScaleUp);
-                    window.removeEventListener('pointercancel', onScaleUp);
-                  };
                   const onScaleUp = () => {
-                    release();
                     if (sizeNow() === startSize) { render2DCanvas(); return; } // a plain click changes nothing
                     pushHistory();
                     render2DCanvas();
                     renderStepPanel();
                   };
 
-                  window.addEventListener('pointermove', onScaleMove);
-                  window.addEventListener('pointerup', onScaleUp);
-                  window.addEventListener('pointercancel', onScaleUp);
+                  const release = CL.follow(e, onScaleMove, onScaleUp);
                 });
               });
             }
@@ -3011,11 +2982,6 @@
                   curPart.fill = toLinear(colours[0], CL.pantone.byCode.get(colours[0].code === '7430 C' ? '186 C' : '7430 C'));
                   // a Transparent end stays see-through (as setColour/noneDot do); two colours make solid plastic
                   curPart.surface = colours[0].code === 'Clear' ? 'clear-gradient' : 'solid-gradient';
-                } else if (id === 'clear') {
-                  // clear plastic, no colour
-                  const c = CL.pantone.byCode.get('Clear');
-                  curPart.fill = toLinear(c, c);
-                  curPart.surface = 'clear-gradient';
                 } else {
                   curPart.fill = toSolid(visible().code === 'Clear' ? CL.pantone.byCode.get('White') : visible());
                   curPart.surface = 'solid';
@@ -3572,7 +3538,7 @@
               onkeydown: (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); textInput.blur(); } },
               oninput: () => {
                 autosize();
-                const val = textInput.value;
+                const val = CL.plain(textInput.value);
                 if (!val.trim() && own) {
                   if (own.locked) return;
                   parked = { layer: own, index: design.layers.indexOf(own) };
@@ -4003,6 +3969,7 @@
                 } else {
                   res = await CL.readImageFile(file, 1600);
                 }
+                if (!root.isConnected) return;
                 const newLayer = {
                   id: CL.uid('ly_img'),
                   type: 'image',
@@ -4179,11 +4146,7 @@
             const LV = CL.logoVector;
             const rgbHex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
             const curInk = im && im.ink ? (CL.pantone.byCode.get(im.ink.pantone) || CL.pantone.nearest(im.ink.color, { ink: true })) : null;
-            const paintInk = (p) => {
-              if (!im.orig) im.orig = im.src; // a vector logo from before one-ink logos: its colours are the original
-              im.ink = { color: p.screen, pantone: p.code };
-              im.src = LV.toDataURL(LV.recolor(LV.svgText(im.orig || im.src), p.screen));
-            };
+            const paintInk = (p) => inkLogo(im, p);
             const setLogoInk = (p) => { paintInk(p); fadeNext = true; pushHistory(); render2DCanvas(); renderStepPanel(); };
             // the colour the logo sits on (a clear part shows the lip colour inside)
             const behindLogo = () => {
@@ -4235,8 +4198,10 @@
                 ...inkBits);
             }
             // a picture: traced into one-colour vector paths (the picture itself is kept in memory, for "Detail")
+            const here = () => root.isConnected && design.layers.includes(curGraphic); // after a wait: the Studio may be left, the step taken back
             const traceInto = async (raster, detail) => {
               const r = await LV.trace(raster, { detail });
+              if (!here()) return null;
               im.orig = LV.toDataURL(r.text);
               im.vector = true; im.traced = true; im.detail = detail;
               im.ratio = r.h / r.w;
@@ -4265,6 +4230,7 @@
                       // still nothing at the simpler step: the picture was too busy, say that
                       r = await traceInto(raster, 'mid').catch(() => { throw e1; });
                     }
+                    if (!r) return;
                     tracedFrom.set(curGraphic.id, raster);
                     setLogoInk(visibleInk(CL.pantone.nearest(rgbHex(r.rgb), { ink: true })));
                     CL.toast(t('ui.vectorDone'));
@@ -4286,8 +4252,7 @@
                     onclick: async () => {
                       if ((im.detail || 'high') === id) return;
                       try {
-                        await traceInto(tracedFrom.get(curGraphic.id), id);
-                        setLogoInk(curInk || CL.pantone.byCode.get('Black 6 C'));
+                        if (await traceInto(tracedFrom.get(curGraphic.id), id)) setLogoInk(curInk || CL.pantone.byCode.get('Black 6 C'));
                       } catch (err) {
                         if (!err || err.message !== 'complex') console.error(err);
                         CL.toast(t(err && err.message === 'complex' ? 'ui.vectorizeComplex' : 'ui.vectorizeFailed'), 'info');
@@ -4313,7 +4278,9 @@
                   text: t('ui.removeBg'),
                   onclick: async () => {
                     try {
-                      curGraphic.image.src = await CL.removeWhiteBackground(curGraphic.image.src, 236, 20);
+                      const src = await CL.removeWhiteBackground(curGraphic.image.src, 236, 20);
+                      if (!here()) return;
+                      curGraphic.image.src = src;
                       fadeNext = true; // a one-tap change: the tube blends into it
                       pushHistory();
                       render2DCanvas();
@@ -4326,14 +4293,7 @@
                 CL.h('button.btn.btn-danger.btn-rect', {
                   style: { height: '40px', fontSize: '13.5px', borderRadius: '10px', flex: isImg && !isVec ? '0 0 auto' : '1' },
                   html: CL.icon('trash') + `<span>${t('ui.remove')}</span>`,
-                  onclick: () => {
-                    design.layers = design.layers.filter((x) => x.id !== curGraphic.id);
-                    selectedLayerId = null;
-                    fadeNext = true; // a one-tap change: the tube blends into it
-                    pushHistory();
-                    render2DCanvas();
-                    renderStepPanel();
-                  },
+                  onclick: () => removeLayer(curGraphic),
                 })
               )
             );
@@ -4361,6 +4321,7 @@
               CL.h('strong', null, `${t(CL.pantone.surfaceKey(p))} · `, CL.h('bdi', { dir: 'ltr', text: CL.pantone.describeFill(p.fill) }))
             );
           };
+          const lip = CL.render.isClear(design.parts.base) && design.parts.base.product; // seen through a clear body
           const textLayers = (design.layers || []).filter((l) => l.type === 'text' && l.visible !== false);
           const inkCodes = [...new Set(textLayers.map((l) => CL.pantone.label(CL.pantone.of({ color: l.text.color, pantone: l.text.pantone }, { ink: true }))))];
           const logoInks = [...new Set((design.layers || []).filter((l) => l.type === 'image' && l.visible !== false && l.image && l.image.ink)
@@ -4374,6 +4335,12 @@
               ),
               partRow('cap'),
               partRow('base'),
+              lip
+                ? CL.h('div.flow-summary-row', null,
+                    CL.h('i', { style: { background: lip.color } }),
+                    CL.h('span', { text: t('ui.lip') }),
+                    CL.h('strong', { text: CL.pantone.label(CL.pantone.of(lip)) }))
+                : null,
               inkCodes.length
                 ? CL.h('div.flow-summary-row', null,
                     CL.h('span', { text: t('landing.step3') }),
@@ -4468,9 +4435,9 @@
           const ae = document.activeElement;
           const isEditingInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(ae?.tagName) || !!ae?.isContentEditable;
 
-          // Let text fields keep their native undo/redo while typing
+          // Let text fields keep their native undo/redo while typing (a slider or a switch has none: there it is the Studio's)
           const isTextUndo = (e.ctrlKey || e.metaKey) && ['z', 'y'].includes(e.key.toLowerCase());
-          if (isEditingInput && isTextUndo) return;
+          if (isEditingInput && isTextUndo && !/^(range|checkbox|radio)$/.test(ae.type)) return;
 
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
             if (e.shiftKey) redo(); else undo();
@@ -4532,7 +4499,7 @@
 
           // Space on a focused button or link presses it; only elsewhere does it start panning
           const onControl = !!ae?.closest?.('button, a[href], summary, [role="slider"], [role="radio"]');
-          if (e.code === 'Space' && !isSpaceDown && !onControl) {
+          if (e.code === 'Space' && !isSpaceDown && !onControl && !e.ctrlKey && !e.metaKey && !e.altKey) {
             isSpaceDown = true;
             canvasContainer.style.cursor = 'grab';
             e.preventDefault();
@@ -4592,24 +4559,20 @@
           }
         };
 
-        const onKeyUp = (e) => {
-          // Commit arrow-key nudges as one undo step (and persist the draft) once the key is released
-          if (nudgePending && e.key.startsWith('Arrow')) {
-            nudgePending = false;
-            pushHistory();
-          }
-          if (e.code === 'Space') {
-            isSpaceDown = false;
-            canvasContainer.style.cursor = '';
-          }
-        };
+        // Commit arrow-key nudges as one undo step (and persist the draft) once the key is released
+        const arrowUp = () => { if (nudgePending) { nudgePending = false; pushHistory(); } };
+        const spaceUp = () => { isSpaceDown = false; canvasContainer.style.cursor = ''; };
+        const onKeyUp = (e) => { if (e.key.startsWith('Arrow')) arrowUp(); else if (e.code === 'Space') spaceUp(); };
+        const onBlur = () => { arrowUp(); if (isSpaceDown) spaceUp(); }; // another window took over: the key's release is not heard here
 
         window.addEventListener('keydown', onKeyDown);
         window.addEventListener('keyup', onKeyUp);
+        window.addEventListener('blur', onBlur);
 
         return () => {
           window.removeEventListener('keydown', onKeyDown);
           window.removeEventListener('keyup', onKeyUp);
+          window.removeEventListener('blur', onBlur);
           window.removeEventListener('beforeunload', onUnload);
           window.removeEventListener('pagehide', onHide);
           clearTimeout(typingSave);

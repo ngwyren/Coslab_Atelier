@@ -110,6 +110,22 @@
   /** Two colours that run into each other in a part's fill. */
   const fades = (part) => !!(part && part.fill && part.fill.type === 'linear' && part.fill.stops.some((s) => s.c !== part.fill.stops[0].c || s.pantone !== part.fill.stops[0].pantone));
 
+  /** A picture of a design that is white all over, as its shape in cyan (an address); null when it has any other colour. */
+  async function whiteToCyan({ src, w, h = w }) {
+    const img = await new Promise((done) => { const im = new Image(); im.onload = () => done(im); im.onerror = () => done(null); im.src = src; });
+    if (!img) return null;
+    const c = document.createElement('canvas'), k = 1200 / Math.max(w, h);
+    c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const px = g.getImageData(0, 0, c.width, c.height).data;
+    for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 128 && 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2] <= 235) return null;
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = CYAN;
+    g.fillRect(0, 0, c.width, c.height);
+    return c.toDataURL('image/png');
+  }
+
   /** What the sheet says and shows, made once for either pen. dpi: of its pictures at 1:1. */
   async function read(design, fonts, dpi) {
     const L = CL.models.layout(design.model), m = L.model, X = CL.exporter, k = dpi / 25.4 / L.scale; // canvas px to a unit of the drawing
@@ -128,7 +144,11 @@
     const art = CL.clone(design);
     let white = false;
     const ink = (o, key) => { if (o && o[key] && o[key] !== 'none' && see(o[key]) > 235) { o[key] = CYAN; delete o.pantone; white = true; } };
-    (art.layers || []).forEach((l) => { ink(l.text, 'color'); ink(l.image && l.image.ink, 'color'); ink(l.shape, 'fill'); ink(l.shape, 'stroke'); });
+    for (const l of art.layers || []) {
+      ink(l.text, 'color'); ink(l.shape, 'fill'); ink(l.shape, 'stroke');
+      const cyan = l.image && l.visible !== false && await whiteToCyan(l.image);
+      if (cyan) { l.image.src = cyan; white = true; }
+    }
     const flat = (d, p, o) => X.renderFlatCanvas(d, p, Object.assign({ scale: k, fonts }, o)).then((f) => f.canvas);
     const inks = [];
     (design.layers || []).filter((l) => l.visible !== false).forEach((l) => {

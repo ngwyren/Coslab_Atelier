@@ -48,7 +48,9 @@
       window.addEventListener('keydown', onKey);
 
       container.append(page);
-      row.order(id).forEach((m) => row.photo(m, CL.models.photo(m))); // the one in the middle first
+      // the one in the middle first; one that did not come is asked for again
+      const show = (m, again = 3) => row.photo(m, CL.models.photo(m)).then((there) => { if (there === false && again && page.isConnected) setTimeout(() => show(m, again - 1), 1500); });
+      row.order(id).forEach((m) => show(m));
       row.open(id);
 
       return () => {

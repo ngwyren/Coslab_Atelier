@@ -134,9 +134,12 @@ const fail = (status, message) => Object.assign(new Error(message), { status });
 const hour = () => Math.floor(Date.now() / 3600000);
 const count = async (env, key) => Number(await env.ARCHIVE.get(key)) || 0;
 
-/** The approved designs, as the Archive's cards need them. */
+/** Counts one more. KV takes one write a second per key: a burst must not turn into errors (counted enough by then). */
+const countOne = (env, key, n) => env.ARCHIVE.put(key, String(n + 1), { expirationTtl: 3700 }).catch(() => {});
+
+/** The approved designs, as the Archive's cards need them. Asked for every time: a kept copy showed a deleted one again. */
 const list = async ({ env }) => new Response(JSON.stringify(await readList(env, 'live')), {
-  headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=30' },
+  headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
 });
 
 /** A sender's browser asks what became of its designs: 'pending', 'live' or 'gone' (deleted in review). */
@@ -180,7 +183,7 @@ async function submit({ env, body, ip }) {
   await env.ARCHIVE.put('img:' + id, bytes, { metadata: { type: m[1] } });
   await env.ARCHIVE.put('own:' + id, await sha256(token));
   await env.ARCHIVE.put('wait:' + id, JSON.stringify({ id, name, author, design: safe, at: Date.now() }));
-  await env.ARCHIVE.put(rl, String(sent + 1), { expirationTtl: 3700 });
+  await countOne(env, rl, sent);
   return { id, token, status: 'pending' };
 }
 
@@ -224,8 +227,7 @@ async function checkOwner({ env, request, ip }) {
   if (key) {
     const bad = `bad:${ip}:${hour()}`, tries = await count(env, bad);
     if (tries >= LIMITS.badKeys) throw fail(429, 'too many tries, try later');
-    // KV takes one write a second per key: a burst of wrong keys must not turn into errors
-    try { await env.ARCHIVE.put(bad, String(tries + 1), { expirationTtl: 3700 }); } catch (e) { /* counted enough */ }
+    await countOne(env, bad, tries);
   }
   throw fail(401, 'wrong key');
 }

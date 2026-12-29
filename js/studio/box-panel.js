@@ -2,19 +2,19 @@
    COSLAB Studio — the box's own steps: their panels
    CL.studio.boxPanel[step](body, ctx) fills the panel for one step of the box on show:
      size (its size, print template, own artwork) · color · text · logo · back
-   ctx: { box, model, edit(fn, { live, still }), match(), template(), bits, alone, word, choose(name) }
+   ctx: { box, model, edit(fn, { live, still }), match(), template(), bits, alone, word, choose(name), seen }
      alone               a box on its own: step 01 is a row of photos over the panel (editor.js, 12c), so its own
                          artwork and the print template are under its logo
      word                the lettering the step Type is about, by its name (CL.box.item); choose makes it another one
      edit(fn)            changes the box: one undo step, stage and panel drawn again
      edit(fn, { live })  while typing or dragging: the stage only; { still }: the panel stays as it is
+     seen                kept while the panel is drawn again: { colour } is what the board colours: 'paper' | a number in the
+                         gradient | 'd' + one in the drawing
      bits                the Studio's own colour line, colour board, saved colours, font list and folded box of exact numbers
    What each value means: js/render/box.js, at the top.
    ========================================================== */
 (function (CL) {
   CL.studio = CL.studio || {};
-
-  let colourOf = ''; // what the board colours: 'paper' | a number in the gradient | 'd' + one in the drawing (kept while the panel is drawn again)
 
   const section = (...kids) => CL.h('div.fg-section', null, ...kids);
   /** A switch: [id, its words, its colour]. With a colour, a swatch stands before the words, or alone (then `name` is what it is called).
@@ -199,12 +199,12 @@
     return two.map((c, i) => ({ o: i, c, pantone: near(c).code }));
   }
 
-  function color(body, { box, edit, bits }) {
+  function color(body, { box, edit, bits, seen }) {
     const C = CL.box.colours(box), { stops } = C, drawn = !!(box.art && box.art.print);
     // what the board colours: a colour of the gradient, the whole box, or a figure of an Archive box's drawing
-    const figure = colourOf[0] === 'd' && C.rest.includes(+colourOf.slice(1)) ? +colourOf.slice(1) : -1;
-    if (figure < 0) colourOf = C.on ? String(Math.min(+colourOf || 0, stops.length - 1)) : 'paper';
-    const at = colourOf, choose = (id) => { colourOf = String(id); edit(null); };
+    const was = seen.colour, figure = was[0] === 'd' && C.rest.includes(+was.slice(1)) ? +was.slice(1) : -1;
+    if (figure < 0) seen.colour = C.on ? String(Math.min(+was || 0, stops.length - 1)) : 'paper';
+    const at = seen.colour, choose = (id) => { seen.colour = String(id); edit(null); };
     /** The ground is the box's own from now on, as it is seen now (an Archive box has it in its drawing until then). */
     const own = (b, on = C.on, list = stops) => {
       if (drawn && !b.fade && C.on) {
@@ -217,8 +217,15 @@
       if (!on) { b.color = C.sides.color; b.pantone = C.sides.pantone || null; }
     };
 
-    /** The lettering stays readable, unless it stands on a figure of the drawing (the star of Pop!): then the paper is not under it. */
-    const onPaper = (b) => { if (!C.rest.length) keepReadable(b, b.color); };
+    /** The lettering stays readable, unless it stands on a figure of the drawing (the star of Pop!): then the paper is not under it.
+     *  Always from the inks there were: a colour only dragged past must not leave it black or white. */
+    let inks = null;
+    const onPaper = (b) => {
+      if (C.rest.length) return;
+      inks = inks || CL.box.texts(b).map(([name, { color, pantone }]) => [name, { color, pantone }]);
+      inks.forEach(([name, ink]) => Object.assign(CL.box.item(b, name), ink));
+      keepReadable(b, b.color);
+    };
 
     const part = figure >= 0 ? { color: box.art.colors[figure] } : C.sides;
     const paper = figure < 0 && C.on ? stopInk(stops[+at]) : part.pantone ? CL.pantone.of(part) : CL.pantone.own(part.color, { ink: true });
@@ -232,7 +239,7 @@
     const set = (p) => edit(paint(p));
 
     const mode = seg(t('ui.colourStyle'), [['solid', t('ui.solid')], ['fade', t('ui.gradient')]], C.on ? 'fade' : 'solid', (id) => {
-      colourOf = '';
+      seen.colour = '';
       edit((b) => {
         if (id === 'fade') { own(b, true, stops || firstFade(C, box.text.color)); return; }
         own(b, false);
@@ -243,7 +250,7 @@
       ? band(stops, figure < 0 ? +at : -1, {
         live: (list) => edit((b) => own(b, true, list), { live: true }),
         done: (list, k, keys) => {
-          colourOf = String(k);
+          seen.colour = String(k);
           edit((b) => own(b, true, list));
           const grip = keys && body.querySelector('.fade-grip.is-active');
           if (grip) grip.focus({ preventScroll: true });
@@ -252,10 +259,10 @@
         // between the chosen colour and the next one
         add: () => {
           const i = Math.min(+at || 0, stops.length - 2), a = stops[i], z = stops[i + 1], p = near(CL.color.mix(a.c, z.c, 0.5));
-          colourOf = String(i + 1);
+          seen.colour = String(i + 1);
           edit((b) => own(b, true, [...stops.slice(0, i + 1), { o: CL.round((a.o + z.o) / 2, 3), c: p.screen, pantone: p.code }, ...stops.slice(i + 1)]));
         },
-        less: () => { const i = +at || 0; colourOf = String(Math.max(0, i - 1)); edit((b) => own(b, true, stops.filter((_, k) => k !== i))); },
+        less: () => { const i = +at || 0; seen.colour = String(Math.max(0, i - 1)); edit((b) => own(b, true, stops.filter((_, k) => k !== i))); },
       })
       : null;
     const swatch = (id, c) => [id, null, c, CL.pantone.label(CL.pantone.own(c, { ink: true }))], drawnIn = C.rest.map((i) => swatch(`d${i}`, box.art.colors[i]));
@@ -347,7 +354,7 @@
     const field = () => body.querySelector('.text-row.is-active .fg-text-input');
     return CL.h('div.text-rows', null, all.map(([name, tx]) => {
       const less = count('minus', t('ui.deleteText'), all.length < 2 && !tx.content, () => edit((b) => CL.box.dropText(b, name)));
-      const put = (b, v) => { CL.box.item(b, name).content = v; less.disabled = all.length < 2 && !v; };
+      const put = (b, v) => { CL.box.item(b, name).content = CL.plain(v); less.disabled = all.length < 2 && !v; };
       return CL.h('div.text-row' + (name === word ? '.is-active' : ''), { 'data-word': name },
         area(tx.content, t('ui.text'), t('ui.textPlaceholder'), edit, put, () => choose(name)), less,
         count('plus', t('ui.addText'), all.length >= CL.box.TEXTS, () => {

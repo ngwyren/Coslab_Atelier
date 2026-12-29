@@ -34,28 +34,15 @@
     let s = lookup(dicts[current], key);
     if (s === undefined) s = lookup(dicts.en, key);
     if (s === undefined) return key;
-    if (vars && typeof s === 'string') {
-      // in RTL a code like "186 C" would be reordered by the sentence around it: isolate it (FSI…PDI)
-      const rtl = document.documentElement.dir === 'rtl';
-      s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] === undefined ? m : rtl ? '\u2068' + vars[k] + '\u2069' : vars[k]));
-    }
-    return s;
+    return vars && typeof s === 'string' ? s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] === undefined ? m : vars[k])) : s;
   }
 
   function apply(root) {
     (root || document).querySelectorAll('[data-i18n]').forEach((el) => {
       el.textContent = t(el.getAttribute('data-i18n'));
     });
-    (root || document).querySelectorAll('[data-i18n-ph]').forEach((el) => {
-      el.setAttribute('placeholder', t(el.getAttribute('data-i18n-ph')));
-    });
     (root || document).querySelectorAll('[data-i18n-aria]').forEach((el) => {
       el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
-    });
-    (root || document).querySelectorAll('[data-i18n-title]').forEach((el) => {
-      const v = t(el.getAttribute('data-i18n-title'));
-      el.setAttribute('title', v);
-      el.setAttribute('aria-label', v);
     });
   }
 

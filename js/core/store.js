@@ -26,7 +26,9 @@
   // every design read back is cleaned first (js/core/design-safe.js): storage is not trusted
   const designs = () => readList(K.designs).map((d) => CL.safeDesign(d)).filter(Boolean);
 
-  const held = {}; // CL.store.tab where the tab's own storage is blocked: kept for this page only
+  // where the browser keeps nothing (blocked, or full): for this page only
+  const held = {}; // CL.store.tab
+  let draft = null;
 
   CL.store = {
     /* ---- Saved designs ---- */
@@ -53,8 +55,13 @@
     },
 
     /* ---- The design on the Studio's stage ---- */
-    getDraft() { return CL.safeDesign(read(K.draft, null)); },
-    saveDraft(d) { return write(K.draft, d); },
+    getDraft() { return CL.safeDesign(draft ? CL.clone(draft) : read(K.draft, null)); },
+    /** False when the browser would not keep it: it then lasts as long as the page is open. */
+    saveDraft(d) {
+      const kept = write(K.draft, d);
+      draft = kept ? null : CL.clone(d);
+      return kept;
+    },
 
     /* ---- Settings ---- */
     settings: Object.assign({ lang: I18N.guess(), theme: 'light', exportDPI: 300, author: { name: '' } }, read(K.settings, {})),

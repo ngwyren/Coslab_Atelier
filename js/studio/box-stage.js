@@ -488,7 +488,7 @@
     }
     const off = (x, y) => [x - carry.mid[0], y - carry.mid[1]]; // from the middle of what is carried
     /** Nothing is carried any more. */
-    function rest() {
+    function setDown() {
       carry = null;
       guide(null, false);
       el.classList.remove('is-carrying');
@@ -563,7 +563,7 @@
     }
     function letGo(e) {
       const c = carry, b = c.at;
-      rest();
+      setDown();
       const kept = e.type === 'pointerup' && c.moved && !(c.spins && c.angle === c.g.angle);
       if (kept) onPut(c.what, CL.box.carry(art.box, model, c.what, { cx: b.x + b.w / 2, cy: b.y + b.h / 2, scale: c.scale, angle: c.angle }));
       else c.els.forEach(({ n, own, was }) => { n.style.translate = n.style.rotate = n.style.scale = ''; if (was) frameOn(own, was); });
@@ -703,7 +703,7 @@
         const before = { sheet: old, marks, looks }, next = CL.box.marks(design, modelId), ground = html.slice(0, html.indexOf(CL.box.ITEMS));
         const look = lookOf(design), swap = other(next, look), ink = Object.keys(look.ink).every((n) => !looks.ink || !(n in looks.ink) || look.ink[n] === looks.ink[n]);
         art = { box: JSON.parse(JSON.stringify(design)), key: JSON.stringify(design), fade: fade && !swap }; // (what is another one is not to be seen through the old)
-        if (carry) rest(); // drawn anew under the hand (undo): let go
+        if (carry) setDown(); // drawn anew under the hand (undo): let go
         if (print._html !== html) {
           // only the lettering or the logo changed, and the sheet lies there to be seen: they go by themselves
           const alone = soft && mode === '2d' && fold === 0 && print._ground === ground && (swap || ink);

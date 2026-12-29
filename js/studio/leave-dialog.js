@@ -15,19 +15,10 @@
   function askLeave(kind = 'leave', share = true) {
     const saving = kind === 'save';
     return new Promise((resolve) => {
-      const host = document.getElementById('modalHost');
-      let release = null, ro = null;
-      // the live 3D view behind stops drawing while this is open (it is blurred there anyway)
-      const held = CL.Preview3D ? CL.Preview3D.hold : false;
-      if (CL.Preview3D) CL.Preview3D.hold = true;
       const close = (v) => {
-        if (!release) return;
-        release(); // focus back to the way out that asked (Stay keeps working from there)
-        release = null;
-        if (ro) ro.disconnect();
-        if (CL.Preview3D) CL.Preview3D.hold = held;
-        bd.classList.add('is-leaving');
-        setTimeout(() => bd.remove(), 180);
+        if (!take()) return;
+        ro.disconnect();
+        if (CL.Preview3D) CL.Preview3D.hold = false;
         resolve(v);
       };
       // Saving can also send the design to the Archive, with the author's name: it is rendered after leaving
@@ -75,8 +66,8 @@
         CL.h('span.leave-cap', { 'aria-hidden': 'true' }));
       const modal = CL.h('div.modal.leave-modal' + (share ? '' : '.is-plain'), { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'leaveTitle', 'aria-describedby': 'leaveMsg' },
         CL.h('span.leave-shadow', { 'aria-hidden': 'true' }), clip);
-      const bd = CL.h('div.modal-backdrop', { onclick: (e) => { if (e.target === bd) close('stay'); } }, modal);
-      host.replaceChildren(bd);
+      const take = CL.dialog(modal, () => close('stay')), bd = modal.parentNode;
+      if (CL.Preview3D) CL.Preview3D.hold = true; // the live 3D view behind stops drawing while this is open (it is blurred there anyway)
       // the shadow keeps to the visible height: closed, the name's row is clipped off the bottom
       // (set at once when the dialog opens, eased when a new width wraps the text differently)
       const shade = modal.firstChild;
@@ -89,9 +80,8 @@
         if (first === true) { shade.getBoundingClientRect(); shade.style.transition = ''; }
       };
       fit(true);
-      ro = new ResizeObserver(fit);
+      const ro = new ResizeObserver(fit);
       ro.observe(clip);
-      release = CL.trapModal(modal, () => close('stay'));
       setTimeout(() => { if (bd.isConnected) saveB.focus(); }, 30);
     });
   }

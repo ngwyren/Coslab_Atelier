@@ -80,8 +80,10 @@
       if (onInput) onInput(v);
     });
 
+    let before = String(value); // what stood there when it was gone into: emptied, that comes back
+    inputEl.addEventListener('focus', () => { before = inputEl.value; });
     inputEl.addEventListener('change', () => {
-      const v = clampVal(inputEl.value);
+      const v = clampVal(inputEl.value === '' ? before : inputEl.value);
       inputEl.value = String(v);
       if (onInput) onInput(v);
       if (onCommit) onCommit(v);
@@ -108,17 +110,12 @@
       };
 
       const onUp = () => {
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        window.removeEventListener('pointercancel', onUp);
         field.classList.remove('is-scrubbing');
         document.body.style.cursor = '';
         if (latestVal !== startVal && onCommit) onCommit(latestVal);
       };
 
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
-      window.addEventListener('pointercancel', onUp);
+      CL.follow(e, onMove, onUp);
     });
 
     field.append(prefixEl, inputEl);

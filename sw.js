@@ -33,7 +33,9 @@ async function trim(cache) {
 /** Keep a good answer (not an error, not part of a file) for next time. */
 async function keep(req, res) {
   if (!res || !(res.ok || res.type === 'opaque') || res.status === 206) return;
-  const cache = await caches.open(VERSION);
+  const cache = await caches.open(VERSION), url = new URL(req.url);
+  // an older version of the same file goes: nothing asks for it any more, and it took the place of one that is
+  if (url.origin === self.location.origin && url.searchParams.has('v')) await cache.delete(req, { ignoreSearch: true });
   await cache.put(req, res);
   trim(cache);
 }

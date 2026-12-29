@@ -65,6 +65,10 @@
   const full = new Map();
   const asShared = (list) => withImage(list).map((e) => Object.assign(e, { remote: true }));
 
+  // a copy each time: the Studio and the export dialog may change what they get. It is nobody's saved design yet: with the id
+  // it was sent with, saving it took the place of the sender's own in Saved
+  const handOut = (d) => Object.assign(CL.clone(d), { id: null, createdAt: null });
+
   let shared = null; // the approved designs, fetched once per page view
   CL.community = {
     server: server.on,
@@ -93,7 +97,7 @@
     /** The full design of an entry: its own for this browser's, fetched from the server for an
      *  approved one (once per page view), cleaned like every design that comes in. */
     design(e) {
-      if (!e.remote || !server.on()) return Promise.resolve(e.design);
+      if (!e.remote || !server.on()) return Promise.resolve(handOut(e.design));
       if (!full.has(e.id)) {
         full.set(e.id, server.design(e.id).then((d) => {
           const safe = CL.safeDesign(d);
@@ -101,8 +105,7 @@
           return safe;
         }).catch((err) => { full.delete(e.id); throw err; }));
       }
-      // a copy each time: the Studio and the export dialog may change what they get
-      return full.get(e.id).then((d) => CL.clone(d));
+      return full.get(e.id).then(handOut);
     },
     /** Send a design. Resolves the entry, or null when it could not be kept. */
     async add({ name, author, design, canvas }) {

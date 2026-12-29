@@ -307,8 +307,8 @@
   gap: 4px;
   background: rgba(255, 255, 255, 0.96);
   border: 1px solid var(--fg-border);
-  padding: 5px 8px;
-  border-radius: 12px;
+  padding: 5px;
+  border-radius: 999px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.07);
   z-index: 25;
 }
@@ -811,18 +811,12 @@
 }
 body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 @media (max-width: 760px) {
-  .editor-topbar {
-    padding-inline: 10px;
-    gap: 6px;
-  }
-  .studio-step-pill .step-name {
-    display: none;
-  }
   /* two rows: actions on top, the four steps below */
   .editor-topbar {
     height: auto;
     flex-wrap: wrap;
-    padding-block: calc(8px + var(--safe-top)) 8px;
+    padding: calc(8px + var(--safe-top)) 10px 8px;
+    gap: 6px;
   }
   .editor-topbar-left,
   .editor-topbar-right { gap: 6px; }
@@ -1021,7 +1015,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 }
 @media (max-width: 760px) {
   /* a row in the bottom end corner (the view pill hangs under the 2D / 3D switch, up in the same side) */
-  .canvas-floating-controls { flex-direction: row; inset-inline-start: auto; inset-inline-end: 8px; bottom: 8px; padding: 2px; }
+  .canvas-floating-controls { flex-direction: row; inset-inline-start: auto; inset-inline-end: 8px; bottom: 8px; }
   .canvas-floating-controls > :not(button) { display: none; }
 }
 @media (max-width: 360px) {
@@ -1189,7 +1183,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 @media (prefers-reduced-motion: reduce) { .studio-steppers > .studio-stepper, .studio-steppers > .studio-stepper.is-off { transition: none; } }
 /* The number sits concentric with the rounded end: same gap on its left, top and bottom */
 @media (min-width: 961px) {
-  .studio-stepper .studio-step-pill { height: 34px; padding: 0 14px 0 5px; padding-inline: 5px 14px; gap: 8px; }
+  .studio-stepper .studio-step-pill { height: 34px; }
   .studio-stepper .step-num { width: 24px; height: 24px; line-height: 1; }
   .studio-stepper .step-name { line-height: 1; }
 }
@@ -1290,7 +1284,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 @media (hover: hover) { .hud-render:hover svg { transform: rotate(-10deg) scale(1.18); } }
 /* phones: Render is its icon alone, and both buttons are as high as the switch's (36px under a finger) */
 @media (max-width: 760px) {
-  .canvas-hud { padding: 3px; gap: 2px; }
+  .canvas-hud { top: calc(100% + 6px); padding: 3px; gap: 2px; }
   .hud-reset, .hud-reset:not(.hud-render) { width: 30px; height: 30px; padding: 0; }
   .hud-render span { display: none; }
   .hud-reset:not(.hud-render) span { inset-inline-start: -4px; }
@@ -1478,7 +1472,6 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 
 /* ---- 2D / 3D switch: larger and bolder than the other segmented controls, found at a glance ---- */
 .view-toggle button { height: 36px; min-width: 56px; padding-inline: 16px; justify-content: center; font-size: 13px; letter-spacing: 0.02em; }
-@media (max-width: 760px) { .view-toggle button { min-width: 46px; padding-inline: 12px; } }
 
 /* ---- First-visit tour (editor.js startTour): everything dims except the control a hint is about,
    and a card beside it says what it is for. From one hint to the next the light glides over to
@@ -1563,13 +1556,11 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* phones: a tighter row and a smaller switch */
 @media (max-width: 760px) {
   .canvas-top { top: 8px; inset-inline: 8px; column-gap: 6px; }
-  .canvas-hud { top: calc(100% + 6px); }
   .view-toggle { padding: 3px; }
   .view-toggle button { height: 30px; min-width: 40px; padding-inline: 10px; }
 }
 
 /* zoom bar: a round pill with round buttons, like the other floating bars */
-.canvas-floating-controls { border-radius: 999px; padding: 5px; }
 .canvas-floating-controls .icon-btn { border-radius: 50%; }
 .canvas-floating-controls > :not(button) { padding-inline: 4px; }
 

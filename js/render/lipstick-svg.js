@@ -7,7 +7,7 @@
   // a number for SVG markup: anything that is not a finite number becomes the fallback
   const num = (v, fallback = 0) => (Number.isFinite(+v) ? +v : fallback);
 
-  const FONT_FALLBACK = "'Noto Sans KR','Noto Serif KR','Noto Sans SC','Noto Sans JP','Noto Naskh Arabic',sans-serif";
+  const FONT_FALLBACK = "'Noto Sans KR','Noto Sans SC','Noto Sans JP','Noto Naskh Arabic',sans-serif";
 
   function angleToVector(angle) {
     const a = (angle * Math.PI) / 180;
@@ -592,8 +592,12 @@
     return CL.color.mix(c, '#ffffff', amount);
   }
 
+  /** How large a text is drawn (its own size, or what fits), in the drawing's units. */
+  const textSize = (lyr, rect) => textLayout(lyr.text, rect, lyr.rotation, lyr.free).size;
+
   CL.render = {
     renderSVG,
+    textSize,
     renderTight,
     tintOf,
     renderPartFlat,
