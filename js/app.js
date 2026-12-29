@@ -122,7 +122,7 @@
     'js/studio/shape-photos.js?v=17',
     'js/studio/box-stage.js?v=26',
     'js/studio/box-panel.js?v=22',
-    'js/pages/editor.js?v=239',
+    'js/pages/editor.js?v=240',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
@@ -201,14 +201,20 @@
   CL.smoothly = (change, until, from) => {
     const root = document.documentElement;
     if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden) { change(); return; }
+    // measured before anything changes: after, the whole page was laid out for it
+    const r = from && from.getBoundingClientRect(), x = r && r.left + r.width / 2, y = r && r.top + r.height / 2;
+    const far = r && Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
     // until: the new picture is shown only once this is over (the old one stands meanwhile)
-    root.classList.toggle('is-new-words', !!until); // other words: the old ones go quickly, not to be read through the new (base.css)
-    const vt = document.startViewTransition(until ? () => { change(); return until(); } : change);
     // from: an element. The new look spreads from it as a circle, whole at every point, instead of blending in (base.css)
-    root.classList.toggle('is-spreading', !!from);
+    const vt = document.startViewTransition(() => {
+      // (with the change itself: a class of the whole page has all of it looked through again)
+      root.classList.toggle('is-new-words', !!until); // other words: the old ones go quickly, not to be read through the new (base.css)
+      root.classList.toggle('is-at-once', document.body.classList.contains('nav-open')); // the menu's large words: never two at one place
+      root.classList.toggle('is-spreading', !!from);
+      change();
+      return until && until();
+    });
     if (from) {
-      const r = from.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-      const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
       vt.ready.then(() => root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] },
         { duration: 560, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'both', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
     }

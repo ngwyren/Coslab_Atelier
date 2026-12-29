@@ -34,7 +34,8 @@
           CL.go('#/editor');
         } }, CL.h('div.sc-media', null, CL.h('div.sc-tube', null, img)), CL.h('div.sc-bar', null, CL.h('h2', { text: name })));
         card._stand = () => CL.flight.stand(card, CL.templates.photo(id));
-        // the Studio is fetched as a press comes near, so it opens at once; its letters' faces before that, once the pictures are in
+        card._design = design;
+        // the Studio is fetched as a press comes near, if it is not here yet (ready, below); its letters' faces before that, once the pictures are in
         card.addEventListener('pointerenter', () => CL.loadStudio().catch(() => {}), { once: true });
         const faces = () => (window.requestIdleCallback || setTimeout)(() => design.layers.forEach((l) => { if (l.type === 'text' && card.isConnected) CL.fonts.ready(l.text).catch(() => {}); }));
         if (document.readyState === 'complete') faces(); else addEventListener('load', faces, { once: true });
@@ -45,6 +46,22 @@
         }
         return rise(card);
       };
+
+      // One of them is in sight and the page is left alone for a moment: the Studio is fetched, and in the next such
+      // moment the way into it is made ready, so the first press sets off as quickly as any other (on a phone it took
+      // half a second). Never both at once: a phone being scrolled just then stood still.
+      let hush = 0, gone = false;
+      const ready = () => {
+        const card = [...container.querySelectorAll('.lp-picks .sc-card')].find((c) => { const r = c.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight * 0.8; });
+        if (!card || CL.slowNet()) return;
+        if (!CL.pages.editor) { CL.loadStudio().then(touched, () => {}); return; }
+        listen(false);
+        if (!still) CL.flight.ready(card._design, card, 0);
+      };
+      const touched = () => { clearTimeout(hush); if (!gone) hush = setTimeout(ready, 900); };
+      const listen = (on) => ['scroll', 'pointerdown'].forEach((e) => window[on ? 'addEventListener' : 'removeEventListener'](e, touched, { passive: true }));
+      listen(true);
+      CL.shown.then(() => { if (container.querySelector('.lp-picks')) touched(); });
 
       const words = (tag, key) => CL.h(tag, { 'data-i18n': 'home.' + key, text: t('home.' + key) });
       container.appendChild(CL.h('div.page', null,
@@ -60,7 +77,7 @@
         CL.h('section.container.lp-words', null,
           rise(words('p', 'about')),
           CL.h('dl', null, ...['design', 'box'].map((k) => rise(CL.h('div', null, words('dt', k), words('dd', k + 'Text'))))))));
-      return () => { if (eye) eye.disconnect(); };
+      return () => { if (eye) eye.disconnect(); gone = true; clearTimeout(hush); listen(false); };
     },
   };
 })(window.CL);

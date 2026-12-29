@@ -4,6 +4,7 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 29/12: rà soát toàn bộ mã
 
+- **29/12** Mượt hơn trên máy chậm: menu nằm sẵn phía trên nên bấm là chạy ngay; từ Shape (hoặc Size) sang Color, bảng màu dựng xong rồi son mới bay nên không khựng giữa đường; ở Home, xưởng được nạp và tập bay sẵn lúc khách yên tay nên lần bấm đầu đi ngay. Đổi nền sáng/tối bớt một lần tính lại trang; đổi ngôn ngữ thì nút vừa bấm sáng liền, chữ trong menu đổi một lần (không đè lên nhau) rồi menu mới đóng.
 - **29/12** Mở Customize mà chưa sửa gì thì nút quay về đi luôn, không hỏi lưu. Có sửa (kể cả tải lại trang sau khi sửa) thì vẫn hỏi.
 - **29/12** Thanh trên cùng: bỏ nền đen, chỉ còn mặt trăng, ngôn ngữ và hai gạch menu; cùng cỡ chữ và độ dày với tên Coslab Atelier, cao bằng nhau, gạch cuối thẳng mép trang. Home bỏ mục Print.
 - **29/12** Bóng dưới chân son và hộp loang đều ra xung quanh, càng xa càng rộng và nhạt, không còn mảng đậm bị cắt cạnh chân, ở mọi ảnh Archive (ảnh nhỏ và 4K). Làm trên ảnh có sẵn, không render lại; son và hộp giữ nguyên.

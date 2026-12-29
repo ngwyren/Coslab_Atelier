@@ -564,6 +564,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
 .is-new-words::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 .is-new-words::view-transition-old(root) { animation: oldWordsGo 0.16s ease both; mix-blend-mode: normal; z-index: 1; }
 @keyframes oldWordsGo { to { opacity: 0; } }
+.is-new-words.is-at-once::view-transition-old(root) { animation: none; opacity: 0; }
 /* light and dark: the new look lies over the old one and spreads from the button (app.js) */
 .is-spreading::view-transition-old(root), .is-spreading::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 .has-slide { isolation: isolate; }

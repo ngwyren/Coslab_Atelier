@@ -1044,8 +1044,9 @@
           syncBoxStage();
           syncPartChips();
           render2DCanvas();
-          // the row of photos still covers the panel: the lipstick sets off first
-          const later = !noPanel() && (soft || (shownStep === 'shape' && shapesUp && lipstick));
+          // under a row of photos nobody sees the panel: it is drawn before the lipstick sets off from there (drawn after, it
+          // stopped a phone on the way)
+          const later = soft && !noPanel() && shownStep !== 'shape';
           if (!later) renderStepPanel();
           syncShapes(lipstick);
           if (later) afterFrame(() => { if (run === pressed && root.isConnected) renderStepPanel(); });
@@ -2366,7 +2367,7 @@
           CL.slidePills();
           if (placeFonts) { placeFonts(); placeFonts = null; }
           if (keepScroll || stepBody.scrollTop) stepBody.scrollTop = keepScroll;
-          stepBody.classList.toggle('is-still', same || panelIn(uncovered ? 160 : 0)); // else its sections fade in (CSS)
+          stepBody.classList.toggle('is-still', same || panelIn(uncovered ? 190 : 0)); // else its sections fade in (CSS)
           if (keepFocus) focusBack(keepFocus);
           blendPlay(wasBlend); // Undo / Redo of a swap: the two colours travel back
 

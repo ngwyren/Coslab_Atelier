@@ -3,30 +3,34 @@
    (css/layout.css). The brand's name at the start of the bar is the way Home.
    ========================================================== */
 (function (CL) {
-  const SHUT = 420; // ms the sheet takes to go back up (css/layout.css)
   // what the open menu lies over is out of reach meanwhile (Tab, screen readers)
   const BEHIND = ['.skip-link', '#app', '#siteFooter'];
-  let toggle, menu, isOpen = false, hideT;
+  let toggle, menu, isOpen = false;
 
   const say = () => {
     toggle.setAttribute('aria-expanded', String(isOpen));
     toggle.setAttribute('aria-label', t(isOpen ? 'common.close' : 'ui.menu'));
   };
 
+  /** Shut, it lies above its place, laid out and out of reach: made at the press, a phone stood still before it came. */
+  const layReady = () => { menu.hidden = false; menu.inert = !isOpen; };
+  const going = () => document.body.classList.contains('nav-going');
+
   function show(on) {
     if (on === isOpen) return;
     isOpen = on;
-    clearTimeout(hideT);
     if (on) {
-      menu.hidden = false;
-      void menu.offsetWidth; // it opens from where it is, not from nowhere
+      const fresh = menu.hidden;
+      layReady();
+      if (fresh) void menu.offsetWidth; // it opens from where it is, not from nowhere
       document.body.classList.remove('nav-going');
     } else {
       if (menu.contains(document.activeElement)) toggle.focus({ preventScroll: true });
-      hideT = setTimeout(() => { menu.hidden = true; }, SHUT + 40);
+      layReady();
     }
     document.body.classList.toggle('nav-open', on);
-    BEHIND.forEach((s) => { document.querySelector(s).inert = on; });
+    // (the whole page is looked through for this: once the sheet has set off)
+    requestAnimationFrame(() => setTimeout(() => BEHIND.forEach((s) => { document.querySelector(s).inert = isOpen && !going(); })));
     say();
   }
 
@@ -38,7 +42,7 @@
   }
 
   /** Another page is on its way: an open menu stays, over the whole window, until that one is there (close). */
-  function going() {
+  function leave() {
     if (!isOpen) return;
     document.body.classList.add('nav-going');
     BEHIND.forEach((s) => { document.querySelector(s).inert = false; });
@@ -47,11 +51,15 @@
   function init() {
     toggle = document.getElementById('navToggle');
     menu = document.getElementById('siteMenu');
-    const langs = I18N.LANGS.map((l) => CL.h('button', { type: 'button', title: l.name, text: l.code.toUpperCase(), 'data-lang': l.code, onclick: () => CL.setLang(l.code) }));
+    const langs = I18N.LANGS.map((l) => CL.h('button', { type: 'button', title: l.name, text: l.code.toUpperCase(), 'data-lang': l.code, onclick: () => pick(l.code) }));
     menu.querySelector('.site-menu-langs').append(...langs);
-    const speak = () => { langs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === I18N.lang))); say(); };
+    const press = (code) => langs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === code)));
+    const speak = () => { press(I18N.lang); say(); };
+    // the page is built anew in it, which takes a phone a while: the press is seen first
+    const pick = (code) => { press(code); requestAnimationFrame(() => setTimeout(() => CL.setLang(code))); };
     speak();
-    I18N.onChange(() => { speak(); show(false); });
+    // the menu says it in the new language before it goes up: shut with the change, it went up empty
+    I18N.onChange(() => { speak(); requestAnimationFrame(() => setTimeout(() => show(false), 160)); });
     toggle.addEventListener('click', () => show(!isOpen));
     // a press beside the sheet, or on the page that is on show already
     document.getElementById('siteHeader').addEventListener('click', (e) => {
@@ -59,7 +67,8 @@
       if (e.target === menu || (a && a.hash === (location.hash || '#/'))) show(false);
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') show(false); });
+    CL.shown.then(() => (window.requestIdleCallback || setTimeout)(layReady));
   }
 
-  CL.nav = { init, mark, going, close: () => show(false) };
+  CL.nav = { init, mark, going: leave, close: () => show(false) };
 })(window.CL);

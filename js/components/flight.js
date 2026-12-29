@@ -230,13 +230,14 @@
     ['sunset-soda', 'glass-lychee'].map((id) => CL.h('div', { html: CL.render.renderTight(CL.templates.createDesign(id), { width: 34 }) })));
   let met = false;
   /** A card has been opened, Customize is a press away: its letters' faces are asked for. And once a visit what
-   *  is about to be drawn is met, unseen, at rest: a browser stands still the first time it draws a kind of thing. */
-  function ready(design, card) {
+   *  is about to be drawn is met, unseen, at rest: a browser stands still the first time it draws a kind of thing.
+   *  wait: ms until the page is at rest (0: it is). */
+  function ready(design, card, wait = 700) {
     (design.layers || []).forEach((l) => { if (l.type === 'text' && l.text) CL.fonts.ready(l.text).catch(() => {}); });
     if (met) return;
     setTimeout(() => {
       const { src, rect, frame, shift } = card._stand();
-      if (met || trip || !card.isConnected || !card.matches('.is-open') || app.matches('.is-leaving')) return;
+      if (met || trip || !card.isConnected || (card.querySelector('.sc-glass') && !card.matches('.is-open')) || app.matches('.is-leaving')) return;
       met = true;
       const at = inPhoto(rect, design.model, shift), room = emptyRoom(), t = make(design, room.rect, { src, rect, at, shift, model: design.model });
       t.el.style.opacity = room.el.style.opacity = 0.004;
@@ -246,7 +247,7 @@
       t.el.animate([{ transform: t.to(at) }, { transform: t.to(t.at) }], { duration: 1000 });
       t.shapes.forEach(([el, there]) => el.animate([{ transform: there }, { transform: 'none' }], { duration: 1000 }));
       setTimeout(() => { t.el.remove(); room.el.remove(); }, 200);
-    }, 700);
+    }, wait);
   }
 
   /** A card as it stands when closed: which picture, the square it is seen in (frame), where all of it would lie (rect: it goes on
