@@ -59,7 +59,7 @@
         CL.h('section.container', null, CL.h('div.gallery-grid.is-wide.lp-picks', null, ...PICKS.map(pick))),
         CL.h('section.container.lp-words', null,
           rise(words('p', 'about')),
-          CL.h('dl', null, ...['design', 'box', 'print'].map((k) => rise(CL.h('div', null, words('dt', k), words('dd', k + 'Text'))))))));
+          CL.h('dl', null, ...['design', 'box'].map((k) => rise(CL.h('div', null, words('dt', k), words('dd', k + 'Text'))))))));
       return () => { if (eye) eye.disconnect(); };
     },
   };

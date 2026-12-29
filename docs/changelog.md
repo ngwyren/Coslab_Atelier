@@ -4,6 +4,9 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 29/12: rà soát toàn bộ mã
 
+- **29/12** Mở Customize mà chưa sửa gì thì nút quay về đi luôn, không hỏi lưu. Có sửa (kể cả tải lại trang sau khi sửa) thì vẫn hỏi.
+- **29/12** Thanh trên cùng: nút sáng/tối, ngôn ngữ và menu cao bằng nhau (40px), ngôn ngữ nằm sát menu. Home bỏ mục Print.
+- **29/12** Bóng dưới chân son và hộp tan mềm ra xung quanh, hết vệt và mảng, ở mọi ảnh Archive (ảnh nhỏ và 4K). Làm trên ảnh có sẵn, không render lại; son và hộp giữ nguyên.
 - **29/12** Chữ chuyển động xong là đứng yên: trước đây lúc hết chuyển động chữ nhảy nửa điểm ảnh (Let's Create, tên lớn, menu, thẻ ảnh, bảng trong Studio). Cả trang dùng một bộ font, Plus Jakarta Sans.
 - **29/12** Mọi nút màu xanh thành đen (nền tối thì trắng), Don't save vẫn đỏ. Tên thương hiệu viết "Coslab Atelier" ở mọi nơi, kể cả ảnh khi gửi link.
 - **29/12** Home, Archive, Saved: khe giữa các ảnh bằng khe ở hai mép màn hình (8 đến 12px tùy màn hình), chữ và ảnh chung một lề. Tên và ba dấu chấm (son, cả bộ, hộp) nằm một hàng; dấu + hai nét đều nhau.

@@ -26,7 +26,7 @@
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
 }
 .header-inner {
-  height: 100%;
+  height: calc(100% + 1px); /* its line too: the buttons stand on whole pixels */
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -43,11 +43,13 @@
   align-items: center;
   gap: 8px;
 }
+.header-actions .theme-btn { width: 40px; height: 40px; background: var(--second); color: var(--on-second); }
+@media (hover: hover) { .header-actions .theme-btn:hover { background: var(--second-deep); } }
 /* The menu: one round button, its two lines turning into an x. The bar opens downwards: a sheet comes out from under
    it with the site's places in large letters, each rising from below its own line (js/core/nav.js) */
-.nav-toggle { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--text); }
+.nav-toggle { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--second); }
 .nav-toggle::before { content: ''; position: absolute; inset: -4px; } /* a finger's room */
-.nav-toggle i { grid-area: 1 / 1; width: 16px; height: 2px; /* whole pixels: as thick turning as at rest, and in the middle */ background: var(--bg); transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+.nav-toggle i { grid-area: 1 / 1; width: 16px; height: 2px; /* whole pixels: as thick turning as at rest, and in the middle */ background: var(--on-second); transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
 .nav-toggle i:first-child { transform: translateY(-3px) rotate(0deg); }
 .nav-toggle i:last-child { transform: translateY(3px) rotate(0deg); }
 .nav-open .nav-toggle i:first-child { transform: translateY(0) rotate(45deg); }
@@ -94,10 +96,10 @@ body.nav-open { overflow: hidden; }
 .lang-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 32px;
+  gap: 8px;
+  height: 40px; /* as the round buttons beside it */
   padding-block: 0;
-  padding-inline: 14.4px 11px; /* the label's round end takes 3.4px (pill geometry, base.css) */
+  padding-inline: 18.3px 15px; /* the label's round end takes 4.3px (pill geometry, base.css) */
   border-radius: var(--r-pill);
   border: 1px solid transparent;
   background: var(--second);
@@ -112,13 +114,13 @@ body.nav-open { overflow: hidden; }
 .lang-btn.menu-open,
 .lang-btn[aria-expanded="true"] { background: var(--second-deep); }
 .lang-code-pill {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   opacity: 0.9;
 }
 .lang-label {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
   letter-spacing: -0.01em;
 }
@@ -169,7 +171,6 @@ body.app-mode { overflow: hidden; }
 
 /* Responsive */
 @media (max-width: 960px) {
-  .header-actions .theme-btn { order: -1; }
   .lang-switch { display: none; } /* the languages are in the menu */
   .site-menu-langs { display: flex; }
 }

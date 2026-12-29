@@ -469,9 +469,8 @@
           const ok = o && names[o.nav] && /^#\/[a-z-]*$/.test(o.hash || '');
           return ok ? { hash: o.hash, label: t(names[o.nav]) } : { hash: '#/design', label: t('nav.design') };
         })();
-        // Edited during this visit (or since the last save): an Archive design opened and left untouched
-        // is 'unsaved' too, but Back, the menu or a reload need not ask about it. Only the Studio's own
-        // back link asks then, as it always did. Set once the page is built (below).
+        // Edited during this visit (or since the last save): a design opened and left untouched is 'unsaved' too, but
+        // no way out need ask about it. Set once the page is built (below).
         let visitSnap = null;
         const editedHere = () => isDirty() && (visitSnap === null || snap(design) !== visitSnap);
         const confirmLeave = () => askLeave('leave', !boxFirst()).then(async (answer) => {
@@ -505,18 +504,19 @@
         CL.leaveGuard = leaveGuard;
         // a reload or closing the tab cannot show our dialog: let the browser ask instead, but only
         // after edits made here (an untouched Archive design is 'unsaved' too, and needs no warning)
-        visitSnap = snap(design);
+        // (reloaded, or drawn again in another language, after edits: they are still not saved)
+        if (!((ctx.rerender || !CL.studioOrigin) && CL.store.tab('edited'))) visitSnap = snap(design);
         const onUnload = (e) => { if (editedHere()) { e.preventDefault(); e.returnValue = ''; } };
         window.addEventListener('beforeunload', onUnload);
         // a phone closing or hiding the tab: whatever is on the stage is kept, also mid-edit
-        const onHide = () => persistDraft();
+        const onHide = () => { persistDraft(); CL.store.saveTab('edited', editedHere() || null); };
         window.addEventListener('pagehide', onHide);
         async function leaveStudio(e) {
           if (e.ctrlKey || e.metaKey || e.shiftKey) return; // another tab
           e.preventDefault();
           // asked here rather than in the router, so Stay leaves no extra history entry behind (nothing to lose, or the
           // shape picker, which keeps the draft: no question)
-          if (isDirty() && !/^#\/design(\?|$)/.test(origin.hash)) {
+          if (editedHere() && !/^#\/design(\?|$)/.test(origin.hash)) {
             if (!(await confirmLeave())) return;
             CL.leaveGuardPass = true;
           }
@@ -4600,6 +4600,7 @@
           window.removeEventListener('blur', onBlur);
           window.removeEventListener('beforeunload', onUnload);
           window.removeEventListener('pagehide', onHide);
+          CL.store.saveTab('edited', editedHere() || null);
           clearTimeout(typingSave);
           if (CL.leaveGuard === leaveGuard) CL.leaveGuard = null;
           if (CL.flight.stage === stage) CL.flight.stage = null;

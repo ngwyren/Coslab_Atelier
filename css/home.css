@@ -69,7 +69,7 @@
 /* six: whole rows of three, or of two */
 .gallery-grid.lp-picks { grid-template-columns: repeat(3, 1fr); }
 
-/* what can be done here: one large paragraph, then three small ones in the columns of the pictures and the footer */
+/* what can be done here: one large paragraph, then two small ones in the columns of the pictures and the footer */
 .lp-words { padding-block: clamp(72px, 9vw, 168px) clamp(40px, 5vw, 96px); letter-spacing: -0.02em; }
 .lp-words > p { max-width: 25em; font-size: clamp(24px, 3vw, 56px); font-weight: 500; line-height: 1.16; letter-spacing: -0.03em; text-wrap: pretty; }
 .lp-words dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px var(--gutter); /* in line with the pictures */ margin: clamp(56px, 7vw, 128px) 0 0; font-size: clamp(16px, 1.25vw, 22px); line-height: 1.45; }

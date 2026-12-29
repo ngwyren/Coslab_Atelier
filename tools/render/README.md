@@ -43,9 +43,18 @@ git push
 - Chép ảnh thường vào `assets/archive/` và ảnh 4K vào `assets/archive/4k/`.
 - Tăng số `?v=` trong `js/pages/gallery.js` và `index.html`, để người xem tải ảnh mới.
 
+## Làm mềm bóng dưới chân
+
+Mỗi ảnh render xong cần chạy một lần (không chạy lần hai, bóng sẽ mềm thêm nữa). Sau `-install`, công cụ đọc ảnh 4K trong `assets/archive/4k/`, ghi cả ảnh 4K và ảnh nhỏ mới vào thư mục riêng (`soft`); xem qua rồi chép đè lên `assets/archive/`:
+
+```powershell
+python tools\render\soft.py assets\archive\4k soft neon-orchid sugar-glaze
+```
+
 ## Các file
 
 - `serve.ps1`: server nhỏ ở cổng 8090. Nó phát trang web, nhận ảnh gửi về và ghi vào `archive-new/`. Trang `render.html` được ghép từ `index.html` mỗi lần mở, nên luôn khớp phiên bản của web.
 - `render.js`: chạy trong trình duyệt và dựng từng ảnh.
 - `render.ps1`: mở Edge chạy ngầm. Edge bị treo hay báo lỗi thì nó tự mở lại.
 - `dashboard.html`: trang theo dõi tiến độ.
+- `soft.py`: làm mềm bóng dưới chân (phần trên). Cần Python với numpy và Pillow.

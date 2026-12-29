@@ -41,7 +41,6 @@
       about: 'Coslab Atelier es donde diseñas tu propio lip tint. Elige un envase real, coloréalo en Pantone, añade nombre y logo, y gíralo en 3D antes de fabricar nada.',
       design: 'Diseño', designText: 'Empieza con un envase en blanco o con un diseño de la galería. Liso, degradado o metal, cada cambio se ve al instante.',
       box: 'Packaging', boxText: 'Añade una caja de papel si quieres. Toma su tamaño del envase, así que siempre encaja.',
-      print: 'Impresión', printText: 'Exporta un archivo de impresión con medidas reales y códigos Pantone, en inglés, coreano o vietnamita.',
     },
     nav: {
       home: 'CosLab', design: 'Diseño', gallery: 'Galería', myDesigns: 'Mis diseños', start: 'Diseñar labial',
