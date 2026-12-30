@@ -21,8 +21,8 @@
 .page-head h1,
 .page-head .gallery-tabs { /* Archive's tabs are its visible title (the h1 itself is for screen readers) */
   font-size: clamp(28px, 3.8vw, 44px);
-  font-weight: 400; /* as Home's name and the menu's words */
-  letter-spacing: -0.04em;
+  font-weight: 500; /* a little more than Home's name and the menu's words, which are larger */
+  letter-spacing: -0.035em;
   line-height: 1.05;
   line-height: round(1.05em, 1px); /* what comes below stands on whole pixels */
   color: var(--text);

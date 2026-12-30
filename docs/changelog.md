@@ -6,7 +6,7 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 - **30/12** Bật hộp lần đầu không còn khựng: hộp được dựng và vẽ sẵn ngay khi mở bước Box, trước lúc bấm.
 - **30/12** Từ Studio về Archive: bóng dưới chân son hiện lên cùng lúc son đặt chân xuống, không còn tới sau một nhịp.
-- **30/12** Chữ đầu các trang (Archive, Community, Liptint, Saved...) mỏng như tên ở Home và chữ trong menu.
+- **30/12** Chữ đầu các trang (Archive, Community, Liptint, Saved...) mỏng lại (500), gần như tên ở Home và chữ trong menu.
 
 ## 30/12: một họ đường cong cho mọi chuyển động
 
