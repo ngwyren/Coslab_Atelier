@@ -114,16 +114,16 @@
     'js/render/booth.js?v=5',
     'js/render/hq-render.js?v=193',
     'js/render/logo-vector.js?v=4',
-    'js/components/pantone-picker.js?v=29',
+    'js/components/pantone-picker.js?v=30',
     'js/studio/fields.js?v=3',
-    'js/studio/leave-dialog.js?v=9',
+    'js/studio/leave-dialog.js?v=10',
     'js/studio/tour.js?v=4',
     'js/studio/fit.js?v=8',
     FIRST_PAINT,
     'js/studio/shape-photos.js?v=17',
     'js/studio/box-stage.js?v=26',
-    'js/studio/box-panel.js?v=22',
-    'js/pages/editor.js?v=247',
+    'js/studio/box-panel.js?v=23',
+    'js/pages/editor.js?v=248',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
@@ -237,31 +237,39 @@
   // Leaving the Studio with unsaved edits asks first, whatever the way out (browser Back, menu, links).
   // The page registers CL.leaveGuard(toHash): true to go at once, or a promise of true/false.
   let guarding = false;
+  // Back/Forward lands on an entry seen before (it carries an id); a link makes a new one (no state).
+  const traversed = () => !!(history.state && history.state.id);
+  // The page stays up, so its address goes back (neither call fires a hashchange). After Back/Forward
+  // the target entry must survive: the page is pushed just after it instead of written over it, so
+  // going on is one step back onto the very entry (its scroll spot included).
+  function stay() {
+    const st = curId ? { id: curId } : null;
+    if (traversed()) history.pushState(st, '', current.hash); else history.replaceState(st, '', current.hash);
+    CL.nav.mark(current.route.nav);
+  }
+  /** Back with something open over the page (a dialog, the menu) shuts that, and the page stays. */
+  function shutOver() {
+    if (!current || guarding || CL.leaveGuardPass || !traversed()) return false;
+    if (!CL.nav.isOpen && !CL.backFromDialog()) return false;
+    CL.nav.close();
+    stay();
+    return true;
+  }
   function guardLeave() {
     const next = ROUTES[parse().key] || ROUTES[''];
     if (!current || current.route.page !== 'editor' || next.page === 'editor' || typeof CL.leaveGuard !== 'function') return false;
     if (CL.leaveGuardPass) { CL.leaveGuardPass = false; return false; }
-    const to = location.hash;
-    // Back/Forward lands on an entry seen before (it carries an id); a link makes a new one (no state).
-    const traversed = !!(history.state && history.state.id);
-    // The Studio stays up while it asks, so its address goes back (neither call fires a hashchange).
-    // After Back/Forward the target entry must survive: push the Studio just after it instead of
-    // writing over it, so going on is one step back onto the very entry (its scroll spot included).
-    const restore = () => {
-      const st = curId ? { id: curId } : null;
-      if (traversed) history.pushState(st, '', current.hash); else history.replaceState(st, '', current.hash);
-      CL.nav.mark(current.route.nav);
-    };
-    if (guarding) { restore(); return true; } // the question is already open
+    const to = location.hash, back = traversed();
+    if (guarding) { stay(); return true; } // the question is already open
     const ok = CL.leaveGuard(to);
     if (ok === true) return false;
-    restore();
+    stay();
     guarding = true;
     Promise.resolve(ok).then((go) => {
       guarding = false;
       if (!go) return;
       CL.leaveGuardPass = true;
-      if (traversed) history.back(); else location.hash = to;
+      if (back) history.back(); else location.hash = to;
     });
     return true;
   }
@@ -269,7 +277,7 @@
   function navigate() {
     // keep the outgoing page's spot (curId is still its entry; scroll events can lag a frame behind)
     if (curId) scrollPos.set(curId, window.scrollY);
-    if (guardLeave()) return;
+    if (shutOver() || guardLeave()) return;
     const nextRoute = ROUTES[parse().key] || ROUTES[''];
     const covered = CL.flight.leaving(nextRoute.page); // the Studio's room comes up over the page, which then stays as it is
     CL.nav.mark(nextRoute.nav);

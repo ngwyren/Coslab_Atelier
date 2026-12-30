@@ -238,6 +238,8 @@
       detailMid: '中',
       detailHigh: '多',
       uploadFailed: "无法读取此图片，请尝试 PNG、JPG 或 SVG 文件。",
+      uploadEmpty: "这张图片是空的，上面没有内容。",
+      colourUnknown: "没有这个色号，请试 7416 C 或 #E56A54。",
       draftNotSaved: "浏览器存储已满，此更改未保存。请移除较大的标志或在“已保存”中删除旧设计。",
       scrubHint: "左右拖动以调整",
       wRegular: "常规", wSemiBold: "中粗", wBold: "粗体",

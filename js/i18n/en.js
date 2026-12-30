@@ -285,6 +285,8 @@
       detailMid: 'Medium',
       detailHigh: 'More',
       uploadFailed: "Could not read this image. Try a PNG, JPG or SVG file.",
+      uploadEmpty: "This picture is empty: nothing is on it.",
+      colourUnknown: "Not a colour we know. Try 7416 C or #E56A54.",
       draftNotSaved: "Browser storage is full, so this change is not saved. Remove a large logo or delete old designs in Saved.",
       scrubHint: "Drag sideways to adjust",
       wRegular: "Regular", wSemiBold: "SemiBold", wBold: "Bold",

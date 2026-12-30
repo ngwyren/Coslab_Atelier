@@ -56,9 +56,9 @@
 }
 /* centre the steps on the page like the site's nav pill; only where both side groups clear it
    in every language (FR needs about 1285px); the side groups stay pinned by space-between */
-@media (min-width: 1300px) {
-  .editor-topbar { position: relative; }
-  .editor-topbar-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+@media (min-width: 1300px) { /* the steps in the middle of the window, whatever stands beside them */
+  .editor-topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .editor-topbar-right { justify-self: end; }
 }
 .studio-back-link {
   display: inline-flex;
@@ -80,11 +80,16 @@
   height: 15px;
 }
 
-.editor-title-wrap {
+.editor-title-wrap { /* the one thing in the bar that gives way where room is short */
   display: flex;
   align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
 }
+.editor-topbar-left > :not(.editor-title-wrap) { flex: none; }
 .editor-title-input {
+  width: 100%;
+  min-width: 0;
   border: 1.5px solid transparent;
   background: transparent;
   font-weight: 600;
@@ -446,7 +451,7 @@
 
 /* the words on a part, a field each: the text, with − (takes it off) and + (one more) inside; the field of the
    text the panel is about is lit. Corners: the field's 10px less the 4px to the buttons */
-.text-rows { display: grid; gap: 8px; }
+.text-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .text-row {
   display: flex; align-items: flex-start;
   padding: 2.5px; border: 1.5px solid transparent; border-radius: 10px;
@@ -841,7 +846,6 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   .editor-canvas-container { padding-top: 44px; }
   #canvasSvgHolder { --ch: min(600px, calc((100vh - 116px) * 0.42 - 48px)); }
   @supports (height: 100dvh) { #canvasSvgHolder { --ch: min(600px, calc((100dvh - 116px) * 0.42 - 48px)); } }
-  .canvas-part-Quickbar { padding: 3px; }
   .easy-advanced{ padding-inline: 16px; }
   .fg-section .easy-advanced { padding: 0; }
   .fg-seg-btn { height: 40px; }
@@ -1006,7 +1010,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 @media (prefers-reduced-motion: reduce) { .shape-step, .shape-step.is-off, .shape-pics, .shape-look > * { transition: none; } }
 
 /* Between phone and desktop: icons only, so the whole bar fits */
-@media (max-width: 960px) {
+@media (max-width: 1060px) {
   .studio-back-link span,
   .editor-topbar-right > .btn span { display: none; }
   .studio-back-link { padding-inline: 9.5px; }
@@ -1014,7 +1018,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   .studio-step-pill .step-num { display: none; }
   .editor-topbar { gap: 8px; padding-inline: 12px; }
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (min-width: 540px) and (max-height: 480px) {
   /* a row in the bottom end corner (the view pill hangs under the 2D / 3D switch, up in the same side) */
   .canvas-floating-controls { flex-direction: row; inset-inline-start: auto; inset-inline-end: 8px; bottom: 8px; }
   .canvas-floating-controls > :not(button) { display: none; }
@@ -1296,14 +1300,14 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .hud-render svg { width: 15px; height: 15px; transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); will-change: transform; }
 @media (hover: hover) { .hud-render:hover svg { transform: rotate(-10deg) scale(1.18); } }
 /* phones: Render is its icon alone, and both buttons are as high as the switch's (36px under a finger) */
-@media (max-width: 760px) {
+@media (max-width: 900px), (min-width: 540px) and (max-height: 480px) {
   .canvas-hud { top: calc(100% + 6px); padding: 3px; gap: 2px; }
   .hud-reset, .hud-reset:not(.hud-render) { width: 30px; height: 30px; padding: 0; }
   .hud-render span { display: none; }
   .hud-reset:not(.hud-render) span { inset-inline-start: -4px; }
   .hud-reset:not(.hud-render) span::after { inset-inline-start: 15px; }
 }
-@media (max-width: 760px) and (pointer: coarse) { .hud-reset, .hud-reset:not(.hud-render) { width: 36px; height: 36px; } }
+@media (max-width: 900px) and (pointer: coarse), (min-width: 540px) and (max-height: 480px) and (pointer: coarse) { .hud-reset, .hud-reset:not(.hud-render) { width: 36px; height: 36px; } }
 @media (prefers-reduced-motion: reduce) {
   .hud-reset, .hud-reset svg { transition: none; transform: none !important; }
   .hud-reset:not(.hud-render) span { transition: opacity 0.1s linear; transform: none; }
@@ -1326,17 +1330,17 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* (laid over one another, so a new picture can fade in over the one before it) */
 .hq-stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; }
 /* phones: the dialog is stacked and the stage is short and wide, so show the whole picture */
-@media (max-width: 760px) { .hq-stage { height: 42vh; height: 42dvh; } .hq-stage canvas { object-fit: contain; } }
+@media (max-width: 539px), (max-width: 760px) and (min-height: 481px) { .hq-stage { height: 42vh; height: 42dvh; } .hq-stage canvas { object-fit: contain; } }
 /* full screen: the whole picture, nothing cut; where the browser has no full screen (iPhone) it fills the window */
 .hq-stage:fullscreen canvas, .hq-stage.is-full canvas { object-fit: contain; }
 .hq-modal .hq-stage.is-full { position: fixed; inset: 0; z-index: 1000; width: auto; height: auto; border-radius: 0; }
 .hq-zoom .hq-full { margin-inline-start: 2px; }
 /* phones: a compact dialog — the picture first, then one tight block of controls. A card with
    air around it rather than the whole screen: about a ninth smaller each way than it was (4/12) */
-@media (max-width: 760px) {
+@media (max-width: 539px), (max-width: 760px) and (min-height: 481px) {
   .hq-modal { width: min(320px, 100%); }
-  /* (the last measure: on a phone held sideways the picture gives way, so the controls under it
-     all stay in view: 228px is their block, the dialog's edge and the air around the dialog) */
+  /* (the last measure: on a low screen the picture gives way, so the controls under it all stay in
+     view: 228px is their block, the dialog's edge and the air around the dialog) */
   .hq-modal .hq-stage { height: min(40vh, 320px, 100vh - 228px); height: min(40dvh, 320px, 100dvh - 228px); }
   .hq-modal .ex-side { padding: 10px 14px 12px; gap: 8px; }
   .hq-modal .ex-head h3 { font-size: 15px; }
@@ -1447,6 +1451,8 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .leave-modal.is-plain { --leave-d: 0px !important; }
 .leave-modal h3 { margin: 22px 16px 6px; font-size: 19px; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; }
 .leave-modal p { margin: 0 16px; font-size: 13.5px; text-wrap: pretty; }
+.leave-name { width: calc(100% - 32px); margin-top: 18px; border-radius: 999px; text-align: center; font-weight: 600; text-overflow: ellipsis; }
+.leave-name + .leave-share { margin-top: 10px; }
 .leave-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: calc(100% - 32px); margin-top: 22px; transform: translateY(calc(-1 * var(--leave-d))); }
 .leave-actions.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .leave-actions .btn { width: 100%; min-width: 0; height: auto; min-height: var(--h, 40px); padding: 6px 10px; white-space: normal; line-height: 1.2; text-wrap: balance; }
@@ -1462,6 +1468,14 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 }
 /* a low screen (a phone on its side): tighter gaps keep every answer in view */
 @media (max-height: 520px) { .leave-modal h3 { margin-top: 14px; } .leave-actions { margin-top: 14px; } }
+@media (min-width: 540px) and (max-height: 480px) { /* a phone held sideways: the whole card in view, its answers too */
+  .modal-backdrop:has(> .leave-modal) { padding-block: 8px; }
+  .leave-modal h3 { margin: 6px 16px 0; }
+  .leave-modal p { display: none; }
+  .leave-name, .leave-share { margin-top: 10px; }
+  .leave-actions { margin-top: 10px; }
+  .leave-body { padding-bottom: 14px; }
+}
 /* the render dialog shrinks into the corner card (and back), so its backdrop fades for as long */
 /* the render dialog's veil clears once the dialog has left it (0.06 s: D in hq-render.js, morph), which turns into the corner
    card itself. It fades whole: a blur growing less has the graphics card make a new program at every few pixels, and the
@@ -1568,9 +1582,14 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   padding: 5px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.05);
 }
-/* phones: a tighter row and a smaller switch */
-@media (max-width: 760px) {
+/* tablets: nearer to the edges, as the top bar is */
+@media (max-width: 1020px) {
+  .canvas-top { top: 12px; inset-inline: 12px; column-gap: 8px; }
+}
+/* phones, and tablets held upright (their stage is no wider): a tighter row and a smaller switch */
+@media (max-width: 900px), (min-width: 540px) and (max-height: 480px) {
   .canvas-top { top: 8px; inset-inline: 8px; column-gap: 6px; }
+  .canvas-part-Quickbar { padding: 3px; }
   .view-toggle { padding: 3px; }
   .view-toggle button { height: 30px; min-width: 40px; padding-inline: 10px; }
 }
@@ -1604,7 +1623,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 }
 @keyframes helpPing { from { opacity: 0.5; transform: scale(1); } to { opacity: 0; transform: scale(var(--ping)); } }
 /* phones: the zoom bar stands in the end corner, so the guide takes the start corner */
-@media (max-width: 760px) { .canvas-help { --ping: 1.3; bottom: 8px; inset-inline: 8px auto; } }
+@media (max-width: 760px), (min-width: 540px) and (max-height: 480px) { .canvas-help { --ping: 1.3; bottom: 8px; inset-inline: 8px auto; } }
 @media (prefers-reduced-motion: reduce) {
   .canvas-help .icon-btn, .canvas-help .icon-btn svg { transition: none; transform: none !important; }
   .canvas-help.is-ping::after { display: none; }
@@ -1661,9 +1680,10 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .lip-hint p { margin: 0; }
 .lip-hint .btn { justify-self: start; }
 /* phones: smaller chips (Body, Cap, Lip colour); the top row keeps them clear of the 2D / 3D switch */
-@media (max-width: 760px) {
+@media (max-width: 900px), (min-width: 540px) and (max-height: 480px) {
   .canvas-part-chip { flex: none; height: 32px; padding: 0 10px; gap: 6px; font-size: 12.5px; }
 }
+@media (max-width: 380px) { .canvas-part-chip { padding: 0 7px; gap: 5px; font-size: 12px; } }
 
 /* a scrolling chip bar fades at the edge it cuts, so it reads as "more this way" */
 .canvas-part-Quickbar.is-clip-end { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
@@ -1712,21 +1732,25 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
    an icon or dot sits concentric with the end, (h - icon) / 2 from the edge all round; between them
    the icon's own room, or --px less the room the font leaves above its capitals, whichever is more.
    Only where the label shows: the narrow layouts keep their compact, icon-only or centred controls. */
-@media (min-width: 961px) {
+@media (min-width: 1061px) {
   /* 36px, 15px arrow (+1px border), 14px padding */
   .studio-back-link { gap: 10.5px; padding-inline: 9.5px 17.9px; }
   /* 34px; the 24px number already sits concentric (5px); 14px padding */
   .studio-stepper .studio-step-pill { gap: 9px; padding-inline: 5px 17.6px; }
 }
-@media (min-width: 761px) and (max-width: 960px) {
+@media (min-width: 761px) and (max-width: 1060px) {
   /* 34px, the name alone (the number is hidden here); 10px padding */
   .studio-stepper .studio-step-pill { padding-inline: 13.6px; }
 }
-@media (min-width: 761px) {
+@media (min-width: 901px) and (min-height: 481px) {
   /* 36px, 11px dot, 16px padding */
   .canvas-part-chip { gap: 12.5px; padding-inline: 12.5px 19.9px; }
   /* 36px, a label alone; 16px padding */
   .view-toggle button, .canvas-part-Quickbar.is-side .canvas-part-chip { padding-inline: 19.9px; }
+}
+@media (min-width: 901px) and (max-width: 1020px) and (min-height: 481px) { /* 10px padding, so all three chips show */
+  .canvas-part-chip { gap: 8px; padding-inline: 12.5px 13.9px; font-size: 13px; }
+  .view-toggle button { min-width: 48px; padding-inline: 13.9px; }
 }
 /* Liptint | Box: names with no dot, in two even halves like the 2D / 3D switch */
 .canvas-part-Quickbar.is-side { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
@@ -1934,3 +1958,27 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .box-own { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 12px; background: var(--fg-field); }
 .box-own > i { flex: none; display: grid; }
 .box-own strong { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- A phone held sideways ----------
+   Wide and low: the stage and the panel side by side, as on a computer, under one thin bar, with the
+   phones' small controls on the stage (above) and the lipstick in all the height the chips leave.
+   540px: an upright phone whose keyboard is up is low too, but never this wide. */
+@media (min-width: 540px) and (max-height: 480px) {
+  .editor-topbar { flex-wrap: nowrap; height: calc(46px + var(--safe-top)); padding: var(--safe-top) 10px 0; gap: 8px; }
+  .editor-topbar-left, .editor-topbar-right { gap: 4px; }
+  .editor-topbar-center { order: 0; width: auto; min-width: 0; }
+  .topbar-sep, .editor-title-wrap, .studio-back-link span, .editor-topbar-right > .btn span, .studio-step-pill .step-num { display: none; }
+  .studio-back-link, .editor-topbar .icon-btn.sm, .editor-topbar-right > .btn { width: 36px; height: 36px; padding: 0; justify-content: center; }
+  .studio-steppers, .studio-stepper { width: auto; }
+  .studio-stepper .studio-step-pill { flex: 0 1 auto; height: 34px; padding-inline: clamp(6px, 1.5vw, 13.6px); }
+  .studio-workspace { grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(270px, 42vw, 370px); }
+  .fg-section { padding-block: 16px; gap: 16px; }
+  .studio-step-footer { padding: 8px 14px; }
+  .studio-step-footer .btn { height: 38px; min-height: 38px; }
+  .hq-modal .hq-note:not(.is-quick) { display: none; }
+  .hq-modal .modal-actions { flex-wrap: nowrap; }
+  .hq-modal .modal-actions .btn { --h: 36px; --px: 12px; font-size: 12.5px; }
+  .editor-canvas-container { padding-top: 46px; }
+  #canvasSvgHolder { --ch: calc(100vh - 104px); }
+  @supports (height: 100dvh) { #canvasSvgHolder { --ch: calc(100dvh - 104px); } }
+}

@@ -20,8 +20,12 @@ for (const dn of process.argv[2] ? process.argv[2].split(',') : ['web', 'iphone'
   ok(await p.locator('.leave-actions .btn').count() === 2, 'save dialog should have 2 buttons, has ' + await p.locator('.leave-actions .btn').count());
   await p.locator('.leave-actions .leave-stay').click(); await p.waitForTimeout(500);
   ok(await p.locator('.leave-modal').count() === 0, 'cancel did not close'); ok(await saved() === n0, 'cancel saved anyway');
-  // 2. plain save
-  await save.click(); await p.waitForTimeout(600); await p.locator('.leave-actions .leave-save').click(); await p.waitForTimeout(700);
+  // the browser's Back is an answer to the dialog: it closes, and the Studio stays
+  await save.click(); await p.waitForTimeout(600); await p.goBack(); await p.waitForTimeout(600);
+  ok(await p.locator('.leave-modal').count() === 0, 'Back did not close the dialog'); ok(await p.evaluate(() => location.hash) === '#/editor', 'Back left the Studio');
+  // 2. plain save, under the name written on the card
+  await save.click(); await p.waitForTimeout(600); await p.locator('.leave-name').fill('Lan Red'); await p.locator('.leave-actions .leave-save').click(); await p.waitForTimeout(700);
+  ok((await p.evaluate(() => CL.store.listDesigns().then((list) => list.map((d) => d.name)))).includes('Lan Red'), 'the name was not kept');
   const n1 = await saved(); ok(n1 === n0 + 1 || n1 >= 1, 'plain save did not save'); ok(await p.evaluate(() => CL.community.mine().length) === 0, 'plain save sent to archive');
   // 3. save + archive, empty author refused
   await save.click(); await p.waitForTimeout(600); await p.locator('.leave-share-head').click(); await p.waitForTimeout(700);

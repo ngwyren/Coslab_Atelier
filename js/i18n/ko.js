@@ -238,6 +238,8 @@
       detailMid: '보통',
       detailHigh: '많이',
       uploadFailed: "이미지를 읽을 수 없습니다. PNG, JPG 또는 SVG 파일을 사용해 주세요.",
+      uploadEmpty: "빈 이미지입니다. 내용이 없습니다.",
+      colourUnknown: "없는 색상 코드입니다. 7416 C 또는 #E56A54처럼 입력해 주세요.",
       draftNotSaved: "브라우저 저장 공간이 가득 차 이 변경 사항이 저장되지 않았습니다. 큰 로고를 빼거나 저장함의 이전 디자인을 삭제해 주세요.",
       scrubHint: "좌우로 드래그해 조절",
       wRegular: "보통", wSemiBold: "세미볼드", wBold: "볼드",

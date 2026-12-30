@@ -73,8 +73,10 @@
    *  shortcuts), Tab loops through the dialog's controls, Escape calls onEscape. The dialog itself is
    *  focusable (tabindex -1), so a click on its text keeps focus in it instead of dropping it on <body>.
    *  Returns release(refocus = true), which gives focus back to the control that opened the dialog. */
+  const open = []; // the dialogs on show, the last one on top
   CL.trapModal = function (modal, onEscape) {
-    const opener = document.activeElement;
+    const opener = document.activeElement, me = { modal, onEscape };
+    open.push(me);
     if (!modal.hasAttribute('tabindex')) modal.tabIndex = -1;
     const focusables = () => [...modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
       .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
@@ -96,9 +98,17 @@
     return (refocus = true) => {
       if (released) return;
       released = true;
+      open.splice(open.indexOf(me), 1);
       document.removeEventListener('keydown', onKey);
       if (refocus && opener && opener !== document.body && opener.isConnected) opener.focus({ preventScroll: true });
     };
+  };
+
+  /** The browser's Back with a dialog open is an answer to it, as Escape is (app.js). False: none is open. */
+  CL.backFromDialog = () => {
+    const top = open.filter((d) => d.modal.isConnected).pop();
+    if (top) top.onEscape();
+    return !!top;
   };
 
   /** Puts a dialog on show, in place of the one before, with the keys kept in it (trapModal). Escape, a press beside it,

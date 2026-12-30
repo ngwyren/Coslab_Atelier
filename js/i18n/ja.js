@@ -238,6 +238,8 @@
       detailMid: '中',
       detailHigh: '多',
       uploadFailed: "画像を読み込めませんでした。PNG、JPG、SVG ファイルをお試しください。",
+      uploadEmpty: "この画像は空です。何も描かれていません。",
+      colourUnknown: "この色コードは見つかりません。7416 C または #E56A54 のように入力してください。",
       draftNotSaved: "ブラウザの保存容量がいっぱいのため、この変更は保存されていません。大きなロゴを外すか、保存済みの古いデザインを削除してください。",
       scrubHint: "左右にドラッグして調整",
       wRegular: "標準", wSemiBold: "セミボールド", wBold: "太字",

@@ -32,7 +32,7 @@
     const input = CL.h('input', { type: 'file', accept: 'image/svg+xml,image/png,image/jpeg,image/webp', style: { display: 'none' }, onchange: async () => {
       const file = input.files && input.files[0];
       if (!file) return;
-      try { await onFile(file); } catch (e) { console.error(e); CL.toast(t('ui.uploadFailed'), 'info'); } finally { input.value = ''; }
+      try { await onFile(file); } catch (e) { console.error(e); CL.toast(t(e.message === 'empty' ? 'ui.uploadEmpty' : 'ui.uploadFailed'), 'info'); } finally { input.value = ''; }
     } });
     return input;
   };

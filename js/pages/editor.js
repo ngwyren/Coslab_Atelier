@@ -171,11 +171,15 @@
           value: design.name || t('editor.untitled'),
           placeholder: t('editor.untitled'),
           'aria-label': t('ui.designName'), // the placeholder would name it 'Untitled' even after renaming
-          onchange: () => {
-            design.name = titleInput.value.trim() || t('editor.untitled');
-            pushHistory();
-          },
+          onchange: () => rename(titleInput.value),
         });
+        /** The design's name, from the bar or from the Save card. */
+        function rename(to) {
+          to = to.trim();
+          if (to === (design.name || '')) return;
+          titleInput.value = design.name = to || t('editor.untitled');
+          pushHistory();
+        }
 
         const undoBtn = CL.h('button.icon-btn.sm#btnUndo', {
           html: CL.icon('undo'),
@@ -544,7 +548,7 @@
           html: CL.icon('save') + `<span>${t('editor.save')}</span>`,
           'aria-label': t('editor.save'),
           // the leave dialog's card: Save, and on its switch the Archive too (pictured for them)
-          onclick: () => askLeave('save', !boxFirst()).then(async (answer) => {
+          onclick: () => askLeave('save', !boxFirst(), { name: design.name || '', rename }).then(async (answer) => {
             if (answer === 'stay') return;
             if (!(await saveNow())) { CL.toast(t('editor.quotaWarning'), 'info'); return; }
             CL.toast(t('editor.saved'));
@@ -4141,7 +4145,7 @@
                 renderStepPanel();
               } catch (err) {
                 console.error(err);
-                CL.toast(t('ui.uploadFailed'), 'info');
+                CL.toast(t(err.message === 'empty' ? 'ui.uploadEmpty' : 'ui.uploadFailed'), 'info');
               } finally {
                 fileIn.value = ''; // picking the same file again fires change again
               }
@@ -4421,9 +4425,13 @@
                   text: t('ui.removeBg'),
                   onclick: async () => {
                     try {
-                      const src = await CL.removeWhiteBackground(curGraphic.image.src, 236, 20);
+                      const cut = await CL.removeWhiteBackground(curGraphic.image.src, 236, 20);
                       if (!here()) return;
-                      curGraphic.image.src = src;
+                      // what is on it keeps its shape, and fills the size that was chosen for it
+                      const box = curGraphic.image;
+                      Object.assign(box, { src: cut.src, w: box.w * cut.kw, h: box.h * cut.kh });
+                      box.ratio = box.h / box.w;
+                      if (curGraphic.fit) applyLevel(curGraphic, curGraphic.fit); else keepInside(curGraphic);
                       fadeNext = true; // a one-tap change: the tube blends into it
                       pushHistory();
                       render2DCanvas();
@@ -4466,9 +4474,17 @@
           };
           const lip = CL.render.isClear(design.parts.base) && design.parts.base.product; // seen through a clear body
           const textLayers = (design.layers || []).filter((l) => l.type === 'text' && l.visible !== false);
-          const inkCodes = [...new Set(textLayers.map((l) => CL.pantone.label(CL.pantone.of({ color: l.text.color, pantone: l.text.pantone }, { ink: true }))))];
-          const logoInks = [...new Set((design.layers || []).filter((l) => l.type === 'image' && l.visible !== false && l.image && l.image.ink)
-            .map((l) => CL.pantone.label(CL.pantone.of({ color: l.image.ink.color, pantone: l.image.ink.pantone }, { ink: true }))))];
+          /** The inks of some layers in one line: a swatch cut into them, and their codes. */
+          const inkRow = (step, inks) => {
+            const met = new Map(inks.map(({ color, pantone }) => [CL.pantone.label(CL.pantone.of({ color, pantone }, { ink: true })), color]));
+            if (!met.size) return null;
+            const cuts = [...met.values()].map((c, i, all) => `${c} ${(i / all.length) * 100}% ${((i + 1) / all.length) * 100}%`);
+            return CL.h('div.flow-summary-row', null,
+              CL.h('i', { style: { background: `linear-gradient(90deg, ${cuts})` } }),
+              CL.h('span', { text: t(step) }),
+              CL.h('strong', { text: [...met.keys()].join(', ') }));
+          };
+          const logoInks = (design.layers || []).filter((l) => l.type === 'image' && l.visible !== false && l.image && l.image.ink).map((l) => l.image.ink);
 
           return CL.h('div.fg-section', null,
             CL.h('div.flow-summary', null,
@@ -4484,16 +4500,8 @@
                     CL.h('span', { text: t('ui.lip') }),
                     CL.h('strong', { text: CL.pantone.label(CL.pantone.of(lip)) }))
                 : null,
-              inkCodes.length
-                ? CL.h('div.flow-summary-row', null,
-                    CL.h('span', { text: t('landing.step3') }),
-                    CL.h('strong', { text: inkCodes.join(', ') }))
-                : null,
-              logoInks.length
-                ? CL.h('div.flow-summary-row', null,
-                    CL.h('span', { text: t('landing.step4') }),
-                    CL.h('strong', { text: logoInks.join(', ') }))
-                : null
+              inkRow('landing.step3', textLayers.map((l) => l.text)),
+              inkRow('landing.step4', logoInks)
             ),
             colourNote()
           );
@@ -4574,6 +4582,13 @@
         const onKeyDown = (e) => {
           const ae = document.activeElement;
           const isEditingInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(ae?.tagName) || !!ae?.isContentEditable;
+
+          // (the browser's own would save the page's file)
+          if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's') {
+            if (!e.repeat) saveBtn.click();
+            e.preventDefault();
+            return;
+          }
 
           // Let text fields keep their native undo/redo while typing (a slider or a switch has none: there it is the Studio's)
           const isTextUndo = (e.ctrlKey || e.metaKey) && ['z', 'y'].includes(e.key.toLowerCase());

@@ -118,12 +118,12 @@
     document.querySelectorAll('.save-colour, .saved-colours').forEach((el) => { if (el._sync) el._sync(e.detail); });
   });
 
-  /* ---- A colour written as text: a Pantone code ("7416 C", "7416c", "Pantone 186") or a HEX
-     ("#e56a54", "e56a54"). `allowed(entry)` says which codes may be used where it is read. ---- */
+  /* ---- A colour written as text: a Pantone code ("7416 C", "7416c", "Pantone 186"; the uncoated
+     "186 U" gives its coated twin), a HEX ("#e56a54", "e56a54", "fff") or RGB ("rgb(229, 106, 84)", "229, 106, 84"). `allowed(entry)` says which codes may be used where it is read. ---- */
   const findCode = (s, allowed) => {
     const q = s.replace(/^pantone\s*/i, '').replace(/\s+/g, ' ').trim().toUpperCase();
     if (!q) return null;
-    const tries = [q, q + ' C', q.replace(/^(\d+)\s*([A-Z]+)$/, '$1 $2')];
+    const tries = [q, q + ' C', q.replace(/^(\d+)\s*([A-Z]+)$/, '$1 $2'), q.replace(/(\d|\s)\s*(U|M|CP|UP|EC|PC)$/, '$1 C').replace(/\s+/g, ' ')];
     for (const p of CL.pantone.LIST) if (tries.includes(p.code.toUpperCase()) && allowed(p)) return p;
     return null;
   };
@@ -136,7 +136,9 @@
     const p = findCode(s, allowed), cmyk = CL.pantone.entry(s.toUpperCase()); // cmyk: an Archive box's own colour
     if (p) return { p };
     if (cmyk) return allowed(cmyk) ? { p: cmyk } : { hex: cmyk.screen.slice(1) };
-    if (/^[0-9a-f]{6}$/i.test(hex)) return { hex };
+    if (/^([0-9a-f]{6}|(?=.*[a-f])[0-9a-f]{3})$/i.test(hex)) return { hex };
+    const rgb = /^(?:rgba?)?\s*\(?\s*(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})\b/i.exec(s);
+    if (rgb && rgb.slice(1).every((n) => n < 256)) return { hex: CL.color.rgbToHex({ r: +rgb[1], g: +rgb[2], b: +rgb[3] }).slice(1) };
     return null;
   };
   const fullHex = (h) => '#' + (h.length === 3 ? h.replace(/./g, '$&$&') : h).toLowerCase();
@@ -278,6 +280,7 @@
     typed.addEventListener('input', () => {
       const r = readTyped();
       typed.classList.remove('is-wrong');
+      typed.removeAttribute('aria-invalid');
       typedDot.style.background = r ? (r.p ? r.p.screen : full(r.hex)) : '';
     });
     function applyTyped() {
@@ -287,6 +290,8 @@
         typed.classList.remove('is-wrong');
         void typed.offsetWidth;
         typed.classList.add('is-wrong'); // shakes once: not a code we know
+        typed.setAttribute('aria-invalid', 'true');
+        CL.toast(t('ui.colourUnknown'), 'info');
         return;
       }
       if (r.p) use(r.p); else use(nearest(full(r.hex), 1)[0], full(r.hex));

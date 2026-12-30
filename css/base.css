@@ -527,7 +527,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
 .ex-side .modal-actions .btn-second { flex: 1; justify-content: center; padding-inline: var(--px); }
 /* a low window: the choices scroll, the buttons stay in view */
 @media (min-width: 761px) and (max-height: 690px) { .ex-side .modal-actions { position: sticky; bottom: -22px; margin-bottom: -22px; padding-block: 10px 22px; background: var(--surface); } }
-@media (max-width: 760px) {
+@media (max-width: 539px), (max-width: 760px) and (min-height: 481px) { /* a phone held upright: the picture over the choices */
   .modal-backdrop:has(.ex-modal) { padding: 8px; }
   .ex-modal { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
   .ex-preview { height: 34vh; height: 34dvh; min-height: 0; padding: 16px; gap: 10px; }
@@ -536,6 +536,17 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
   .ex-formats > :last-child:nth-child(odd) { grid-column: 1 / -1; } /* a fifth format (Render) takes the whole last row */
   .ex-formats button { padding: 8px 10px; gap: 8px; }
   .ex-side .modal-actions { position: sticky; bottom: -16px; margin-bottom: -16px; padding-block: 10px; background: var(--surface); }
+}
+@media (min-width: 540px) and (max-height: 480px) { /* held sideways: side by side, in all the height there is */
+  .modal-backdrop:has(.ex-modal) { padding: 8px; }
+  .ex-modal { grid-template-columns: minmax(0, 1fr) minmax(290px, 1.2fr); height: calc(100vh - 16px); height: calc(100dvh - 16px); max-height: none; }
+  .ex-preview { height: auto; min-height: 0; padding: 14px; }
+  .ex-side { padding: 12px 16px; gap: 10px; }
+  .ex-side .segmented button { min-height: 34px; }
+  .ex-formats { grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; }
+  .ex-formats > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .ex-formats button { min-height: 44px; padding: 6px 10px; gap: 8px; }
+  .ex-side .modal-actions { position: sticky; bottom: -12px; margin-bottom: -12px; padding-block: 8px 12px; background: var(--surface); }
 }
 
 /* ---------- Leaving: dialogs and menus go as softly as they come ---------- */

@@ -174,7 +174,7 @@ body.app-mode { overflow: hidden; }
   .footer-cols > [data-info] { grid-column: 1 / -1; max-width: none; }
 }
 @media (max-width: 350px) { /* the smallest phones: the name and the email on one line each */
-  .footer-cols { column-gap: 22px; font-size: 16px; }
+  .footer-cols { column-gap: 16px; font-size: 15px; }
 }
 
 /* ---------- Letters roll up on hover (the menu and the footer) ---------- */

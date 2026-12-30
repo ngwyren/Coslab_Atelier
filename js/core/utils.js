@@ -151,7 +151,31 @@
     mix(a, b, t) { const A = CL.color.hexToRgb(a), B = CL.color.hexToRgb(b); return CL.color.rgbToHex({ r: A.r + (B.r - A.r) * t, g: A.g + (B.g - A.g) * t, b: A.b + (B.b - A.b) * t }); },
   };
 
-  /** Read a File as data URL; raster images are downscaled to keep storage small. */
+  /** A picture without its see-through margins: a logo saved on a wide empty sheet came out small. The
+   *  canvas itself when there is next to nothing to cut; null when there is nothing on it. */
+  function trimEdges(c) {
+    const { width: w, height: h } = c, px = new Uint32Array(c.getContext('2d').getImageData(0, 0, w, h).data.buffer);
+    let x0 = w, x1 = -1, y0 = h, y1 = -1;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if ((px[y * w + x] >>> 24) < 8) continue; // (little-endian: alpha is the top byte)
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        y1 = y;
+      }
+    }
+    if (x1 < 0) return null;
+    const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+    if (cw > w * 0.98 && ch > h * 0.98) return c;
+    const cut = CL.h('canvas');
+    cut.width = cw; cut.height = ch;
+    cut.getContext('2d').drawImage(c, -x0, -y0);
+    return cut;
+  }
+
+  /** Read a File as data URL; raster images are downscaled to keep storage small, and lose their empty
+   *  margins. Fails with 'empty' when nothing is on the picture. */
   CL.readImageFile = function (file, maxSide = 1400) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -163,12 +187,15 @@
           let w = img.naturalWidth || 300, h = img.naturalHeight || 300;
           const isSvg = file.type === 'image/svg+xml' || /\.svg$/i.test(file.name);
           if (isSvg) return resolve({ src, w, h });
-          const k = Math.min(1, maxSide / Math.max(w, h));
-          if (k >= 1 && file.size < 600 * 1024) return resolve({ src, w, h });
+          const k = Math.min(1, maxSide / Math.max(w, h)), jpg = file.type === 'image/jpeg', small = k >= 1 && file.size < 600 * 1024;
+          if (small && jpg) return resolve({ src, w, h });
           const c = document.createElement('canvas');
-          c.width = Math.round(w * k); c.height = Math.round(h * k);
-          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          resolve({ src: c.toDataURL(file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png', 0.92), w: c.width, h: c.height });
+          c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+          c.getContext('2d', { willReadFrequently: !jpg }).drawImage(img, 0, 0, c.width, c.height);
+          const cut = jpg ? c : trimEdges(c);
+          if (!cut) return reject(new Error('empty'));
+          if (small && cut === c) return resolve({ src, w, h });
+          resolve({ src: cut.toDataURL(jpg ? 'image/jpeg' : 'image/png', 0.92), w: cut.width, h: cut.height });
         };
         img.onerror = () => reject(new Error('decode'));
         img.src = src;
@@ -177,7 +204,8 @@
     });
   };
 
-  /** Client-side "remove white background": makes near-white pixels transparent. */
+  /** Client-side "remove white background": makes near-white pixels transparent, and cuts the margins
+   *  that leaves empty. Gives { src, kw, kh }: the picture, and how much of its width and height is left. */
   CL.removeWhiteBackground = function (src, threshold = 238, softness = 18) {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -194,7 +222,9 @@
           else if (m >= threshold - softness) p[i + 3] = Math.round(p[i + 3] * (threshold - m) / softness);
         }
         ctx.putImageData(d, 0, 0);
-        resolve(c.toDataURL('image/png'));
+        const cut = trimEdges(c);
+        if (!cut) return reject(new Error('empty'));
+        resolve({ src: cut.toDataURL('image/png'), kw: cut.width / c.width, kh: cut.height / c.height });
       };
       img.onerror = reject;
       img.src = src;

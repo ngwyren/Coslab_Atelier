@@ -70,5 +70,5 @@
     CL.shown.then(() => (window.requestIdleCallback || setTimeout)(layReady));
   }
 
-  CL.nav = { init, mark, going: leave, close: () => show(false) };
+  CL.nav = { init, mark, going: leave, close: () => show(false), get isOpen() { return isOpen; } };
 })(window.CL);

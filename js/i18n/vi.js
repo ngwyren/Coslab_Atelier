@@ -238,6 +238,8 @@
       detailMid: 'Vừa',
       detailHigh: 'Nhiều',
       uploadFailed: "Không đọc được ảnh này. Hãy thử file PNG, JPG hoặc SVG.",
+      uploadEmpty: "Ảnh này trống, không có gì trên đó.",
+      colourUnknown: "Không có mã màu này. Thử 7416 C hoặc #E56A54.",
       draftNotSaved: "Bộ nhớ trình duyệt đã đầy nên thay đổi này chưa được lưu. Hãy bỏ bớt logo lớn hoặc xóa thiết kế cũ trong mục Đã lưu.",
       scrubHint: "Kéo ngang để chỉnh",
       wRegular: "Thường", wSemiBold: "Đậm vừa", wBold: "Đậm",

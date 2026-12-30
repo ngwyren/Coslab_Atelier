@@ -168,6 +168,7 @@ file nào làm gì nằm ở `architecture.md`.
 - Ảnh hàng Shape chụp lại sau khi tay nghỉ 0,8 giây (`AGAIN` trong `shape-photos.js`): chụp sớm hơn thì khựng đúng lúc đang thử font.
 - Mỗi chữ một ô, tối đa 4 chữ mỗi phần (`textRow`, `addText`).
 - Vùng in nắp nằm giữa nắp ở cả 12 mã (`artCap` trong `containers.js`).
+- Ảnh logo lên là cắt viền trong suốt (`trimEdges` trong `utils.js`), vì cỡ Nhỏ / Vừa / Lớn tính theo cả tấm ảnh. SVG đã có `CL.logoVector.trim`.
 - Logo SVG đổi được thành một màu mực, ảnh PNG / JPG vẽ lại được thành nét (`logo-vector.js`). Ảnh chụp hoặc quá nhiều chi tiết thì từ chối.
 
 ## Hộp giấy
@@ -226,4 +227,8 @@ theo size cây son.
 
 - `--safe-top`, `--safe-bottom` là khoảng tai thỏ và thanh home. Thanh trên tô màu bằng ảnh `linear-gradient`, không dùng `background-color`,
   để Safari không tạo dải tối chỗ giờ và pin.
+- **Cầm ngang là một bố cục riêng**: `(min-width: 540px) and (max-height: 480px)`, cuối `editor.css` (hộp Export, Render ở `base.css`).
+  540px để điện thoại cầm dọc đang mở bàn phím (cũng thấp) không bị nhận nhầm. Nút trên khung dùng cỡ nhỏ của điện thoại, máy tính bảng tới 900px cũng vậy.
+- **Back của máy trả lời thứ đang mở trước** (`shutOver` trong `app.js`): hộp thoại nào dùng `CL.trapModal` thì Back làm như Esc, rồi trang ở lại.
+  Riêng câu hỏi "Lưu trước khi rời?" thì giữ nguyên trên màn hình.
 - Điện thoại render cùng ánh sáng và độ nét chữ như máy tính, chỉ mức Studio nhỏ hơn vì giới hạn bộ nhớ.

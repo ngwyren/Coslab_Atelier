@@ -5,6 +5,8 @@
    kind 'save' : the Save button's own dialog (Cancel · Save)
    Both can also send the design to the Archive under the author's name (not with share false: a design
    made for its box, the Archive pictures the lipstick).
+   The Save button's own also names the design: { name, rename(name) }. On a phone nothing else does (the
+   top bar has no room for its title).
    Look: css/editor.css, .leave-*
    ========================================================== */
 (function (CL) {
@@ -12,7 +14,7 @@
 
   /** Resolves 'save', 'discard', 'stay' or { share: author }. kind 'save': the Save button's own
    *  dialog (same card, no "Don't save"): saving, with the Archive switch beside it. */
-  function askLeave(kind = 'leave', share = true) {
+  function askLeave(kind = 'leave', share = true, naming = null) {
     const saving = kind === 'save';
     return new Promise((resolve) => {
       const close = (v) => {
@@ -49,8 +51,11 @@
             shareBox),
           nameField),
         CL.h('span.leave-share-cap', { 'aria-hidden': 'true' }));
+      const title = naming && CL.h('input.input.leave-name', { type: 'text', maxlength: '60', autocomplete: 'off', enterkeyhint: 'done', placeholder: t('ui.designName'),
+        'aria-label': t('ui.designName'), value: naming.name, onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); saveB.click(); } } });
       const saveB = CL.h('button.btn.btn-second.leave-save', { type: 'button', text: t('editor.save'), onclick: () => {
         if (shareBox.checked && !author.value.trim()) { CL.fieldError(author, t('ui.authorNeeded'), true).focus(); return; }
+        if (naming) naming.rename(title.value);
         close(shareBox.checked ? { share: author.value.trim() } : 'save');
       } });
       // The question heads the dialog; under it Stay, Don't save and Save share one even row.
@@ -58,6 +63,7 @@
         CL.h('div.leave-body', null,
           CL.h('h3#leaveTitle', { text: t(saving ? 'ui.saveTitle' : 'ui.leaveTitle') }),
           CL.h('p#leaveMsg', { text: t(saving ? 'ui.saveMsg' : 'ui.leaveMsg') }),
+          title,
           share ? shareRow : null,
           CL.h('div.leave-actions' + (saving ? '.is-two' : ''), null,
             CL.h('button.btn.btn-ghost.leave-stay', { type: 'button', text: t(saving ? 'common.cancel' : 'ui.leaveStay'), onclick: () => close('stay') }),

@@ -2,6 +2,17 @@
 
 Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa: `git log`. Vì sao làm như vậy: `notes.md`.
 
+## 30/12: đi thử như khách mới, sửa chỗ khó dùng
+
+- **30/12** Điện thoại cầm ngang: khung son và bảng chỉnh nằm cạnh nhau, son cao hết khung, không nút nào đè lên son. Hộp Export, Render và thẻ Lưu cũng vừa màn hình.
+- **30/12** Nút Back của máy: đang mở hộp Export, Render, thẻ Lưu hay menu thì chỉ đóng cái đó, không văng khỏi trang.
+- **30/12** Thẻ Lưu có ô đặt tên. Trước đây trên điện thoại không có chỗ nào đổi tên thiết kế.
+- **30/12** Ctrl+S (⌘S) mở thẻ Lưu.
+- **30/12** Logo PNG, WebP có viền trống rộng được cắt sát hình, kể cả sau khi bấm Xóa nền, nên lên son không còn bé xíu. Ảnh trống thì báo rõ.
+- **30/12** Ô nhập màu hiểu thêm `fff`, `rgb(10, 20, 30)`, `185 U`. Mã sai thì có lời nhắc.
+- **30/12** Máy tính nhỏ: tên thiết kế tự ngắn lại, thanh bước không còn đè lên nút hoàn tác. Máy tính bảng và điện thoại 360px: thấy đủ Thân, Nắp, Màu son.
+- **30/12** Chữ dài không có dấu cách không còn đẩy nút − + ra ngoài bảng. Bước Box: dòng Chữ và Logo có ô màu như Nắp và Thân. Chân trang tiếng Pháp trên máy 320px không còn tràn.
+
 ## 30/12: ba chỗ còn khựng trên điện thoại chậm
 
 - **30/12** Mở Type lần đầu: danh sách font đã nằm sẵn đúng chỗ, đúng font, không còn dàn lại cả trang mấy lần.
