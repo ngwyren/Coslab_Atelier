@@ -43,9 +43,9 @@
     <linearGradient id="fpSheen"><stop stop-color="#fff" stop-opacity="0.2"/><stop offset="0.5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0.2"/></linearGradient>
     <path d="M10 20 Q60 0 110 20 V240 Q60 260 10 240 Z" fill="url(#fpBlend)" stroke="url(#fpSheen)" stroke-width="2"/></svg>`;
   const PIECES = [
+    () => CL.h('div.blend-bar', { style: { width: '28px', height: '200px', background: blend } }), // the first: see soon
     board,
     () => CL.h('div', { html: tube }), // a visit that begins at the box has not drawn it
-    () => CL.h('div.blend-bar', { style: { width: '28px', height: '200px', background: blend } }),
     ...['', '.is-loading'].map((busy) => () => CL.h('div.ex-preview' + busy, { 'data-format': 'png', style: { width: '480px', height: '560px' } }, picture())),
     () => CL.h('div.pp', { style: { width: '300px' } }, CL.h('div.pp-area'), CL.h('input.pp-hue', { type: 'range' })),
     () => CL.h('div.studio-upload-dropzone', { style: { width: '300px', height: '120px' } }),
@@ -69,30 +69,26 @@
   };
 
   const left = PIECES.slice(); // once in the life of the page
-  CL.studio.firstPaint = async (rest, here, also = []) => {
-    if (!left.length || document.documentElement.classList.contains('is-lite')) return; // all met, or drawn by the processor: nothing to learn
-    const frame = () => new Promise((r) => requestAnimationFrame(r));
-    const lay = (piece) => () => {
-      const sheet = CL.h('div', { inert: true, 'aria-hidden': 'true', style: { position: 'fixed', top: '80px', left: '40px', zIndex: 99, opacity: FAINT, pointerEvents: 'none', willChange: 'opacity' } }, piece());
-      document.body.append(sheet);
-      return () => sheet.remove();
-    };
-    const show = async (piece) => {
-      const away = piece();
-      await frame();
-      await new Promise((r) => setTimeout(r, 120)); // the picture is made a frame or two after it is asked for
-      if (away) away();
-    };
-    for (const piece of [...also, overPage]) {
-      await rest();
-      if (!here()) return;
-      await show(piece);
-    }
-    while (left.length) {
-      await rest();
-      if (!here()) return;
-      await show(lay(left.shift()));
-    }
+  const allMet = () => !left.length || document.documentElement.classList.contains('is-lite'); // (or drawn by the processor: nothing to learn)
+  /** The next piece on the page → how to take it away. */
+  const lay = () => {
+    const sheet = CL.h('div', { inert: true, 'aria-hidden': 'true', style: { position: 'fixed', top: '80px', left: '40px', zIndex: 99, opacity: FAINT, pointerEvents: 'none', willChange: 'opacity' } }, left.shift()());
+    document.body.append(sheet);
+    return () => sheet.remove();
   };
+  const show = async (piece) => {
+    const away = piece();
+    await new Promise((r) => requestAnimationFrame(r));
+    await new Promise((r) => setTimeout(r, 120)); // the picture is made a frame or two after it is asked for
+    if (away) away();
+  };
+  CL.studio.firstPaint = async (rest, here, also = []) => {
+    if (allMet()) return;
+    const meet = async (piece) => { await rest(); return here() && (await show(piece), true); };
+    for (const piece of [...also, overPage]) if (!await meet(piece)) return;
+    while (left.length) if (!await meet(lay)) return;
+  };
+  /** The colour bar alone, as soon as the page stands still: Gradient is a likely first press, and the rest waits for the 3D view. */
+  CL.studio.firstPaint.soon = async () => { if (!allMet() && left.length === PIECES.length) await show(lay); };
   CL.studio.firstPaint.FAINT = FAINT;
 })(window.CL);

@@ -362,7 +362,7 @@
       // unhurried and even: a gentle start and a long settle; folding is a little quicker
       anim = body.animate(
         [{ height: from + 'px', opacity: op }, { height: to + 'px', opacity: opening ? 1 : 0 }],
-        { duration: opening ? 620 : 440, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+        { duration: opening ? 620 : 440, easing: CL.curve('move') });
       anim.onfinish = () => {
         anim = null;
         box.classList.remove('is-closing', 'is-opening', 'is-moving');

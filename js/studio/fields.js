@@ -22,7 +22,7 @@
     box.open = true;
     const shut = sum.getBoundingClientRect().height, full = box.scrollHeight;
     const to = opening ? full : shut;
-    const ease = 'cubic-bezier(0.22, 1, 0.36, 1)', ms = opening ? 380 : 260;
+    const ease = CL.curve('move'), ms = opening ? 420 : 300;
     const height = box.animate([{ height: from + 'px', overflow: 'hidden' }, { height: to + 'px', overflow: 'hidden' }], { duration: ms, easing: ease });
     const fade = text.animate(opening
       ? [{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }]

@@ -77,6 +77,10 @@ file nào làm gì nằm ở `architecture.md`.
   nền của chính tấm ảnh (`backdrop`, đọc sẵn lúc mở thẻ) chuyển dần sang màu sân khấu. Vẽ sẵn thanh trên, bảng bên lên đó thì lúc bay thấy khung lồng trong khung.
   Nó đặc, che hẳn những gì nằm dưới, nên không trang nào thấy mờ mờ qua trang khác. Tấm kính của thẻ trượt xuống trước mặt cây son (`lid`) và phải đi hết trước
   khi tấm nền nhúc nhích. Che kín cửa sổ rồi thì trang mới dựng phía sau. Về mà thẻ không còn trong tầm mắt thì phòng chỉ tan đi.
+- **Một họ đường cong** (`css/tokens.css`): đi từ chỗ này sang chỗ kia trong tầm mắt thì `--ease-move` (đứng yên, đi, đứng yên), mới hiện ra thì `--ease-out`,
+  mờ hay đổi màu thì `ease`. Không nảy. Trong JS lấy bằng `CL.curve('move')`. Đừng đặt đường cong riêng cho từng chỗ.
+- **Son và hộp** (`.is-passing`, `css/editor.css`): đi ngang qua nhau, cùng quãng đường (`--wide`) và cùng nhịp. Vật nào còn trong khung thì phải đặc. Có hàng dáng
+  thì cả tờ giấy của hàng trượt (`rowCome`, `rowGo`), và chỉ hàng đang mở được trượt (`.is-going`), hàng kia mà trượt cùng thì che mất.
 - **Lò xo** (`spring`): công thức của motion.dev, không nảy, lấy mẫu thành `linear()`; không thêm thư viện. Son 0,46 giây, tấm nền và cửa 0,38 giây (thời gian mắt thấy).
 - **Cửa** (`doors`): bảng bên, thanh trên và hàng dáng trượt vào, trượt ra, luôn đặc. Chỉ những nút nổi trên sân khấu mới hiện dần, dưới một tấm màn cùng màu nền
   (`--stage`). Hộp đứng trên sân khấu thì nở ra từ giữa và thu lại vào đó.

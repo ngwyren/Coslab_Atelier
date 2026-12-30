@@ -54,7 +54,7 @@
 .lp-start > span { display: grid; overflow: clip; }
 .lp-start > span > span { grid-area: 1 / 1; will-change: transform; /* css/base.css: no jump at the end */ }
 .lp-start > span > span + span { color: var(--bg); transform: translateY(110%); }
-.lp-start::before, .lp-start > span > span { transition: transform 0.5s cubic-bezier(0.4, 0, 0, 1); }
+.lp-start::before, .lp-start > span > span { transition: transform 0.5s var(--ease-move); }
 /* .is-on: pressed, while the page goes (a tap is too short to see it otherwise) */
 .lp-start:is(:focus-visible, :active, .is-on)::before { transform: translateY(-40.5%); }
 .lp-start:is(:focus-visible, :active, .is-on) > span > span { transform: translateY(-110%); }

@@ -1276,7 +1276,7 @@
   }
   /* The dialog and the corner card are two sizes of the same thing: one shrinks or grows into
      the place of the other, instead of one vanishing and the other popping up. */
-  const MORPH_MS = 380;
+  const MORPH_MS = 420;
   /** Picking another quality: the work waits this long (ms), so the highlight slides over first. */
   const SWITCH_MS = 260;
   let busyUntil = 0; // until then the render loop rests (see renderHQ's pause)
@@ -1302,7 +1302,7 @@
     const pa = fromPic && fromPic.getBoundingClientRect(), pb = toPic && toPic.getBoundingClientRect();
     const cs = getComputedStyle(to), fs = getComputedStyle(from);
     const box = (r, rad) => ({ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: rad });
-    const ease = 'cubic-bezier(0.32, 0.72, 0, 1)';
+    const ease = CL.curve('move');
     busyFor(MORPH_MS + 200);
     const shell = CL.h('div.hq-morph', { 'aria-hidden': 'true' });
     shell.style.cssText = `position:fixed;z-index:1200;pointer-events:none;overflow:hidden;background:${cs.backgroundColor};box-shadow:${cs.boxShadow};left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;border-radius:${cs.borderTopLeftRadius}`;

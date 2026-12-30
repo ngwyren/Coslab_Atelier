@@ -151,7 +151,7 @@
   inset-inline: 0;
   top: -5%;
   height: 125%;
-  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+  transition: transform 0.7s var(--ease-move), opacity 0.16s ease;
 }
 /* a layer of its own only while it can move (hovered or open): one per card for all 134 held
    graphics memory the whole visit */
@@ -205,7 +205,7 @@
      lagged): frosted white with a soft sheen over a ready-blurred copy of the picture (above). The
      white is a layer of its own, between that copy and the details */
   clip-path: inset(100% 0 0);
-  transition: clip-path 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: clip-path 0.6s var(--ease-move);
 }
 .sc-glass::before {
   content: '';
@@ -247,7 +247,7 @@
   margin: auto;
   border: solid;
   border-width: 2px 0 0;
-  transition: transform 0.5s cubic-bezier(0.34, 1.4, 0.64, 1);
+  transition: transform 0.6s var(--ease-move);
 }
 .sc-toggle i:last-child { width: 0; height: 14px; border-width: 0 0 0 2px; }
 .sc-card.is-open .sc-toggle i { transform: rotate(135deg); }
@@ -297,12 +297,12 @@
 .sc-card.is-open .sc-actions {
   opacity: 1;
   transform: none;
-  transition: opacity 0.45s ease, transform 0.6s cubic-bezier(0.34, 1.2, 0.64, 1);
+  transition: opacity 0.4s ease, transform 0.6s var(--ease-out);
 }
-.sc-card.is-open .sc-row:nth-child(1) { transition-delay: 0.12s; }
-.sc-card.is-open .sc-row:nth-child(2) { transition-delay: 0.2s; }
-/* two rows, then the actions one 0.08s step later */
-.sc-card.is-open .sc-actions { transition-delay: 0.28s; }
+.sc-card.is-open .sc-row:nth-child(1) { transition-delay: 0.18s; }
+.sc-card.is-open .sc-row:nth-child(2) { transition-delay: 0.24s; }
+/* two rows, then the actions one step later */
+.sc-card.is-open .sc-actions { transition-delay: 0.3s; }
 
 @media (prefers-reduced-motion: reduce) {
   .sc-card, .sc-row, .sc-actions, .sc-toggle i, .sc-tube, .sc-shot, .sc-glass .sc-blur, .sc-glass { transition: none !important; }
@@ -358,7 +358,7 @@
 @media (hover: hover) { .sc-shots button:not(.is-active):hover { opacity: 0.55; } }
 @media (pointer: coarse) { .sc-shots { margin-inline-end: -8px; /* no more than the page's margin */ } .sc-shots button { width: 28px; } }
 /* they glide from wherever they are, so another press halfway just turns them round (js/pages/gallery.js, layShots) */
-.sc-shot { position: absolute; inset: 0 -30%; overflow: hidden; opacity: 0; transition: transform 0.72s cubic-bezier(0.45, 0.05, 0.15, 1), opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1); }
+.sc-shot { position: absolute; inset: 0 -30%; overflow: hidden; opacity: 0; transition: transform 0.72s var(--ease-move), opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1); }
 /* at 0 the browser skips a picture, and the first glide stalled for 60 ms while it was drawn */
 .sc-card.is-near .sc-shot { opacity: 0.002; will-change: transform, opacity; }
 /* the picture in the middle, over a mirrored one on either side that goes on where it ends (1px under it: no gap) */

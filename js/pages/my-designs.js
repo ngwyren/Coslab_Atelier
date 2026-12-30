@@ -155,7 +155,7 @@
           const now = rest.map((c) => c.getBoundingClientRect());
           rest.forEach((c, i) => {
             const x = was[i].left - now[i].left, y = was[i].top - now[i].top;
-            if (x || y) c.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+            if (x || y) c.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: 460, easing: CL.curve('move') });
           });
         }
         rest[Math.min(at, rest.length - 1)].querySelector('[data-act="edit"]').focus({ preventScroll: true });

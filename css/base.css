@@ -572,7 +572,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
 .has-slide > .is-active { background: transparent !important; background-image: none !important; box-shadow: none !important; }
 .slide-pill {
   position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; opacity: 0;
-  transition: transform var(--dur-slide) var(--ease-out), width var(--dur-slide) var(--ease-out), height var(--dur-slide) var(--ease-out), background-color 0.2s ease, opacity 0.15s ease;
+  transition: transform var(--dur-slide) var(--ease-move), width var(--dur-slide) var(--ease-move), height var(--dur-slide) var(--ease-move), background-color 0.2s ease, opacity 0.15s ease;
   will-change: transform;
 }
 @media (prefers-reduced-motion: reduce) { .slide-pill { transition: opacity 0.1s linear; } }

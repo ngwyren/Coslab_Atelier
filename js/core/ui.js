@@ -12,7 +12,7 @@
       if (!c.isConnected) return;
       const dy = top - c.getBoundingClientRect().top;
       // composite 'add': a toast still running its entrance keeps it under the slide
-      if (dy) c.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 250, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', composite: 'add' });
+      if (dy) c.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 300, easing: CL.curve('move'), composite: 'add' });
     });
   };
 

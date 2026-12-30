@@ -353,7 +353,7 @@
   scrollbar-width: thin;
 }
 .studio-step-body > * {
-  animation: framerFadeIn 0.25s var(--ease-in-out-framer) both;
+  animation: framerFadeIn 0.25s ease both;
 }
 
 .studio-step-footer {
@@ -1065,7 +1065,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* ---------- Drag a colour → closest Pantone ---------- */
 .pp > summary { position: absolute; z-index: 1; top: 4px; inset-inline-end: 4px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; list-style: none; }
 .pp > summary::-webkit-details-marker { display: none; }
-.pp > summary i { width: 24px; height: 24px; border-radius: 50%; background: conic-gradient(#e4002b, #ffcd00, #00b140, #00a3e0, #753bbd, #e4002b); transition: transform 0.62s cubic-bezier(0.4, 0, 0.2, 1); }
+.pp > summary i { width: 24px; height: 24px; border-radius: 50%; background: conic-gradient(#e4002b, #ffcd00, #00b140, #00a3e0, #753bbd, #e4002b); transition: transform 0.62s var(--ease-move); }
 .pp > summary:focus-visible { outline: 2px solid var(--fg-focus); outline-offset: -2px; }
 .pp[open]:not(.is-closing) > summary i { transform: rotate(180deg); }
 .pp-body { overflow: hidden; }
@@ -1266,7 +1266,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
    in the stage's corner, where a label centred on the button would be cut */
 .hud-reset:not(.hud-render) { width: 36px; color: var(--fg-text-2, #555); }
 @media (hover: hover) { .hud-reset:not(.hud-render):hover { background: rgba(0, 0, 0, 0.06); color: var(--fg-text, #111); } }
-.hud-reset:not(.hud-render) svg { width: 16px; height: 16px; transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+.hud-reset:not(.hud-render) svg { width: 16px; height: 16px; transition: transform 0.5s var(--ease-move); }
 @media (hover: hover) { .hud-reset:not(.hud-render):hover svg { transform: rotate(-200deg); } }
 .hud-reset:not(.hud-render) span {
   position: absolute; top: calc(100% + 10px); inset-inline-start: -6px; padding: 5px 10px; border-radius: 8px;
@@ -1401,11 +1401,13 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* 2D ⇄ 3D: the drawing turns into the 3D tube (editor.js switchView, frame by frame); the zoom buttons,
    for 2D only, step aside. Going to or from the box … */
 .studio-wall { transition: opacity 0.42s ease; }
-/* … they pass side by side: the one goes off to its side while the other comes in from its own. Never one seen through the
-   other, nor a moment with nothing there */
-.editor-canvas-container { --off: -60%; }
-[dir="rtl"] .editor-canvas-container { --off: 60%; }
-.is-passing > :is(.canvas-viewport, .preview-3d-host, .box-stage) { transition: translate 0.46s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.26s ease; }
+/* … they pass side by side: the one goes off to its side while the other comes in from its own, both whole (what comes is
+   there while it is still outside, what goes fades only once it is). Never one seen through the other, nor a moment with
+   nothing there: the way is short enough for both to be in sight halfway */
+.editor-canvas-container { --off: calc(var(--wide, 100vw) * -0.7); } /* --wide: the stage's own width (editor.js syncBoxStage); the drawing is narrower */
+[dir="rtl"] .editor-canvas-container { --off: calc(var(--wide, 100vw) * 0.7); }
+.is-passing > :is(.canvas-viewport, .preview-3d-host, .box-stage) { transition: translate 0.5s var(--ease-move), opacity 0.08s linear; }
+.is-passing:where(:not(.is-box)) > .box-stage, .is-passing:where(.is-box) > :is(.canvas-viewport, .preview-3d-host) { transition: translate 0.5s var(--ease-move), opacity 0.14s linear 0.27s; }
 :is(.is-turning, .is-swapping) :is(.canvas-viewport, .preview-3d-host, .studio-wall) { transition: none; }
 /* step 01: the lipstick has left the stage for its photo (editor.js syncShapes) */
 .is-away :is(.canvas-viewport, .preview-3d-host) { opacity: 0; }
@@ -1430,7 +1432,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
    .leave-body rides down as much: the body stays put and only the clip's rounded lower edge moves, with
    .leave-cap (the bottom border) and the answers riding on it; the card does the same inside, and
    .leave-shadow scales to the visible height (--leave-k, set in editor.js). */
-.modal-backdrop > .modal.leave-modal { --leave-d: 46px; --leave-ease: cubic-bezier(0.22, 1, 0.36, 1); position: relative; width: min(440px, 100%); padding: 0; background: none; border: 0; box-shadow: none; overflow: visible; pointer-events: none; }
+.modal-backdrop > .modal.leave-modal { --leave-d: 46px; --leave-ease: var(--ease-move); position: relative; width: min(440px, 100%); padding: 0; background: none; border: 0; box-shadow: none; overflow: visible; pointer-events: none; }
 .leave-shadow { position: absolute; inset: 0; border-radius: var(--r-xl); box-shadow: var(--shadow-lg); transform-origin: top; transform: scaleY(var(--leave-k, 1)); pointer-events: none; }
 .leave-clip { position: relative; border-radius: var(--r-xl); overflow: hidden; transform: translateY(calc(-1 * var(--leave-d))); }
 .leave-body { display: grid; justify-items: center; text-align: center; padding: 12px 12px 23px; background: var(--surface); border: 1px solid var(--border); border-bottom: 0; border-radius: var(--r-xl) var(--r-xl) 0 0; transform: translateY(var(--leave-d)); pointer-events: auto; }
@@ -1488,7 +1490,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* ---- First-visit tour (editor.js startTour): everything dims except the control a hint is about,
    and a card beside it says what it is for. From one hint to the next the light glides over to
    the next control. The veil is a layer of its own, so the moving light never redraws the page. ---- */
-.tip-veil { --tip-ease: cubic-bezier(0.22, 1, 0.36, 1); position: fixed; inset: 0; z-index: 500; will-change: opacity; animation: tipIn 0.3s ease both; }
+.tip-veil { --tip-ease: var(--ease-move); position: fixed; inset: 0; z-index: 500; will-change: opacity; animation: tipIn 0.3s ease both; }
 .tip-veil.is-leaving { animation: tipOut 0.2s ease both; pointer-events: none; }
 .tip-hole { position: fixed; border-radius: 999px; left: 0; top: 0; pointer-events: none; box-shadow: 0 0 0 200vmax rgba(12, 12, 14, 0.52); }
 .tip-hole.is-gliding { transition: transform 0.5s var(--tip-ease), width 0.5s var(--tip-ease), height 0.5s var(--tip-ease), border-radius 0.5s var(--tip-ease); }
@@ -1502,7 +1504,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   background: var(--surface, #fff);
   color: var(--text);
   box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.45);
-  animation: tipRise 0.45s var(--tip-ease) 0.08s both;
+  animation: tipRise 0.45s var(--ease-out) 0.08s both;
 }
 /* on the dark theme the page is dark already: a deeper veil and a lighter card with a hairline keep
    the lit control and the card apart from it */
@@ -1770,7 +1772,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* the switch: its dark fill fades in (::before), the knob slides and stretches when pressed (transforms only) */
 .leave-switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 38px; height: 22px; margin: 0; border-radius: 999px; background: rgba(128, 128, 128, 0.35); background: color-mix(in srgb, var(--text) 18%, transparent); cursor: pointer; }
 .leave-switch::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--text); opacity: 0; transition: opacity 0.3s ease; }
-.leave-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+.leave-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); transition: transform 0.4s var(--ease-move); }
 .leave-switch:active::after { transform: translateX(2px) scaleX(1.25); }
 .leave-switch:checked::before { opacity: 1; }
 .leave-switch:checked::after { transform: translateX(16px); background: var(--surface); }
@@ -1839,10 +1841,19 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .is-box .box-stage { opacity: 1; visibility: visible; translate: none; }
 .is-box :is(.canvas-viewport, .preview-3d-host) { opacity: 0; visibility: hidden; translate: var(--off) 0; }
 .is-passing > :is(.canvas-viewport, .preview-3d-host, .box-stage) { visibility: visible; }
-/* … the row of photos goes, or comes, over the stage meanwhile: there is the box alone */
+/* … the row of photos goes, or comes, on its own paper over the stage meanwhile, as whole as the box and at one pace with it:
+   neither is seen through the other. (Two rows in a row, the lipstick's and the box's, change places on one paper: above) */
 .is-passing.is-by-row > :is(.canvas-viewport, .preview-3d-host) { opacity: 0; transition: none; }
-.is-passing.is-by-row > .box-stage { transition: translate 0.4s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.14s ease; }
-.is-passing.is-by-row.is-box > .box-stage { transition-duration: 0.44s, 0.2s; transition-delay: 0.07s; }
+.is-passing.is-by-row > .box-stage { transition: translate 0.5s var(--ease-move), opacity 0s 0.4s; }
+.is-passing.is-by-row.is-box > .box-stage { transition-delay: 0s; }
+.studio-workspace { --row-off: -100%; }
+[dir="rtl"] .studio-workspace { --row-off: 100%; }
+.studio-workspace:has(> .is-by-row:not(.is-box)):not(:has(> .shape-step.is-going)) > .shape-step:not(.is-off, .is-carried) { animation: rowCome 0.5s var(--ease-move); }
+.studio-workspace:has(> .is-by-row.is-box):not(:has(> .shape-step:not(.is-off))) > .shape-step.is-going { animation: rowGo 0.5s var(--ease-move); }
+.studio-workspace:has(> .is-by-row.is-box):not(:has(> .shape-step:not(.is-off))) > .shape-step.is-going .shape-label { opacity: 1 !important; }
+@keyframes rowCome { from { opacity: 1; translate: var(--row-off) 0; } to { opacity: 1; translate: none; } }
+@keyframes rowGo { from { opacity: 1; visibility: visible; translate: none; } to { opacity: 1; visibility: visible; translate: var(--row-off) 0; } }
+@media (prefers-reduced-motion: reduce) { .studio-workspace:has(> .is-by-row) > .shape-step { animation: none !important; } }
 .is-box .studio-wall { opacity: 0; transition: opacity 0.6s ease; }
 .is-box-3d .studio-wall { opacity: 1; }
 .editor-canvas-container.is-box .canvas-floating-controls { display: flex !important; opacity: 1; transform: none; pointer-events: auto; }

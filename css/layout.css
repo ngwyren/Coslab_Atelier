@@ -47,7 +47,7 @@
    it with the site's places in large letters, each rising from below its own line (js/core/nav.js) */
 .nav-toggle { position: relative; display: grid; place-items: center end; /* the lines end where the page does */ width: 32px; height: 40px; border-radius: var(--r-sm); transition: opacity 0.2s ease; }
 .nav-toggle::before { content: ''; position: absolute; inset: -4px; } /* a finger's room */
-.nav-toggle i { grid-area: 1 / 1; width: 22px; height: 2px; /* whole pixels: as thick turning as at rest, and in the middle */ background: var(--text); transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+.nav-toggle i { grid-area: 1 / 1; width: 22px; height: 2px; /* whole pixels: as thick turning as at rest, and in the middle */ background: var(--text); transition: transform 0.55s var(--ease-move); }
 .nav-toggle i:first-child { transform: translateY(-4px) rotate(0deg); }
 .nav-toggle i:last-child { transform: translateY(4px) rotate(0deg); }
 .nav-open .nav-toggle i:first-child { transform: translateY(0) rotate(45deg); }
@@ -65,8 +65,8 @@ body.nav-open { overflow: hidden; }
 /* the sheet comes down while what is on it stands still (it goes up by as much), as a blind being drawn */
 .site-menu-sheet { position: relative; max-height: calc(100dvh - var(--header-h)); overflow: hidden auto; overscroll-behavior: contain; background: var(--bg); transform: translateY(-100%); }
 .site-menu-list { padding-bottom: clamp(20px, 2.4vw, 44px); transform: translateY(100%); }
-.site-menu-sheet, .site-menu-list { will-change: transform; /* drawn before the press */ transition: transform 0.42s cubic-bezier(0.65, 0, 0.35, 1); }
-.nav-open :is(.site-menu-sheet, .site-menu-list) { transform: none; transition: transform 0.64s cubic-bezier(0.22, 1, 0.36, 1); }
+.site-menu-sheet, .site-menu-list { will-change: transform; /* drawn before the press */ transition: transform 0.42s var(--ease-move); }
+.nav-open :is(.site-menu-sheet, .site-menu-list) { transform: none; transition: transform 0.7s var(--ease-move); }
 .site-menu a {
   display: flex; align-items: center; justify-content: space-between; overflow: clip;
   padding-block: clamp(8px, 1vw, 20px);
@@ -83,9 +83,9 @@ body.nav-open { overflow: hidden; }
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2'%3E%3Cpath d='M1 12h21M13 3l9 9-9 9'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2'%3E%3Cpath d='M1 12h21M13 3l9 9-9 9'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-.site-menu a > .roll, .site-menu a::after { transform: translateY(125%); transition: transform 0s 0.42s, translate 0.45s cubic-bezier(0.45, 0, 0.15, 1); }
+.site-menu a > .roll, .site-menu a::after { transform: translateY(125%); transition: transform 0s 0.42s, translate 0.45s var(--ease-move); }
 .site-menu a::after { transform: translateY(260%); }
-.nav-open .site-menu a > .roll, .nav-open .site-menu a::after { transform: none; transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) calc(90ms + var(--n) * 55ms), translate 0.45s cubic-bezier(0.45, 0, 0.15, 1); }
+.nav-open .site-menu a > .roll, .nav-open .site-menu a::after { transform: none; transition: transform 0.8s var(--ease-out) calc(190ms + var(--n) * 50ms), translate 0.45s var(--ease-move); }
 .site-menu a:is(.is-rolled, :focus-visible)::after { translate: -0.2em; }
 .site-menu-langs { display: none; flex-wrap: wrap; margin-inline: -8px; padding-top: 10px; }
 .site-menu-langs button { min-width: 40px; height: 44px; font-size: 14px; font-weight: 500; color: var(--muted); }

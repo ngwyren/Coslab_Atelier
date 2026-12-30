@@ -1171,6 +1171,8 @@
             } while (early()); // a press while it waited for the browser
           };
           (async () => {
+            await rest();
+            if (here()) await CL.studio.firstPaint.soon();
             await warmed3D;
             await rest();
             if (!here()) return;
@@ -1456,7 +1458,9 @@
           }
           holdItem();
           if (canvasContainer.classList.contains('is-box') === on) return;
-          if (on) { makeBoxStage(); void boxStage.el.offsetWidth; } // there before it sets off
+          canvasContainer.style.setProperty('--wide', canvasContainer.clientWidth + 'px');
+          if (on) makeBoxStage();
+          void canvasContainer.offsetWidth; // what comes in is there, on its side, before it sets off
           canvasContainer.classList.add('is-passing');
           canvasContainer.classList.toggle('is-by-row', noPanel() || shapesUp); // the lipstick is one of the photos over the stage
           clearTimeout(passing);
@@ -2789,16 +2793,16 @@
         }
         function flipPlay(snap) {
           if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-          const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+          const move = CL.curve('move'), out = CL.curve('out');
           stepBody.querySelectorAll('[data-flip]').forEach((el) => {
             const was = snap.get(el.dataset.flip);
             const now = el.getBoundingClientRect();
             if (!now.height) return;
             if (was && was.height) {
               const dy = was.top - now.top;
-              if (Math.abs(dy) > 0.5) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 420, easing: ease });
+              if (Math.abs(dy) > 0.5) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 440, easing: move });
             } else {
-              el.animate([{ opacity: 0, transform: 'translateY(-8px) scale(0.98)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 60, easing: ease, fill: 'backwards' });
+              el.animate([{ opacity: 0, transform: 'translateY(-8px) scale(0.98)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 120, easing: out, fill: 'backwards' });
             }
           });
         }

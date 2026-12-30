@@ -337,7 +337,8 @@
       if (stage && !calm()) { late = true; send(stage, nth(goal), 1, done); run(); return; }
       leave();
       el.classList.remove('is-carried');
-      el.classList.add('is-off');
+      el.classList.add('is-off', 'is-going'); // is-going: the row that was up, while it goes (css/editor.css, rowGo)
+      setTimeout(() => el.classList.remove('is-going'), 520);
       if (done) done();
     }
     async function photo(id, url, old) {

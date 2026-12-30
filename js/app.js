@@ -111,18 +111,18 @@
     'js/render/light.js?v=1',
     'js/render/box.js?v=27',
     'js/render/booth.js?v=5',
-    'js/render/hq-render.js?v=192',
+    'js/render/hq-render.js?v=193',
     'js/render/logo-vector.js?v=4',
-    'js/components/pantone-picker.js?v=28',
-    'js/studio/fields.js?v=2',
+    'js/components/pantone-picker.js?v=29',
+    'js/studio/fields.js?v=3',
     'js/studio/leave-dialog.js?v=9',
     'js/studio/tour.js?v=4',
     'js/studio/fit.js?v=7',
-    'js/studio/first-paint.js?v=4',
+    'js/studio/first-paint.js?v=5',
     'js/studio/shape-photos.js?v=17',
     'js/studio/box-stage.js?v=26',
     'js/studio/box-panel.js?v=22',
-    'js/pages/editor.js?v=241',
+    'js/pages/editor.js?v=243',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {

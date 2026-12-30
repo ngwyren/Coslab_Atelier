@@ -2,6 +2,12 @@
 
 Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa: `git log`. Vì sao làm như vậy: `notes.md`.
 
+## 30/12: một họ đường cong cho mọi chuyển động
+
+- **30/12** Nút gạt, viên thuốc trượt, menu, thẻ Archive, các ô trong bảng: bắt đầu và dừng lại đều êm, không còn vọt đi ngay khung hình đầu.
+- **30/12** Son và hộp trong Studio đi ngang qua nhau, cả hai luôn đặc, không còn nhạt giữa đường. Từ hàng dáng sang hộp và về cũng vậy: cả tấm giấy trượt đi.
+- **30/12** Lần đầu bấm Gradient ít bị khựng hơn: thanh màu được trình duyệt gặp trước mọi thứ khác.
+
 ## 30/12: Customize bay trên lò xo
 
 - **30/12** Bấm Customize: son bay theo kiểu lò xo (nhanh rồi êm dần), nền mở ra một màu liền với ảnh, bảng màu trượt từ cạnh vào và thanh trên trượt xuống thay vì hiện mờ. Quay về cũng vậy, theo chiều ngược lại.
