@@ -46,7 +46,7 @@
       home: 'CosLab', design: '定制设计', gallery: '样品库', myDesigns: '我的设计', start: '开始设计',
     },
     footer: {
-      address: "地址：{v}", bizNo: "营业执照号：{v}",
+      address: "地址：{v}", bizNo: "注册号 {v}",
       studio: '设计工坊',
     },
     surface: {

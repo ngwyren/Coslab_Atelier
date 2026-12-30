@@ -46,7 +46,7 @@
       home: 'CosLab', design: 'Diseño', gallery: 'Galería', myDesigns: 'Mis diseños', start: 'Diseñar labial',
     },
     footer: {
-      address: "Dirección: {v}", bizNo: "Número de registro mercantil: {v}",
+      address: "Dirección: {v}", bizNo: "N.º reg. {v}",
       studio: 'Estudio',
     },
     surface: {

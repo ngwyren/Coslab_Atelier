@@ -67,10 +67,12 @@ file nào làm gì nằm ở `architecture.md`.
   viền vỏ trong ảnh, hay hình 2D của Studio), đổi sang thứ kia trong 0,14 giây giữa đường. Hai hình trùng chỗ vì ảnh Archive chụp theo một khuôn
   (`FILL`, `LIFT`): đổi khuôn chụp thì đổi hai số đó. Cây trong thẻ phải biến mất trước khi cây kia nhúc nhích (`WAIT`).
 - **Viền vỏ trong ảnh không phải viền của hình 2D**: ảnh chụp hơi nghiêng nên cây vuông lộ thêm một mặt, rộng hơn khoảng 20%. Viền thật của từng dáng nằm ở
-  `seen` (`js/data/containers.js`). Lúc hai hình đổi cho nhau thì hình 2D rộng đúng bằng ảnh (`swollen`), phần góc thừa ra ngoài viền (`rest`) mờ cùng lúc
-  với ảnh, rồi hình 2D mới tự co về dáng của nó. Cắt ảnh theo viền 2D thì lúc đáp có một viền thứ hai hiện lên quanh cây vuông.
-- Về mà cây son khác ảnh trong thẻ (đã sửa, đổi dáng, hay đang xem 3D) thì không hòa hai hình: một đường ngang chạy từ đáy lên đỉnh, dưới đường là ảnh, trên
-  đường là cây đang có (`line` trong `turn`). Ở 3D thì cây được chụp ra khỏi khung (`Preview3D.lift`), khung chỉ còn cái bóng.
+  `seen` (`js/data/containers.js`). Lúc hai hình đổi cho nhau thì hình 2D rộng đúng bằng ảnh (`swollen`), phần góc thừa ra ngoài viền (`corners`)
+  thò ra hay rút vào sau viền, luôn đặc, rồi hình 2D mới tự co về dáng của nó. Cắt ảnh theo viền 2D thì lúc đáp có một viền thứ hai hiện lên quanh cây vuông.
+- **Chỉ thiết kế chưa chỉnh gì mới bay về thẻ** (`leaving`, so `stage.look()` với lúc vừa mở). Đã chỉnh thì nó không còn là cây trong thẻ: Studio nhường chỗ cho
+  Archive như mọi trang khác. Xem 3D, lưu lại hay ngó cái hộp không tính là chỉnh.
+- Về từ 3D: cây được nhấc ra khỏi khung (`Preview3D.lift`), khung chỉ còn cái bóng. Vừa bay nó vừa xoay về đúng góc máy của ảnh (`poseIn`, 0,3 giây), nên lúc ảnh
+  thay vào thì trùng cả viền lẫn chữ. Trang cũ chỉ được bỏ đi khi nó xoay xong.
 - Ảnh chụp hơi nghiêng nên chữ trong ảnh lệch phải so với hình 2D. Chữ là một lớp riêng (`.flight-art`): lúc ảnh nhường chỗ nó nằm đúng chỗ chữ của ảnh
   (`asInPhoto`, tính từ máy ảnh trong `aimShot`), rồi mới lướt về chỗ của mình. Đổi góc chụp thì đổi `YAW`, `RISE`.
 - Dưới cây son, tấm thẻ mở ra thành căn phòng Studio trống (`emptyRoom`) và lúc về thì phòng thu lại đúng vào thẻ (`swing`). Nó là **một tấm phẳng một màu**:

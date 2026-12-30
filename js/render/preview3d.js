@@ -1130,28 +1130,36 @@
       }));
     }
 
-    /** The lipstick as it is seen now, taken out of the view, which rests from then on with its shadow alone: { pic: a canvas of the
-     *  view's size, box: what it fills of that, foot, top: where the two ends of its axis are on it (px) }. Zoomed in past the view's edge it stays: null. */
-    lift() {
-      const [foot, top] = [0, TUBE_H].map((y) => { const v = new THREE.Vector3(0, y, 0).project(this.camera); return { x: ((v.x + 1) / 2) * this._w, y: ((1 - v.y) / 2) * this._h }; });
-      if (top.y < 0 || foot.y > this._h || Math.min(foot.x, top.x) < 0 || Math.max(foot.x, top.x) > this._w) return null;
-      const r = this.renderer, from = r.domElement, pic = document.createElement('canvas'), draw = () => r.render(this.scene, this.camera);
-      this._endFades();
-      this.paused = true;
-      this._floor.visible = false;
-      draw();
+    /** The lipstick taken out of the view, which keeps its shadow alone from then on, to go home to its photo (js/components/flight.js):
+     *  it turns to the photo's `pose` (shotAt) in `ms`. { pic: a canvas of the view's size that shows it, foot, top: where the two ends of its
+     *  axis come to stand on that (px), turned: a promise, once it stands so }. Zoomed in past the view's edge it stays: null. */
+    lift(pose, ms) {
+      const ends = () => { this.camera.updateMatrixWorld(); return [0, TUBE_H].map((y) => { const v = new THREE.Vector3(0, y, 0).project(this.camera); return { x: ((v.x + 1) / 2) * this._w, y: ((1 - v.y) / 2) * this._h }; }); };
+      if (ends().some(({ x, y }) => x < 0 || x > this._w || y < 0 || y > this._h)) return null;
+      const r = this.renderer, from = r.domElement, pic = document.createElement('canvas'), g = pic.getContext('2d');
       pic.width = from.width;
       pic.height = from.height;
-      pic.getContext('2d').drawImage(from, 0, 0);
-      this._floor.visible = true;
-      this._tube.visible = false;
-      draw();
-      const small = document.createElement('canvas'), w = (small.width = Math.round(this._w / 2)), h = (small.height = Math.round(this._h / 2)), g = small.getContext('2d', { willReadFrequently: true });
-      g.drawImage(pic, 0, 0, w, h);
-      const a = g.getImageData(0, 0, w, h).data;
-      let x0 = w, y0 = h, x1 = 0, y1 = 0;
-      for (let y = 0, i = 3; y < h; y++) for (let x = 0; x < w; x++, i += 4) if (a[i] > 20) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = y + 1; }
-      return x1 ? { pic, box: { x: x0 * 2, y: y0 * 2, w: (x1 - x0) * 2, h: (y1 - y0) * 2 }, foot, top } : null;
+      this.paused = true;
+      this.shotAt(pose);
+      const stand = (k) => { this.shotK = k; this._aim(); };
+      const draw = (tube) => { this._tube.visible = tube; this._floor.visible = !tube; r.render(this.scene, this.camera); };
+      const show = (k) => { stand(k); draw(true); g.clearRect(0, 0, pic.width, pic.height); g.drawImage(from, 0, 0); draw(false); };
+      stand(1);
+      const [foot, top] = ends();
+      show(0);
+      const turned = new Promise((done) => {
+        let start = 0;
+        const step = (ts) => {
+          if (!this.container.isConnected) { done(); return; }
+          start = start || ts;
+          const k = Math.min(1, (ts - start) / ms);
+          show(k);
+          if (k < 1) requestAnimationFrame(step); else done();
+        };
+        requestAnimationFrame(step);
+        setTimeout(done, ms * 3); // (a page put out of sight draws no more)
+      });
+      return { pic, foot, top, turned };
     }
 
     /** The view is about to move: the pictures still fading over it are gone before it has. */

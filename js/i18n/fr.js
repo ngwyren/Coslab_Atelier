@@ -46,7 +46,7 @@
       home: 'CosLab', design: 'Conception', gallery: 'Galerie', myDesigns: 'Mes créations', start: 'Créer un rouge',
     },
     footer: {
-      address: "Adresse : {v}", bizNo: "N° d’immatriculation : {v}",
+      address: "Adresse : {v}", bizNo: "N° d’entr. {v}",
       studio: 'Studio',
     },
     surface: {

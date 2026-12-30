@@ -16,7 +16,7 @@
       home: 'CosLab', design: 'Design', gallery: 'Archive', myDesigns: 'Saved', start: 'Let’s Create',
     },
     footer: {
-      address: "Address: {v}", bizNo: "Business registration number: {v}",
+      address: "Address: {v}", bizNo: "Reg. No. {v}",
       studio: 'Studio',
     },
     surface: {

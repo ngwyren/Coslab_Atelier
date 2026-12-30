@@ -6,8 +6,9 @@
    seen to change. The photo is taken a little from the side: a square container shows one more face and is wider in it.
    The drawing is made as wide, and its lettering lies exactly where the photo's is, while the one gives way to the other
    (two outlines or two words, half seen, were a ghost); from there both glide to their own shape, as if the lipstick
-   turned its face to the visitor. Home again it may look different from its card's (edited, or seen in 3D): then the
-   two are never blended, the one takes the other's place along a line that runs up the lipstick.
+   turned its face to the visitor. Out of the 3D view it turns on its way home to how the photo shows it, and then is the photo.
+   Only a design left as it came goes home: an edited one is not the card's any more, and the Studio gives way to the
+   Archive as to any page (leaving).
    Under it the card opens out into the Studio's empty room, and the room closes into that card again: one plain sheet in one
    tone, the card's own backdrop turning into the stage's (parts of the Studio drawn on it were seen as frames within
    the frame). It hides what is under it, so no page is ever seen half through another. Once it covers the window the
@@ -20,8 +21,8 @@
    CL.flight.ready(design, card)                      a card has been opened
    CL.flight.ground(card, wide)                       a card may be pressed soon: its backdrop is made ready (wide: a box stands in the picture)
    CL.flight.take({ design, card, img, shift })       the press on Customize (js/pages/gallery.js)
-   CL.flight.stage = { svg(), lift(), design(), look() }   the Studio: its drawing, if that is what stands on the stage; or its lipstick in 3D,
-                                                      taken off the stage as a picture { pic, rect: where the drawing would be, box: what it fills of that }; its design, and that to compare
+   CL.flight.stage = { svg(), lift(), design(), look() }   the Studio: its drawing, if that is what stands on the stage; or its lipstick in 3D, taken off
+                                                      the stage as a picture that turns to a pose, lift(pose, ms) → { pic, rect: where the drawing would be, turned: a promise }; its design, and that to compare
    CL.flight.leaving(page), CL.flight.arrive()        the router, as a page goes and once the next is drawn (js/app.js).
                                                       leaving() returns a promise when a room comes up over the page: it is hidden by then
    CL.flight.landed()                                 a promise while the way into the Studio lasts: it is there; else null
@@ -39,13 +40,15 @@
   // card's picture is gone as the sheet sets off, or it stayed behind on it. HOME: from the Studio there is nothing to wait for
   // LINE: where more stands in the picture than the lipstick that flies (a box), all that goes behind a line first, and comes back behind one:
   // never half seen
-  const WAIT = 110, LID = 130, HOME = 30, LINE = 170;
+  // SPIN: out of the 3D view it turns this long to how its photo shows it
+  const WAIT = 110, LID = 130, HOME = 30, LINE = 170, SPIN = 300;
   // over: the room is larger than the window by this share of it on each side, so it covers it well before it stands still (cover, ms)
   const ROOM = { in: 200, out: 260, over: 0.04, cover: 350, full: 0.999 }; // full: not quite, or the browser would not draw the page behind it until it is gone
   // How the Archive's pictures are framed (docs/archive-renders.md), and from where they are taken (aimShot, js/render/booth.js)
   const SHADE = { x: 0.32, y: 0.1 }; // how far about its foot a lipstick's shadow is seen in them, in shares of the picture
   const FILL = 0.585, LIFT = 0.0765, YAW = 0.28, RISE = 0.09, LENS = 2 * Math.tan((13 * Math.PI) / 180);
   const tallest = Math.max(...CL.models.MODELS.map((m) => m.h));
+  const CORNER = 0.24; // how far, in shares of its width, the drawing's edge draws in for its corners to be gone behind the photo's outline
   const app = document.getElementById('app');
   const SCENE = CL.models.SCENE;
   let trip = null; // the flight under way: { el, cut, at, to, lettered } (make), out: into the Studio, aim and moved (fly), done: what to put right after it
@@ -57,6 +60,11 @@
     const L = CL.models.layout(model), foot = L.baseShell.y + L.baseShell.h;
     const k = (r.height * FILL * (CL.models.getModel(model).h / tallest)) / (foot - L.capShell.y);
     return { x: r.left + r.width * (0.5 + shift) - SCENE.cx * k, y: r.top + r.height * (0.5 + FILL / 2 - LIFT) - foot * k, k };
+  }
+  /** The camera of those photos, for the 3D view (Preview3D.lift), where every container is as high as the tallest. */
+  function poseIn(design) {
+    const pose = CL.shotPose(design, { fill: FILL, lift: LIFT }), size = CL.models.getModel(design.model).h / tallest;
+    return { yaw: pose.yaw, y: pose.y / size, far: pose.far / size };
   }
   /** The place of a drawing whose svg is shown at r. */
   function inFrame(r) {
@@ -186,7 +194,7 @@
   };
   /** The lipstick in flight, laid out where it stands in the Studio (base: its svg there) and moved from that by a transform:
    *  once there it is moved by nothing, and drawn on the very same pixels (placed by a transform, its letters gave a jerk at the end).
-   *  lifted: in place of the drawing, the picture of it as the 3D view shows it, { pic, box: what it fills of base }. */
+   *  lifted: in place of the drawing, the picture of it as the 3D view shows it, { pic }. */
   function make(design, base, photo, lifted) {
     const b = inFrame(base), ox = b.x - base.left, oy = b.y - base.top, L = CL.models.layout(design.model), id = CL.uid('fl');
     const flat = CL.h('div.flight-flat'), art = CL.h('div.flight-art'), size = { left: base.left + 'px', top: base.top + 'px', width: base.width + 'px', height: base.height + 'px' };
@@ -207,23 +215,29 @@
     const floor = { x: px + (0.5 + photo.shift) * pw - SHADE.x * pw, y: py + (0.5 + FILL / 2 - LIFT - SHADE.y) * ph }, shade = CL.h('div.flight-shade', null, CL.h('div', { style: {
       left: floor.x + 'px', top: floor.y + 'px', width: 2 * SHADE.x * pw + 'px', height: 2 * SHADE.y * ph + 'px' } }, CL.h('img', { src: photo.src, alt: '', decoding: 'sync', style: {
       left: px - floor.x + 'px', top: py - floor.y + 'px', width: pw + 'px', height: ph + 'px' } })));
+    // (all but that outline: a hair within it, or a pale line was seen between the two)
+    const own = CL.models.getModel(photo.model), at = seenBox(own), mid = [(at.x + at.w / 2) * 1920, (at.y + at.h / 2) * 2400];
     const el = CL.h('div.flight', { inert: true, 'aria-hidden': 'true', style: size, html:
-      `<svg width="0" height="0">${['', 'M-4000 -4000H6000V7000H-4000z'].map((all, i) => `<clipPath id="${id}${i ? '-rest' : ''}"><path clip-rule="evenodd" transform="translate(${px + photo.shift * pw} ${py}) scale(${pw / 1920} ${ph / 2400})" d="${all}${CL.models.getModel(photo.model).seen}"/></clipPath>`).join('')}</svg>` });
-    // the drawing in the photo's shape, in two: what lies in that outline, and the little that sticks out of it (its corners)
-    const rest = CL.h('div.flight-flat', { style: { clipPath: `url(#${id}-rest)` } }), shaped = CL.h('div.flight-flat', null, CL.h('div.flight-flat', { style: { clipPath: `url(#${id})` } }), rest);
+      `<svg width="0" height="0">${[['', ''], ['-rest', `translate(${mid}) scale(0.97 0.99) translate(${mid.map((v) => -v)})`, 'M-4000 -4000H6000V7000H-4000z']].map(([of, less, all = '']) =>
+        `<clipPath id="${id}${of}"><path clip-rule="evenodd" transform="translate(${px + photo.shift * pw} ${py}) scale(${pw / 1920} ${ph / 2400}) ${less}" d="${all}${own.seen}"/></clipPath>`).join('')}</svg>` });
+    // the drawing in the photo's shape, in two: the little that sticks out of that outline (its corners), and what lies in it
+    const shaped = CL.h('div.flight-flat', null, ['-rest', ''].map((of) => CL.h('div.flight-flat', { style: { clipPath: `url(#${id}${of})` } })));
     const [old, now] = [lifted ? [lifted.pic] : [flat, shaped, art], [cut]].map((what) => CL.h('div.flight-part', null, CL.h('div', null, ...what)));
     el.append(shade, old, now);
     document.body.append(el);
-    // as wide and as high as the photo shows its container (that may be another one: the shape was changed)
-    const own = CL.models.getModel(photo.model), at = seenBox(own), side = Math.min(L.capShell.x, L.baseShell.x), top = L.capShell.y;
+    // as wide and as high as the photo shows its container
+    const side = Math.min(L.capShell.x, L.baseShell.x), top = L.capShell.y;
     const there = { x: px + (photo.shift + at.x) * pw, y: py + at.y * ph, w: at.w * pw, h: at.h * ph };
-    const here = lifted ? lifted.box : { x: ox + b.k * side, y: oy + b.k * top, w: b.k * 2 * (SCENE.cx - side), h: b.k * (L.baseShell.y + L.baseShell.h - top) };
-    const wide = there.w / here.w, high = there.h / here.h, swollen = `matrix(${wide}, 0, 0, ${high}, ${there.x - wide * here.x}, ${there.y - high * here.y})`;
-    if (!lifted) for (const part of shaped.children) { const again = flat.cloneNode(true); again.style.transform = swollen; part.append(again); }
-    const shapes = lifted ? [[lifted.pic, swollen]] : [[flat, swollen], [art, own === L.model ? asInPhoto(L, b, ox, oy) : swollen]];
+    const here = { x: ox + b.k * side, y: oy + b.k * top, w: b.k * 2 * (SCENE.cx - side), h: b.k * (L.baseShell.y + L.baseShell.h - top) };
+    // (less: that much smaller about its middle, in shares of its width)
+    const swollen = (less = 0) => {
+      const cut = less * there.w, wide = (there.w - cut) / here.w, high = (there.h - 2 * cut) / here.h;
+      return `matrix(${wide}, 0, 0, ${high}, ${there.x + cut / 2 - wide * here.x}, ${there.y + cut - high * here.y})`;
+    };
+    if (!lifted) for (const part of shaped.children) { const again = flat.cloneNode(true); again.style.transform = swollen(); part.append(again); }
+    const shapes = lifted ? [] : [[flat, swollen()], [art, asInPhoto(L, b, ox, oy)]];
     const to = (p) => { const z = p.k / b.k; return `translate(${p.x - ox * z - base.left}px, ${p.y - oy * z - base.top}px) scale(${z})`; };
-    return { el, id, shade, old, now, cut, flat, shaped, rest, shapes, at: b, to, lettered, spot: (rect, shift) => inPhoto(rect, design.model, shift),
-      ends: [Math.max(here.y + here.h, there.y + there.h) + 2, Math.min(here.y, there.y) - 2], high: base.height }; // ends: just past its foot and its top, in both pictures
+    return { el, shade, old, cut, flat, shaped, corners: [shaped.firstChild.firstChild, swollen(), swollen(CORNER)], shapes, at: b, to, lettered, spot: (rect, shift) => inPhoto(rect, design.model, shift) };
   }
   /** Fly to a place. Once more on the way, if it turns out to be another one: what is missing is added to the flight,
    *  which goes on as it was (taken over from where it seemed to be, it jumped back by as long as the page was busy). */
@@ -239,38 +253,30 @@
     return t.moved;
   }
   /** The photo gives way to the drawing on the way in, and the other way round on the way home. One at a time: while both are seen they have
-   *  one outline and one lettering (what the drawing has outside that outline comes and goes in the same time), and only the drawing changes
-   *  its shape, alone. */
-  function turn(t, home, other) {
+   *  one outline and one lettering, and only the drawing changes its shape, alone. What it has outside that outline, its corners, grows out
+   *  from behind it and draws in again, whole: half seen it was a pale strip under the lipstick. */
+  function turn(t, home) {
     const run = { duration: MS, delay: t.wait, fill: 'both' }, glide = 'cubic-bezier(0.35, 0, 0.15, 1)';
     // from one opacity to the other between two moments, or at once
     const pass = (el, a, b, from, to) => el.animate([{ opacity: a }, { opacity: a, offset: from }, { opacity: b, offset: to }, { opacity: b }], run);
-    const cutOver = (el, a, b, when) => pass(el, a, b, when - 0.001, when);
+    const cutOver = (el, a, b, when) => pass(el, a, b, when - 0.001, when), [corners, out, gone] = t.corners;
+    const grow = (a, b, from, to) => corners && corners.animate([{ transform: a }, { transform: a, offset: from, easing: 'ease-in-out' }, { transform: b, offset: to }, { transform: b }], run);
     if (!home) {
       cutOver(t.old, 0, 1, 0.06);
       pass(t.cut, 1, 0, 0.06, 0.3);
-      pass(t.rest, 0, 1, 0.06, 0.3);
+      grow(gone, out, 0.06, 0.3);
       cutOver(t.shaped, 1, 0, 0.3);
       cutOver(t.flat, 0, 1, 0.3);
       // in their own place they are drawn anew, as sharp as the Studio's
       t.shapes.forEach(([el, there]) => { const a = el.animate([{ transform: there }, { transform: there, offset: 0.3, easing: glide }, { transform: 'none' }], run); a.finished.then(() => a.cancel(), () => {}); });
       return;
     }
-    t.shapes.forEach(([el, there]) => el.animate([{ transform: 'none', easing: glide }, { transform: there, offset: other ? 0.4 : 0.54 }, { transform: there }], run));
-    if (!other) {
-      cutOver(t.flat, 1, 0, 0.54);
-      cutOver(t.shaped, 0, 1, 0.54);
-      pass(t.rest, 1, 0, 0.54, 0.76);
-      pass(t.cut, 0, 1, 0.54, 0.76);
-      cutOver(t.old, 1, 0, 0.761);
-      return;
-    }
-    t.shaped.remove();
-    t.shade.style.clipPath = `url(#${t.id}-rest)`; // (the photo's own lipstick is not to be seen before that line)
-    // it does not look as in the photo: that comes up from the foot behind a line, and what was there ends at that line
-    const line = (el, y) => el.animate([{}, { offset: 0.4, easing: 'cubic-bezier(0.45, 0, 0.55, 1)' }, { offset: 0.78 }, {}].map((step, i) => Object.assign({ transform: `translateY(${y(t.ends[i < 2 ? 0 : 1])}px)` }, step)), run);
-    line(t.now, (y) => y); line(t.now.firstChild, (y) => -y);
-    line(t.old, (y) => y + 1 - t.high); line(t.old.firstChild, (y) => t.high - 1 - y);
+    t.shapes.forEach(([el, there]) => el.animate([{ transform: 'none', easing: glide }, { transform: there, offset: 0.54 }, { transform: there }], run));
+    cutOver(t.flat, 1, 0, 0.54);
+    cutOver(t.shaped, 0, 1, 0.54);
+    grow(out, gone, 0.54, 0.7);
+    pass(t.cut, 0, 1, 0.54, 0.76);
+    cutOver(t.old, 1, 0, 0.761);
   }
   function begin(t) {
     trip = t;
@@ -366,17 +372,18 @@
     if (trip && trip.out && page === 'editor') return trip.covered; // on its way there
     clear();
     const { stage } = CL.flight, out = page === 'editor' && !!app.querySelector('.gallery-page');
-    const back = !out && home && home.entry && history.state && history.state.id === home.entry;
+    const back = !out && stage && home && home.entry && history.state && history.state.id === home.entry && home.look === stage.look(); // left as it came
     if (!(out || (stage && (page === 'gallery' || (page === 'home' && back)))) || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
-    const known = back && home.photo.model, svg = known && stage.svg(), lifted = known && !svg && stage.lift();
+    const known = back && home.photo.model, svg = known && stage.svg(), design = known && stage.design(), lifted = known && !svg && stage.lift(poseIn(design), SPIN);
     if (!svg && !lifted) return cover(begin({ out, back }));
-    const design = stage.design(), at = inPhoto(home.photo.rect, design.model, home.photo.shift);
+    const at = inPhoto(home.photo.rect, design.model, home.photo.shift);
     const t = begin(make(design, svg ? svg.getBoundingClientRect() : lifted.rect, Object.assign({ at }, home.photo), lifted));
     t.back = back;
     if (svg) svg.closest('.canvas-viewport').classList.add('is-awaited');
-    turn(t, true, lifted || home.look !== stage.look());
+    turn(t, true);
     fly(t, at, t.at);
-    return cover(t);
+    const covered = cover(t);
+    return lifted ? Promise.all([covered, lifted.turned]) : covered; // (the page it turns on goes then)
   }
 
   function arrive() {
@@ -385,6 +392,7 @@
     const mine = () => trip === t, { stage } = CL.flight, wait = !!t.out && !stage;
     t.room.el.classList.toggle('is-waiting', wait);
     if (wait) return; // the Studio's scripts are still on their way: this is called again with them
+    if (t.out && home) home.look = stage.look();
     if (!t.out) { // the page as it was left: what is in sight stands there at once, neither the cards nor their list rise
       [...app.querySelectorAll('.sc-rise')].filter((c) => { const r = c.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < window.innerHeight + 40; })
         .forEach((c) => c.classList.remove('sc-rise'));
@@ -411,7 +419,6 @@
       return open || fade(t.room.el, ROOM.out);
     });
     if (svg) {
-      home.look = stage.look();
       const view = svg.closest('.canvas-viewport');
       view.classList.add('is-awaited');
       t.done = () => view.classList.remove('is-awaited');

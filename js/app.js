@@ -86,7 +86,7 @@
   // The 3D view and the export, for the Studio and for the pictures and files the other pages make
   const MAKER = [
     'js/render/parsers.js?v=2',
-    'js/render/preview3d.js?v=131',
+    'js/render/preview3d.js?v=132',
     'js/render/print-guide.js?v=5',
     'js/render/exporter.js?v=36',
   ];
@@ -122,7 +122,7 @@
     'js/studio/shape-photos.js?v=17',
     'js/studio/box-stage.js?v=26',
     'js/studio/box-panel.js?v=22',
-    'js/pages/editor.js?v=244',
+    'js/pages/editor.js?v=245',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
@@ -524,7 +524,7 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) html.classList.remove('by-pointer'); }, true);
     CL.footer.init();
     // footer address lines (index.html holds the English): the leading words follow the language
-    const info = [...document.querySelectorAll('.site-footer [data-info]')].map((el) => ({ el, v: el.textContent.replace(/^[^:]*:\s*/, '') }));
+    const info = [...document.querySelectorAll('.site-footer [data-info]')].map((el) => ({ el, v: el.dataset.v || el.textContent.replace(/^[^:]*:\s*/, '') }));
     const sayInfo = () => info.forEach(({ el, v }) => { el.textContent = t('footer.' + el.dataset.info, { v }); });
     sayInfo();
     I18N.onChange(sayInfo);

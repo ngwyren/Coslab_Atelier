@@ -46,7 +46,7 @@
       home: 'CosLab', design: 'Thiết kế', gallery: 'Mẫu', myDesigns: 'Đã lưu', start: 'Let’s Create',
     },
     footer: {
-      address: "Địa chỉ: {v}", bizNo: "Mã số doanh nghiệp: {v}",
+      address: "Địa chỉ: {v}", bizNo: "Mã số DN {v}",
       studio: 'Studio',
     },
     surface: {

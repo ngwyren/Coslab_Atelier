@@ -4,6 +4,9 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 30/12: bật hộp và về Archive hết khựng
 
+- **30/12** Chỉ cây son chưa chỉnh gì mới bay về thẻ của nó. Đã đổi shape, màu, chữ... thì về Archive như chuyển trang bình thường.
+- **30/12** Về từ 3D: son xoay về đúng góc của ảnh rồi hòa vào ảnh, không còn đường cắt chạy qua thân. Về từ 2D: góc chân thu gọn vào, không còn vệt mờ.
+- **30/12** Chân trang: số đăng ký ghi ngắn lại (Reg. No.).
 - **30/12** Bật hộp lần đầu không còn khựng: hộp được dựng và vẽ sẵn ngay khi mở bước Box, trước lúc bấm.
 - **30/12** Từ Studio về Archive: bóng dưới chân son hiện lên cùng lúc son đặt chân xuống, không còn tới sau một nhịp.
 - **30/12** Chữ đầu các trang (Archive, Community, Liptint, Saved...) mỏng lại (500), gần như tên ở Home và chữ trong menu.

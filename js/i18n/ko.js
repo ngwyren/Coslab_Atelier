@@ -46,7 +46,7 @@
       home: 'CosLab', design: '디자인', gallery: '갤러리', myDesigns: '내 디자인', start: '디자인 시작하기',
     },
     footer: {
-      address: "주소: {v}", bizNo: "사업자등록번호: {v}",
+      address: "주소: {v}", bizNo: "사업자번호 {v}",
       studio: '스튜디오',
     },
     surface: {
