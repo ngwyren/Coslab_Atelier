@@ -42,15 +42,18 @@
   const tube = `<svg width="120" height="260"><linearGradient id="fpBlend" x2="0" y2="1">${Array.from({ length: 21 }, (_, i) => `<stop offset="${i / 20}" stop-color="rgb(${80 + i * 8} ${50 + i * 9} ${40 + i * 10})"/>`).join('')}</linearGradient>
     <linearGradient id="fpSheen"><stop stop-color="#fff" stop-opacity="0.2"/><stop offset="0.5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0.2"/></linearGradient>
     <path d="M10 20 Q60 0 110 20 V240 Q60 260 10 240 Z" fill="url(#fpBlend)" stroke="url(#fpSheen)" stroke-width="2"/></svg>`;
+  const bar = () => CL.h('div.blend-bar', { style: { width: '28px', height: '200px', background: blend } });
+  const drop = () => CL.h('div.studio-upload-dropzone', { style: { width: '300px', height: '120px' } });
+  const shadow = () => CL.h('div.box-shadow', { style: { position: 'static', margin: 0, transform: 'translate(20.3px, 0.4px) scale(1.37, 0.51)' } }); // as it lies under a box: not on whole pixels
   const PIECES = [
-    () => CL.h('div.blend-bar', { style: { width: '28px', height: '200px', background: blend } }), // the first: see soon
+    bar,
     board,
     () => CL.h('div', { html: tube }), // a visit that begins at the box has not drawn it
     ...['', '.is-loading'].map((busy) => () => CL.h('div.ex-preview' + busy, { 'data-format': 'png', style: { width: '480px', height: '560px' } }, picture())),
     () => CL.h('div.pp', { style: { width: '300px' } }, CL.h('div.pp-area'), CL.h('input.pp-hue', { type: 'range' })),
-    () => CL.h('div.studio-upload-dropzone', { style: { width: '300px', height: '120px' } }),
+    drop,
     () => CL.h('div', { html: gizmo }),
-    () => CL.h('div.box-shadow', { style: { position: 'static', margin: 0, transform: 'translate(20.3px, 0.4px) scale(1.37, 0.51)' } }), // as it lies under a box: not on whole pixels
+    shadow,
     () => plain({ opacity: 0.5 }, CL.h('div.studio-wall', { style: { opacity: 1 } })), // the 3D view's wall half way
     () => plain({ borderRadius: '22px', overflow: 'hidden', opacity: 0.5, willChange: 'opacity' }, plain({ background: '#ccc', willChange: 'transform' }, 'a')), // a window leaving, its picture in it
     () => CL.h('div.modal', { style: { width: '300px', animation: 'none' } }),
@@ -68,11 +71,13 @@
     return () => back.remove();
   };
 
-  const left = PIECES.slice(); // once in the life of the page
-  const allMet = () => !left.length || document.documentElement.classList.contains('is-lite'); // (or drawn by the processor: nothing to learn)
-  /** The next piece on the page → how to take it away. */
-  const lay = () => {
-    const sheet = CL.h('div', { inert: true, 'aria-hidden': 'true', style: { position: 'fixed', top: '80px', left: '40px', zIndex: 99, opacity: FAINT, pointerEvents: 'none', willChange: 'opacity' } }, left.shift()());
+  const SOON = { color: [bar], box: [drop, shadow] }; // what a likely first press on that step needs
+  const left = new Set(PIECES); // once in the life of the page
+  const allMet = () => !left.size || document.documentElement.classList.contains('is-lite'); // (or drawn by the processor: nothing to learn)
+  /** A piece on the page → how to take it away. */
+  const lay = (piece) => {
+    left.delete(piece);
+    const sheet = CL.h('div', { inert: true, 'aria-hidden': 'true', style: { position: 'fixed', top: '80px', left: '40px', zIndex: 99, opacity: FAINT, pointerEvents: 'none', willChange: 'opacity' } }, piece());
     document.body.append(sheet);
     return () => sheet.remove();
   };
@@ -86,9 +91,9 @@
     if (allMet()) return;
     const meet = async (piece) => { await rest(); return here() && (await show(piece), true); };
     for (const piece of [...also, overPage]) if (!await meet(piece)) return;
-    while (left.length) if (!await meet(lay)) return;
+    while (left.size) if (!await meet(() => lay([...left][0]))) return;
   };
-  /** The colour bar alone, as soon as the page stands still: Gradient is a likely first press, and the rest waits for the 3D view. */
-  CL.studio.firstPaint.soon = async () => { if (!allMet() && left.length === PIECES.length) await show(lay); };
+  /** Those of one step at once (and also: as above), for a press that may come before all are met. */
+  CL.studio.firstPaint.soon = (step, also = []) => Promise.all([...(allMet() ? [] : SOON[step].filter((p) => left.has(p)).map((p) => () => lay(p))), ...also].map(show));
   CL.studio.firstPaint.FAINT = FAINT;
 })(window.CL);

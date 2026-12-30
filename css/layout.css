@@ -216,13 +216,15 @@ a.is-rolled > .roll .roll-ch > span + span, a:focus-visible > .roll .roll-ch > s
 .sc-card.flight-lid.is-under { z-index: 69; }
 .is-raised { z-index: 31 !important; } /* over the veil (flight.js, doors) */
 .flight { position: fixed; z-index: 70; pointer-events: none; transform-origin: 0 0; will-change: transform, opacity; }
-.flight-part, .flight-part > div, .flight-flat, .flight-art, .flight-photo { position: absolute; inset: 0; }
+.flight-part, .flight-part > div, .flight-flat, .flight-art, .flight-photo, .flight-shade { position: absolute; inset: 0; }
+.flight-shade { opacity: 0; will-change: opacity; }
+.flight-shade > div { position: absolute; overflow: hidden; -webkit-mask-image: radial-gradient(closest-side, #000 45%, transparent); mask-image: radial-gradient(closest-side, #000 45%, transparent); }
 .flight-part { overflow: hidden; }
 .flight-part canvas { position: absolute; max-width: none; }
 .flight-flat, .flight-art { transform-origin: 0 0; }
 :is(.flight-flat, .flight-art) > svg { display: block; }
 .flight-photo { will-change: opacity; }
-.flight-photo > img { position: absolute; max-width: none; }
+:is(.flight-photo, .flight-shade > div) > img { position: absolute; max-width: none; }
 .canvas-viewport.is-awaited { opacity: 0; }
 /* a language change redraws the page where it stands (app.js): what rises in on a visit is already in
    place, so the words change without moving. Its time is taken away, not the animation itself: the mark

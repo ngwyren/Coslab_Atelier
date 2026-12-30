@@ -1172,7 +1172,7 @@
           };
           (async () => {
             await rest();
-            if (here()) await CL.studio.firstPaint.soon();
+            if (here()) await CL.studio.firstPaint.soon('color');
             await warmed3D;
             await rest();
             if (!here()) return;
@@ -1456,10 +1456,12 @@
             sampleBox = CL.templates.boxOf(design.templateId)
               ? CL.box.sampleBox(design.templateId).catch((e) => { console.warn(e); return null; }) : Promise.resolve(null);
           }
+          if (onBox() && !design.box) readyBox();
           holdItem();
           if (canvasContainer.classList.contains('is-box') === on) return;
           canvasContainer.style.setProperty('--wide', canvasContainer.clientWidth + 'px');
           if (on) makeBoxStage();
+          if (unfaintBox) unfaintBox();
           void canvasContainer.offsetWidth; // what comes in is there, on its side, before it sets off
           canvasContainer.classList.add('is-passing');
           canvasContainer.classList.toggle('is-by-row', noPanel() || shapesUp); // the lipstick is one of the photos over the stage
@@ -1478,8 +1480,8 @@
         /** Draws the box again; `fade`: the old colours melt into the new ones. Lettering is sized by its letters: with a face that
          *  is not here yet the box stays as it was until it is, a second and a half at most (`now`: it is not waited for). `live`: something is being dragged, more of these come. */
         let boxDraw = 0, boxDrawn = false;
-        function drawBox(fade, { now, live } = {}) {
-          const box = CL.box.of(design), late = CL.box.faces(box).filter((tx) => !faceReady.has(faceKey(tx))), run = ++boxDraw;
+        function drawBox(fade, { now, live, as = design } = {}) {
+          const box = CL.box.of(as), late = CL.box.faces(box).filter((tx) => !faceReady.has(faceKey(tx))), run = ++boxDraw;
           if (late.length) {
             const again = (last) => { if (run === boxDraw && root.isConnected && boxShown()) drawBox(true, { now: last }); };
             Promise.all(late.map(waitFace)).then(() => again(false));
@@ -1488,16 +1490,43 @@
           boxDrawn = true;
           boxStage.set(box, design.model, { href: logoURL, fade, live });
         }
+        /** The switch of a lipstick alone is on show: the box it would bring is made and drawn before it is pressed (its stage, its print, the
+         *  kinds of drawing a browser meets there first), once the step's panel stands still. */
+        let readying = null;
+        const readyBox = () => (readying = readying || (async () => {
+          const calm = async () => { do await new Promise((r) => setTimeout(r, 50)); while (here() && (stageBusy() || moving())); };
+          const here = () => root.isConnected && onBox() && !design.box;
+          await calm();
+          if (!here()) return;
+          makeBoxStage();
+          const as = Object.assign({}, design, { box: await newBox() });
+          await Promise.all(CL.box.faces(CL.box.of(as)).map(waitFace));
+          await calm();
+          if (!here()) return;
+          drawBox(false, { now: true, as });
+          await CL.studio.firstPaint.soon('box', [faintBox]);
+        })().catch((e) => console.warn('[box ahead]', e)).then(() => { readying = null; }));
+        let unfaintBox = null; // faintBox under way: the switch ends it at once (syncBoxStage)
+        /** Its stage as it stands, but not to be seen (CL.studio.firstPaint). */
+        function faintBox() {
+          if (boxShown()) return null;
+          const { style } = boxStage.el, faint = { transition: 'none', visibility: 'visible', translate: 'none', pointerEvents: 'none', opacity: CL.studio.firstPaint.FAINT };
+          Object.assign(style, faint);
+          unfaintBox = () => { unfaintBox = null; for (const k in faint) style[k] = ''; };
+          return () => { if (unfaintBox) unfaintBox(); };
+        }
         /** Keeps the steps on show with the design (undo and redo add and remove the box too): step 05 of a design
          *  with a box is the box's own first step. */
         const sideOf = (box, at) => (box && !design.box ? [false, BOX_AT] : !box && design.box && at === BOX_AT ? [true, 0] : [box, at]);
         const matchSide = () => { [boxSide, activeStepIdx] = sideOf(boxSide, activeStepIdx); };
+        /** The box a lipstick alone gets: the one it had, the Archive's for it, or one in its own colours. */
+        const newBox = async () => { const sample = await sampleBox; return boxOff || sample || CL.box.fromDesign(design); };
         /** The switch at the top of the panel: with a box, or the lipstick alone. */
         async function switchBox(on) {
           if (on) {
-            const sample = await sampleBox;
+            const box = await newBox();
             if (!root.isConnected || design.box) return;
-            design.box = boxOff || sample || CL.box.fromDesign(design);
+            design.box = box;
           } else { boxOff = design.box; delete design.box; }
           pushHistory();
           refreshAll();

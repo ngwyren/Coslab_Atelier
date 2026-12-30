@@ -77,6 +77,10 @@ file nào làm gì nằm ở `architecture.md`.
   nền của chính tấm ảnh (`backdrop`, đọc sẵn lúc mở thẻ) chuyển dần sang màu sân khấu. Vẽ sẵn thanh trên, bảng bên lên đó thì lúc bay thấy khung lồng trong khung.
   Nó đặc, che hẳn những gì nằm dưới, nên không trang nào thấy mờ mờ qua trang khác. Tấm kính của thẻ trượt xuống trước mặt cây son (`lid`) và phải đi hết trước
   khi tấm nền nhúc nhích. Che kín cửa sổ rồi thì trang mới dựng phía sau. Về mà thẻ không còn trong tầm mắt thì phòng chỉ tan đi.
+- **Bóng dưới chân** (`.flight-shade`): lúc về, tấm nền chỉ có màu nền, không có bóng, nên một mảnh sàn quanh chân cắt từ chính tấm ảnh đi cùng cây son và hiện dần
+  lúc nó đáp. Để cho ảnh trong thẻ lo thì bóng tới sau khi son đã đứng yên.
+- **Hộp dựng sẵn** (`readyBox`, `js/pages/editor.js`): mở bước Box của một cây chưa có hộp là vẽ sẵn cái hộp nó sẽ nhận, gồm cả những kiểu vẽ trình duyệt gặp lần đầu
+  (`firstPaint.soon`). Bấm trước khi xong thì nó bỏ dở, không ai thấy.
 - **Một họ đường cong** (`css/tokens.css`): đi từ chỗ này sang chỗ kia trong tầm mắt thì `--ease-move` (đứng yên, đi, đứng yên), mới hiện ra thì `--ease-out`,
   mờ hay đổi màu thì `ease`. Không nảy. Trong JS lấy bằng `CL.curve('move')`. Đừng đặt đường cong riêng cho từng chỗ.
 - **Son và hộp** (`.is-passing`, `css/editor.css`): đi ngang qua nhau, cùng quãng đường (`--wide`) và cùng nhịp. Vật nào còn trong khung thì phải đặc. Có hàng dáng

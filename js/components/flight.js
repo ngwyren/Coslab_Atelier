@@ -43,6 +43,7 @@
   // over: the room is larger than the window by this share of it on each side, so it covers it well before it stands still (cover, ms)
   const ROOM = { in: 200, out: 260, over: 0.04, cover: 350, full: 0.999 }; // full: not quite, or the browser would not draw the page behind it until it is gone
   // How the Archive's pictures are framed (docs/archive-renders.md), and from where they are taken (aimShot, js/render/booth.js)
+  const SHADE = { x: 0.32, y: 0.1 }; // how far about its foot a lipstick's shadow is seen in them, in shares of the picture
   const FILL = 0.585, LIFT = 0.0765, YAW = 0.28, RISE = 0.09, LENS = 2 * Math.tan((13 * Math.PI) / 180);
   const tallest = Math.max(...CL.models.MODELS.map((m) => m.h));
   const app = document.getElementById('app');
@@ -202,12 +203,16 @@
     const s = b.k / photo.at.k, r = photo.rect, px = ox + (r.left - photo.at.x) * s, py = oy + (r.top - photo.at.y) * s, pw = r.width * s, ph = r.height * s;
     const cut = CL.h('div.flight-photo', { style: { clipPath: `url(#${id})` } }, CL.h('img', { src: photo.src, alt: '', decoding: 'sync', style: {
       left: px + 'px', top: py + 'px', width: pw + 'px', height: ph + 'px' } }));
+    // the floor round its foot out of that photo, its shadow on it: it comes home with the lipstick (arrive)
+    const floor = { x: px + (0.5 + photo.shift) * pw - SHADE.x * pw, y: py + (0.5 + FILL / 2 - LIFT - SHADE.y) * ph }, shade = CL.h('div.flight-shade', null, CL.h('div', { style: {
+      left: floor.x + 'px', top: floor.y + 'px', width: 2 * SHADE.x * pw + 'px', height: 2 * SHADE.y * ph + 'px' } }, CL.h('img', { src: photo.src, alt: '', decoding: 'sync', style: {
+      left: px - floor.x + 'px', top: py - floor.y + 'px', width: pw + 'px', height: ph + 'px' } })));
     const el = CL.h('div.flight', { inert: true, 'aria-hidden': 'true', style: size, html:
       `<svg width="0" height="0">${['', 'M-4000 -4000H6000V7000H-4000z'].map((all, i) => `<clipPath id="${id}${i ? '-rest' : ''}"><path clip-rule="evenodd" transform="translate(${px + photo.shift * pw} ${py}) scale(${pw / 1920} ${ph / 2400})" d="${all}${CL.models.getModel(photo.model).seen}"/></clipPath>`).join('')}</svg>` });
     // the drawing in the photo's shape, in two: what lies in that outline, and the little that sticks out of it (its corners)
     const rest = CL.h('div.flight-flat', { style: { clipPath: `url(#${id}-rest)` } }), shaped = CL.h('div.flight-flat', null, CL.h('div.flight-flat', { style: { clipPath: `url(#${id})` } }), rest);
     const [old, now] = [lifted ? [lifted.pic] : [flat, shaped, art], [cut]].map((what) => CL.h('div.flight-part', null, CL.h('div', null, ...what)));
-    el.append(old, now);
+    el.append(shade, old, now);
     document.body.append(el);
     // as wide and as high as the photo shows its container (that may be another one: the shape was changed)
     const own = CL.models.getModel(photo.model), at = seenBox(own), side = Math.min(L.capShell.x, L.baseShell.x), top = L.capShell.y;
@@ -217,7 +222,7 @@
     if (!lifted) for (const part of shaped.children) { const again = flat.cloneNode(true); again.style.transform = swollen; part.append(again); }
     const shapes = lifted ? [[lifted.pic, swollen]] : [[flat, swollen], [art, own === L.model ? asInPhoto(L, b, ox, oy) : swollen]];
     const to = (p) => { const z = p.k / b.k; return `translate(${p.x - ox * z - base.left}px, ${p.y - oy * z - base.top}px) scale(${z})`; };
-    return { el, old, now, cut, flat, shaped, rest, shapes, at: b, to, lettered, spot: (rect, shift) => inPhoto(rect, design.model, shift),
+    return { el, id, shade, old, now, cut, flat, shaped, rest, shapes, at: b, to, lettered, spot: (rect, shift) => inPhoto(rect, design.model, shift),
       ends: [Math.max(here.y + here.h, there.y + there.h) + 2, Math.min(here.y, there.y) - 2], high: base.height }; // ends: just past its foot and its top, in both pictures
   }
   /** Fly to a place. Once more on the way, if it turns out to be another one: what is missing is added to the flight,
@@ -261,6 +266,7 @@
       return;
     }
     t.shaped.remove();
+    t.shade.style.clipPath = `url(#${t.id}-rest)`; // (the photo's own lipstick is not to be seen before that line)
     // it does not look as in the photo: that comes up from the foot behind a line, and what was there ends at that line
     const line = (el, y) => el.animate([{}, { offset: 0.4, easing: 'cubic-bezier(0.45, 0, 0.55, 1)' }, { offset: 0.78 }, {}].map((step, i) => Object.assign({ transform: `translateY(${y(t.ends[i < 2 ? 0 : 1])}px)` }, step)), run);
     line(t.now, (y) => y); line(t.now.firstChild, (y) => -y);
@@ -395,6 +401,8 @@
       if (!mine()) return null;
       if (card) {
         const closed = swing(t, card._stand().frame, true).finished;
+        // the sheet has the backdrop's tone: the shadow comes up while the lipstick sets its foot down. Left to the card's own picture, it came a moment after
+        if (t.el && !whole) t.shade.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 140, easing: 'ease-in-out', fill: 'both' });
         return whole ? Promise.all([closed, (copy = rising(card)).up]) : closed;
       }
       t.bare = true;
