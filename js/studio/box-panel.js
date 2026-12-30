@@ -119,13 +119,13 @@
     const glide = (now) => {
       raf = 0;
       if (!bar.isConnected) return;
-      const k = 1 - Math.exp(-Math.min(50, now - (last || now - 8)) / 45);
+      const dt = Math.min(34, now - (last || now - 16)) / 1000;
       last = now;
       let on = false;
       list.forEach((x) => {
         if (x === held) return;
-        x.at += (x.s.o - x.at) * k;
-        if (Math.abs(x.s.o - x.at) < 0.002) x.at = x.s.o; else on = true;
+        [x.at, x.speed] = CL.spring(x.at, x.speed || 0, x.s.o, 30, dt);
+        if (Math.abs(x.s.o - x.at) < 0.002 && Math.abs(x.speed) < 0.1) { x.at = x.s.o; x.speed = 0; } else on = true;
       });
       show();
       if (on) raf = requestAnimationFrame(glide); else last = 0;

@@ -14,7 +14,7 @@
    the frame). It hides what is under it, so no page is ever seen half through another. Once it covers the window the
    next page is built behind it. The Studio's panel and top bar slide in over that room from the window's edges, and out again before
    the lipstick goes home (doors): whole, never half through. Only what floats over the stage fades.
-   What travels moves as on a spring: off at once, and slower and slower to its place.
+   What travels sets off from rest, soon at its fastest, and slower and slower to its place (--ease-touch).
    A box, or the row of shapes: the same without a lipstick. What stands in the card goes and comes back whole behind a line
    (lid, rising), what stands on the stage grows out of its middle, the row slides (doors).
 
@@ -28,14 +28,8 @@
    CL.flight.landed()                                 a promise while the way into the Studio lasts: it is there; else null
    ========================================================== */
 (function (CL) {
-  /** A spring without an overshoot, as motion.dev makes it from the time it seems to take (visual, s), for { duration, easing }.
-   *  Sampled into linear(), stretched to end exactly there; a browser without that has the nearest curve. */
-  const spring = (visual, ms) => {
-    const w = (2 * Math.PI) / (visual * 1.2), at = (s) => 1 - Math.exp(-w * s) * (1 + w * s), n = Math.round(ms / 16), all = at(ms / 1000);
-    const curve = `linear(${Array.from({ length: n + 1 }, (_, i) => +(at((i / n) * (ms / 1000)) / all).toFixed(4)).join()})`;
-    return { duration: ms, easing: window.CSS && CSS.supports('transition-timing-function', curve) ? curve : 'cubic-bezier(0.22, 0.8, 0.3, 1)' };
-  };
-  const MS = 720, FLY = spring(0.46, MS), SLIDE = spring(0.38, 560);
+  const MS = 760, SLIDE = 560; // the lipstick's way, and the room's
+  const along = (duration) => ({ duration, easing: CL.curve('touch') });
   // WAIT: it stands still for a moment first, while the one under it goes: never two of them side by side. LID: the glass over the
   // card's picture is gone as the sheet sets off, or it stayed behind on it. HOME: from the Studio there is nothing to wait for
   // LINE: where more stands in the picture than the lipstick that flies (a box), all that goes behind a line first, and comes back behind one:
@@ -130,9 +124,9 @@
   /** The room opens out of the card's picture at r, or closes into it (home). */
   function swing(t, r, home) {
     const { el, paper, onto, wide } = t.room, ways = [{ transform: onto(r) }, { transform: wide }], tones = [{ opacity: 1 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }];
-    const run = { duration: SLIDE.duration, delay: home ? 0 : t.wait, fill: 'both' };
+    const run = { duration: SLIDE, delay: home ? 0 : t.wait, fill: 'both' };
     paper.animate(home ? [{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 1 }] : tones, run);
-    return el.animate(home ? ways.reverse() : ways, Object.assign({}, run, SLIDE));
+    return el.animate(home ? ways.reverse() : ways, Object.assign(along(SLIDE), run));
   }
   /** The Studio's panel and top bar slide in over the empty room from the edges they stand at, and out again (open: false), and the row of
    *  shapes from below; what floats over its stage comes up from under a veil in the stage's tone. What stands on the stage (a box), if
@@ -149,7 +143,7 @@
     if (it) it.classList.add('is-raised');
     const runs = [[panel, { transform: aside }, { transform: row ? aside : 'none' }], row && [row, { transform: 'translateY(102%)' }, { transform: 'none' }], it && [it, { scale: 0 }, { scale: 1 }], [bar, { transform: 'translateY(-102%)' }, { transform: 'none' }], [veil, { opacity: ROOM.full }, { opacity: 0 }]].filter(Boolean)
       .map(([el, ...ways]) => el.animate(open ? ways : ways.reverse(), Object.assign({ fill: 'both' }, !open ? { duration: 220, easing: el === veil ? 'ease-out' : 'cubic-bezier(0.4, 0, 0.9, 0.6)' }
-        : el === veil ? { duration: ROOM.out, easing: 'cubic-bezier(0.33, 0, 0.67, 1)' } : SLIDE)));
+        : el === veil ? { duration: ROOM.out, easing: CL.curve('fade') } : along(SLIDE))));
     return Promise.all(runs.map((a) => a.finished)).catch(() => {}).then(() => {
       if (!open) return; // (that page goes)
       runs.forEach((a) => a.cancel());
@@ -246,8 +240,8 @@
     if (was && Math.abs(was.e - now.e) + Math.abs(was.f - now.f) < 0.6 && Math.abs(was.a / now.a - 1) < 0.002) return t.moved;
     t.aim = place;
     const run = first
-      ? t.el.animate([{ transform: t.to(first) }, { transform: t.to(place) }], Object.assign({ delay: t.wait, fill: 'both' }, FLY))
-      : t.el.animate([{ transform: 'matrix(1, 0, 0, 1, 0, 0)' }, { transform: String(was.inverse().multiply(now)) }], { duration: MS / 2, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'both', composite: 'add' });
+      ? t.el.animate([{ transform: t.to(first) }, { transform: t.to(place) }], Object.assign({ delay: t.wait, fill: 'both' }, along(MS)))
+      : t.el.animate([{ transform: 'matrix(1, 0, 0, 1, 0, 0)' }, { transform: String(was.inverse().multiply(now)) }], { duration: MS / 2, easing: CL.curve('move'), fill: 'both', composite: 'add' });
     if (run.persist) run.persist(); // a browser drops a finished animation once another moves the same thing, also when that one only adds to it
     t.moved = Promise.all([t.moved, run.finished]).catch(() => {});
     return t.moved;
@@ -291,10 +285,10 @@
     t.room = emptyRoom();
     app.classList.add('is-behind');
     const shut = doors(false, !t.el);
-    t.covered = shut ? shut.then(() => { t.room.el.style.opacity = ROOM.full; }) : t.room.el.animate([{ opacity: 0 }, { opacity: ROOM.full }], { duration: ROOM.in, delay: 30, easing: 'cubic-bezier(0.33, 0, 0.67, 1)', fill: 'both' }).finished.catch(() => {});
+    t.covered = shut ? shut.then(() => { t.room.el.style.opacity = ROOM.full; }) : t.room.el.animate([{ opacity: 0 }, { opacity: ROOM.full }], { duration: ROOM.in, delay: 30, easing: CL.curve('fade'), fill: 'both' }).finished.catch(() => {});
     return t.covered;
   }
-  const fade = (el, ms) => el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: ms, easing: 'cubic-bezier(0.33, 0, 0.67, 1)', fill: 'forwards' }).finished.catch(() => {}).then(() => el.remove());
+  const fade = (el, ms) => el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: ms, easing: CL.curve('fade'), fill: 'forwards' }).finished.catch(() => {}).then(() => el.remove());
   function clear(ms) {
     const t = trip;
     if (!t) return;

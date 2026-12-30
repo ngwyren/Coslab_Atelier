@@ -1358,7 +1358,7 @@
       { transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}, ${a.height / b.height})`, opacity: 0 },
       { opacity: 1, offset: 0.35 },
       { transform: 'none', opacity: 1 },
-    ], { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' });
+    ], { duration: 420, easing: CL.curve('out'), fill: 'backwards' });
   }
   /** Leave the dialog: a running or finished render goes on in the corner. */
   function toDock() {
@@ -1387,7 +1387,7 @@
      quality changes. No will-change, so the picture is drawn sharp at every size. ---- */
   const ZOOM_MAX = 6, ZOOM_STEP = 1.5;
   function zoomable(stage, pics, onKeys) {
-    let z = 1, x = 0, y = 0, goal = null, raf = 0;
+    let z = 1, x = 0, y = 0, goal = null, raf = 0, stamp = 0, speed = [0, 0, 0]; // of z (in ratios), x and y, a second
     const lvl = CL.h('button.hq-zoom-level', { type: 'button', title: t('ui.zoomReset'), 'aria-label': t('ui.zoomReset'), onclick: () => to(1, 0, 0) });
     const outB = CL.h('button.icon-btn.sm', { type: 'button', title: t('ui.zoomOut'), 'aria-label': t('ui.zoomOut'), html: CL.icon('zoomOut'), onclick: () => by(1 / ZOOM_STEP) });
     const inB = CL.h('button.icon-btn.sm', { type: 'button', title: t('ui.zoomIn'), 'aria-label': t('ui.zoomIn'), html: CL.icon('zoomIn'), onclick: () => by(ZOOM_STEP) });
@@ -1428,12 +1428,22 @@
       inB.setAttribute('aria-disabled', String(g >= ZOOM_MAX - 0.001));
       stage.classList.toggle('is-zoomed', g > 1.001);
     };
-    const frame = () => {
+    const frame = (ts) => {
       raf = 0;
       if (!goal) return;
-      const k = 0.25, lz = Math.log(z) + (Math.log(goal[0]) - Math.log(z)) * k;
-      z = Math.exp(lz); x += (goal[1] - x) * k; y += (goal[2] - y) * k;
-      if (Math.abs(z - goal[0]) < 0.001 && Math.abs(x - goal[1]) < 0.3 && Math.abs(y - goal[2]) < 0.3) { [z, x, y] = goal; goal = null; }
+      const dt = stamp ? Math.min(0.034, (ts - stamp) / 1000) : 1 / 60, ends = [Math.log(goal[0]), goal[1], goal[2]];
+      stamp = ts;
+      const step = (from, i) => { const [to, v] = CL.spring(from, speed[i], ends[i], 28, dt); speed[i] = v; return to; };
+      const was = z - goal[0];
+      z = Math.exp(step(Math.log(z), 0));
+      // while it grows, x and y have as far left to go as z has: the point under the pointer stays put
+      [x, y] = [x, y].map((from, i) => {
+        if (Math.abs(was) < 0.002) return step(from, i + 1);
+        const to = ends[i + 1] + ((from - ends[i + 1]) * (z - goal[0])) / was;
+        speed[i + 1] = (to - from) / dt;
+        return to;
+      });
+      if (Math.abs(z - goal[0]) < 0.001 && Math.abs(speed[0]) < 0.1 && Math.abs(x - goal[1]) < 0.3 && Math.abs(y - goal[2]) < 0.3) { [z, x, y] = goal; goal = null; }
       apply();
       if (goal) raf = requestAnimationFrame(frame);
     };
@@ -1441,7 +1451,7 @@
       goal = clamp(Math.max(1, Math.min(ZOOM_MAX, nz)), nx, ny);
       if (now || matchMedia('(prefers-reduced-motion: reduce)').matches) { [z, x, y] = goal; goal = null; apply(); return; }
       apply();
-      if (!raf) raf = requestAnimationFrame(frame);
+      if (!raf) { stamp = 0; speed = [0, 0, 0]; raf = requestAnimationFrame(frame); }
     };
     // zoom by a ratio about a point of the stage (from its centre), so that point stays put
     const by = (f, px = 0, py = 0) => {

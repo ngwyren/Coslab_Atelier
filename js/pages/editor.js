@@ -698,7 +698,9 @@
         // buttons' CSS transition started over on each click. zoomLevel / panX / panY are what is on
         // screen, zoomGoal where they are heading.
         let zoomGoal = null, zoomRaf = 0, zoomTs = 0;
-        const ZOOM_EASE = 0.25; // share of the way left covered per 60 Hz frame: 90% there in 0.13 s
+        // per second (CL.spring): the wheel and a pinch, close behind the hand; a press on + or -, a key, the reset
+        const ZOOM_PACE = 32, STEP_PACE = 20;
+        let zoomSpeed = 0, panSpeed = 0; // of the glide under way: in ratios and in px, a second
         // dragging the canvas follows the pointer exactly; a flick carries on and slows down
         // (THROW_MS of the release speed, eased at THROW_EASE, which starts at about that speed)
         const THROW_EASE = 0.1, THROW_MS = 140;
@@ -776,38 +778,48 @@
 
         function zoomFrame(ts) {
           const g = zoomGoal;
-          const dt = zoomTs ? CL.clamp((ts - zoomTs) / 16.667, 0, 4) : 1;
+          const dt = zoomTs ? CL.clamp((ts - zoomTs) / 1000, 0, 0.034) : 1 / 60; // a late frame slows it, it never jumps
           zoomTs = ts;
-          const k = 1 - Math.pow(1 - g.k, dt);
           const z0 = zoomLevel;
-          // the zoom eases by ratios (as the eye reads a zoom); the pan keeps step with it, so the
-          // point under the pointer stays where it is
-          zoomLevel = Math.exp(Math.log(z0) + Math.log(g.z / z0) * k);
-          const s = Math.abs(g.z - z0) > 1e-6 ? (zoomLevel - z0) / (g.z - z0) : k;
+          let s; // the share of the way left it goes now
+          if (g.thrown) s = 1 - Math.pow(1 - THROW_EASE, dt * 60);
+          else if (Math.abs(g.z - z0) > 1e-6) {
+            // the zoom eases by ratios (as the eye reads a zoom); the pan keeps step with it, so the
+            // point under the pointer stays where it is
+            const [to, v] = CL.spring(Math.log(z0), zoomSpeed, Math.log(g.z), g.pace, dt);
+            zoomLevel = Math.exp(to); zoomSpeed = v;
+            s = CL.clamp((zoomLevel - z0) / (g.z - z0), -1, 2);
+          } else {
+            const way = Math.hypot(g.x - panX, g.y - panY), [left, v] = CL.spring(way, panSpeed, 0, g.pace, dt);
+            zoomSpeed = 0; panSpeed = v;
+            s = way ? 1 - left / way : 1;
+          }
+          if (g.thrown) zoomLevel = Math.exp(Math.log(z0) + Math.log(g.z / z0) * s);
           panX += (g.x - panX) * s;
           panY += (g.y - panY) * s;
-          if (Math.abs(Math.log(g.z / zoomLevel)) < 0.002 && Math.abs(g.x - panX) < 0.5 && Math.abs(g.y - panY) < 0.5) {
+          if (Math.abs(Math.log(g.z / zoomLevel)) < 0.002 && Math.abs(zoomSpeed) < 0.2 && Math.abs(g.x - panX) < 0.5 && Math.abs(g.y - panY) < 0.5) {
             zoomLevel = g.z; panX = g.x; panY = g.y;
-            zoomGoal = null; zoomRaf = 0;
+            zoomGoal = null; zoomRaf = zoomSpeed = panSpeed = 0;
           } else zoomRaf = requestAnimationFrame(zoomFrame);
           applyCanvasTransform();
         }
 
-        function glideTo(z, x, y, ease = ZOOM_EASE) {
+        /** pace: how it goes there (above); thrown: at the speed the hand let go with. */
+        function glideTo(z, x, y, { pace = STEP_PACE, thrown = false } = {}) {
           if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
             stopZoomGlide();
             zoomLevel = z; panX = x; panY = y;
             applyCanvasTransform();
             return;
           }
-          zoomGoal = { z, x, y, k: ease };
-          if (!zoomRaf) { zoomTs = 0; zoomRaf = requestAnimationFrame(zoomFrame); }
+          zoomGoal = { z, x, y, pace, thrown };
+          if (!zoomRaf) { zoomTs = zoomSpeed = panSpeed = 0; zoomRaf = requestAnimationFrame(zoomFrame); }
         }
 
         /** Stops a glide where it is (dragging the canvas takes over). */
         function stopZoomGlide() {
           if (zoomRaf) cancelAnimationFrame(zoomRaf);
-          zoomRaf = 0; zoomGoal = null;
+          zoomRaf = zoomSpeed = panSpeed = 0; zoomGoal = null;
         }
 
         function setZoom(nextVal, opts = {}) {
@@ -837,7 +849,7 @@
             y = CL.clamp(y, -maxPan, maxPan);
           }
 
-          glideTo(z, x, y);
+          glideTo(z, x, y, opts);
         }
 
         /** Zooms by a factor from where the zoom is heading. */
@@ -857,7 +869,7 @@
           e.preventDefault();
           const sensitivity = e.ctrlKey ? 0.012 : 0.0024;
           const clampedDelta = CL.clamp(e.deltaY, -140, 140);
-          zoomBy(Math.exp(-clampedDelta * sensitivity), { clientX: e.clientX, clientY: e.clientY });
+          zoomBy(Math.exp(-clampedDelta * sensitivity), { clientX: e.clientX, clientY: e.clientY, pace: ZOOM_PACE });
         }, { passive: false });
 
         // Drag Background / Middle Click / Space+Drag to Pan Canvas
@@ -902,7 +914,7 @@
             if (ev.type === 'pointerup' && ev.timeStamp - last.t < 80 && Math.hypot(vx, vy) > 0.05 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
               const maxPan = 440 * Math.max(1, zoomLevel);
               const fling = (v) => CL.clamp(v * THROW_MS, -360, 360);
-              glideTo(zoomGoal ? zoomGoal.z : zoomLevel, CL.clamp(toX + fling(vx), -maxPan, maxPan), CL.clamp(toY + fling(vy), -maxPan, maxPan), THROW_EASE);
+              glideTo(zoomGoal ? zoomGoal.z : zoomLevel, CL.clamp(toX + fling(vx), -maxPan, maxPan), CL.clamp(toY + fling(vy), -maxPan, maxPan), { thrown: true });
             }
           };
 
@@ -1281,7 +1293,7 @@
             CL.h('span.fg-prefix', { text: '∠↔' })); // (signs from a face of their own)
           stepBody.parentNode.append(sheet);
           place();
-          const comes = list.animate && list.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+          const comes = list.animate && list.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: CL.curve('out') });
           return () => { if (comes) comes.cancel(); sheet.remove(); };
         }
         (CL.shown || Promise.resolve()).then(warm3D);
@@ -1509,10 +1521,12 @@
         const holdItem = () => { if (boxStage) boxStage.hold(stepId() === BOX_ITEM.text && design.box ? wordOn() : stepId() === BOX_ITEM.logo ? 'logo' : null); };
         /** The wall behind the two is one: up behind the standing box as behind the lipstick in 3D. */
         const syncBoxWall = () => canvasContainer.classList.toggle('is-box-3d', boxShown() && boxView === '3d');
-        let passing = 0;
-        /** The lipstick makes room for the box, or comes back: they pass side by side (.is-passing). */
+        let passing = 0, opened = false;
+        /** The lipstick makes room for the box, or comes back: they pass side by side (.is-passing). Not as the page opens: on the
+         *  box, no lipstick was there to go. */
         function syncBoxStage() {
-          const on = boxShown();
+          const on = boxShown(), pass = opened;
+          opened = true;
           if (onBox() && !design.box && (!sampleBox || sampleOf !== design.templateId)) { // (a colour pairing is another one)
             // asked for ahead, so the switch does not wait for it
             sampleOf = design.templateId;
@@ -1526,8 +1540,8 @@
           if (on) makeBoxStage();
           if (unfaintBox) unfaintBox();
           void canvasContainer.offsetWidth; // what comes in is there, on its side, before it sets off
-          canvasContainer.classList.add('is-passing');
-          canvasContainer.classList.toggle('is-by-row', noPanel() || shapesUp); // the lipstick is one of the photos over the stage
+          canvasContainer.classList.toggle('is-passing', pass);
+          canvasContainer.classList.toggle('is-by-row', pass && (noPanel() || shapesUp)); // the lipstick is one of the photos over the stage
           clearTimeout(passing);
           passing = setTimeout(() => canvasContainer.classList.remove('is-passing', 'is-by-row'), 520);
           canvasContainer.classList.toggle('is-box', on);
@@ -2922,7 +2936,7 @@
         // mirrored places. blendSnap() notes what stands there now (as it shows, also in the middle
         // of an earlier swap); blendPlay() runs once the panel shows the new blend and says whether
         // the colours had changed places.
-        const SWAP_MS = 460, SWAP_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)'; // the curve of the tube's own fade
+        const SWAP_MS = 520, FADE_MS = 460; // the bar's blend fades as the tube's own does
         let swapMoves = [];
         // the swap icon flips half a turn each press and stays there (drawn anew, it keeps the side it shows)
         let swapFlips = 0;
@@ -2957,7 +2971,7 @@
           swapMoves.forEach((a) => a.cancel()); // measured below at rest; the new moves start where the old ones were
           swapMoves = [];
           if (!el.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return swapped;
-          const run = (node, frames) => { swapMoves.push(node.animate(frames, { duration: SWAP_MS, easing: SWAP_EASE })); };
+          const run = (node, frames) => { swapMoves.push(node.animate(frames, { duration: SWAP_MS, easing: CL.curve('move') })); };
           const px = (v) => CL.round(v, 2);
 
           const bar = el.querySelector('.blend-bar');
@@ -2968,7 +2982,7 @@
             const ghost = CL.h('i.blend-ghost', { 'aria-hidden': 'true' });
             ghost.style.background = was.bg;
             bar.prepend(ghost);
-            ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SWAP_MS, easing: SWAP_EASE, fill: 'forwards' }).onfinish = () => ghost.remove();
+            ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }).onfinish = () => ghost.remove();
           }
           [...el.querySelectorAll('.blend-handle, .blend-mid')].forEach((k, n) => {
             const dy = was.knobs[n] ? was.knobs[n].top - k.getBoundingClientRect().top : 0;
@@ -3003,7 +3017,7 @@
          *  transform and opacity move. `wait`: ms before the first (the row of photos is still fading off it). */
         function panelIn(wait) {
           if (matchMedia('(prefers-reduced-motion: reduce)').matches || !stepBody.animate) return false;
-          const ease = 'cubic-bezier(0.22, 1, 0.36, 1)', rows = [...stepBody.querySelectorAll('.fg-section > *')];
+          const ease = CL.curve('out'), rows = [...stepBody.querySelectorAll('.fg-section > *')];
           // a board's colours further down than the panel shows are simply there: each motion more holds a phone up
           const foot = stepBody.getBoundingClientRect().bottom - 8, seen = rows.map((row) => (row.classList.contains('board') ? [...row.children].filter((el) => el.getBoundingClientRect().top < foot) : []));
           let n = 0;
@@ -3207,12 +3221,12 @@
               const from = knobs[k].get(), to = knobs[k].home;
               if (Math.abs(from - to) < 0.005) return;
               if (matchMedia('(prefers-reduced-motion: reduce)').matches) { settleKnobs(k); set(k, to); commit(); return; }
-              const run = ++runs[k], t0 = performance.now(), DUR = 380;
+              const run = ++runs[k], t0 = performance.now(), DUR = 420;
               pending[k] = to;
               const step = (now) => {
                 if (run !== runs[k] || !bar.isConnected) return;
-                const x = Math.min((now - t0) / DUR, 1), e = 1 - Math.pow(1 - x, 3); // ease out
-                knobs[k].put(from + (to - from) * e);
+                const x = Math.min((now - t0) / DUR, 1);
+                knobs[k].put(from + (to - from) * CL.ease(x));
                 paint(); render2DCanvas();
                 if (x < 1) { requestAnimationFrame(step); return; }
                 knobs[k].put(to);
@@ -3388,7 +3402,7 @@
             // the next half turn on from here that lands on the side the icon now keeps
             let to = Math.floor(at + 1e-6) + 1;
             if (to % 2 !== swapFlips) to += 1;
-            turning = ico.animate([{ transform: flipAt(at) }, { transform: flipAt(to) }], { duration: SWAP_MS, easing: SWAP_EASE });
+            turning = ico.animate([{ transform: flipAt(at) }, { transform: flipAt(to) }], { duration: SWAP_MS, easing: CL.curve('move') });
             turning._a = at; turning._b = to;
           };
           // 4. Pantone palette (grouped); a chip sets the whole colour, or the active slot of a gradient

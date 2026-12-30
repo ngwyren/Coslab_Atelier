@@ -8,7 +8,13 @@
   CL.clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   /** Smooth 0 to 1 while t goes from a to b: starts and stops gently (the 2D / 3D switch, the folding box). */
   CL.ease = (t, a = 0, b = 1) => { const x = CL.clamp((t - a) / (b - a), 0, 1); return x * x * x * (x * (6 * x - 15) + 10); };
-  /** A curve of css/tokens.css for element.animate: 'move' (from one place on the screen to another), 'out' (coming in). */
+  /** One step (dt seconds) of a spring that never swings past its end: it stands at x with the speed v (a second) → [x, v]. It sets off
+   *  from rest, goes on at the speed it has when its end is moved on the way, and comes to rest. pace: there in about 5 / pace s. */
+  CL.spring = (x, v, home, pace, dt) => {
+    const d = x - home, c = v + pace * d, e = Math.exp(-pace * dt);
+    return [home + (d + c * dt) * e, (v - c * pace * dt) * e];
+  };
+  /** A curve of css/tokens.css for element.animate: 'move' (from one place on the screen to another), 'touch' (sooner away), 'out' (coming in). */
   CL.curve = (name) => getComputedStyle(document.documentElement).getPropertyValue('--ease-' + name).trim() || 'ease';
   CL.round = (v, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
   /** Fades an element from one opacity to another by hand, on the layer of the page it is drawn on. As an animation the browser

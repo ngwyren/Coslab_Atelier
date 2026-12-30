@@ -2,6 +2,13 @@
 
 Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa: `git log`. Vì sao làm như vậy: `notes.md`.
 
+## 30/12: đường cong Flow ở mọi cử chỉ, Home đổi son mỗi lần mở
+
+- **30/12** Rê, bấm, thu phóng, xoay 3D, xoay hộp, kéo dải màu và cú bay từ thẻ vào Studio đều cất bước từ đứng yên rồi êm dần (đường cong lấy số từ Flow). Không còn chỗ nào nảy.
+- **30/12** Home hiện sáu cây ngẫu nhiên, mỗi lần mở hay tải lại là sáu cây khác. Bấm Back hoặc đổi ngôn ngữ thì vẫn là sáu cây đó.
+- **30/12** Thanh trên: cụm bên phải rộng hơn, đều hơn, chữ và mặt trăng cùng cỡ, cùng màu, cùng hàng với tên trang.
+- **30/12** Mở thẻ hộp giấy: cây son không còn lướt mờ qua mép trái.
+
 ## 30/12: đi thử như khách mới, sửa chỗ khó dùng
 
 - **30/12** Điện thoại cầm ngang: khung son và bảng chỉnh nằm cạnh nhau, son cao hết khung, không nút nào đè lên son. Hộp Export, Render và thẻ Lưu cũng vừa màn hình.

@@ -86,7 +86,7 @@
   // The 3D view and the export, for the Studio and for the pictures and files the other pages make
   const MAKER = [
     'js/render/parsers.js?v=2',
-    'js/render/preview3d.js?v=133',
+    'js/render/preview3d.js?v=134',
     'js/render/print-guide.js?v=5',
     'js/render/exporter.js?v=36',
   ];
@@ -112,18 +112,18 @@
     'js/render/light.js?v=1',
     'js/render/box.js?v=27',
     'js/render/booth.js?v=5',
-    'js/render/hq-render.js?v=193',
+    'js/render/hq-render.js?v=195',
     'js/render/logo-vector.js?v=4',
-    'js/components/pantone-picker.js?v=30',
+    'js/components/pantone-picker.js?v=31',
     'js/studio/fields.js?v=3',
     'js/studio/leave-dialog.js?v=10',
     'js/studio/tour.js?v=4',
     'js/studio/fit.js?v=8',
     FIRST_PAINT,
     'js/studio/shape-photos.js?v=17',
-    'js/studio/box-stage.js?v=26',
-    'js/studio/box-panel.js?v=23',
-    'js/pages/editor.js?v=248',
+    'js/studio/box-stage.js?v=27',
+    'js/studio/box-panel.js?v=24',
+    'js/pages/editor.js?v=249',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
@@ -217,7 +217,7 @@
     });
     if (from) {
       vt.ready.then(() => root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] },
-        { duration: 560, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'both', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+        { duration: 640, easing: CL.curve('move'), fill: 'both', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
     }
     // a quick second change cuts the first blend short: that is fine, not an error
     [vt.ready, vt.finished, vt.updateCallbackDone].forEach((p) => p.catch(() => {}));

@@ -96,7 +96,9 @@ file nào làm gì nằm ở `architecture.md`.
 - **Hộp dựng sẵn** (`readyBox`, `js/pages/editor.js`): mở bước Box của một cây chưa có hộp là vẽ sẵn cái hộp nó sẽ nhận, gồm cả những kiểu vẽ trình duyệt gặp lần đầu
   (`firstPaint.soon`). Bấm trước khi xong thì nó bỏ dở, không ai thấy.
 - **Một họ đường cong** (`css/tokens.css`): đi từ chỗ này sang chỗ kia trong tầm mắt thì `--ease-move` (đứng yên, đi, đứng yên), mới hiện ra thì `--ease-out`,
-  mờ hay đổi màu thì `ease`. Không nảy. Trong JS lấy bằng `CL.curve('move')`. Đừng đặt đường cong riêng cho từng chỗ.
+  rê, bấm và son bay từ thẻ thì `--ease-touch` (cũng từ đứng yên, đi sớm hơn), lớp phủ mờ đi thì `--ease-fade`, đổi màu thì `ease`. Không nảy. Trong JS lấy bằng
+  `CL.curve('move')`. Thứ đi theo tay (thu phóng, xoay 3D, xoay hộp, dải màu) thì dùng `CL.spring` (`js/core/utils.js`): nó giữ tốc độ khi đích đổi giữa chừng và không
+  vượt quá đích. Đừng đặt đường cong riêng cho từng chỗ.
 - **Son và hộp** (`.is-passing`, `css/editor.css`): đi ngang qua nhau, cùng quãng đường (`--wide`) và cùng nhịp. Vật nào còn trong khung thì phải đặc. Có hàng dáng
   thì cả tờ giấy của hàng trượt (`rowCome`, `rowGo`), và chỉ hàng đang mở được trượt (`.is-going`), hàng kia mà trượt cùng thì che mất.
 - **Lò xo** (`spring`): công thức của motion.dev, không nảy, lấy mẫu thành `linear()`; không thêm thư viện. Son 0,46 giây, tấm nền và cửa 0,38 giây (thời gian mắt thấy).

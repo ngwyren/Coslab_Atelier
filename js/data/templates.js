@@ -434,6 +434,15 @@
    *  boxed: only the designs with a paper box. */
   const mixedSamples = (seed, boxed) => mixed(boxed ? BOXED : SHOWN, seed).map((x) => [x.templateId, x.model]);
 
+  const seeds = new Map(); // history entry -> the mix shown there
+  /** The mix of this visit to a page: a new one each time it is opened, the same one when it is come back to (Back), so what was seen
+   *  or scrolled to is still there → { seed, back }. */
+  const visit = () => {
+    const entry = history.state && history.state.id, back = seeds.has(entry), seed = seeds.get(entry) || (Math.random() * 2 ** 31) | 0 || 1;
+    if (entry) seeds.set(entry, seed);
+    return { seed, back };
+  };
+
   /** The Archive's order: mixed, not in the order the designs were made (all the cute-logo ones came
    *  last), and a new mix each time the Archive is opened (js/pages/gallery.js picks the seed). A card
    *  next to another, or one to four places on (the card under it on a phone's two columns, a
@@ -474,6 +483,7 @@
     TEMPLATES,
     SAMPLES,
     mixedSamples,
+    visit,
     createDesign,
     /** The picture of an Archive design (id-box: its paper box, id-set: both): 960 x 1200. */
     photo: (id) => `assets/archive/${id}.webp?v=47`,

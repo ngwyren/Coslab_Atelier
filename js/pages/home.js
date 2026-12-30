@@ -5,7 +5,6 @@
    ========================================================== */
 (function (CL) {
   CL.pages = CL.pages || {};
-  const PICKS = ['pastel-prism', 'crimson-no7', 'melon-water', 'cute-bloom', 'sunset-soda', 'neon-orchid'];
 
   CL.pages.home = {
     titleKey: 'nav.home',
@@ -22,10 +21,9 @@
       const back = !!container.closest('.is-carried'); // the Studio's lipstick is on its way to its card here: they all stand there already
       const rise = (el) => { if (eye) { el.classList.add('sc-rise'); eye.observe(el); } return el; };
 
-      const shapeOf = new Map(CL.templates.SAMPLES); // the container each is pictured in
       /** One of the lipsticks: a press takes it into the Studio (js/components/flight.js), as Customize in the Archive does. */
-      const pick = (id) => {
-        const design = CL.templates.createDesign(id, shapeOf.get(id)), name = t('templates.' + id);
+      const pick = ([id, model]) => {
+        const design = CL.templates.createDesign(id, model), name = t('templates.' + id);
         design.name = `${name} (${CL.models.getModel(design.model).name})`;
         const img = CL.h('img', { src: CL.templates.photo(id), alt: '', decoding: 'async' });
         const card = CL.h('a.sc-card', { href: '#/editor', 'data-key': 'home:' + id, onauxclick: (e) => { if (e.button === 1) CL.store.saveDraft(design); }, onclick: (e) => {
@@ -76,7 +74,7 @@
             CL.h('p', null, words('span', 'what'), words('span', 'how')),
             CL.h('a.lp-start', { href: '#/design', 'aria-label': t('nav.start'), onclick: (e) => { if (!(e.ctrlKey || e.metaKey || e.shiftKey)) e.currentTarget.classList.add('is-on'); } },
               CL.h('span', { 'aria-hidden': 'true' }, CL.h('span', { text: t('nav.start') }), CL.h('span', { text: t('nav.start') }))))),
-        CL.h('section.container', null, CL.h('div.gallery-grid.is-wide.lp-picks', null, ...PICKS.map(pick))),
+        CL.h('section.container', null, CL.h('div.gallery-grid.is-wide.lp-picks', null, ...CL.templates.mixedSamples(CL.templates.visit().seed).slice(0, 6).map(pick))), // six others each time
         CL.h('section.container.lp-words', null,
           rise(words('p', 'about')),
           CL.h('dl', null, ...['design', 'box'].map((k) => rise(CL.h('div', null, words('dt', k), words('dd', k + 'Text'))))))));

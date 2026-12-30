@@ -460,6 +460,7 @@
       this.rotX = 0.08;
       this.targetRotY = -0.35;
       this.targetRotX = 0.08;
+      this._speed = {}; // of each of these, a second
       this.stood = 1; // 0: exactly over the 2D drawing, 1: the free 3D view (turnTo)
       this.shotK = 0; // 0: the free view … 1: as its product photo shows it (shotAt)
       this.shade = 1; // how much of its shadow shows: none in its photo, nor on most of the way there (editor.js onStage)
@@ -669,17 +670,16 @@
       // easing the same on 120/144 Hz screens. Capped so a resumed tab does not jump.
       const dt = this._lastTs == null || !(ts > this._lastTs) ? 1 : Math.min((ts - this._lastTs) / 16.667, 4);
       this._lastTs = ts;
-      const f = (k) => 1 - Math.pow(1 - k, dt);
       const still = this._reduceMQ && this._reduceMQ.matches;
       const idle = this.opts.idleSpin && !still && (this.stood === 1 || this._turn) && performance.now() - this._touchAt > this.opts.idleSpin;
       if (idle) this.targetRotY += 0.0075 * dt; // one turn in about 14 s (the Studio)
 
-      // Smooth PS5 inertia damping
-      this.rotY += (this.targetRotY - this.rotY) * f(0.085);
-      this.rotX += (this.targetRotX - this.rotX) * f(0.085);
-      this.dist += (this.targetDist - this.dist) * f(0.1);
-
-      this.pan.lerp(this.targetPan, f(0.25));
+      // it follows the hand with some weight, sets off softly and comes to rest (put there at once, it stands)
+      const go = (key, at, to, pace) => { const [x, v] = at === to ? [to, 0] : CL.spring(at, this._speed[key] || 0, to, pace, dt / 60); this._speed[key] = v; return x; };
+      this.rotY = go('rotY', this.rotY, this.targetRotY, 11.5);
+      this.rotX = go('rotX', this.rotX, this.targetRotX, 11.5);
+      this.dist = go('dist', this.dist, this.targetDist, 13);
+      for (const n of ['x', 'y', 'z']) this.pan[n] = go(n, this.pan[n], this.targetPan[n], 30);
       const turning = this._turn, freeing = this._free;
       if (freeing) { // out of its photo's pose (shotFree), in a third of a second
         this.shotK = Math.max(0, this.shotK - dt / 22);

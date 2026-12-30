@@ -234,11 +234,6 @@
       return left;
     }
 
-    // comes home without swinging past it, starting at the speed it has
-    const spring = (x, v, home, pace, dt) => {
-      const d = x - home, c = v + pace * d, e = Math.exp(-pace * dt);
-      return [home + (d + c * dt) * e, (v - c * pace * dt) * e];
-    };
     function frame(ts) {
       raf = 0;
       if (!on && !carry) return;
@@ -250,15 +245,15 @@
         if (!on || beside() || (shut.since && ts - shut.since > wait)) shut = null;
       }
       const wide = on && !shut ? 1 : 0;
-      if (!drag) [pos, vel] = spring(pos, vel, goal, PACE, dt);
-      [fan, fanVel] = spring(fan, fanVel, wide, OPEN, dt);
+      if (!drag) [pos, vel] = CL.spring(pos, vel, goal, PACE, dt);
+      [fan, fanVel] = CL.spring(fan, fanVel, wide, OPEN, dt);
       const home = !drag && Math.abs(pos - goal) < 0.0006 && Math.abs(vel) < 0.004, open = Math.abs(wide - fan) < 0.001;
       if (home) { pos = goal; vel = 0; }
       if (open) { fan = wide; fanVel = 0; }
       let there = true;
       if (carry) {
         const c = carry, fresh = cards[c.i].fresh;
-        [c.z, c.vel] = spring(c.z, c.vel, c.to, CARRY + FIRM * (c.age += dt), dt);
+        [c.z, c.vel] = CL.spring(c.z, c.vel, c.to, CARRY + FIRM * (c.age += dt), dt);
         there = Math.abs(c.z - c.to) < 0.0012;
         if (there) { c.z = c.to; c.vel = 0; }
         // the stage's lipstick gives way to the photo, once there is one and it stands as the photo shows it; if

@@ -99,7 +99,7 @@
         // every bookmark and every box of saved colours on screen follows (the listener below)
         window.dispatchEvent(new CustomEvent('cl:saved-colours', { detail: { code: p.code, saved: !was } }));
         if (!was && btn.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          btn.firstElementChild.animate([{ transform: 'scale(0.6)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' });
+          btn.firstElementChild.animate([{ transform: 'scale(0.6)' }, { transform: 'scale(1)' }], { duration: 360, easing: CL.curve('out') });
         }
       },
     });
@@ -324,7 +324,7 @@
       chip.title = t('ui.pasteColour', { code: CL.pantone.label(offered) });
       chip.setAttribute('aria-label', chip.title);
       chip.replaceChildren(CL.h('i', { style: { background: offered.screen } }), CL.h('span', { html: CL.icon('paste') }));
-      if (chip.isConnected && chip.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) chip.animate([{ opacity: 0, transform: 'scale(0.8)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' });
+      if (chip.isConnected && chip.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) chip.animate([{ opacity: 0, transform: 'scale(0.8)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: CL.curve('out') });
     };
     chip._sync();
     // keeps focus in the field: a blur would apply the typed code and rebuild the panel before the click

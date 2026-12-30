@@ -74,13 +74,13 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --header-h: calc(68px + var(--safe-top));
 
-  /* Motion: one family of curves. What is on the screen and goes to another place there starts and ends at rest (move; in
-     js/ CL.curve('move')); what comes in is quick at once and settles (out), as is what answers the pointer (framer) */
+  /* Motion: one family of curves (in js/: CL.curve('move')). What stands on the screen sets off from rest and comes to rest: on its
+     way to another place there (move), or answering a finger or the pointer (touch: away sooner). What comes in is quick at once
+     and settles (out). Fades and colours: ease, or fade where one look gives way to another. What follows a hand: CL.spring */
   --ease-move: cubic-bezier(0.5, 0, 0.1, 1);
+  --ease-touch: cubic-bezier(0.33, 0.02, 0.11, 1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-framer: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease: var(--ease-framer);
-  --ease-ps5: var(--ease-framer);
+  --ease-fade: cubic-bezier(0.33, 0, 0.67, 1);
   --dur-slide: 0.4s;
   --dur-exit: 0.2s;
   --dur-fast: 0.22s;

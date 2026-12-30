@@ -72,7 +72,7 @@
   font-size: 13.5px;
   font-weight: 600;
   color: var(--on-second);
-  transition: background-color 0.2s var(--ease-framer), opacity 0.12s ease;
+  transition: background-color 0.2s ease, opacity 0.12s ease;
 }
 @media (hover: hover) { .studio-back-link:hover { background: var(--second-deep); } }
 .studio-back-link svg {
@@ -151,7 +151,7 @@
   place-items: center;
   background: rgba(0, 0, 0, 0.06);
   color: var(--fg-text-2);
-  transition: color 0.2s var(--ease-framer), background-color 0.2s var(--ease-framer);
+  transition: color 0.2s ease, background-color 0.2s ease;
 }
 /* finished step: a full circle with a drawn, centred tick (::before below) */
 .studio-step-pill.is-done .step-num {
@@ -256,7 +256,7 @@
 #canvasSvgHolder.is-zooming { will-change: transform; }
 /* a design opened with lettering: the letters wait unseen for their own face, then fade in (editor.js) */
 #canvasSvgHolder.faces-pending [data-layer] { opacity: 0; }
-#canvasSvgHolder.faces-in [data-layer] { transition: opacity 0.26s cubic-bezier(0.4, 0, 0.2, 1); }
+#canvasSvgHolder.faces-in [data-layer] { transition: opacity 0.26s var(--ease-fade); }
 .canvas-svg-root {
   display: block;
   position: absolute;
@@ -469,7 +469,7 @@
   position: relative; flex: none; display: grid; place-items: center;
   width: 36px; height: 36px;
   border: none; border-radius: 6px; background: none; color: var(--fg-text-2); cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, transform 0.15s var(--ease-framer);
+  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, transform 0.2s var(--ease-touch);
 }
 .text-count::after { content: ""; position: absolute; inset: -4px 0; } /* a finger's height */
 .text-count svg { width: 16px; height: 16px; }
@@ -620,7 +620,7 @@
   border: 2px solid #18181b;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
   cursor: grab;
-  transition: transform 0.15s ease, border-color 0.15s ease;
+  transition: transform 0.2s var(--ease-touch), border-color 0.15s ease;
 }
 @media (hover: hover) { .fg-range::-webkit-slider-thumb:hover {
   transform: scale(1.12);
@@ -682,7 +682,7 @@
   background: var(--fg-field);
   cursor: pointer;
   text-align: center;
-  transition: background-color 0.2s var(--ease-framer), border-color 0.2s var(--ease-framer), opacity 0.12s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, opacity 0.12s ease;
 }
 @media (hover: hover) { .studio-upload-dropzone:hover {
   border-color: var(--fg-accent);
@@ -1037,7 +1037,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .color-note-mini > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-weight: 600; cursor: pointer; list-style: none; transition: color 0.15s ease; }
 .color-note-mini > summary::-webkit-details-marker { display: none; }
 .color-note-mini.is-open > summary { color: var(--fg-text); }
-.color-note-mini > summary::before { content: 'i'; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid currentColor; font-size: 10px; font-weight: 700; transition: transform 0.3s var(--ease-ps5), background-color 0.2s ease, color 0.2s ease; }
+.color-note-mini > summary::before { content: 'i'; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid currentColor; font-size: 10px; font-weight: 700; transition: transform 0.3s var(--ease-touch), background-color 0.2s ease, color 0.2s ease; }
 @media (hover: hover) { .color-note-mini > summary:hover { color: var(--fg-text); } }
 .color-note-mini p { margin: 4px 0 0; line-height: 1.5; }
 
@@ -1079,7 +1079,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .pp-inner > * { margin: 0; }
 /* the parts rise in one after another while the panel opens (0.62s), each done before it is open:
    the class goes when the slide ends, and a rise still running then would jump to its end */
-.pp.is-opening .pp-inner > * { animation: pp-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.pp.is-opening .pp-inner > * { animation: pp-rise 0.45s var(--ease-out) backwards; }
 .pp.is-opening .pp-inner > :nth-child(2) { animation-delay: 0.05s; }
 .pp.is-opening .pp-inner > :nth-child(3) { animation-delay: 0.1s; }
 .pp.is-opening .pp-inner > :nth-child(4) { animation-delay: 0.15s; }
@@ -1091,7 +1091,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 /* typing: no dark frame, only a soft halo */
 .pp-type-row:focus-within { box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.05); }
 [data-theme="dark"] .pp-type-row:focus-within { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08); }
-.pp-type-dot { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--fg-bg); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); transition: background-color 0.25s, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.pp-type-dot { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--fg-bg); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); transition: background-color 0.25s, transform 0.3s var(--ease-touch); }
 .pp-type-dot[style*="background"] { transform: scale(1.08); }
 .pp-type { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--fg-text); text-overflow: ellipsis; } /* a long placeholder beside the paste button ends in … */
 .pp-type::placeholder { font-size: var(--pp-hint, inherit); font-weight: 500; color: var(--fg-text-2); }
@@ -1102,7 +1102,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .pp-type.is-wrong { animation: pp-shake 0.36s ease; color: #e0352b; }
 
 /* paste a code copied in the Studio: its swatch + a clipboard */
-.pp-paste { flex: none; display: inline-flex; align-items: center; gap: 2px; height: 30px; margin-inline-end: -6px; padding-block: 0; padding-inline: 5px 2px; /* the clipboard glyph has ~3px of air at its end: the swatch and its ink sit 5px in */ border-radius: 999px; background: var(--fg-field); color: var(--fg-text); cursor: pointer; transition: background 0.15s ease, transform 0.15s ease; }
+.pp-paste { flex: none; display: inline-flex; align-items: center; gap: 2px; height: 30px; margin-inline-end: -6px; padding-block: 0; padding-inline: 5px 2px; /* the clipboard glyph has ~3px of air at its end: the swatch and its ink sit 5px in */ border-radius: 999px; background: var(--fg-field); color: var(--fg-text); cursor: pointer; transition: background 0.15s ease, transform 0.2s var(--ease-touch); }
 .pp-paste[hidden] { display: none; }
 @media (hover: hover) { .pp-paste:hover { background: var(--fg-field-hover); } }
 .pp-paste:active { transform: scale(0.94); }
@@ -1229,11 +1229,11 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 
 
 /* Gradient slider: the blend bar with two handles */
-.blend-handle { position: absolute; left: -4px; right: -4px; height: 10px; margin-bottom: -5px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 2px 6px rgba(0, 0, 0, 0.18); cursor: ns-resize; transition: transform 0.15s ease; }
+.blend-handle { position: absolute; left: -4px; right: -4px; height: 10px; margin-bottom: -5px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 2px 6px rgba(0, 0, 0, 0.18); cursor: ns-resize; transition: transform 0.2s var(--ease-touch); }
 .blend-handle:hover, .blend-handle.is-drag { transform: scale(1.12); }
 .blend-handle:focus-visible { outline: 2px solid var(--fg-focus); outline-offset: 2px; }
 /* the midpoint diamond between the two stops (as in Illustrator) */
-.blend-mid { position: absolute; left: 50%; width: 11px; height: 11px; margin: 0 0 -5.5px -5.5px; transform: rotate(45deg); border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 4px rgba(0, 0, 0, 0.2); cursor: ns-resize; z-index: 1; transition: transform 0.15s ease; }
+.blend-mid { position: absolute; left: 50%; width: 11px; height: 11px; margin: 0 0 -5.5px -5.5px; transform: rotate(45deg); border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 4px rgba(0, 0, 0, 0.2); cursor: ns-resize; z-index: 1; transition: transform 0.2s var(--ease-touch); }
 .blend-mid:hover, .blend-mid.is-drag { transform: rotate(45deg) scale(1.2); }
 .blend-mid:focus-visible { outline: 2px solid var(--fg-focus); outline-offset: 2px; }
 /* Larger hit areas than the knobs show (WCAG 2.5.8); the look is unchanged */
@@ -1278,7 +1278,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   background: #111; color: #fff; font-size: 11.5px; font-weight: 600; line-height: 1.2; pointer-events: none;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
   opacity: 0; transform: translateY(-4px) scale(0.96); transform-origin: 24px 0;
-  transition: opacity 0.16s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.16s ease, transform 0.22s var(--ease-out);
 }
 [dir="rtl"] .hud-reset:not(.hud-render) span { transform-origin: calc(100% - 24px) 0; }
 /* its arrow points at the middle of the button, 24px from the pill's edge */
@@ -1294,10 +1294,10 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .hud-render {
   flex: 1 1 auto; /* the view pill is as wide as the switch above it (editor.js fitTopRow): Render takes the rest */
   gap: 11px; padding-inline: 10.5px 19.9px; font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--on-second);
-  background: var(--second); transition: background-color 0.2s var(--ease-framer), opacity 0.12s ease;
+  background: var(--second); transition: background-color 0.2s ease, opacity 0.12s ease;
 }
 @media (hover: hover) { .hud-render:hover { background: var(--second-deep); } }
-.hud-render svg { width: 15px; height: 15px; transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); will-change: transform; }
+.hud-render svg { width: 15px; height: 15px; transition: transform 0.4s var(--ease-touch); will-change: transform; }
 @media (hover: hover) { .hud-render:hover svg { transform: rotate(-10deg) scale(1.18); } }
 /* phones: Render is its icon alone, and both buttons are as high as the switch's (36px under a finger) */
 @media (max-width: 900px), (min-width: 540px) and (max-height: 480px) {
@@ -1375,7 +1375,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   display: flex; gap: 10px; align-items: stretch; width: 330px; max-width: calc(100vw - 32px); padding: 8px;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
   box-shadow: var(--shadow-lg); color: var(--text); cursor: pointer; /* the whole card opens the dialog */
-  animation: hq-dock-in 0.28s var(--ease-framer);
+  animation: hq-dock-in 0.32s var(--ease-out);
 }
 @keyframes hq-dock-in { from { opacity: 0; transform: translateY(12px) scale(0.96); } }
 [dir="rtl"] .hq-dock { left: auto; right: 16px; }
@@ -1400,7 +1400,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .fg-seg, .fg-seg .fg-seg-btn { border-radius: 999px; }
 .studio-step-footer .btn, .studio-back-link { border-radius: 999px; }
 /* The corner card leaves as softly as it arrives (dialogs: see "Leaving" in base.css) */
-.hq-dock.is-leaving { animation: hq-dock-out 0.2s var(--ease-framer) forwards; pointer-events: none; }
+.hq-dock.is-leaving { animation: hq-dock-out 0.2s ease forwards; pointer-events: none; }
 @keyframes hq-dock-out { to { opacity: 0; transform: translateY(12px) scale(0.96); } }
 @media (prefers-reduced-motion: reduce) { .hq-dock.is-leaving { animation-duration: 1ms; } }
 /* 2D ⇄ 3D: the drawing turns into the 3D tube (editor.js switchView, frame by frame); the zoom buttons,
@@ -1422,7 +1422,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .is-flying > .preview-3d-host { z-index: 61; pointer-events: none; transition: none; transform-origin: 0 0; will-change: transform, opacity; }
 .is-flying > :is(.canvas-viewport, .studio-wall) { transition: none; }
 .is-flying :is(.canvas-top, .canvas-floating-controls) button { pointer-events: none; } /* they fade in with the way: not before it is over */
-.canvas-floating-controls { transition: opacity 0.3s ease, transform 0.42s var(--ease-framer); }
+.canvas-floating-controls { transition: opacity 0.3s ease, transform 0.42s var(--ease-move); }
 .canvas-floating-controls.is-dim { opacity: 0; transform: translateY(8px); pointer-events: none; }
 /* the state class is listed too: the bare class alone loses to it on specificity */
 @media (prefers-reduced-motion: reduce) {
@@ -1509,7 +1509,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .tip-veil.is-leaving { animation: tipOut 0.2s ease both; pointer-events: none; }
 .tip-hole { position: fixed; border-radius: 999px; left: 0; top: 0; pointer-events: none; box-shadow: 0 0 0 200vmax rgba(12, 12, 14, 0.52); }
 .tip-hole.is-gliding { transition: transform 0.5s var(--tip-ease), width 0.5s var(--tip-ease), height 0.5s var(--tip-ease), border-radius 0.5s var(--tip-ease); }
-.tip-hole::after { content: ''; position: absolute; inset: -4px; border-radius: calc(var(--rad, 999px) + 4px); border: 2px solid rgba(255, 255, 255, 0.95); animation: tipPulse 2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.tip-hole::after { content: ''; position: absolute; inset: -4px; border-radius: calc(var(--rad, 999px) + 4px); border: 2px solid rgba(255, 255, 255, 0.95); animation: tipPulse 2s var(--ease-out) infinite; }
 .tip-card {
   --dx: 0px; --dy: 10px; /* where it rises in from: always toward its control */
   position: fixed;
@@ -1611,7 +1611,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 }
 [data-theme="dark"] .canvas-help { background: rgba(28, 28, 28, 0.96); }
 .canvas-help .icon-btn { border-radius: 50%; }
-.canvas-help .icon-btn svg { width: 16px; height: 16px; transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.canvas-help .icon-btn svg { width: 16px; height: 16px; transition: transform 0.4s var(--ease-touch); }
 /* the whole circle is the button: its inside answers wherever the pointer is on it */
 @media (hover: hover) { .canvas-help:hover .icon-btn { background: var(--surface-2); color: var(--text); transform: scale(1.06); } }
 @media (hover: hover) { .canvas-help:hover .icon-btn svg { transform: rotate(12deg) scale(1.12); } }
@@ -1633,7 +1633,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
    a colour has been copied; it stands first, so the other two never move. */
 :is(.colour-acts, .colour-slot-wrap) { --cb: 30px; }
 .colour-acts { display: flex; flex: none; align-items: center; pointer-events: none; } /* a place left empty lets a press through to the card */
-.colour-acts .icon-btn { color: var(--fg-text-2); pointer-events: auto; transition: color 0.15s ease, background 0.15s ease, transform 0.25s var(--ease-ps5), translate 0.32s var(--ease-ps5), opacity 0.2s ease, visibility 0.2s; }
+.colour-acts .icon-btn { color: var(--fg-text-2); pointer-events: auto; transition: color 0.15s ease, background 0.15s ease, transform 0.25s var(--ease-touch), translate 0.4s var(--ease-move), opacity 0.2s ease, visibility 0.2s; }
 .colour-acts .icon-btn:hover { color: var(--fg-text); }
 .colour-acts svg { width: 15px; height: 15px; }
 .colour-acts .paste-colour:not(.is-on), .colour-acts.is-clear :is(.copy-colour, .save-colour) { opacity: 0; visibility: hidden; }
@@ -1649,7 +1649,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .colour-slot-wrap .colour-slot { width: 100%; padding-inline-end: calc(var(--cb) * 3 + 12px); }
 .colour-slot-wrap .colour-acts { position: absolute; inset-inline-end: 8px; inset-block: 0; }
 /* copy → tick: the two icons cross-fade (opacity, scale) instead of swapping at once */
-.copy-colour .cc-ico { grid-area: 1 / 1; display: grid; place-items: center; transition: opacity 0.2s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.copy-colour .cc-ico { grid-area: 1 / 1; display: grid; place-items: center; transition: opacity 0.2s ease, transform 0.35s var(--ease-touch); }
 .copy-colour .cc-check,
 .copy-colour.is-copied .cc-copy { opacity: 0; transform: scale(0.4); }
 .copy-colour.is-copied .cc-check { opacity: 1; transform: none; }

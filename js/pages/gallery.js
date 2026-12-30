@@ -2,7 +2,6 @@
    COSLAB — Gallery page: K-Beauty Liptint Archive (4-Column Grid)
    ========================================================== */
 (function (CL) {
-  const mixSeeds = new Map(); // history entry -> the Archive order shown there
   const seen = { open: false, glide: false }; // what this visit has already drawn once, unseen (rehearseOpen, rehearse)
   CL.pages = CL.pages || {};
 
@@ -212,11 +211,7 @@
         }));
       };
 
-      // the order of this visit to the Archive: a new mix each time it is opened; the same one when it is come
-      // back to (Back), so the place scrolled to is still there
-      const entry = history.state && history.state.id, back = mixSeeds.has(entry);
-      const seed = mixSeeds.get(entry) || (Math.random() * 2 ** 31) | 0 || 1;
-      if (entry) mixSeeds.set(entry, seed);
+      const { seed, back } = CL.templates.visit(); // the order of the cards
       const END = ['', '-box', '-set']; // which of a design's pictures
 
       function renderCards(kind) {

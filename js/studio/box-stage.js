@@ -211,6 +211,7 @@
     let mode = '3d', meltAt = 0;
     const now = { rx: HOME.rx, ry: HOME.ry - 50, z: 1, x: 0, y: 0 }, to = { rx: HOME.rx, ry: HOME.ry, z: 1, x: 0, y: 0 };
     const EPS = { rx: 0.04, ry: 0.04, z: 0.002, x: 0.25, y: 0.25 }; // so near its goal, it is there (degrees, times, px)
+    const speed = {}; // of each, a second
     let raf = 0, last = 0, restTimer = 0, zooming = false;
 
     /** Pixels per mm on screen that fit the box / the sheet into the stage at 100%. */
@@ -288,10 +289,11 @@
       }
       if (gl && gl.melting) { const m = CL.clamp((ts - meltAt) / MELT_MS, 0, 1); gl.melt(m); if (m < 1) going = true; }
       // a zoom is as quick as the lipstick's; the last bit no eye sees is not waited for: the sharp picture comes after it
-      const k = 1 - Math.pow(1 - (zooming ? 0.25 : 0.17), dt / 16.7);
+      const pace = zooming ? 32 : 22;
       for (const key in to) {
-        const d = to[key] - now[key], eps = EPS[key];
-        if (Math.abs(d) < eps) now[key] = to[key]; else { now[key] += d * k; going = true; }
+        const [x, v] = CL.spring(now[key], speed[key] || 0, to[key], pace, dt / 1000), there = Math.abs(to[key] - x) < EPS[key] && Math.abs(v) < EPS[key] * pace * 2;
+        now[key] = there ? to[key] : x; speed[key] = there ? 0 : v;
+        if (!there) going = true;
       }
       paint();
       if (going) raf = requestAnimationFrame(frame); else { last = 0; zooming = false; rest(); }
@@ -310,6 +312,7 @@
       if (still() && gl && gl.ready) {
         if (foldRun) { fold = foldRun.to; foldRun = null; }
         Object.assign(now, to);
+        Object.keys(speed).forEach((key) => { speed[key] = 0; });
         paint();
         rest();
         return;
