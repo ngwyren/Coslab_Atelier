@@ -19,6 +19,7 @@
         e.target.style.setProperty('--rd', n * 90 + 'ms');
         e.target.classList.add('is-in');
       }), { rootMargin: '0px 0px -6% 0px' });
+      const back = !!container.closest('.is-carried'); // the Studio's lipstick is on its way to its card here: they all stand there already
       const rise = (el) => { if (eye) { el.classList.add('sc-rise'); eye.observe(el); } return el; };
 
       const shapeOf = new Map(CL.templates.SAMPLES); // the container each is pictured in
@@ -37,15 +38,16 @@
         card._stand = () => CL.flight.stand(card, CL.templates.photo(id));
         card._design = design;
         // the Studio is fetched as a press comes near, if it is not here yet (ready, below); its letters' faces before that, once the pictures are in
-        card.addEventListener('pointerenter', () => CL.loadStudio().catch(() => {}), { once: true });
+        card.addEventListener('pointerenter', () => { CL.flight.ground(card); CL.loadStudio().catch(() => {}); }, { once: true });
         const faces = () => (window.requestIdleCallback || setTimeout)(() => design.layers.forEach((l) => { if (l.type === 'text' && card.isConnected) CL.fonts.ready(l.text).catch(() => {}); }));
         if (document.readyState === 'complete') faces(); else addEventListener('load', faces, { once: true });
-        if (!img.complete) { // it comes softly over the paper it stands on
+        if (back) CL.ahead(img.decode()).then(() => CL.flight.ground(card), () => {});
+        else if (!img.complete) { // it comes softly over the paper it stands on
           img.style.opacity = 0;
-          const here = () => { img.style.opacity = ''; if (!still) img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease' }); };
+          const here = () => { CL.flight.ground(card); img.style.opacity = ''; if (!still) img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease' }); };
           CL.ahead(img.decode()).then(here, here);
         }
-        return rise(card);
+        return back ? card : rise(card);
       };
 
       // One of them is in sight and the page is left alone for a moment: the Studio is fetched, and in the next such

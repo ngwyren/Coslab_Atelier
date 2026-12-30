@@ -127,7 +127,8 @@
 
       const { photo } = CL.templates, photo4k = (id) => `assets/archive/4k/${id}.webp?v=11`;
       // A picture that is not here yet (a first visit) melts in when it comes, over its card's own colour; one the
-      // browser has already is simply there, and so is one that came before its card did. (As a CSS transition the
+      // browser has already is simply there, and so is one that came before its card did, or while a lipstick is
+      // on its way back to its card (js/components/flight.js). (As a CSS transition the
       // melting waited for the card to come near, content-visibility: scrolled to, it was a plain colour at first.)
       const coming = (pic) => {
         if (pic.complete) return pic;
@@ -137,7 +138,7 @@
         const here = () => {
           arrived();
           pic.classList.remove('is-coming');
-          if (!still && pic.closest('.is-in') ) pic.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease' });
+          if (!still && pic.closest('.is-in') && !pic.closest('.is-carried')) pic.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease' });
         };
         pic.addEventListener('load', () => (pic.decode ? pic.decode().then(here, here) : here()), { once: true });
         // one that did not come is asked for again, three times (js/app.js): the card goes on waiting for it
@@ -490,6 +491,7 @@
             expand.inert = !open;
             // Customize is one tap away now: fetch the Studio meanwhile, so it opens at once
             if (open && CL.loadStudio) CL.loadStudio().catch(() => {});
+            if (open) CL.flight.ground(card, boxed && !shots);
             if (open && load) load().catch(() => {}); // and a community design, so both are ready
             else if (open && archiveId && (shots || !boxed)) CL.flight.ready(design, card);
             // a blur made just now is drawn once at nothing, so it still fades in

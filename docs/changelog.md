@@ -2,6 +2,11 @@
 
 Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa: `git log`. Vì sao làm như vậy: `notes.md`.
 
+## 30/12: Customize bay trên lò xo
+
+- **30/12** Bấm Customize: son bay theo kiểu lò xo (nhanh rồi êm dần), nền mở ra một màu liền với ảnh, bảng màu trượt từ cạnh vào và thanh trên trượt xuống thay vì hiện mờ. Quay về cũng vậy, theo chiều ngược lại.
+- **30/12** Hộp giấy, thẻ cả bộ và bước Shape cũng liền: hình trên thẻ đi và về theo một đường quét, hộp trong Studio nở ra từ giữa, hàng dáng trượt xuống. Về Home thì các cây bên cạnh đứng sẵn, không hiện nhạt. Bấm lần đầu không còn đứng lại để đọc ảnh.
+
 ## 30/12: soát lại mã
 
 - **30/12** Ở Home, bấm chuột giữa hay Ctrl + bấm một cây son thì thẻ mới mở đúng cây đó. Trình duyệt cũ hiện đúng mũi tên trong menu và dấu tích ở các bước. Lệnh `-install` tăng lại đúng số của ảnh Archive, để khách thấy ảnh mới ngay.

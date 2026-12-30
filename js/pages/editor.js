@@ -2367,7 +2367,7 @@
           CL.slidePills();
           if (placeFonts) { placeFonts(); placeFonts = null; }
           if (keepScroll || stepBody.scrollTop) stepBody.scrollTop = keepScroll;
-          stepBody.classList.toggle('is-still', same || panelIn(uncovered ? 190 : 0)); // else its sections fade in (CSS)
+          stepBody.classList.toggle('is-still', same || !!CL.flight.landed() || panelIn(uncovered ? 190 : 0)); // else its sections fade in (CSS). (Behind a room that opens it is simply there)
           if (keepFocus) focusBack(keepFocus);
           blendPlay(wasBlend); // Undo / Redo of a swap: the two colours travel back
 

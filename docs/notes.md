@@ -73,15 +73,20 @@ file nào làm gì nằm ở `architecture.md`.
   đường là cây đang có (`line` trong `turn`). Ở 3D thì cây được chụp ra khỏi khung (`Preview3D.lift`), khung chỉ còn cái bóng.
 - Ảnh chụp hơi nghiêng nên chữ trong ảnh lệch phải so với hình 2D. Chữ là một lớp riêng (`.flight-art`): lúc ảnh nhường chỗ nó nằm đúng chỗ chữ của ảnh
   (`asInPhoto`, tính từ máy ảnh trong `aimShot`), rồi mới lướt về chỗ của mình. Đổi góc chụp thì đổi `YAW`, `RISE`.
-- Dưới cây son, tấm thẻ mở ra thành căn phòng Studio trống (`emptyRoom`: nền, thanh trên, bảng bên, phẳng) và lúc về thì phòng thu lại đúng vào thẻ (`swing`).
-  Nó đặc, che hẳn những gì nằm dưới, nên không trang nào thấy mờ mờ qua trang khác (trước đây hai trang tan vào nhau, nhìn ra bóng ma). Tấm kính của thẻ trượt
-  xuống trước mặt cây son (`lid`). Che kín cửa sổ rồi thì trang mới dựng phía sau. Về mà thẻ không còn trong tầm mắt thì phòng chỉ tan đi.
-- Phòng chỉ dùng `transform` và `opacity`: góc bo tính ngược theo tỉ lệ, nhỏ bằng thẻ thì bo đúng như thẻ, to bằng cửa sổ thì góc nằm ngoài mép. Lúc che kín
-  nó đậm 0,996 chứ không phải 1, vì che kín hẳn thì trình duyệt không vẽ trang phía sau. Chỗ đáp cũng đo từ khung Studio; đổi khung đó thì xem lại chỗ này.
+- Dưới cây son, tấm thẻ mở ra thành căn phòng Studio trống (`emptyRoom`) và lúc về thì phòng thu lại đúng vào thẻ (`swing`). Nó là **một tấm phẳng một màu**:
+  nền của chính tấm ảnh (`backdrop`, đọc sẵn lúc mở thẻ) chuyển dần sang màu sân khấu. Vẽ sẵn thanh trên, bảng bên lên đó thì lúc bay thấy khung lồng trong khung.
+  Nó đặc, che hẳn những gì nằm dưới, nên không trang nào thấy mờ mờ qua trang khác. Tấm kính của thẻ trượt xuống trước mặt cây son (`lid`) và phải đi hết trước
+  khi tấm nền nhúc nhích. Che kín cửa sổ rồi thì trang mới dựng phía sau. Về mà thẻ không còn trong tầm mắt thì phòng chỉ tan đi.
+- **Lò xo** (`spring`): công thức của motion.dev, không nảy, lấy mẫu thành `linear()`; không thêm thư viện. Son 0,46 giây, tấm nền và cửa 0,38 giây (thời gian mắt thấy).
+- **Cửa** (`doors`): bảng bên, thanh trên và hàng dáng trượt vào, trượt ra, luôn đặc. Chỉ những nút nổi trên sân khấu mới hiện dần, dưới một tấm màn cùng màu nền
+  (`--stage`). Hộp đứng trên sân khấu thì nở ra từ giữa và thu lại vào đó.
+- Trong ảnh còn thứ khác ngoài cây son bay (hộp, cả bộ) thì nó đi và về theo một đường quét (`lid`, `rising`), không mờ dần.
+- Phòng chỉ dùng `transform` và `opacity`, to hơn cửa sổ một chút nên che kín trước khi dừng hẳn. Lúc che kín
+  nó đậm 0,999 chứ không phải 1, vì che kín hẳn thì trình duyệt không vẽ trang phía sau. Chỗ đáp cũng đo từ khung Studio; đổi khung đó thì xem lại chỗ này.
   Khung bay nằm sẵn ở chỗ đáp và chỉ `transform` lúc đang bay, nên tới nơi chữ không nhích. Về tới Archive thì thẻ trong tầm mắt đứng sẵn, không trồi lên lại.
 - Khung 3D của Studio chỉ dựng sau khi cây son đã đáp (`CL.flight.landed`): dựng nó làm cả trang đứng lại.
 - Mở thẻ thì những kiểu hình chỉ Studio mới có được vẽ trước, gần như trong suốt (`studioKinds`), để lần đầu vào không khựng.
-- Hộp giấy (Studio mở ra tờ trải phẳng), Community, và lúc rời Studio ở bước Shape hay Box thì chỉ có tấm thẻ mở ra và thu lại, không có cây son bay.
+- Hộp giấy, Community, và lúc rời Studio ở bước Shape hay Box: tấm thẻ mở ra và thu lại, không có cây son bay.
 - `CL.goBack` (`app.js`): nút ← của Studio là Back thật khi trang trước đúng là trang đã mở nó, nên thẻ và chỗ cuộn còn nguyên.
 - Tên file ảnh: `<id>.webp` là son, `<id>-box` là hộp, `<id>-set` là cả bộ. Bản 4K nằm ở `assets/archive/4k/`; mẫu chưa có 4K thì tải
   bản thường.

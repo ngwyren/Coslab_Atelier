@@ -208,7 +208,13 @@ a.is-rolled > .roll .roll-ch > span + span, a:focus-visible > .roll .roll-ch > s
 .flight-room { position: fixed; z-index: 69; overflow: hidden; pointer-events: none; transform-origin: 0 0; will-change: transform, opacity; }
 .flight-room > div { position: absolute; }
 .flight-room > .flight-paper { inset: 0; background: #efedea; opacity: 0; will-change: opacity; } /* as the pictures' backdrop */
+.flight-veil { position: absolute; inset: 0; z-index: 30; background: var(--stage); pointer-events: none; will-change: opacity; } /* over what floats on the stage */
+#app.is-parted :is(.editor-layout, .studio-workspace) { background: var(--stage); }
+#app.is-carried :is(.editor-topbar, .studio-panel) { will-change: transform; }
+.flight-paper > canvas { display: block; width: 100%; height: 100%; }
 .sc-card.flight-lid { position: fixed; z-index: 71; overflow: hidden; pointer-events: none; }
+.sc-card.flight-lid.is-under { z-index: 69; }
+.is-raised { z-index: 31 !important; } /* over the veil (flight.js, doors) */
 .flight { position: fixed; z-index: 70; pointer-events: none; transform-origin: 0 0; will-change: transform, opacity; }
 .flight-part, .flight-part > div, .flight-flat, .flight-art, .flight-photo { position: absolute; inset: 0; }
 .flight-part { overflow: hidden; }

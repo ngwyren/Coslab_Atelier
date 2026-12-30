@@ -7,6 +7,7 @@
 .editor-layout {
   --fg-bg: #ffffff;
   --fg-canvas: #f5f5f5;
+  --stage: #f4f4f5;
   --fg-field: #f3f3f5;
   --fg-field-hover: #ebebef;
   --fg-border: #e6e6e9;
@@ -176,7 +177,7 @@
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: #f4f4f5;
+  background: var(--stage);
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   touch-action: pinch-zoom; /* one finger moves what is on the stage: taken for a scroll, the browser let go of it after a few px */
 }
