@@ -335,10 +335,10 @@
            at: { query, scroll }, kept by the caller while its panel is drawn again · pick(font): use it.
            place() once it is on the page: brings the current font into view the first time.
            The list is made once and kept in `at`: more than 60 rows made again at each press held it up. ---- */
-        const fontsAt = { text: { query: '', scroll: null }, box: { query: '', scroll: null } };
+        const fontsAt = { text: { query: '', scroll: null }, box: { query: '', scroll: null } }; // (text.section: its part of step 03's panel)
         /** Every lettering face's sheet, for the list: asked for when the list is first shown, or before that
          *  in a moment of rest (section 9). Not as the Studio opens: taking them into use held the page then. */
-        const allFaces = () => CL.fonts.load().then(() => { allFaces.done = true; });
+        const allFaces = (when) => CL.fonts.load(when).then(() => { allFaces.done = true; });
         const shownFonts = new Set(); // rows already drawn in their own font
         const fontPicker = (at, current, sample, pick) => {
           if (at.kept) { at.kept.renew(current, sample, pick); return at.kept; }
@@ -361,6 +361,7 @@
             const font = row.dataset.font, el = row.querySelector('.font-row-sample'), face = `18px '${font}'`;
             const words = sample; // (typed on meanwhile: the row waits for the newer ones)
             shownFonts.add(font);
+            row.classList.add('is-met');
             el.style.fontFamily = `'${font}', sans-serif`;
             // (a face whose sheet is not in yet counts as "nothing to load": asked only once every sheet is)
             if (!document.fonts || (allFaces.done && document.fonts.check(face, words))) { el.classList.remove('is-waiting'); return; }
@@ -1059,6 +1060,7 @@
           // the frame goes with the step: a word is not framed while the panel is about the logo
           const framed = design.layers.find((l) => l.id === selectedLayerId);
           if (framed && onLayers() && (framed.type === 'text') !== (stepId() === 'text')) selectedLayerId = null;
+          if (!noPanel()) underRow(); // before the panel is made: all of it would be styled twice
           syncStepper();
           syncBoxStage();
           syncPartChips();
@@ -1183,8 +1185,8 @@
           const hands = ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'];
           hands.forEach((e) => window.addEventListener(e, touch, { capture: true, passive: true }));
           // (nor while the tour is on show: its ring would stand still, and its buttons answer late)
-          const rest = async (ms = 300) => {
-            const early = () => here() && (document.hidden || endTour || performance.now() - touched < ms || stageBusy() || shapes.still() === false || moving());
+          const rest = async (ms = 300, hurry = () => false) => {
+            const early = () => here() && !hurry() && (document.hidden || endTour || performance.now() - touched < ms || stageBusy() || shapes.still() === false || moving());
             do {
               do await new Promise((r) => setTimeout(r, 100)); while (early());
               await idle();
@@ -1196,13 +1198,19 @@
             await warmed3D;
             await rest();
             if (!here()) return;
-            allFaces(); // the list of fonts will not wait for them
-            if (slow || !window.THREE) return;
+            const faces = allFaces(() => rest(300, () => stepId() === 'text')).catch(() => {}); // the list of fonts will not wait for them
+            if (slow) return;
+            await Promise.race([faces, new Promise((r) => setTimeout(r, 4000))]);
+            await rest();
+            if (here() && !fontsAt.text.kept) await CL.studio.firstPaint.soon('', [faintFonts]);
+            if (!window.THREE) return;
+            await rest();
+            if (!here()) return;
             // the row of step 01 first: its photos are on their way already (raise3D)
             if (!boxSide && activeView === '2d' && CL.photoBooth.away) { await syncPhotos(); await rest(); if (here()) await shapes.warm(); }
             // never in step 01, whose row is about to be turned again: there the rest goes on without it
             let painted = false;
-            paint = CL.studio.firstPaint(async () => { do await rest(700); while (here() && shapes.still() !== null); }, here, [faint3D, faintNumber, faintFonts])
+            paint = CL.studio.firstPaint(async () => { do await rest(700); while (here() && shapes.still() !== null); }, here, [faint3D, faintNumber])
               .catch((e) => console.warn('[first paint]', e)).then(() => { painted = true; });
             while (!painted && here() && shapes.still() === null) await new Promise((r) => setTimeout(r, 100));
             if (!here()) return;
@@ -1260,13 +1268,17 @@
           const a = num.animate([{ backgroundColor: own }, { backgroundColor: near }], { duration: 400 });
           return () => a.cancel();
         }
-        /** The list of fonts coming in (panelIn): the real one, so its first samples are here too when step 03 opens. */
+        /** The list of fonts coming in (panelIn): the very one step 03 will show, at the place it opens at, so its samples are here by
+         *  then. (Another list was made at the press, and its fonts came in one by one, each laying the whole page out again.) */
         function faintFonts() {
-          const { list } = fontPicker({ query: '', scroll: null }, '', 'Aa', () => {});
-          const sheet = CL.h('div.fg-section', { inert: true, 'aria-hidden': 'true', style: { position: 'absolute', inset: '0 24px auto', zIndex: 9, opacity: CL.studio.firstPaint.FAINT, pointerEvents: 'none' } }, list);
+          const { font, words } = lettering(textOf(activePart === 'cap' ? 'cap' : 'base'));
+          const { list, place } = fontPicker(fontsAt.text, font, words, () => {});
+          const sheet = CL.h('div.fg-section', { inert: true, 'aria-hidden': 'true', style: { position: 'absolute', inset: '0 24px auto', zIndex: 9, opacity: CL.studio.firstPaint.FAINT, pointerEvents: 'none' } }, list,
+            CL.h('span.fg-prefix', { text: '∠↔' })); // (signs from a face of their own)
           stepBody.parentNode.append(sheet);
-          if (list.animate) list.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
-          return () => sheet.remove();
+          place();
+          const comes = list.animate && list.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+          return () => { if (comes) comes.cancel(); sheet.remove(); };
         }
         (CL.shown || Promise.resolve()).then(warm3D);
 
@@ -2440,7 +2452,10 @@
           shownStep = step.id;
           const keepFocus = same ? focusMark() : null;
           const wasBlend = same && step.id === 'colors' ? blendSnap() : null;
-          stepBody.innerHTML = '';
+          // the fonts of step 03 stay where they are, with the rest made again round them: 60 rows and their letters laid out
+          // once more held a phone at every font picked
+          const { section } = fontsAt.text, stays = same && step.id === 'text' && section;
+          [...stepBody.childNodes].forEach((n) => { if (n !== stays) n.remove(); });
           if (step.id === 'colors') buildColorStep();
           else if (step.id === 'text') buildTextStep();
           else if (step.id === 'graphics') buildLogoStep();
@@ -2812,8 +2827,19 @@
         let sized = false, rowUp = false, turn = 0; // the step is the row's; the row is up; counts its comings and goings
         const sizeOn = () => boxShown() && boxFirst() && stepId() === 'box-size';
         const until = (ok, ms) => new Promise((done) => { const t0 = performance.now(); (function look() { if (ok() || performance.now() - t0 > ms) done(); else setTimeout(look, 30); })(); });
-        /** A row of photos covers the workspace: what is under it rests. */
-        function underRow() { canvasContainer.inert = studioPanel.inert = stepId() === 'shape' || sizeOn(); }
+        /** A row of photos covers the workspace: what is under it rests. Said once the row is there, of a panel emptied first (it is
+         *  made anew on the way back): the browser styles again all that is inside, and a phone stood still for it at the press. */
+        let under = 0;
+        function underRow() {
+          const on = stepId() === 'shape' || sizeOn();
+          const say = () => {
+            if (on && !shapesUp && !rowUp) { under = setTimeout(say, 300); return; }
+            if (on) stepBody.replaceChildren();
+            canvasContainer.inert = studioPanel.inert = on;
+          };
+          clearTimeout(under);
+          if (on) under = setTimeout(say, 1100); else say();
+        }
         async function syncSizes(carry) {
           const on = sizeOn();
           underRow();
@@ -2974,8 +3000,8 @@
         function panelIn(wait) {
           if (matchMedia('(prefers-reduced-motion: reduce)').matches || !stepBody.animate) return false;
           const ease = 'cubic-bezier(0.22, 1, 0.36, 1)', rows = [...stepBody.querySelectorAll('.fg-section > *')];
-          // a board's colours further down than the screen are simply there: 140 motions at once held a phone up
-          const foot = innerHeight, seen = rows.map((row) => (row.classList.contains('board') ? [...row.children].filter((el) => el.getBoundingClientRect().top < foot) : []));
+          // a board's colours further down than the panel shows are simply there: each motion more holds a phone up
+          const foot = stepBody.getBoundingClientRect().bottom - 8, seen = rows.map((row) => (row.classList.contains('board') ? [...row.children].filter((el) => el.getBoundingClientRect().top < foot) : []));
           let n = 0;
           rows.forEach((row, r) => {
             const at = wait + n++ * 34;
@@ -3510,11 +3536,16 @@
         /* ==========================================================
            14. Step 03 · Text: words, font, size, place, colour
            ========================================================== */
+        const textsOf = (part) => design.layers.filter((l) => l.type === 'text' && l.part === part);
+        /** The text of that part the panel is about: the one in hand, or the first. */
+        const textOf = (part) => { const texts = textsOf(part); return texts.find((l) => l.id === selectedLayerId) || texts[0]; };
+        /** What the list of fonts shows of it: its font, and its first words in every one. */
+        const lettering = (lyr) => ({ font: lyr ? lyr.text.font : 'Plus Jakarta Sans', words: (lyr && lyr.text.content.split('\n')[0].trim().slice(0, 14)) || 'Coslab' });
         function buildTextStep() {
           const targetPart = activePart === 'cap' ? 'cap' : 'base';
 
-          const texts = design.layers.filter((l) => l.type === 'text' && l.part === targetPart);
-          let curLayer = texts.find((l) => l.id === selectedLayerId) || texts[0];
+          const texts = textsOf(targetPart);
+          let curLayer = textOf(targetPart);
           if (curLayer) selectedLayerId = curLayer.id;
 
           function ensureTextLayer(initialText) {
@@ -3565,20 +3596,25 @@
 
           /** A new face for the layer (font, weight, italic), one undo step. It is drawn once, sized by its real letters: until
            *  they are here the word stays as it was (on a slow line a second and a half at most, then a stand-in shows). Drawn
-           *  before they came, the word stood in another face for a moment and then moved to its size. */
+           *  before they came, the word stood in another face for a moment and then moved to its size. The panel is drawn a frame
+           *  after the press, the word a frame after the panel: drawn together, a phone stood still before anything answered. */
           function newFace(lyr) {
             const key = faceKey(lyr.text);
             const draw = () => {
-              if (faceKey(lyr.text) !== key || !design.layers.includes(lyr)) return;
+              if (faceKey(lyr.text) !== key || !design.layers.includes(lyr) || !root.isConnected) return;
               refit(lyr); // a bolder, wider or slanted face: its size level is a new size
               history[historyIdx] = CL.clone(design);
               persistDraft();
               fadeNext = true; // the new letters glide out of the old ones' place
               render2DCanvas();
             };
+            const ready = faceReady.has(key);
+            if (ready) refit(lyr); // the panel tells its size
             pushHistory();
-            if (faceReady.has(key)) { draw(); return; }
-            waitFace(lyr.text).then(() => whenFree(draw));
+            panelSoon();
+            const panelThere = new Promise((r) => afterFrame(() => afterFrame(r))); // first: made while the letters glide it would stop them
+            if (ready) { panelThere.then(draw); return; }
+            Promise.all([waitFace(lyr.text), panelThere]).then(() => whenFree(draw));
             setTimeout(() => { if (root.isConnected && !faceReady.has(key)) draw(); }, 1500);
           }
 
@@ -3834,17 +3870,16 @@
           ) : null;
 
           // --- SECTION 3: TYPOGRAPHY (FIGMA TYPOGRAPHY BLOCK) ---
-          const currentFont = curLayer ? curLayer.text.font : 'Plus Jakarta Sans';
           // Scrolling font list: name on the left, the customer's own text on the right
-          const sample = (curLayer && curLayer.text.content.split('\n')[0].trim().slice(0, 14)) || 'Coslab';
+          const { font: currentFont, words: sample } = lettering(curLayer);
           const pickFont = (font) => {
             const lyr = ensureTextLayer(typed());
             lyr.text.font = font;
             lyr.text.weight = CL.fonts.snapWeight(font, lyr.text.weight || 400); // a weight the new face has
-            newFace(lyr);
-            renderStepPanel();
-            const row = stepBody.querySelector('.font-row.is-active');
+            fonts.renew(font, sample, pickFont);
+            const row = fonts.list.querySelector('.is-active');
             if (row) row.focus({ preventScroll: true });
+            newFace(lyr);
           };
           const fonts = fontPicker(fontsAt.text, currentFont, sample, pickFont);
 
@@ -3933,7 +3968,6 @@
                     const lyr = ensureTextLayer(typed());
                     lyr.text.weight = wt.w;
                     newFace(lyr);
-                    renderStepPanel();
                   },
                 })
               )
@@ -3950,16 +3984,12 @@
                   const lyr = ensureTextLayer(typed());
                   lyr.text.italic = !lyr.text.italic;
                   newFace(lyr);
-                  renderStepPanel();
                 },
               })
             )
           );
 
-          const typoSection = CL.h('div.fg-section', null,
-            fonts.search,
-            fonts.list
-          );
+          const typoSection = fontsAt.text.section = fontsAt.text.section || CL.h('div.fg-section', null, fonts.search, fonts.list);
 
           // --- SECTION 4: TEXT COLOUR — Pantone print colours only (no HEX) ---
           const curTxt = CL.pantone.of(curLayer ? { color: curLayer.text.color, pantone: curLayer.text.pantone } : '#ffffff', { ink: true });
@@ -4039,11 +4069,16 @@
             textPicker
           );
 
-          stepBody.append(contentSection);
+          stepBody.prepend(contentSection);
           if (!curLayer) {
+            typoSection.remove();
             return;
           }
-          stepBody.append(typoSection, layoutSection, fillSection, advancedBox(
+          if (typoSection.parentNode !== stepBody) {
+            stepBody.append(typoSection);
+            placeFonts = fonts.place;
+          }
+          typoSection.after(layoutSection, fillSection, advancedBox(
             CL.h('div.fg-grid-2', null, xField.el, yField.el),
             CL.h('div.fg-grid-2', null, rotField.el, rotSeg),
             rotSlider,
@@ -4052,7 +4087,6 @@
             styleBar,
             fillBar
           ));
-          placeFonts = fonts.place;
         }
 
         /* ==========================================================

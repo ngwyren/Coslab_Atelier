@@ -23,6 +23,11 @@ file nào làm gì nằm ở `architecture.md`.
   và son không tìm thấy thẻ của nó.
 - **Đừng cho độ mờ (`blur`, `backdrop-filter`) chạy từ số này sang số kia.** Mỗi cỡ mờ là một kiểu vẽ riêng, máy mới đứng lại 0,1–0,25 giây ở từng cỡ.
   Giữ nguyên độ mờ, chỉ cho `opacity` chạy.
+- **Danh sách font ở bước Type giữ nguyên trong bảng** (`fontsAt.text.section`): bảng dựng lại quanh nó. Dòng chưa tới gần thì mẫu chữ để `display: none` (`.is-met`).
+  `faintFonts` dựng sẵn chính danh sách đó. Dấu `∠ ↔` lấy từ Noto Sans KR nên cũng phải gặp trước.
+- **Đưa một bộ font vào là cả trang dàn lại một lần** (~30 ms trong Studio). Gộp khoảng 1000 luật một lần (`pieces`), và đưa vào lúc trang nghỉ: `CL.fonts.load(when)`.
+- **`inert` đổi là trình duyệt tính lại kiểu cho mọi thứ bên trong.** Chỉ bật khi bảng đã bị che và đã dọn trống (`underRow`).
+- **Con trỏ vẽ bằng SVG chỉ dùng khi có chuột** (`spin` trong `fit.js`): điện thoại không thấy mà vẫn tốn công vẽ.
 - **Thứ đang gập (`<details>` đóng) thì để yên.** Đo một phần tử trong đó là bắt trình duyệt dàn cả phần gập (`folded` trong `slide-pill.js`).
 - **Hai thứ khác hình: không bóng ma, cũng không chớp.** Mờ chéo tại chỗ là bóng ma; cái cũ đi hết rồi cái mới mới vào là chớp (son sang hộp
   từng trống 0,2 giây). Son và hộp đi ngang qua nhau, mỗi thứ một bên (`.is-passing` trong `editor.css`, `syncBoxStage`), bức tường phía sau

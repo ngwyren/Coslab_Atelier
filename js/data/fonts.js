@@ -36,16 +36,16 @@
   const INTL = ['Noto+Sans+KR:wght@400;500;700', 'Noto+Sans+SC:wght@400;700', 'Noto+Sans+JP:wght@400;700', 'Noto+Naskh+Arabic:wght@400;700'];
 
   // A browser takes a sheet of faces into use at some 17 µs a rule, and the page stands still meanwhile.
-  // The two sets above are 2 700 rules (Google slices each Korean, Japanese and Chinese face by the
-  // hundred): as two sheets they held the page for 60 ms, a frame seen to stop as Saved or the Studio
-  // came in. So a set comes in pieces of about 400 rules, and a sheet is taken into use on a frame of
-  // its own (fetched and read under media "print", which costs nothing on screen).
+  // The two sets above are 2 700 rules (Google slices each Korean, Japanese and Chinese face by the hundred), and with
+  // each sheet the whole page is styled and laid out again besides, 30 ms in the Studio. So a set comes in pieces of
+  // about 1000 rules (of 400, nine in a row held a phone for a second), each taken into use at a moment of its own:
+  // the next frame, or when the page says (load). They are fetched and read under media "print", which costs nothing on screen.
   // Rules a family brings; every other one 21 at most, 8 on average. Counted 24/12/2026.
   const HEAVY = {
     'Noto+Sans+KR': 372, 'Noto+Sans+JP': 248, 'Noto+Sans+SC': 202, 'Gowun+Batang': 190, 'Nanum+Gothic': 184, 'Nanum+Myeongjo': 184, Gaegu: 178,
     'Gowun+Dodum': 95, 'Do+Hyeon': 93, 'Hi+Melody': 93, 'Nanum+Pen+Script': 93, 'Bagel+Fat+One': 92, 'Song+Myung': 89, 'Black+Han+Sans': 88, Jua: 87,
   };
-  const pieces = (families, most = 400) => {
+  const pieces = (families, most = 1000) => {
     const out = [[]];
     let n = 0;
     families.forEach((f) => {
@@ -60,7 +60,7 @@
   const nextFrame = () => new Promise((done) => { const t = setTimeout(done, 80); requestAnimationFrame(() => { clearTimeout(t); done(); }); });
 
   const sheets = {};
-  let turn = Promise.resolve();
+  let turn = Promise.resolve(), moment = nextFrame;
   /** Add a font stylesheet once (the font files themselves load only when a glyph is drawn).
    *  Resolves once its faces are in use: true, or false when it could not be fetched. */
   function addSheet(id, families) {
@@ -70,7 +70,7 @@
         el.rel = 'stylesheet';
         el.media = 'print';
         el.href = 'https://fonts.googleapis.com/css2?family=' + families.join('&family=') + '&display=swap';
-        el.onload = () => { turn = turn.then(nextFrame).then(() => { el.media = 'all'; resolve(true); }); };
+        el.onload = () => { turn = turn.then(() => moment()).then(() => { el.media = 'all'; resolve(true); }); };
         el.onerror = () => { delete sheets[id]; el.remove(); resolve(false); };
         document.head.append(el);
       });
@@ -93,7 +93,11 @@
     return sheets[id];
   }
   const loadIntl = () => addSet('intl', INTL);
-  const load = () => Promise.all([addSet('extra', EXTRA), loadIntl()]);
+  /** Every face there is. when: a promise for the moment a sheet may be taken into use (else the next frame). */
+  const load = (when) => {
+    if (when) moment = () => when().catch(() => {}).then(nextFrame);
+    return Promise.all([addSet('extra', EXTRA), loadIntl()]);
+  };
 
   // The sheets one piece of lettering needs, and no more (a save from the Archive pulled in both big
   // sheets): Plus Jakarta Sans comes with the page (index.html), the Noto faces with the international

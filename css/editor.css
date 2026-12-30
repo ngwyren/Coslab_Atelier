@@ -1054,6 +1054,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .font-row-name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .font-row-sample { font-size: 18px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity 0.2s ease; }
 .font-row-sample.is-waiting { opacity: 0; transition: none; } /* its own face is still loading */
+.font-row:not(.is-met) .font-row-sample { display: none; } /* not come near yet: nothing to lay out */
 .font-none { display: none; margin: 0; padding: 16px 12px; font-size: 13px; color: var(--fg-text-2); }
 .font-list.is-empty .font-none { display: block; }
 @media (max-width: 760px) { .font-search, .pp-type, .input { font-size: 16px; } /* 16px stops iOS zooming in on focus */ .font-row { height: 44px; min-height: 44px; } .font-list { height: 222px; } }

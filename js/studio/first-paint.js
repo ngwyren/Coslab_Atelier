@@ -136,6 +136,6 @@
     }
   };
   /** Those of one step at once (and also: as above), for a press that may come before all are met. */
-  CL.studio.firstPaint.soon = (step, also = []) => Promise.all([...(allMet() ? [] : SOON[step].filter((p) => left.has(p)).map((p) => () => lay(p))), ...also].map(show));
+  CL.studio.firstPaint.soon = (step, also = []) => Promise.all([...(allMet() ? [] : (SOON[step] || []).filter((p) => left.has(p)).map((p) => () => lay(p))), ...also].map(show));
   CL.studio.firstPaint.FAINT = FAINT;
 })(window.CL);

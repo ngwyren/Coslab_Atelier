@@ -107,7 +107,7 @@
   // The Studio's scripts, loaded in this order the first time the Studio opens (raise a file's ?v= here
   // when it changes, as for the scripts in index.html). Other pages do not pay for them: about 100 KB
   // compressed that every visit used to download and parse before the home page could start
-  const FIRST_PAINT = 'js/studio/first-paint.js?v=7';
+  const FIRST_PAINT = 'js/studio/first-paint.js?v=8';
   const STUDIO = [
     'js/render/light.js?v=1',
     'js/render/box.js?v=27',
@@ -118,12 +118,12 @@
     'js/studio/fields.js?v=3',
     'js/studio/leave-dialog.js?v=9',
     'js/studio/tour.js?v=4',
-    'js/studio/fit.js?v=7',
+    'js/studio/fit.js?v=8',
     FIRST_PAINT,
     'js/studio/shape-photos.js?v=17',
     'js/studio/box-stage.js?v=26',
     'js/studio/box-panel.js?v=22',
-    'js/pages/editor.js?v=246',
+    'js/pages/editor.js?v=247',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {

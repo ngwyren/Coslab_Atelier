@@ -122,8 +122,10 @@
   const short = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
   /** The angle something at `was` has once the pointer went from one way to another: whole degrees, drawn in by every 45 (`near`: from how far). */
   const turned = (was, from, to, near) => { const d = short(was + to - from), at = Math.round(d / 45) * 45; return short(Math.round(Math.abs(d - at) < near ? at : d)); };
+  const mouse = matchMedia('(any-hover: hover)');
   /** The cursor for that: an arrow bent round the corner. */
   function spin(side, turn = 0) {
+    if (!mouse.matches) return 'grab'; // a phone shows no pointer, and stood still while it drew four of them
     const d = 'M6 7c6.1 0 11 4.9 11 11M9 4 6 7l3 3M14 15l3 3 3-3', line = (ink, w) => `<path d="${d}" stroke="${ink}" stroke-width="${w}"/>`;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(${Math.round(SIDES[side] + turn - 315)} 12 12)">${line('#fff', 4.6)}${line('#111', 1.8)}</g></svg>`;
     return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 12 12, grab`;

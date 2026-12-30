@@ -2,6 +2,13 @@
 
 Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa: `git log`. Vì sao làm như vậy: `notes.md`.
 
+## 30/12: ba chỗ còn khựng trên điện thoại chậm
+
+- **30/12** Mở Type lần đầu: danh sách font đã nằm sẵn đúng chỗ, đúng font, không còn dàn lại cả trang mấy lần.
+- **30/12** Đổi font: dòng vừa chọn sáng ngay, danh sách đứng yên tại chỗ, chữ trên son đổi sau một nhịp ngắn.
+- **30/12** Bấm Shape: bảng bên dưới chỉ dọn đi khi hàng son đã che kín, nên lúc bấm nhẹ đi khoảng một phần ba.
+- **30/12** Các bộ font tải về được đưa vào lúc trang nghỉ, bốn lần thay vì chín lần liền nhau.
+
 ## 30/12: mượt hơn, soát mọi cử chỉ
 
 - **30/12** Máy mới bấm Customize: Studio hiện ra sớm hơn khoảng một phần tư giây. Những gì nó cần vẽ đã được vẽ thử từng mảnh lúc trang đang nghỉ.
