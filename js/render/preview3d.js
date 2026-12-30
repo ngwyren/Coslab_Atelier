@@ -447,7 +447,8 @@
 
       this.scene = new THREE.Scene();
       // "PBR Reflections": environment map drives glass/chrome reflections
-      this.scene.environment = this.opts.env ? makeEnv(r) : null;
+      // ('later': by light(), which learn() asks for)
+      this.scene.environment = this.opts.env && this.opts.env !== 'later' ? makeEnv(r) : null;
 
       this.camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
       this.target = new THREE.Vector3(0, 2.8, 0);
@@ -526,7 +527,7 @@
         ['pointerdown', 'keydown'].forEach((t) => window.addEventListener(t, this._onTouch, { capture: true, passive: true }));
       }
       // a restored context starts blank: draw again even when nothing moves, and what is mirrored in it is made anew
-      el.addEventListener('webglcontextrestored', () => { if (this.opts.env) this.scene.environment = makeEnv(this.renderer); this._dirty = true; });
+      el.addEventListener('webglcontextrestored', () => { this._made = null; if (this.opts.env) this.scene.environment = makeEnv(this.renderer); this._dirty = true; });
 
       if (!this.opts.interactive) return;
 
@@ -1417,6 +1418,13 @@
       this.renderer.render(this.scene, this.camera);
     }
 
+    /** Its light, for a view made without (opts.env 'later'): the programs that make it are asked for behind the scenes first. */
+    async light() {
+      const waits = () => this.opts.env === 'later' && !this.scene.environment && !this._disposed;
+      if (waits()) await this.brew(() => makeEnv(this.renderer).dispose());
+      if (waits()) this.scene.environment = makeEnv(this.renderer);
+    }
+
     /** Has the graphics card make all the programs a picture needs side by side, behind the scenes: asked for one at a
      *  time, as three.js does, each made it stand still, and with it every page the browser draws. `dry` (the scene, if
      *  left out) is gone through with nothing drawn and nothing asked back, and what it made is forgotten at once; the
@@ -1444,13 +1452,25 @@
       made.forEach((p) => { gl.getProgramParameter(p, gl.LINK_STATUS); gl.deleteProgram(p); });
     }
 
+    /** The kinds of surface on show that the graphics card has not been taught yet (learn). */
+    strange() {
+      const kinds = new Set(), made = (this._made = this._made || new Set());
+      this.scene.traverse((o) => {
+        if (o.material) [].concat(o.material).forEach((m) => kinds.add([m.type, m.side, m.transparent, !!m.map, !!m.bumpMap, m.vertexColors, !!o.isPoints, m.customProgramCacheKey()].join()));
+      });
+      return [...kinds].filter((k) => !made.has(k));
+    }
+
     /** Teaches the graphics card what the view is made of, one kind of surface at a time, with a turn of the
      *  page between two (`pause`, awaited). Drawn all at once, a first picture held the page for as long as all
      *  of them together took: over half a second on a first visit, where the browser has kept nothing from
      *  before. Each is drawn alone into one dot of the picture, so nothing of it shows. The camera must be
      *  placed already (what it does not see is not learnt). `go()` false: no longer wanted. */
     async learn(pause, go = () => true) {
-      if (!this.learnt) await this.brew();
+      await this.light();
+      const strange = this.strange();
+      strange.forEach((k) => this._made.add(k));
+      if (strange.length) await this.brew(); // all of them side by side
       const r = this.renderer, known = new Set();
       const within = (a, o) => { for (let p = o.parent; p; p = p.parent) if (p === a) return true; return false; };
       // a clear surface seen from both sides is drawn twice, its back and then its front: two things to learn

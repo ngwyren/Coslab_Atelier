@@ -2,6 +2,14 @@
 
 Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa: `git log`. Vì sao làm như vậy: `notes.md`.
 
+## 30/12: mượt hơn, soát mọi cử chỉ
+
+- **30/12** Máy mới bấm Customize: Studio hiện ra sớm hơn khoảng một phần tư giây. Những gì nó cần vẽ đã được vẽ thử từng mảnh lúc trang đang nghỉ.
+- **30/12** Đổi màu hay chất liệu ở 2D rồi bấm 3D: son 3D đã dựng sẵn ở nền, không còn đứng lại lúc bấm.
+- **30/12** Mở thẻ và mở menu ngôn ngữ lần đầu không còn khựng.
+- **30/12** Từ Studio về Archive: chỉ dựng các thẻ tới chỗ đang xem trước, phần còn lại sau khi son đã đáp.
+- **30/12** Điện thoại: giữ chữ để kéo thì chữ đi theo tay ngay, bảng bên dưới dựng khi tay nghỉ. Chọn màu thì son đổi trước, bảng theo sau.
+
 ## 30/12: bật hộp và về Archive hết khựng
 
 - **30/12** Chỉ cây son chưa chỉnh gì mới bay về thẻ của nó. Đã đổi shape, màu, chữ... thì về Archive như chuyển trang bình thường.

@@ -14,6 +14,13 @@ file nào làm gì nằm ở `architecture.md`.
 - **Trình duyệt mới đứng lại khi gặp một kiểu vẽ lần đầu.** `js/studio/first-paint.js` vẽ trước từng kiểu, gần như trong suốt, lúc không
   ai chạm vào trang. Mảnh vẽ phải dùng đúng class thật và để đủ 120 ms. Có thứ phải dùng chính phần tử thật (`faintNumber`, `faintFonts`
   trong `editor.js`). Tìm kiểu vẽ nào còn thiếu: ghi trace nhóm `gpu.dawn`, xem `label` của `CreatePipelineAsyncEvent::InitializeImpl`.
+- **Đường vào Studio cũng vậy:** Home, Archive, Design, Saved vẽ trước chính những mảnh của Studio (`firstPaint.way`, gọi từ `meetStudio` trong `app.js`), mỗi lúc trang nghỉ
+  một mảnh. Mảnh phải to như thật và có đủ thứ nằm chung: cùng một nét vẽ nhưng nằm cạnh đường cong thì trình duyệt vẽ kiểu khác.
+- **3D theo kịp bản vẽ** (`follow3D`, `met3D` trong `editor.js`): đang ở 2D mà thiết kế đổi thì khi tay nghỉ, khung 3D dựng lại ở nền. `strange()` cho biết kiểu bề mặt nào
+  card đồ hoạ chưa gặp. Ánh sáng của khung 3D (`env: 'later'`) làm trong `learn()`, nên chưa `learn` xong thì đừng cho hiện.
+- **Đừng dựng bảng dưới ngón tay đang giữ:** dùng `panelSoon(handRests)`. Bảng theo sau sân khấu một khung hình thì `panelSoon()`.
+- **Quay lại Archive** chỉ dựng thẻ tới chỗ đã cuộn (`ctx.y`) và giữ sẵn chiều cao cho phần còn lại. Lưới cao hơn nội dung thì phải `align-content: start`, không thì các hàng giãn ra
+  và son không tìm thấy thẻ của nó.
 - **Đừng cho độ mờ (`blur`, `backdrop-filter`) chạy từ số này sang số kia.** Mỗi cỡ mờ là một kiểu vẽ riêng, máy mới đứng lại 0,1–0,25 giây ở từng cỡ.
   Giữ nguyên độ mờ, chỉ cho `opacity` chạy.
 - **Thứ đang gập (`<details>` đóng) thì để yên.** Đo một phần tử trong đó là bắt trình duyệt dàn cả phần gập (`folded` trong `slide-pill.js`).

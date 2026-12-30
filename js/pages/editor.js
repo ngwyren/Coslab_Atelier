@@ -1017,7 +1017,27 @@
            8. Steps and the first-visit tour (js/studio/tour.js)
            ========================================================== */
         const afterFrame = (fn) => requestAnimationFrame(() => setTimeout(fn)); // once the frame to come is on the screen
-        let pressed = 0;
+        /** Once the hand that has just pressed lets go, or keeps still. */
+        const handRests = (fn) => {
+          let t = 0;
+          const over = ['pointerup', 'pointercancel'];
+          const go = () => {
+            clearTimeout(t);
+            window.removeEventListener('pointermove', wait, true);
+            over.forEach((e) => window.removeEventListener(e, go, true));
+            setTimeout(fn);
+          };
+          const wait = () => { clearTimeout(t); t = setTimeout(go, 160); };
+          window.addEventListener('pointermove', wait, true);
+          over.forEach((e) => window.addEventListener(e, go, true));
+          wait();
+        };
+        let pressed = 0, redrawn = 0;
+        /** The panel, later than what stands on the stage: a frame, or when `when` says. Once for several asked for, not at all if it was drawn meanwhile. */
+        function panelSoon(when = afterFrame, wanted = () => true) {
+          const run = ++redrawn;
+          when(() => { if (run === redrawn && root.isConnected && wanted()) renderStepPanel(); });
+        }
         /** A step pressed: its pill sets off at once, then what stands on the stage changes, then the panel, each in a frame of its
          *  own. All in one, a phone stood still for a quarter of a second before anything answered. */
         function pressStep(idx, box = boxSide) {
@@ -1025,7 +1045,7 @@
           syncStepper(...sideOf(box, idx));
           afterFrame(() => { if (run === pressed && root.isConnected) goToStep(idx, box, true); });
         }
-        /** box: to a step of the box's own, or of the lipstick's (as now when left out). soft: its panel comes a frame later. */
+        /** box: to a step of the box's own, or of the lipstick's (as now when left out). soft: its panel comes a frame later (or when that function says). */
         function goToStep(idx, box = boxSide, soft = false) {
           const run = ++pressed;
           const lipstick = !boxShown(); // it stands on the stage now
@@ -1048,7 +1068,7 @@
           const later = soft && !noPanel() && shownStep !== 'shape';
           if (!later) renderStepPanel();
           syncShapes(lipstick);
-          if (later) afterFrame(() => { if (run === pressed && root.isConnected) renderStepPanel(); });
+          if (later) panelSoon(soft === true ? afterFrame : soft, () => run === pressed);
           syncSizes(!lipstick);
           photosAhead(); // the other side may be on show now
         }
@@ -1079,6 +1099,7 @@
         /** The 3D view (made once; the Studio keeps it, hidden, while in 2D). */
         function make3D(host) {
           preview3DInstance = new CL.Preview3D(host, {
+            env: 'later', // no view is shown before it has learnt its parts, and its light with them
             idleSpin: 6000, // it turns by itself on entering 3D, and again 6 s after the last touch
             interactive: true,
             // a tap on the lettering or the logo: to be changed, it is laid flat, in the frame, with its step beside it. A tap
@@ -1322,6 +1343,9 @@
               await slid();
               if (here() && fresh === preview3DInstance) { fresh._aim(); await fresh.learn(frame, () => here() && fresh === preview3DInstance); }
               if (!here()) return;
+            } else if (fresh.ok) {
+              await met3D(fresh);
+              if (!here()) return;
             }
             if (held) held.paused = false;
           }
@@ -1374,6 +1398,30 @@
           // in the very frame it is moved: the two are never seen apart
           followDrawing = () => { if (seq !== viewSeq || !view3d._turn) return; step(view3d.stood, false); view3d.renderer.render(view3d.scene, view3d.camera); };
           view3d.turnTo(view === '3d' ? 1 : 0, flat, step, row ? 720 : undefined);
+        }
+
+        /** The drawing has changed: the 3D view, unseen, is built anew once the hand rests, so a press on 3D or Shape only has to
+         *  turn it. Built at that press, it stood still first, longest for a kind of surface not met before (metal). */
+        let followT = 0, following = null; // following: a promise, while it is under way
+        /** The view as just built: a kind of surface it has not met is learnt before it is shown. */
+        const met3D = (view) => {
+          if (!following && view.strange().length) {
+            view._aim();
+            following = view.learn(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))), () => root.isConnected && view === preview3DInstance).catch((e) => console.warn(e)).then(() => { following = null; });
+          }
+          return following;
+        };
+        function follow3D() {
+          clearTimeout(followT);
+          followT = setTimeout(async () => {
+            const view = preview3DInstance, can = () => root.isConnected && !!view && view === preview3DInstance && view.ok && view.learnt && activeView === '2d' && !boxShown();
+            if (!can() || view._shownKey === JSON.stringify(design)) return;
+            const field = document.activeElement, still = field && field.matches('input, textarea') ? 1600 : 420; // between two words typed it would hold the next letter
+            if (held || document.hidden || stageBusy() || moving() || performance.now() - lastDraw < still) { follow3D(); return; }
+            await show3D(false);
+            if (can()) await met3D(view);
+            if (can() && !view._building) view.warm(); // its shape and its print are handed over too
+          }, 240);
         }
 
         /** Puts the design into the 3D view, unless that very design is already there: building the
@@ -2132,7 +2180,7 @@
                     if (!moved) return; // a plain click changes nothing
                     pushHistory();
                     render2DCanvas();
-                    renderStepPanel(); // Place / X / Y follow the drag
+                    panelSoon(); // Place / X / Y follow the drag
                   };
 
                   CL.follow(e, onMove, onUp);
@@ -2315,10 +2363,11 @@
               activePart = lyr.part;
               syncPartChips();
               const step = STEPS.findIndex((x) => x.id === (lyr.type === 'text' ? 'text' : 'graphics')); // only the lipstick has layers to press
-              if (activeStepIdx !== step) goToStep(step);
+              // the panel is not drawn under a hand that is about to move the word: a phone stood still as the drag began
+              if (activeStepIdx !== step) goToStep(step, boxSide, handRests);
               else {
                 render2DCanvas();
-                if (other) renderStepPanel();
+                if (other) panelSoon(handRests);
               }
               // hand the press over to the fresh blue frame so the drag goes on
               const grip = holder.querySelector('.cl-transform-gizmo .gizmo-hit');
@@ -2327,7 +2376,7 @@
           });
 
           if (stood) glideLayers(svgEl, stood);
-          if (activeView === '3d') show3D(fadeThis && !other);
+          if (activeView === '3d') show3D(fadeThis && !other); else follow3D();
           if (boxShown()) drawBox(fadeThis);
           drawWhenFacesReady();
         }
@@ -2367,6 +2416,7 @@
         /** The row of photos covers it (the shapes; the sizes of a box on its own). */
         const noPanel = () => stepId() === 'shape' || (stepId() === 'box-size' && boxFirst());
         function renderStepPanel() {
+          redrawn++;
           const step = steps()[activeStepIdx];
           if (noPanel()) { shownStep = 'shape'; return; }
           // a glide cut short by a step / part switch lands home and is kept as one undo step
@@ -2530,6 +2580,7 @@
           if (!view || !can()) return;
           show3D(false); // built again only if the design has changed since
           while (view._building) await view._built;
+          if (can()) await met3D(view);
           if (!can() || !view._tube) return;
           viewSeq++;
           activeView = '3d';
@@ -2970,7 +3021,7 @@
           };
           // a knob still gliding home lands there before any other edit, so the edit starts from it
           const settle = () => (settleGlide ? settleGlide() : false);
-          const commit = () => { settle(); pushHistory(); syncPartChips(); fadeNext = true; render2DCanvas(); renderStepPanel(); };
+          const commit = (soft) => { settle(); pushHistory(); syncPartChips(); fadeNext = true; render2DCanvas(); if (soft) panelSoon(); else renderStepPanel(); };
 
           // 0. Ready-made colour pairings (cap + body in one tap), taken from the Archive designs
           const same = (a, b) => ['cap', 'base'].every((k) => (a[k].surface || 'solid') === (b[k].surface || 'solid') && CL.pantone.describeFill(a[k].fill) === CL.pantone.describeFill(b[k].fill));
@@ -3327,7 +3378,7 @@
               if (isGradientSurface(curPart.surface)) curPart.surface = 'solid';
             }
           };
-          const pick = (p) => { setColour(p); commit(); };
+          const pick = (p) => { setColour(p); commit(true); }; // the lipstick answers first, a frame before the panel
           const makePicker = (cur) => CL.PantonePicker({
             value: cur,
             ...where,
@@ -4433,7 +4484,6 @@
             colourNote());
         }
 
-        let redrawn = 0;
         function refreshAll(soft = false) {
           // undo/redo swap the design: keep the name field in step
           titleInput.value = design.name || t('editor.untitled');
@@ -4443,9 +4493,7 @@
           syncPartChips();
           render2DCanvas();
           // soft (undo, redo): the panel comes a frame after what stands on the stage, once for several pressed quickly
-          const run = ++redrawn;
-          if (!soft || noPanel()) renderStepPanel();
-          else afterFrame(() => { if (run === redrawn && root.isConnected) renderStepPanel(); });
+          if (!soft || noPanel()) renderStepPanel(); else panelSoon();
           syncShapes();
           syncSizes();
         }

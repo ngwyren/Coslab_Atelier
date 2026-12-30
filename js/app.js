@@ -86,7 +86,7 @@
   // The 3D view and the export, for the Studio and for the pictures and files the other pages make
   const MAKER = [
     'js/render/parsers.js?v=2',
-    'js/render/preview3d.js?v=132',
+    'js/render/preview3d.js?v=133',
     'js/render/print-guide.js?v=5',
     'js/render/exporter.js?v=36',
   ];
@@ -107,6 +107,7 @@
   // The Studio's scripts, loaded in this order the first time the Studio opens (raise a file's ?v= here
   // when it changes, as for the scripts in index.html). Other pages do not pay for them: about 100 KB
   // compressed that every visit used to download and parse before the home page could start
+  const FIRST_PAINT = 'js/studio/first-paint.js?v=7';
   const STUDIO = [
     'js/render/light.js?v=1',
     'js/render/box.js?v=27',
@@ -118,11 +119,11 @@
     'js/studio/leave-dialog.js?v=9',
     'js/studio/tour.js?v=4',
     'js/studio/fit.js?v=7',
-    'js/studio/first-paint.js?v=6',
+    FIRST_PAINT,
     'js/studio/shape-photos.js?v=17',
     'js/studio/box-stage.js?v=26',
     'js/studio/box-panel.js?v=22',
-    'js/pages/editor.js?v=245',
+    'js/pages/editor.js?v=246',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
@@ -377,7 +378,8 @@
     CL.closeMenu();
     // jump to the top while #app is empty and faded out: otherwise the footer becomes the scroll
     // anchor, the new page is built above it, and the smooth page scroll glides through it
-    if (!opts.rerender) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    // (the Studio never scrolls: asked all the same, the browser laid all of it out once more, only to be thrown away)
+    if (!opts.rerender && !(current && current.route.studio)) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     // a language change keeps the place scrolled to: the emptied page would be a short one, and the scroll
     // would slip to its top (a phone's long Archive went back to the start), so its height is held meanwhile
     const stay = opts.rerender ? window.scrollY : 0;
@@ -402,7 +404,7 @@
     current = { route, r, hash: location.hash || '#/' };
     CL.leaveGuardPass = false;
     try {
-      cleanup = page.render(app, { query: r.query, sub: r.sub, rerender: !!opts.rerender });
+      cleanup = page.render(app, { query: r.query, sub: r.sub, rerender: !!opts.rerender, y: savedY || 0 });
     } catch (err) {
       // a page that fails to build leaves a way on instead of a blank screen
       console.error('[router] page failed to render', route.page, err);
@@ -451,13 +453,14 @@
     });
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (!CL.slowNet()) I18N.LANGS.forEach((l) => I18N.load(l.code)); // here by the time one is picked
       CL.menu(btn, I18N.LANGS.map((l) => ({
         label: l.name,
         code: l.code.toUpperCase(),
         active: l.code === I18N.lang,
         onClick: () => { langRefocus = true; CL.setLang(l.code); },
       })));
+      // their words are here by the time one is picked, one language after another once the menu is down
+      if (!CL.slowNet()) wait(420).then(async () => { for (const l of I18N.LANGS) { await I18N.load(l.code); await wait(30); } }).catch(() => {});
     });
     host.appendChild(btn);
     if (langRefocus) { langRefocus = false; btn.focus({ preventScroll: true }); }
@@ -495,6 +498,20 @@
     if (I18N.has(code)) change(); else I18N.load(code).then(change);
   };
 
+  /** What a new browser stops for on its way into the Studio is drawn ahead, all but clear, on the pages that lead there: a part
+   *  at each moment of rest (js/studio/first-paint.js). One that has been there before has it all, and loses nothing. */
+  function meetStudio() {
+    if (CL.slowNet() || html.classList.contains('is-lite')) return;
+    let touched = performance.now();
+    const touch = () => { touched = performance.now(); }, hands = ['pointerdown', 'pointermove', 'wheel', 'scroll', 'keydown', 'touchstart'];
+    const here = () => !!current && !current.route.studio;
+    const moving = () => document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime !== Infinity);
+    const rest = async () => { do await wait(100); while (here() && (document.hidden || performance.now() - touched < 500 || moving())); };
+    hands.forEach((e) => window.addEventListener(e, touch, { capture: true, passive: true }));
+    CL.shown.then(() => dress).then(() => wait(900)).then(() => here() && CL.loadScript(FIRST_PAINT).then(() => CL.studio.firstPaint.way(rest, here)))
+      .catch((e) => console.warn('[first paint]', e)).then(() => hands.forEach((e) => window.removeEventListener(e, touch, { capture: true })));
+  }
+
   function init() {
     document.getElementById('year').textContent = new Date().getFullYear();
     // Set the language before any change listener exists: the first page is then built once, below
@@ -509,6 +526,7 @@
     try { history.scrollRestoration = 'manual'; } catch (e) { /* older browsers keep their own */ }
     window.addEventListener('scroll', () => { if (curId) scrollPos.set(curId, window.scrollY); }, { passive: true });
     CL.nav.init();
+    meetStudio();
     // Mail and phone links: open the mail app or the dialler if there is one, and always copy the
     // address or number (as written on the page) with a short note
     document.querySelectorAll('a[data-copy-mail], a[data-copy-tel]').forEach((a) => a.addEventListener('click', (e) => {

@@ -238,10 +238,19 @@
         // The cards in sight are built with the page; the rest a few at a time, one batch a frame.
         // All 134 at once held the page's entrance about 50-75 ms (a fast desktop; far more on a phone, where
         // eight are more than its first screen).
-        // (Come back to: every card at once, so the place scrolled to is there to restore.)
-        const FIRST = !opened && (back || ctx.rerender) ? all.length : window.innerWidth < 700 ? 8 : 16, STEP = 8;
+        // (Drawn again in another language: every card at once, the page stands where it is.)
+        const FIRST = !opened && ctx.rerender ? all.length : window.innerWidth < 700 ? 8 : 16, STEP = 8;
         build(0, FIRST);
         let at = FIRST;
+        // Come back to: the cards down to the place scrolled to (ctx.y), and room for the rest, so that place is there. All of
+        // them held a phone for most of a second, and the lipstick on its way home from the Studio with it.
+        const returned = !opened && back && !ctx.rerender;
+        if (returned && at < all.length) {
+          const cols = getComputedStyle(box).gridTemplateColumns.split(' ').length, [top, next] = [0, cols].map((i) => box.children[i].getBoundingClientRect().top), high = next - top;
+          const upTo = high > 0 ? cols * Math.ceil((ctx.y + window.innerHeight * 1.5 - top) / high) : all.length;
+          if (upTo > at) { build(at, upTo); at = upTo; }
+          if (at < all.length) Object.assign(box.style, { minHeight: high * Math.ceil(all.length / cols) + 'px', alignContent: 'start' }); // (or its rows would share that room)
+        }
         // a screen and a half of them at once, whatever the screen: the rest come only after the entrance
         while (at < all.length && box.isConnected && box.lastElementChild.getBoundingClientRect().bottom < window.innerHeight * 1.5) { build(at, at + STEP); at += STEP; }
         // While the page is not on show yet, which then waits for it (CL.ahead); else once it is at rest.
@@ -256,6 +265,7 @@
           at += STEP;
           if (at < all.length) requestAnimationFrame(more);
           else {
+            box.style.minHeight = box.style.alignContent = '';
             // a dozen a moment: all at once, 120 pictures asked for held a phone for 0.2 s
             const ask = () => { const left = box.querySelectorAll('.sc-tube img[loading="lazy"]'); [...left].slice(0, 12).forEach((im) => { im.loading = 'eager'; }); if (left.length > 12) whenIdle(ask); };
             if (!CL.slowNet()) whenIdle(ask); // else each as it is scrolled to
@@ -265,9 +275,11 @@
         // The rest wait until the first cards have risen, or the visitor scrolls: built in the frames of
         // the page's entrance, they made those frames late (a first visit most of all).
         let begun = false;
-        const begin = () => { if (begun) return; begun = true; window.removeEventListener('scroll', begin); requestAnimationFrame(more); };
-        window.addEventListener('scroll', begin, { passive: true });
-        CL.shown.then(() => setTimeout(begin, 750));
+        // (come back to, the page scrolls to its place by itself: there a hand's own movement counts)
+        const signs = returned ? ['wheel', 'touchmove', 'keydown'] : ['scroll'];
+        const begin = () => { if (begun) return; begun = true; signs.forEach((e) => window.removeEventListener(e, begin)); requestAnimationFrame(more); };
+        signs.forEach((e) => window.addEventListener(e, begin, { passive: true }));
+        CL.shown.then(() => setTimeout(begin, returned ? 1200 : 750));
       }
 
       // this browser's own designs (still in review, or kept here only without a server) come first,

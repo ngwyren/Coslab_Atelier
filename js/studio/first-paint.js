@@ -11,6 +11,7 @@
      rest()   resolves once nothing moves and nothing has been touched for a moment
      here()   false once the Studio has been left
      also     more to show: functions that show a thing and return how to put it away again
+   CL.studio.firstPaint.way(rest, here) → a promise: the Studio as it opens, for the pages that lead to it (js/app.js)
    ========================================================== */
 (function (CL) {
   CL.studio = CL.studio || {};
@@ -71,12 +72,46 @@
     return () => back.remove();
   };
 
+  /* The Studio as it opens, by its own classes, a part at a time. All of it met at once, at the first press on Customize, a new
+     browser showed an empty page for most of a second longer. The parts are as large as they will be: how a stretch of the page
+     is drawn depends on what lies on it. (No lettering of a design: its fonts would be fetched for nothing.) */
+  const sign = () => CL.h('span', { html: '<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/><circle cx="12" cy="12" r="8"/></svg>' });
+  const pill = () => CL.h('i.slide-pill', { style: { background: '#fff', boxShadow: '0 1px 2px rgba(0,0,0,0.06), 0 3px 10px rgba(0,0,0,0.1)', borderRadius: '999px', width: '90px', height: '34px', transform: 'translate(5px, 5px)' } });
+  const drawn = (id, width, height) => CL.h('span', { html: CL.render.renderSVG(Object.assign(CL.templates.createDesign(id), { layers: [] }), { width, height }) });
+  const row = { style: { position: 'relative', display: 'flex' } };
+  const stage = (...on) => CL.h('div.editor-layout', null, CL.h('div.studio-workspace', null, CL.h('div.editor-canvas-container', null, on)));
+  const panel = (...on) => CL.h('div.editor-layout', null, CL.h('div.studio-workspace', null, CL.h('div.editor-canvas-container'), CL.h('aside.studio-panel', null, CL.h('div.studio-step-body', null, on))));
+  /** A lipstick as it flies there from its card (js/components/flight.js): a picture cut to a curved outline, letters and a blend in curves on the same sheet. */
+  const flown = () => CL.h('div', { style: { width: '240px', height: '300px' }, html: `<svg width="0" height="0"><clipPath id="fpCut"><path clip-rule="evenodd" d="M10 20Q60 0 110 20V240Q60 260 10 240z M30 60h20v20h-20z"/></clipPath></svg>
+    <svg width="120" height="260"><linearGradient id="fpSkin"><stop stop-color="#fff" stop-opacity="0.2"/><stop offset="0.5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0.2"/></linearGradient><path d="M10 20Q60 0 110 20V240Q60 260 10 240z" fill="url(#fpSkin)"/><text x="20" y="90">Aa</text></svg>` },
+  CL.h('div', { style: { position: 'absolute', inset: 0, clipPath: 'url(#fpCut)' } }, [document.querySelector('#app img[src]')].filter(Boolean).map((im) => CL.h('img', { src: im.currentSrc || im.src, alt: '', style: { position: 'absolute', left: '0.3px', top: '0.4px', width: '200.6px', height: '250.7px', maxWidth: 'none' } }))));
+  const WAY = [
+    flown,
+    () => stage(CL.h('div.studio-wall', { style: { opacity: 1 } })),
+    () => stage(CL.h('div.canvas-viewport', null, drawn('cherry-jelly', 440, 600))),
+    () => stage(
+      CL.h('div.canvas-top', null,
+        CL.h('div.canvas-part-Quickbar', row, pill(), CL.h('button.canvas-part-chip.is-active', null, CL.h('span.part-tab-dot', { style: { background: 'linear-gradient(135deg, transparent 49%, #e0352b 49%, #e0352b 51%, transparent 51%), #fff' } }), 'Aa')),
+        CL.h('div.canvas-hud', null, CL.h('button.hud-reset', null, sign(), 'Aa'))),
+      CL.h('div.canvas-floating-controls', null, CL.h('button.icon-btn.sm', null, sign()), '100%'),
+      CL.h('button.canvas-help', null, sign())),
+    () => panel(CL.h('div.combo-grid', null, ['cherry-jelly', 'pastel-prism', 'clear-mono'].map((id) => CL.h('button.surface-card', null, CL.h('span.surface-thumb', null, drawn(id, 60, 84)))))),
+    () => panel(CL.h('div.fg-seg', row, pill(), CL.h('button.fg-seg-btn.is-active', { text: 'Aa' })), CL.h('i.cl-swatch', { style: { background: '#a2e4b8' } }), board()),
+    () => panel(CL.h('div.pp-wrap', null, CL.h('label.pp-type-row', null, CL.h('i.pp-type-dot')), CL.h('details.pp', { open: true }, CL.h('summary', null, CL.h('i')),
+      CL.h('div.pp-body', null, CL.h('div.pp-inner', null, CL.h('div.pp-area', null, CL.h('i.pp-dot')), CL.h('input.pp-hue', { type: 'range' })))))),
+    () => CL.h('div.editor-layout', null, CL.h('header.editor-topbar', null, CL.h('a.studio-back-link', null, sign(), 'Aa'),
+      CL.h('nav.studio-stepper', row, pill(), ['.is-done', '.is-active', ''].map((at) => CL.h('button.studio-step-pill' + at, null, CL.h('span.step-num', { text: '01' }), 'Aa'))))),
+    bar,
+    // the menu of languages as it rolls down: the device is looked through for the letters of three of the names
+    () => CL.h('div.menu.menu-simple-lang', { style: { position: 'static', '--shut': '0 0 100% 0' } }, window.I18N.LANGS.map((l) => CL.h('button.menu-lang-opt', null, CL.h('span.lang-opt-name', { lang: l.code, text: l.name })))),
+  ];
+
   const SOON = { color: [bar], box: [drop, shadow] }; // what a likely first press on that step needs
   const left = new Set(PIECES); // once in the life of the page
   const allMet = () => !left.size || document.documentElement.classList.contains('is-lite'); // (or drawn by the processor: nothing to learn)
   /** A piece on the page → how to take it away. */
-  const lay = (piece) => {
-    left.delete(piece);
+  const lay = (piece, met = piece) => {
+    left.delete(met);
     const sheet = CL.h('div', { inert: true, 'aria-hidden': 'true', style: { position: 'fixed', top: '80px', left: '40px', zIndex: 99, opacity: FAINT, pointerEvents: 'none', willChange: 'opacity' } }, piece());
     document.body.append(sheet);
     return () => sheet.remove();
@@ -92,6 +127,13 @@
     const meet = async (piece) => { await rest(); return here() && (await show(piece), true); };
     for (const piece of [...also, overPage]) if (!await meet(piece)) return;
     while (left.size) if (!await meet(() => lay([...left][0]))) return;
+  };
+  CL.studio.firstPaint.way = async (rest, here) => {
+    for (const piece of WAY) {
+      await rest();
+      if (!here()) return;
+      await show(() => lay(() => CL.h('div', { style: { position: 'fixed', inset: 0 } }, piece()), piece));
+    }
   };
   /** Those of one step at once (and also: as above), for a press that may come before all are met. */
   CL.studio.firstPaint.soon = (step, also = []) => Promise.all([...(allMet() ? [] : SOON[step].filter((p) => left.has(p)).map((p) => () => lay(p))), ...also].map(show));
