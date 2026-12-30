@@ -27,9 +27,10 @@
         const design = CL.templates.createDesign(id, shapeOf.get(id)), name = t('templates.' + id);
         design.name = `${name} (${CL.models.getModel(design.model).name})`;
         const img = CL.h('img', { src: CL.templates.photo(id), alt: '', decoding: 'async' });
-        const card = CL.h('a.sc-card', { href: '#/editor', 'data-key': 'home:' + id, onclick: (e) => {
-          e.preventDefault();
+        const card = CL.h('a.sc-card', { href: '#/editor', 'data-key': 'home:' + id, onauxclick: (e) => { if (e.button === 1) CL.store.saveDraft(design); }, onclick: (e) => {
           CL.store.saveDraft(design);
+          if (e.ctrlKey || e.metaKey || e.shiftKey) return; // another tab: the link goes there by itself, as with the middle button
+          e.preventDefault();
           CL.flight.take({ design, card, img });
           CL.go('#/editor');
         } }, CL.h('div.sc-media', null, CL.h('div.sc-tube', null, img)), CL.h('div.sc-bar', null, CL.h('h2', { text: name })));

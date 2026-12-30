@@ -15,22 +15,21 @@ $out = Join-Path $repo 'archive-new'
 if (-not (Test-Path $out)) { New-Item -ItemType Directory $out | Out-Null }
 
 if ($install) {
-  # normal pictures -> assets/archive/<id>.webp, 4K -> assets/archive/4k/<id>.webp; bump the stamps in gallery.js
+  # normal pictures -> assets/archive/<id>.webp, 4K -> assets/archive/4k/<id>.webp; bump the stamps of their addresses
   $n = 0; $n4 = 0
   foreach ($f in Get-ChildItem (Join-Path $out '*.webp')) {
     if ($f.BaseName -like 'zz-*' -or $f.BaseName -like 'shape-*' -or $f.BaseName -match '-\d+x$') { continue }
     if ($f.BaseName -like '*-4k') { Copy-Item $f.FullName (Join-Path $repo "assets\archive\4k\$($f.BaseName -replace '-4k$', '').webp"); $n4++ }
     else { Copy-Item $f.FullName (Join-Path $repo "assets\archive\$($f.Name)"); $n++ }
   }
-  $g = Join-Path $repo 'js\pages\gallery.js'; $s = [IO.File]::ReadAllText($g)
-  if ($n) { $s = [regex]::Replace($s, '(assets/archive/\$\{id\}\.webp\?v=)(\d+)', { param($m) $m.Groups[1].Value + ([int]$m.Groups[2].Value + 1) }) }
-  if ($n4) { $s = [regex]::Replace($s, '(assets/archive/4k/\$\{id\}\.webp\?v=)(\d+)', { param($m) $m.Groups[1].Value + ([int]$m.Groups[2].Value + 1) }) }
-  if ($n -or $n4) {
-    [IO.File]::WriteAllText($g, $s)
-    $i = Join-Path $repo 'index.html'; $h = [IO.File]::ReadAllText($i)
-    $h = [regex]::Replace($h, '(js/pages/gallery\.js\?v=)(\d+)', { param($m) $m.Groups[1].Value + ([int]$m.Groups[2].Value + 1) })
-    [IO.File]::WriteAllText($i, $h)
+  # raises the ?v= after an address in a file; an address that moved elsewhere is an error, or visitors would keep the old pictures
+  function Step-Stamp($file, $address) {
+    $path = Join-Path $repo $file; $s = [IO.File]::ReadAllText($path); $what = '(' + [regex]::Escape($address) + '\?v=)(\d+)'
+    if (-not [regex]::IsMatch($s, $what)) { throw "$file has no ${address}?v=: raise the stamp by hand and correct this script" }
+    [IO.File]::WriteAllText($path, [regex]::Replace($s, $what, { param($m) $m.Groups[1].Value + ([int]$m.Groups[2].Value + 1) }))
   }
+  if ($n) { Step-Stamp 'js/data/templates.js' 'assets/archive/${id}.webp'; Step-Stamp 'index.html' 'js/data/templates.js' }
+  if ($n4) { Step-Stamp 'js/pages/gallery.js' 'assets/archive/4k/${id}.webp'; Step-Stamp 'index.html' 'js/pages/gallery.js' }
   "installed $n normal and $n4 4K pictures; now check them, then commit and push"
   exit 0
 }

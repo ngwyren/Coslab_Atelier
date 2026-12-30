@@ -24,7 +24,7 @@ to each other.
 Open the site (the live one or a local copy served over http), open the browser console and paste
 the snippet. Leave the tab in front while it runs; about 45 seconds a picture. Each finished
 picture is downloaded as `<templateId>.webp`. Move the files into `assets/archive/`, then raise the
-`?v=` number of the image address in `js/pages/gallery.js` and of `gallery.js` in `index.html`, and
+`?v=` number of the image address in `js/data/templates.js` and of `templates.js` in `index.html`, and
 commit.
 
 ```js

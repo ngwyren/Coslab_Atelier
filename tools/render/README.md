@@ -34,14 +34,14 @@ Xem qua ảnh trong `archive-new/` trước. Ảnh nào lỗi thì xóa đi rồ
 
 ```powershell
 .\tools\render\render.ps1 -install
-git add -A assets/archive js/pages/gallery.js index.html
+git add -A assets/archive js/data/templates.js js/pages/gallery.js index.html
 git commit -m "Archive re-rendered"
 git push
 ```
 
 `-install` làm hai việc:
 - Chép ảnh thường vào `assets/archive/` và ảnh 4K vào `assets/archive/4k/`.
-- Tăng số `?v=` trong `js/pages/gallery.js` và `index.html`, để người xem tải ảnh mới.
+- Tăng số `?v=` của ảnh thường trong `js/data/templates.js`, của ảnh 4K trong `js/pages/gallery.js`, và của hai file đó trong `index.html`, để người xem tải ảnh mới.
 
 ## Làm mềm bóng dưới chân
 

@@ -80,6 +80,7 @@ body.nav-open { overflow: hidden; }
 @media (hover: hover) { .site-menu-list:has(a:hover) a:not(:hover) { opacity: 0.35; } }
 .site-menu a::after { /* an arrow */
   content: ''; flex: none; width: 0.5em; height: 0.5em; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2'%3E%3Cpath d='M1 12h21M13 3l9 9-9 9'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2'%3E%3Cpath d='M1 12h21M13 3l9 9-9 9'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .site-menu a > .roll, .site-menu a::after { transform: translateY(125%); transition: transform 0s 0.42s, translate 0.45s cubic-bezier(0.45, 0, 0.15, 1); }

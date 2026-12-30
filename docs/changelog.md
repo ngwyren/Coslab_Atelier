@@ -2,6 +2,10 @@
 
 Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa: `git log`. Vì sao làm như vậy: `notes.md`.
 
+## 30/12: soát lại mã
+
+- **30/12** Ở Home, bấm chuột giữa hay Ctrl + bấm một cây son thì thẻ mới mở đúng cây đó. Trình duyệt cũ hiện đúng mũi tên trong menu và dấu tích ở các bước. Lệnh `-install` tăng lại đúng số của ảnh Archive, để khách thấy ảnh mới ngay.
+
 ## 29/12: rà soát toàn bộ mã
 
 - **29/12** Mượt hơn trên máy chậm: menu nằm sẵn phía trên nên bấm là chạy ngay; từ Shape (hoặc Size) sang Color, bảng màu dựng xong rồi son mới bay nên không khựng giữa đường; ở Home, xưởng được nạp và tập bay sẵn lúc khách yên tay nên lần bấm đầu đi ngay. Đổi nền sáng/tối bớt một lần tính lại trang; đổi ngôn ngữ thì nút vừa bấm sáng liền, chữ trong menu đổi một lần (không đè lên nhau) rồi menu mới đóng.
