@@ -15,7 +15,7 @@
    Raise VERSION to throw every kept file away (for example after renaming many files).
    ========================================================== */
 const VERSION = 'coslab-v2'; // v2: threw away the R11/R12 models kept on devices
-const KEEP = 400; // files kept at most; the oldest go first
+const KEEP = 400; // files kept at most, besides the core (below); the oldest go first
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
@@ -25,8 +25,12 @@ self.addEventListener('activate', (e) => {
   })());
 });
 
+/** The site's own scripts and styles (?v=N): never trimmed. Kept first on a first visit, they were the first to go once the
+ *  Archive's pictures filled the cache, and every later visit fetched them all again. An older version goes in keep(). */
+const core = (req) => { const u = new URL(req.url); return u.origin === self.location.origin && u.searchParams.has('v') && /\.(js|css)$/.test(u.pathname); };
+
 async function trim(cache) {
-  const keys = await cache.keys();
+  const keys = (await cache.keys()).filter((req) => !core(req));
   for (let i = 0; i < keys.length - KEEP; i++) await cache.delete(keys[i]);
 }
 
