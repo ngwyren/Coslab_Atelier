@@ -434,13 +434,17 @@
    *  boxed: only the designs with a paper box. */
   const mixedSamples = (seed, boxed) => mixed(boxed ? BOXED : SHOWN, seed).map((x) => [x.templateId, x.model]);
 
-  const seeds = new Map(); // history entry -> the mix shown there
   /** The mix of this visit to a page: a new one each time it is opened, the same one when it is come back to (Back), so what was seen
-   *  or scrolled to is still there → { seed, back }. */
+   *  or scrolled to is still there → { seed, back }. Kept in the history entry itself: a page reloaded on the way (the Studio) forgets
+   *  all else, and Back then showed another mix. */
+  const seeds = new Map(); // history entry -> its mix, for an entry written anew without it (Back with the menu open: app.js, stay)
   const visit = () => {
-    const entry = history.state && history.state.id, back = seeds.has(entry), seed = seeds.get(entry) || (Math.random() * 2 ** 31) | 0 || 1;
-    if (entry) seeds.set(entry, seed);
-    return { seed, back };
+    const st = history.state, entry = st && st.id, kept = entry && (st.seed || seeds.get(entry)), seed = kept || (Math.random() * 2 ** 31) | 0 || 1;
+    if (entry) {
+      seeds.set(entry, seed);
+      if (st.seed !== seed) try { history.replaceState(Object.assign({}, st, { seed }), ''); } catch (e) { /* the mix is new after a reload */ }
+    }
+    return { seed, back: !!kept };
   };
 
   /** The Archive's order: mixed, not in the order the designs were made (all the cute-logo ones came

@@ -358,7 +358,7 @@
 @media (hover: hover) { .sc-shots button:not(.is-active):hover { opacity: 0.55; } }
 @media (pointer: coarse) { .sc-shots { margin-inline-end: -8px; /* no more than the page's margin */ } .sc-shots button { width: 28px; } }
 /* they glide from wherever they are, so another press halfway just turns them round (js/pages/gallery.js, layShots) */
-.sc-shot { position: absolute; inset: 0 -30%; overflow: hidden; opacity: 0; transition: transform 0.72s var(--ease-move), opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1); }
+.sc-shot { position: absolute; inset: 0 -30%; overflow: hidden; opacity: 0; transition: transform 0.72s var(--ease-move), opacity 0.42s var(--ease-fade); }
 /* at 0 the browser skips a picture, and the first glide stalled for 60 ms while it was drawn */
 .sc-card.is-near .sc-shot { opacity: 0.002; will-change: transform, opacity; }
 /* the picture in the middle, over a mirrored one on either side that goes on where it ends (1px under it: no gap) */

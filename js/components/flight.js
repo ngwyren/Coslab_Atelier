@@ -142,7 +142,7 @@
     app.classList.add('is-parted');
     if (it) it.classList.add('is-raised');
     const runs = [[panel, { transform: aside }, { transform: row ? aside : 'none' }], row && [row, { transform: 'translateY(102%)' }, { transform: 'none' }], it && [it, { scale: 0 }, { scale: 1 }], [bar, { transform: 'translateY(-102%)' }, { transform: 'none' }], [veil, { opacity: ROOM.full }, { opacity: 0 }]].filter(Boolean)
-      .map(([el, ...ways]) => el.animate(open ? ways : ways.reverse(), Object.assign({ fill: 'both' }, !open ? { duration: 220, easing: el === veil ? 'ease-out' : 'cubic-bezier(0.4, 0, 0.9, 0.6)' }
+      .map(([el, ...ways]) => el.animate(open ? ways : ways.reverse(), Object.assign({ fill: 'both' }, !open ? { duration: 220, easing: CL.curve(el === veil ? 'fade' : 'away') }
         : el === veil ? { duration: ROOM.out, easing: CL.curve('fade') } : along(SLIDE))));
     return Promise.all(runs.map((a) => a.finished)).catch(() => {}).then(() => {
       if (!open) return; // (that page goes)
@@ -152,7 +152,8 @@
       if (it) it.classList.remove('is-raised');
     });
   }
-  const GONE = 'inset(100% 0px 0px)', LINES = 'cubic-bezier(0.4, 0, 0.6, 1)';
+  const GONE = 'inset(100% 0px 0px)';
+  const LINES = () => CL.curve('fade'); // a line that wipes across: from rest to rest
   /** A piece of the card's picture, as it is, laid over the page in its place. */
   function copyOf(card, cls, ...parts) {
     const r = card.querySelector('.sc-media').getBoundingClientRect(), copies = parts.map((p) => p.cloneNode(true));
@@ -164,7 +165,7 @@
   /** The card's picture comes up over the sheet closing on it, from its foot, once that has all but come: { el, up: there } */
   function rising(card) {
     const { el } = copyOf(card, '.is-under', card.querySelector('.sc-tube'));
-    return { el, up: el.animate([{ clipPath: GONE }, { clipPath: 'inset(0px)' }], { duration: 280, delay: 230, easing: LINES, fill: 'both' }).finished.catch(() => {}) };
+    return { el, up: el.animate([{ clipPath: GONE }, { clipPath: 'inset(0px)' }], { duration: 280, delay: 230, easing: LINES(), fill: 'both' }).finished.catch(() => {}) };
   }
   /** What lies over the card's picture (its glass), laid over the flight as it is: it slides down and away, and the lipstick behind it is
    *  seen whole. whole: more than that lipstick stands in the picture, so all of it lies under the glass and goes the same way. */
@@ -172,8 +173,8 @@
     const glass = card.querySelector('.sc-glass'), open = getComputedStyle(glass).clipPath;
     const { el, copies: [copy, tube] } = copyOf(card, '.is-open', glass, ...(whole ? [card.querySelector('.sc-tube')] : []));
     if (tube) el.prepend(tube);
-    const runs = [copy.animate([{ clipPath: open }, { clipPath: GONE }], { duration: LID, easing: LINES, fill: 'both' })];
-    if (tube) runs.push(tube.animate([{ clipPath: 'inset(0px)' }, { clipPath: GONE }], { duration: LINE, easing: LINES, fill: 'both' }));
+    const runs = [copy.animate([{ clipPath: open }, { clipPath: GONE }], { duration: LID, easing: LINES(), fill: 'both' })];
+    if (tube) runs.push(tube.animate([{ clipPath: 'inset(0px)' }, { clipPath: GONE }], { duration: LINE, easing: LINES(), fill: 'both' }));
     Promise.all(runs.map((a) => a.finished)).catch(() => {}).then(() => el.remove());
     glass.style.visibility = 'hidden'; // the card's own
     return () => { glass.style.visibility = ''; };
@@ -250,7 +251,7 @@
    *  one outline and one lettering, and only the drawing changes its shape, alone. What it has outside that outline, its corners, grows out
    *  from behind it and draws in again, whole: half seen it was a pale strip under the lipstick. */
   function turn(t, home) {
-    const run = { duration: MS, delay: t.wait, fill: 'both' }, glide = 'cubic-bezier(0.35, 0, 0.15, 1)';
+    const run = { duration: MS, delay: t.wait, fill: 'both' }, glide = CL.curve('move');
     // from one opacity to the other between two moments, or at once
     const pass = (el, a, b, from, to) => el.animate([{ opacity: a }, { opacity: a, offset: from }, { opacity: b, offset: to }, { opacity: b }], run);
     const cutOver = (el, a, b, when) => pass(el, a, b, when - 0.001, when), [corners, out, gone] = t.corners;

@@ -954,9 +954,9 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .combo-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 
 /* ---------- Step 01 · Shape: a row of photos over the stage and the panel (js/components/shape-carousel.js); the Design page has the same ---------- */
-.shape-step { position: absolute; inset: 0; z-index: 60; overflow: hidden; outline: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+.shape-step { position: absolute; inset: 0; z-index: 60; overflow: hidden; outline: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: opacity 0.2s var(--ease-fade); }
 /* its paper and its photos come and go as one, quickly: what is under it is hardly seen through it, and it never stands empty */
-.shape-step.is-off { opacity: 0; visibility: hidden; transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s 0.2s; }
+.shape-step.is-off { opacity: 0; visibility: hidden; transition: opacity 0.2s var(--ease-fade), visibility 0s 0.2s; }
 .shape-step.is-off.is-warming { opacity: 0.002; visibility: visible; pointer-events: none; transition: none; }
 /* … its line of words first: no words are read through others */
 .shape-step.is-off:not(.is-warming, .is-carried) .shape-label { opacity: 0 !important; }

@@ -552,7 +552,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { width: 
 /* ---------- Leaving: dialogs and menus go as softly as they come ---------- */
 .modal-backdrop.is-leaving { animation: leaveFade 0.18s ease forwards; pointer-events: none; }
 .modal-backdrop.is-leaving .modal { animation: leaveModal 0.18s ease forwards; }
-.menu.is-leaving { animation: menuUp 0.18s cubic-bezier(0.4, 0, 1, 1) forwards; }
+.menu.is-leaving { animation: menuUp 0.18s var(--ease-away) forwards; }
 @keyframes leaveFade { to { opacity: 0; } }
 /* What holds words comes and goes by fading only: grown or moved into place, its letters were seen to shift */
 @keyframes leaveModal { to { opacity: 0; } }

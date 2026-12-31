@@ -97,7 +97,8 @@ the geometry of a layer (largest size that fits, Small/Medium/Large, Top/Middle/
 - **Text.** No words in code: every visible string is a key in `js/i18n/en.js`. A language that lacks
   a key shows the English one; `tools/check-i18n.js` lists what each language still lacks.
 - **Motion.** Transitions name the properties that change (never `transition: all`), on one family of curves:
-  `--ease-move` from place to place, `--ease-out` for what comes in, `ease` for a fade (`CL.curve(name)` in scripts). A new
+  `--ease-move` from place to place, `--ease-touch` for a press and a card's flight, `--ease-out` for what comes in, `--ease-away` for
+  what leaves, `--ease-fade` for a veil, a fading picture or a wipe, `ease` for a change of colour (`CL.curve(name)` in scripts). No curve of its own anywhere. A new
   animation gets its own `@media (prefers-reduced-motion: reduce)` rule next to it.
 - **Dialogs** are opened through `CL.dialog(modal, onAway)` (`js/core/ui.js`): it closes the one before, keeps the
   keyboard inside, and calls `onAway` on Escape, a press beside it, or when the visitor leaves the page.

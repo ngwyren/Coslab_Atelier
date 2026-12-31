@@ -14,7 +14,7 @@
     const d = x - home, c = v + pace * d, e = Math.exp(-pace * dt);
     return [home + (d + c * dt) * e, (v - c * pace * dt) * e];
   };
-  /** A curve of css/tokens.css for element.animate: 'move' (from one place on the screen to another), 'touch' (sooner away), 'out' (coming in). */
+  /** A curve of css/tokens.css for element.animate: 'move' (from one place on the screen to another), 'touch' (sooner away), 'out' (coming in), 'fade' (a veil or a picture fading, a wipe), 'away' (leaving). */
   CL.curve = (name) => getComputedStyle(document.documentElement).getPropertyValue('--ease-' + name).trim() || 'ease';
   CL.round = (v, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
   /** Fades an element from one opacity to another by hand, on the layer of the page it is drawn on. As an animation the browser

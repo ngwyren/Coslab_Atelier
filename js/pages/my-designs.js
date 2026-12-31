@@ -145,7 +145,7 @@
       async function takeOut(card) {
         const grid = card.parentNode;
         card.inert = true;
-        if (!still) await card.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.86)' }], { duration: 220, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }).finished.catch(() => {});
+        if (!still) await card.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.86)' }], { duration: 220, easing: CL.curve('away'), fill: 'forwards' }).finished.catch(() => {});
         if (!card.isConnected) return; // the list was built again meanwhile
         const cards = [...grid.children], at = cards.indexOf(card), rest = cards.filter((c) => c !== card);
         const was = still ? [] : rest.map((c) => c.getBoundingClientRect());

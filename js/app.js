@@ -86,7 +86,7 @@
   // The 3D view and the export, for the Studio and for the pictures and files the other pages make
   const MAKER = [
     'js/render/parsers.js?v=2',
-    'js/render/preview3d.js?v=134',
+    'js/render/preview3d.js?v=135',
     'js/render/print-guide.js?v=5',
     'js/render/exporter.js?v=36',
   ];
@@ -116,14 +116,14 @@
     'js/render/logo-vector.js?v=4',
     'js/components/pantone-picker.js?v=31',
     'js/studio/fields.js?v=3',
-    'js/studio/leave-dialog.js?v=10',
+    'js/studio/leave-dialog.js?v=12',
     'js/studio/tour.js?v=4',
     'js/studio/fit.js?v=8',
     FIRST_PAINT,
     'js/studio/shape-photos.js?v=17',
     'js/studio/box-stage.js?v=27',
     'js/studio/box-panel.js?v=24',
-    'js/pages/editor.js?v=250',
+    'js/pages/editor.js?v=252',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {

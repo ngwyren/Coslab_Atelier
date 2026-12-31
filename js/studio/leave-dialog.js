@@ -73,6 +73,13 @@
       const modal = CL.h('div.modal.leave-modal' + (share ? '' : '.is-plain'), { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'leaveTitle', 'aria-describedby': 'leaveMsg' },
         CL.h('span.leave-shadow', { 'aria-hidden': 'true' }), clip);
       const take = CL.dialog(modal, () => close('stay')), bd = modal.parentNode;
+      // Ctrl+S (⌘S) here is this card's Save: the dialog keeps keys from the Studio's own, and the browser would save the page's file
+      modal.addEventListener('keydown', (e) => {
+        if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 's') return;
+        e.preventDefault();
+        e.stopPropagation(); // (the card is gone by the time the key reaches the window: there it would open a new one)
+        if (!e.repeat) saveB.click();
+      });
       if (CL.Preview3D) CL.Preview3D.hold = true; // the live 3D view behind stops drawing while this is open (it is blurred there anyway)
       // the shadow keeps to the visible height: closed, the name's row is clipped off the bottom
       // (set at once when the dialog opens, eased when a new width wraps the text differently)

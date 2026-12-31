@@ -81,6 +81,7 @@
   --ease-touch: cubic-bezier(0.33, 0.02, 0.11, 1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-fade: cubic-bezier(0.33, 0, 0.67, 1);
+  --ease-away: cubic-bezier(0.4, 0, 1, 1); /* what leaves: sets off from rest and is gone at speed */
   --dur-slide: 0.4s;
   --dur-exit: 0.2s;
   --dur-fast: 0.22s;

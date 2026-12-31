@@ -1127,7 +1127,7 @@
       // takes the GPU a moment, and that moment would otherwise eat the start of the fade
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (!c.isConnected || c.ending) return;
-        c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }).onfinish = () => c.remove();
+        c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, easing: CL.curve('fade'), fill: 'forwards' }).onfinish = () => c.remove();
       }));
     }
 

@@ -2,8 +2,12 @@
 
 Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa: `git log`. Vì sao làm như vậy: `notes.md`.
 
-## 01/01: thiết kế cũ giữ thân trong suốt
+## 01/01: thiết kế cũ giữ thân trong suốt, một họ đường cong
 
+- **01/01** Nắp cũ kiểu trong suốt có màu (hay dải màu cũ bắt đầu bằng Clear) giữ màu: màu đó mờ dần vào vỏ trong suốt, không còn bị mất.
+- **01/01** Ctrl+S (⌘S) trong thẻ Lưu là bấm Lưu của thẻ: lưu với tên vừa gõ, thẻ đóng lại. Trước đó trình duyệt mở hộp lưu trang web của nó.
+- **01/01** Sáu cây son ở Home (và thứ tự Mẫu) được ghi vào chính mục lịch sử: tải lại trang ở Studio rồi bấm Back vẫn là sáu cây đó.
+- **01/01** Mọi chuyển động dùng chung một họ đường cong (`css/tokens.css`), không còn đường cong riêng lẻ: thêm `--ease-away` cho thứ rời đi; các lớp mờ dần, đường quét và cửa trượt của cú bay về thẻ dùng đường cong chung.
 - **01/01** Thiết kế cũ có thân "trong suốt, màu bên trong" mở ra vẫn là thân trong suốt, màu cũ thành màu son bên trong (như khi bấm Trong suốt trong Studio). Trước đó lần đầu trông đúng, nhưng tải lại trang hay đổi màu là thân thành nhựa đục.
 
 ## 30/12: đường cong Flow ở mọi cử chỉ, Home đổi son mỗi lần mở

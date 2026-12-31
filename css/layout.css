@@ -183,7 +183,7 @@ body.app-mode { overflow: hidden; }
 /* one motion only, on the way in: leaving, the letters go back without moving (the two copies are the
    same text, so the reset cannot be seen), once the wave has finished (app.js) */
 .roll-ch > span { display: block; transition: none; }
-a.is-rolled > .roll .roll-ch > span, a:focus-visible > .roll .roll-ch > span { transition: transform 0.3s cubic-bezier(0.45, 0, 0.55, 1) calc(var(--i) * var(--step, 30ms)); }
+a.is-rolled > .roll .roll-ch > span, a:focus-visible > .roll .roll-ch > span { transition: transform 0.3s var(--ease-move) calc(var(--i) * var(--step, 30ms)); }
 .roll-ch > span + span { position: absolute; inset: 0; transform: translateY(120%); }
 /* .is-rolled comes and goes from app.js (rollLetters), so a started wave plays through */
 a.is-rolled > .roll .roll-ch > span:first-child, a:focus-visible > .roll .roll-ch > span:first-child { transform: translateY(-120%); }
