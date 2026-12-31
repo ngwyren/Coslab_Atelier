@@ -2,6 +2,10 @@
 
 Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa: `git log`. Vì sao làm như vậy: `notes.md`.
 
+## 01/01: thiết kế cũ giữ thân trong suốt
+
+- **01/01** Thiết kế cũ có thân "trong suốt, màu bên trong" mở ra vẫn là thân trong suốt, màu cũ thành màu son bên trong (như khi bấm Trong suốt trong Studio). Trước đó lần đầu trông đúng, nhưng tải lại trang hay đổi màu là thân thành nhựa đục.
+
 ## 30/12: đường cong Flow ở mọi cử chỉ, Home đổi son mỗi lần mở
 
 - **30/12** Rê, bấm, thu phóng, xoay 3D, xoay hộp, kéo dải màu và cú bay từ thẻ vào Studio đều cất bước từ đứng yên rồi êm dần (đường cong lấy số từ Flow). Không còn chỗ nào nảy.

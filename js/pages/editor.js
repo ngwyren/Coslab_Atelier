@@ -65,9 +65,17 @@
   /** A design as it was kept, brought up to today: containers, colours and surfaces by their present names and values. */
   function renew(design) {
     design.model = CL.models.getModel(design.model).id; // from before the real containers
+    // "Clear · tint inside" is no longer offered: a clear shell, its tint the lip colour inside (as a body made clear in the
+    // Studio). Before the colours are normalized: one colour under clear-gradient would become solid plastic there.
+    Object.entries(design.parts || {}).forEach(([key, p]) => {
+      if (!p || p.surface !== 'clear') return;
+      const f = p.fill || {}, s = f.stops && f.stops[0], tint = s ? { color: s.c, pantone: s.pantone } : { color: f.color, pantone: f.pantone };
+      const C = CL.pantone.byCode.get('Clear'), none = { c: C.screen, pantone: C.code };
+      if (key === 'base' && !p.product && tint.color && !['Clear', 'White'].includes(CL.pantone.of(tint).code)) p.product = tint;
+      p.fill = { type: 'linear', angle: 180, stops: [{ o: 0, ...none }, { o: 1, ...none }] };
+      p.surface = 'clear-gradient';
+    });
     CL.pantone.normalizeDesign(design); // free HEX colours are Pantone codes now
-    // "Clear · tint inside" is no longer offered: the closest there is
-    Object.values(design.parts || {}).forEach((p) => { if (p && p.surface === 'clear') p.surface = 'clear-gradient'; });
     // a logo in one ink has that ink's colour in its picture
     (design.layers || []).forEach(({ type, image }) => {
       const p = type === 'image' && image && image.ink && CL.logoVector.isSvg(image.src) && CL.pantone.byCode.get(image.ink.pantone);
