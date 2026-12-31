@@ -4,6 +4,8 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 01/01: thiết kế cũ giữ thân trong suốt, một họ đường cong
 
+- **01/01** Let's Create, chọn dáng, Thiết kế: mở thiết kế mới, kể cả khi vừa xem một mẫu ở Home/Mẫu hay mở một thiết kế đã lưu mà chưa sửa gì. Trước đó Studio mở lại đúng mẫu đó. Bản đang làm dở vẫn được giữ (chỉ đổi dáng vỏ).
+- **01/01** Nhân bản một thiết kế chưa đặt tên ra "Son tint chưa đặt tên (bản sao)", không còn " (bản sao)" trống tên.
 - **01/01** Bộ nhớ trên máy khách (`sw.js`) không bao giờ xoá script và CSS của chính trang (`?v=`): trước đó xem nhiều ảnh ở trang Mẫu là chúng bị xoá trước tiên, lần sau vào web phải tải lại hết.
 - **01/01** Nắp cũ kiểu trong suốt có màu (hay dải màu cũ bắt đầu bằng Clear) giữ màu: màu đó mờ dần vào vỏ trong suốt, không còn bị mất.
 - **01/01** Ctrl+S (⌘S) trong thẻ Lưu là bấm Lưu của thẻ: lưu với tên vừa gõ, thẻ đóng lại. Trước đó trình duyệt mở hộp lưu trang web của nó.

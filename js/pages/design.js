@@ -24,12 +24,26 @@
         row.el,
         CL.h('button.btn.btn-primary.design-go', { type: 'button', text: t('nav.design'), onclick: start }));
 
-      function start() {
+      /** What a design shows, without the ids of its layers (made anew each time a sample is made). */
+      const look = (x) => JSON.stringify({ parts: x.parts, layers: (x.layers || []).map(({ id, ...rest }) => rest), box: x.box || null });
+      /** A draft that is not the user's own work: an Archive or Home sample opened and left as it came, or a saved design as it was
+       *  saved (it is kept in Saved). Carried on here, Let's Create opened the Studio on that sample, not on a new design. */
+      async function untouched(d) {
+        if (d.id) { const kept = await CL.store.getDesign(d.id); return !!kept && look(kept) === look(d); }
+        if (!d.templateId) return false;
+        const sample = CL.clone(CL.templates.createDesign(d.templateId, d.model));
+        CL.pantone.normalizeDesign(sample); // as the Studio keeps it
+        return look(sample) === look(d);
+      }
+
+      async function start() {
         row.land(); // pressed while the row still glides: the container it is going to
         // Keep the user's work if a draft exists — only swap its container; otherwise start from the clear container
         const d = CL.store.getDraft();
         const edited = d && d.parts && d.parts.cap && ((d.layers || []).length
-          || JSON.stringify(d.parts) !== JSON.stringify(CL.templates.createForModel(d.model).parts));
+          || JSON.stringify(d.parts) !== JSON.stringify(CL.templates.createForModel(d.model).parts))
+          && !(await untouched(d).catch(() => false));
+        if (!page.isConnected) return; // (left meanwhile)
         if (edited) { d.model = id; delete d.focus; CL.store.saveDraft(d); } // on to the lipstick, not its box
         else CL.store.saveDraft(CL.templates.createForModel(id));
         CL.go('#/editor');

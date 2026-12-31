@@ -51,7 +51,7 @@
     async deleteDesign(id) { write(K.designs, designs().filter((d) => d.id !== id)); },
     async duplicateDesign(id) {
       const d = await this.getDesign(id);
-      return !!d && this.saveDesign(Object.assign(d, { id: null, createdAt: null, name: (d.name || '') + t('myDesigns.copySuffix') }));
+      return !!d && this.saveDesign(Object.assign(d, { id: null, createdAt: null, name: (d.name || t('editor.untitled')) + t('myDesigns.copySuffix') }));
     },
 
     /* ---- The design on the Studio's stage ---- */
