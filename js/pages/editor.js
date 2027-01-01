@@ -921,6 +921,53 @@
           glideTo(1, 0, 0);
         }
 
+        // Two fingers: nearer and further off, and the drawing goes along with them (the box has its own: box-stage.js). What the
+        // first finger had begun, a pan, a word on its way or a turn, is given up; one left behind does nothing until it is lifted.
+        const fingers = new Map();
+        let pinch = null;
+        const fingersAt = () => {
+          const [a, b] = [...fingers.values()], r = canvasContainer.getBoundingClientRect();
+          return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2 - r.left - r.width / 2, y: (a.y + b.y) / 2 - r.top - r.height / 2 };
+        };
+        canvasContainer.addEventListener('pointerdown', (e) => {
+          if (e.pointerType !== 'touch' || !e.isTrusted || boxShown() || e.target.closest(offStage + ', .shape-step')) return;
+          if (e.isPrimary) { fingers.clear(); pinch = null; } // the first one down: whatever is left of an older touch is over
+          if (fingers.size > 1 || pinch) { e.stopPropagation(); return; }
+          fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, el: e.target });
+          if (fingers.size < 2) return;
+          e.stopPropagation();
+          e.preventDefault();
+          const [id, first] = [...fingers][0];
+          const over = new PointerEvent('pointercancel', { pointerId: id, pointerType: 'touch', bubbles: true });
+          over.forPinch = true;
+          (first.el.isConnected ? first.el : window).dispatchEvent(over);
+          stopZoomGlide();
+          pinch = Object.assign(fingersAt(), { z: zoomLevel, px: panX, py: panY });
+        }, true);
+        const onFinger = (e) => {
+          const f = fingers.get(e.pointerId);
+          if (!root.isConnected) { ['pointermove', 'pointerup', 'pointercancel'].forEach((n) => window.removeEventListener(n, onFinger, true)); return; }
+          if (!f || e.forPinch) return;
+          if (pinch) e.stopPropagation();
+          if (e.type !== 'pointermove') {
+            fingers.delete(e.pointerId);
+            if (!fingers.size) pinch = null; else if (pinch) pinch.over = true;
+            return;
+          }
+          f.x = e.clientX; f.y = e.clientY;
+          if (!pinch || pinch.over) return;
+          const at = fingersAt();
+          if (activeView === '3d') {
+            if (preview3DInstance) preview3DInstance.zoomBy(at.d / pinch.d);
+            pinch.d = at.d;
+            touched(true);
+            return;
+          }
+          const z = CL.clamp(pinch.z * at.d / pinch.d, 0.35, 3.5), k = z / pinch.z, far = 440 * Math.max(1, z);
+          glideTo(z, CL.clamp(at.x - (pinch.x - pinch.px) * k, -far, far), CL.clamp(at.y - (pinch.y - pinch.py) * k, -far, far), { pace: ZOOM_PACE });
+        };
+        ['pointermove', 'pointerup', 'pointercancel'].forEach((n) => window.addEventListener(n, onFinger, true));
+
         // Mouse Wheel & Trackpad Pinch Zoom on 2D Canvas
         canvasContainer.addEventListener('wheel', (e) => {
           if (activeView !== '2d') return;
@@ -2270,11 +2317,17 @@
                     if (inY) inY.value = String(pctY);
                   };
 
-                  const onUp = () => {
+                  const onUp = (ev) => {
                     if (guideV) guideV.style.display = 'none';
                     if (guideH) guideH.style.display = 'none';
                     hideHud();
                     if (!moved) return; // a plain click changes nothing
+                    if (ev.forPinch) { // a second finger came down: it was not the word that was meant
+                      Object.assign(targetLayer, { x: origX, y: origY });
+                      render2DCanvas();
+                      panelSoon();
+                      return;
+                    }
                     pushHistory();
                     render2DCanvas();
                     panelSoon(); // Place / X / Y follow the drag
@@ -2320,10 +2373,12 @@
                   });
                 };
 
-                const onRotUp = () => {
+                const onRotUp = (ev) => {
                   hideHud();
+                  if (ev.forPinch) targetLayer.rotation = startRot;
                   gizmoG.classList.remove('is-turning');
                   document.body.style.cursor = gizmoG.style.cursor = '';
+                  if (ev.forPinch) { render2DCanvas(); panelSoon(); return; }
                   if (Math.round(targetLayer.rotation || 0) === startRot) return; // a plain click changes nothing
                   pushHistory();
                   render2DCanvas();
@@ -2420,7 +2475,8 @@
 
                   const sizeNow = () => JSON.stringify(targetLayer[targetLayer.type]);
                   const startSize = sizeNow();
-                  const onScaleUp = () => {
+                  const onScaleUp = (ev) => {
+                    if (ev.forPinch && sizeNow() !== startSize) { targetLayer[targetLayer.type] = JSON.parse(startSize); panelSoon(); }
                     if (sizeNow() === startSize) { render2DCanvas(); return; } // a plain click changes nothing
                     pushHistory();
                     render2DCanvas();

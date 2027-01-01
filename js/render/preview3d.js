@@ -592,13 +592,10 @@
 
       el.addEventListener('wheel', (e) => {
         e.preventDefault();
-        // the start framing on a short stage can sit beyond 22: zooming out must never pull the camera in
-        const far = Math.max(22, (this._homeDist || 0) * 1.1);
         // scale by the scroll amount so trackpads (many tiny events) and mice (big notches) zoom at
         // similar speed: a 120px notch is about 8.8%, a 3px trackpad step about 0.2%
         const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
-        this.targetDist = CL.clamp(this.targetDist * Math.exp(CL.clamp(px, -150, 150) * 0.0007), 8, far);
-        this._dirty = true;
+        this.zoomBy(Math.exp(-CL.clamp(px, -150, 150) * 0.0007));
       }, { passive: false });
     }
 
@@ -620,6 +617,13 @@
       const dist = CL.clamp((TUBE_H * 1.3) / (band * 2 * tan), 8, 26); // the container fills about three quarters of the free height
       const up = 0.5 - (top + band / 2); // the band's centre above the middle of the view, as a share of its height
       return { dist, panY: -up * 2 * dist * tan };
+    }
+
+    /** Nearer (f over 1) or further off. */
+    zoomBy(f) {
+      // the start framing on a short stage can sit beyond 22: zooming out must never pull the camera in
+      this.targetDist = CL.clamp(this.targetDist / f, 8, Math.max(22, (this._homeDist || 0) * 1.1));
+      this._dirty = true;
     }
 
     /** Back to the starting angle, distance and centre (eases there, the short way round). */

@@ -98,7 +98,7 @@
   // The 3D view and the export, for the Studio and for the pictures and files the other pages make
   const MAKER = [
     'js/render/parsers.js?v=2',
-    'js/render/preview3d.js?v=135',
+    'js/render/preview3d.js?v=136',
     'js/render/print-guide.js?v=5',
     'js/render/exporter.js?v=38',
   ];
@@ -135,7 +135,7 @@
     'js/studio/shape-photos.js?v=17',
     'js/studio/box-stage.js?v=27',
     'js/studio/box-panel.js?v=26',
-    'js/pages/editor.js?v=256',
+    'js/pages/editor.js?v=257',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {

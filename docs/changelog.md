@@ -4,6 +4,8 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 01/01: thiết kế cũ giữ thân trong suốt, một họ đường cong
 
+- **02/01** Studio trên điện thoại: chụm hai ngón phóng to, thu nhỏ cây son (2D và 3D, như hộp vốn có), trước đó cả trang bị phóng. Đang kéo, xoay hay đổi cỡ chữ mà chạm thêm ngón thứ hai thì chữ về chỗ cũ.
+- **02/01** Mở Studio ở hai tab: mỗi tab giữ bản nháp của mình. Trước đó tải lại tab này thì hiện thiết kế của tab kia (`getDraft`, `store.js`).
 - **02/01** Studio trên điện thoại gọn hơn: nút tròn còn 28px, mũi tên quay lại ở góc trên bỏ vòng đen. Icon chỉ hiện khi dùng được: Hoàn tác và Làm lại khi có bước để dùng; đặt lại góc nhìn và thu nhỏ khi hình đã được phóng, kéo hoặc xoay (`.is-moved`, `editor.js`).
 - **02/01** Mạng yếu làm hụt một tệp CSS: tệp gốc thì trang tự tải lại một lần, `editor.css` thì được xin lại thêm hai lần, nên Studio không còn hiện ra trơ chữ (`index.html`, `js/app.js`).
 - **02/01** Mẫu vỏ 3D tải hụt: Studio báo và trở về bản 2D; trước đây sân khấu trống trơn, hoặc hiện dáng son trước đó.

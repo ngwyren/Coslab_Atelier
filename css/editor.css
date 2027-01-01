@@ -184,7 +184,7 @@
   place-items: center;
   background: var(--stage);
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
-  touch-action: pinch-zoom; /* one finger moves what is on the stage: taken for a scroll, the browser let go of it after a few px */
+  touch-action: none; /* one finger moves what is on the stage, two zoom it: taken for a scroll or the page's own zoom, the browser let go of it after a few px */
 }
 /* the stage takes keyboard focus (arrows move, Delete removes the selected layer): its ring sits inside,
    where overflow: hidden cannot cut it off; a click (mouse focus) draws none */

@@ -55,11 +55,14 @@
     },
 
     /* ---- The design on the Studio's stage ---- */
-    getDraft() { return CL.safeDesign(draft ? CL.clone(draft) : read(K.draft, null)); },
+    /** This tab's own, else the last one of any tab: with the Studio open in two tabs, one of them loaded again (a phone does
+     *  that by itself) came back with the other's design, and its own was lost. */
+    getDraft() { return CL.safeDesign(draft ? CL.clone(draft) : read(K.draft, null, 'sessionStorage') || read(K.draft, null)); },
     /** False when the browser would not keep it: it then lasts as long as the page is open. */
     saveDraft(d) {
       const kept = write(K.draft, d);
       draft = kept ? null : CL.clone(d);
+      if (!write(K.draft, d, 'sessionStorage')) write(K.draft, null, 'sessionStorage'); // never an older one
       return kept;
     },
 
