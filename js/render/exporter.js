@@ -362,7 +362,10 @@
       let x = 1720, y = 410;
       ctx.fillStyle = '#171615';
       ctx.font = `700 80px ${UI}`;
-      ctx.fillText(name, x, y);
+      // a long name is written smaller, to end on the page
+      const room = W - 160 - x, long = ctx.measureText(name).width;
+      if (long > room) ctx.font = `700 ${Math.max(40, Math.floor((80 * room) / long))}px ${UI}`;
+      ctx.fillText(name, x, y, room);
 
       y += 76;
       ctx.font = `400 36px ${UI}`;

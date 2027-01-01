@@ -348,13 +348,13 @@
   }
 
   /** The words on the box, a field each with − and + inside, as on the lipstick (editor.js, textRow). */
-  function wordRows(body, { box, model, edit, word, choose }) {
+  function wordRows(body, { box, model, edit, word, choose }, fonts) {
     const all = CL.box.texts(box);
     /** The field of the lettering the panel is about. */
     const field = () => body.querySelector('.text-row.is-active .fg-text-input');
     return CL.h('div.text-rows', null, all.map(([name, tx]) => {
       const less = count('minus', t('ui.deleteText'), all.length < 2 && !tx.content, () => edit((b) => CL.box.dropText(b, name)));
-      const put = (b, v) => { CL.box.item(b, name).content = CL.plain(v); less.disabled = all.length < 2 && !v; };
+      const put = (b, v) => { CL.box.item(b, name).content = CL.plain(v); less.disabled = all.length < 2 && !v; if (name === word) fonts.tell(CL.plain(v)); };
       return CL.h('div.text-row' + (name === word ? '.is-active' : ''), { 'data-word': name },
         area(tx.content, t('ui.text'), t('ui.textPlaceholder'), edit, put, () => choose(name)), less,
         count('plus', t('ui.addText'), all.length >= CL.box.TEXTS, () => {
@@ -367,7 +367,7 @@
 
   function text(body, ctx) {
     const { box, edit, bits, word } = ctx, one = (b) => CL.box.item(b, word), tx = one(box);
-    const fonts = bits.fontPicker(tx.font, tx.content.split('\n')[0].trim().slice(0, 14) || 'Coslab', (font) => edit((b) => CL.box.reface(b, font, word)));
+    const fonts = bits.fontPicker(tx.font, tx.content.split('\n')[0].trim().slice(0, 14) || 'Coslab', (font) => edit((b) => CL.box.reface(b, font, word)), tx.content || undefined);
     const ink = inkOf(tx), { model } = ctx;
     /** Turned, it stays where it was moved to by hand. */
     const turn = (v) => edit((b) => {
@@ -377,7 +377,7 @@
       if (g && (g.x || g.y)) it.move = CL.box.carry(CL.box.of({ box: b, model, layers: [] }), model, word, { cx: g.area.x + g.area.w / 2, cy: g.area.y + g.area.h / 2 }).move;
     });
     body.append(section(
-      wordRows(body, ctx),
+      wordRows(body, ctx, fonts),
       fonts.search, fonts.list, fonts.note,
       row(t('ui.direction'), [['v', t('ui.vertical')], ['h', t('ui.horizontal')]], tx.dir, turn, !!tx.angle),
       ...stand(word, ctx)),

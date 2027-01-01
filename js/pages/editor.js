@@ -349,6 +349,7 @@
 
         /* ---- Font list: a search field and every font, its name on the left and `sample` in it on the right.
            at: { query, scroll }, kept by the caller while its panel is drawn again · pick(font): use it.
+           all: the whole lettering (`sample` is its start), for the letters a face lacks.
            place() once it is on the page: brings the current font into view the first time.
            The list is made once and kept in `at`: more than 60 rows made again at each press held it up. ---- */
         const fontsAt = { text: { query: '', scroll: null }, box: { query: '', scroll: null } }; // (text.section: its part of step 03's panel)
@@ -356,8 +357,9 @@
          *  in a moment of rest (section 9). Not as the Studio opens: taking them into use held the page then. */
         const allFaces = (when) => CL.fonts.load(when).then(() => { allFaces.done = true; });
         const shownFonts = new Set(); // rows already drawn in their own font
-        const fontPicker = (at, current, sample, pick) => {
-          if (at.kept) { at.kept.renew(current, sample, pick); return at.kept; }
+        const fontPicker = (at, current, sample, pick, all = sample) => {
+          if (at.kept) { at.kept.renew(current, sample, pick, all); return at.kept; }
+          at.words = all;
           const fontList = CL.h('div.font-list', { role: 'group', 'aria-label': t('ui.fonts') },
             CL.fonts.GROUPS.map((g) => CL.h('section', null,
               g.fonts.map((font) => CL.h('button.font-row' + (current === font ? '.is-active' : ''), {
@@ -375,12 +377,15 @@
           // (those letters on hover), and a line under the list names them for the face in use
           const shortNote = CL.h('p.font-short', { role: 'status', hidden: true });
           const markShort = (row) => {
-            const miss = CL.fonts.lacks(row.dataset.font, sample), on = !!(miss && miss.length);
+            const miss = CL.fonts.lacks(row.dataset.font, at.words || sample), on = !!(miss && miss.length);
             row.classList.toggle('is-short', on);
             if (on) row.title = t('ui.fontLacksRow', { chars: miss.join(' ') }); else row.removeAttribute('title');
           };
           const tellShort = (words) => {
-            if (words !== undefined) at.words = words;
+            if (words !== undefined && words !== at.words) {
+              at.words = words;
+              rows.forEach((row) => { if (shownFonts.has(row.dataset.font)) markShort(row); });
+            }
             const miss = CL.fonts.lacks(current, at.words || sample) || [];
             shortNote.hidden = !miss.length;
             shortNote.textContent = miss.length ? t('ui.fontLacks', { font: current, chars: miss.join(' ') }) : '';
@@ -451,7 +456,7 @@
             }
             fontList.scrollTop = at.scroll;
           };
-          const renew = (nowOn, words, picked) => {
+          const renew = (nowOn, words, picked, all) => {
             at.kept.pick = picked;
             if (nowOn !== current) {
               rows.forEach((row) => {
@@ -466,7 +471,7 @@
               sample = words;
               rows.forEach((row) => { row.lastChild.textContent = words; if (shownFonts.has(row.dataset.font)) showFont(row); });
             }
-            tellShort();
+            tellShort(all);
           };
           tellShort();
           at.kept = { search: fontSearch, list: fontList, note: shortNote, tell: tellShort, place, pick, renew };
@@ -3928,13 +3933,12 @@
             const lyr = ensureTextLayer(typed());
             lyr.text.font = font;
             lyr.text.weight = CL.fonts.snapWeight(font, lyr.text.weight || 400); // a weight the new face has
-            fonts.renew(font, sample, pickFont);
+            fonts.renew(font, sample, pickFont, lyr.text.content);
             const row = fonts.list.querySelector('.is-active');
             if (row) row.focus({ preventScroll: true });
             newFace(lyr);
           };
-          fontsAt.text.words = curLayer ? curLayer.text.content : ''; // all of it, for the line under the list (the rows show the start)
-          const fonts = fontPicker(fontsAt.text, currentFont, sample, pickFont);
+          const fonts = fontPicker(fontsAt.text, currentFont, sample, pickFont, curLayer ? curLayer.text.content : sample);
 
           const curSize = curLayer ? Math.round(curLayer.text.size || 13) : 13;
           const curSpacing = curLayer ? Math.round(curLayer.text.spacing ?? 3) : 3;

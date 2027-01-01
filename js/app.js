@@ -88,7 +88,7 @@
     'js/render/parsers.js?v=2',
     'js/render/preview3d.js?v=135',
     'js/render/print-guide.js?v=5',
-    'js/render/exporter.js?v=36',
+    'js/render/exporter.js?v=37',
   ];
   // asked for together, run one by one in order
   const fetchAhead = (list) => list.forEach((src) => { if (!document.querySelector(`link[href="${src}"]`)) document.head.append(CL.h('link', { rel: 'preload', as: 'script', href: src })); });
@@ -122,8 +122,8 @@
     FIRST_PAINT,
     'js/studio/shape-photos.js?v=17',
     'js/studio/box-stage.js?v=27',
-    'js/studio/box-panel.js?v=25',
-    'js/pages/editor.js?v=253',
+    'js/studio/box-panel.js?v=26',
+    'js/pages/editor.js?v=254',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
