@@ -25,6 +25,7 @@
 
 :root,
 [data-theme="light"] {
+  color-scheme: only light; /* said outright: on a dark iPhone, Safari darkened a page that did not say, lipstick colours included */
   /* Surfaces: Pure Pristine White */
   --bg: #ffffff;
   --bg-soft: #fafafa;

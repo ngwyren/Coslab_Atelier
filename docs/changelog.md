@@ -4,6 +4,8 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 01/01: thiết kế cũ giữ thân trong suốt, một họ đường cong
 
+- **02/01** Studio trên điện thoại gọn hơn: nút tròn 40–48px còn 30–32px, nút trên sân khấu bỏ viền và bóng, thanh bước thấp hơn; vùng chạm của nút biểu tượng vẫn từ 40px.
+- **02/01** iPhone để chế độ tối: Safari không còn tự tô tối trang nền sáng (làm sai màu son); `css/tokens.css` khai báo `color-scheme: only light`.
 - **02/01** Mở web ở hai tab: đổi cài đặt ở tab này không còn xoá cài đặt vừa đổi ở tab kia (chất lượng PDF, tên, nền tối).
 - **02/01** Chữ mà font không có (ắ, ồ trong Cinzel, Poppins…) giờ giống nhau trên màn hình và trong mọi file: trước đây PNG, JPG, PDF, 3D lấy font có sẵn của máy, nên mỗi máy ra một kiểu.
 - **01/01** Chữ xám quá nhạt đậm lên cho dễ đọc: tên các tab chưa chọn ở trang Mẫu, số các bước chưa tới trong Studio.

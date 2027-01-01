@@ -1986,3 +1986,50 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   #canvasSvgHolder { --ch: calc(100vh - 104px); }
   @supports (height: 100dvh) { #canvasSvgHolder { --ch: calc(100dvh - 104px); } }
 }
+
+/* ---------- Phones: small, plain controls ----------
+   The bar's round buttons at 32px and the stage's at 30px, those on the stage without a frame or a shadow. The finger's
+   room stays 40px and more: it runs out over the gaps between them (::after), and never into the next one's. */
+@media (max-width: 760px), (min-width: 540px) and (max-height: 480px) {
+  .studio-back-link, .editor-topbar .icon-btn.sm, .editor-topbar-right > .btn { position: relative; width: 32px; height: 32px; min-height: 0; padding: 0; overflow: visible; }
+  .editor-topbar-left, .editor-topbar-right { gap: 10px; }
+  :is(.studio-back-link, .editor-topbar .icon-btn.sm, .editor-topbar-right > .btn)::after { content: ''; position: absolute; inset: -5px; }
+  .editor-topbar-right > .btn svg, .studio-back-link svg { width: 14px; height: 14px; }
+  .studio-stepper { padding: 3px; }
+  .studio-stepper .studio-step-pill { height: 32px; }
+
+  .canvas-part-chip, .view-toggle button { height: 30px; font-size: 12px; }
+  .view-toggle button { min-width: 36px; padding-inline: 8px; }
+  .part-tab-dot { width: 9px; height: 9px; }
+  .canvas-part-Quickbar, .view-toggle { box-shadow: none; }
+
+  .canvas-hud, [data-theme="dark"] .canvas-hud { justify-content: flex-end; gap: 10px; padding: 0; border: 0; background: none; box-shadow: none; }
+  .hud-reset, .hud-reset:not(.hud-render) { flex: none; width: 30px; height: 30px; }
+  .hud-reset::after { content: ''; position: absolute; inset: -5px; }
+  .hud-reset:not(.hud-render) { background: var(--track); }
+  .hud-reset:not(.hud-render) svg, .hud-render svg { width: 14px; height: 14px; }
+
+  .canvas-help, .canvas-floating-controls, html[data-theme="dark"] :is(.canvas-help, .canvas-floating-controls) { padding: 0; border: 0; background: var(--track); box-shadow: none; }
+  .canvas-help .icon-btn, .canvas-floating-controls .icon-btn.sm { width: 30px; height: 30px; }
+  .canvas-help .icon-btn svg { width: 14px; height: 14px; }
+  .canvas-help .icon-btn::after { inset: -8px; }
+  .canvas-floating-controls { gap: 10px; }
+  .canvas-floating-controls .icon-btn.sm::after { inset: -8px -5px; }
+
+  .studio-step-footer { padding-block: 10px; }
+  .studio-step-footer .btn { height: 38px; min-height: 38px; }
+  .studio-step-footer .btn:not(.studio-next-btn) { position: relative; width: 38px; padding: 0; overflow: visible; }
+  .studio-step-footer .btn:not(.studio-next-btn)::after { content: ''; position: absolute; inset: -4px; }
+}
+@media (max-width: 760px) {
+  .fg-seg-btn { height: 34px; }
+  .studio-panel { border-inline-start: 0; } /* under the stage here, not beside it */
+  /* the bar is 14px lower than it was: the stage takes them */
+  .editor-canvas-container { padding-top: 40px; }
+  #canvasSvgHolder { --ch: min(600px, calc((100vh - 100px) * 0.42 - 44px)); }
+  @supports (height: 100dvh) { #canvasSvgHolder { --ch: min(600px, calc((100dvh - 100px) * 0.42 - 44px)); } }
+}
+@media (max-width: 360px) {
+  .editor-topbar-left, .editor-topbar-right { gap: 8px; }
+  .editor-topbar .icon-btn.sm::after { inset: -4px; }
+}
