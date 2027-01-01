@@ -7,12 +7,15 @@
        hash: change that script and its sha256 here must change with it, see docs/architecture.md);
        fonts from Google; network calls only to this site, Google Fonts and the Cloudflare workers.
        GitHub Pages cannot send headers, so it is set here; frame-ancestors cannot be set this way -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pOV+JTn5c07oeeHIQdCRefrXigsq5tw7Oduff3NjgzM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' data: blob: https://fonts.googleapis.com https://fonts.gstatic.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BoO+HV8BO8V8OTaWUETEiT6laz35/cYI02A/ipWKuwA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' data: blob: https://fonts.googleapis.com https://fonts.gstatic.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <script>try{if(JSON.parse(localStorage.getItem("coslab.settings")||"{}").theme==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}
 /* A computer without a graphics card: the browser draws everything with the CPU, so the page uses
    lighter effects there (html.is-lite, end of base.css and preview3d.js). Asked once per visit. */
-try{var lite=sessionStorage.getItem("coslab.lite");if(lite===null){var gl=document.createElement("canvas").getContext("webgl"),gpu="";if(gl){var dbg=gl.getExtension("WEBGL_debug_renderer_info");gpu=dbg?String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)):"";var lose=gl.getExtension("WEBGL_lose_context");if(lose)lose.loseContext()}lite=!gl||/basic render|swiftshader|llvmpipe|softpipe|software/i.test(gpu)?"1":"0";sessionStorage.setItem("coslab.lite",lite)}if(lite==="1")document.documentElement.classList.add("is-lite")}catch(e){}</script>
+try{var lite=sessionStorage.getItem("coslab.lite");if(lite===null){var gl=document.createElement("canvas").getContext("webgl"),gpu="";if(gl){var dbg=gl.getExtension("WEBGL_debug_renderer_info");gpu=dbg?String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)):"";var lose=gl.getExtension("WEBGL_lose_context");if(lose)lose.loseContext()}lite=!gl||/basic render|swiftshader|llvmpipe|softpipe|software/i.test(gpu)?"1":"0";sessionStorage.setItem("coslab.lite",lite)}if(lite==="1")document.documentElement.classList.add("is-lite")}catch(e){}
+/* One of the page's own scripts lost on the way (a weak line): nothing works without it, so the page is asked for once
+   more when the others are in (they come from the cache then). Once a minute at most, and not without a connection. */
+addEventListener("error",function(e){var s=e.target;if(!s||s.tagName!=="SCRIPT"||!s.defer||document.readyState==="complete"||navigator.onLine===false)return;try{var k="coslab.again",now=Date.now();if(now-(+sessionStorage.getItem(k)||0)<6e4)return;sessionStorage.setItem(k,now);document.addEventListener("DOMContentLoaded",function(){location.reload()})}catch(x){}},true);</script>
   <title>Coslab Atelier — Lip Tint Design Studio</title>
   <meta name="description" content="COSLAB is a Korean lip tint factory with an online design studio: pick a real container, choose Pantone colours, add your text and logo, see it in 3D, export a PDF." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111'/%3E%3Ctext x='32' y='44' font-family='Arial,Helvetica,sans-serif' font-size='34' font-weight='700' text-anchor='middle' fill='%23fff'%3EC%3C/text%3E%3C/svg%3E" />
@@ -49,7 +52,7 @@ try{var lite=sessionStorage.getItem("coslab.lite");if(lite===null){var gl=docume
   <link rel="stylesheet" href="css/home.css?v=89" />
   <!-- the Studio's, which the Design page, the cards and the dialogs use too: half of all the styles, and the
        home page draws nothing with it. So it does not hold up the first screen (js/app.js, "dressed") -->
-  <link rel="stylesheet" href="css/editor.css?v=213" media="print" data-async-css id="moreStyles" />
+  <link rel="stylesheet" href="css/editor.css?v=214" media="print" data-async-css id="moreStyles" />
   <link rel="stylesheet" href="css/dark.css?v=36" />
 </head>
 <body>

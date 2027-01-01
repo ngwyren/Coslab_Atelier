@@ -2003,7 +2003,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
   .part-tab-dot { width: 9px; height: 9px; }
   .canvas-part-Quickbar, .view-toggle { box-shadow: none; }
 
-  .canvas-hud, [data-theme="dark"] .canvas-hud { justify-content: flex-end; gap: 10px; padding: 0; border: 0; background: none; box-shadow: none; }
+  .canvas-hud, [data-theme="dark"] .canvas-hud { min-width: 0 !important; gap: 10px; padding: 0; border: 0; background: none; box-shadow: none; } /* no pill, so not the switch's width (fitTopRow): the tour's light fits its two buttons */
   .hud-reset, .hud-reset:not(.hud-render) { flex: none; width: 30px; height: 30px; }
   .hud-reset::after { content: ''; position: absolute; inset: -5px; }
   .hud-reset:not(.hud-render) { background: var(--track); }
