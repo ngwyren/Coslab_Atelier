@@ -67,7 +67,8 @@
     settings: Object.assign({ lang: I18N.guess(), theme: 'light', exportDPI: 300, author: { name: '' } }, read(K.settings, {})),
     saveSettings(patch) {
       Object.assign(this.settings, patch);
-      write(K.settings, this.settings);
+      // onto what is kept now: another tab may have changed the others since this page opened
+      write(K.settings, Object.assign({}, this.settings, read(K.settings, {}), patch));
     },
     /** The name designs are sent to the Archive under. */
     authorName() { return (this.settings.author || {}).name || ''; },

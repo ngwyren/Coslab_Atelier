@@ -4,6 +4,7 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 01/01: thiết kế cũ giữ thân trong suốt, một họ đường cong
 
+- **02/01** Mở web ở hai tab: đổi cài đặt ở tab này không còn xoá cài đặt vừa đổi ở tab kia (chất lượng PDF, tên, nền tối).
 - **02/01** Chữ mà font không có (ắ, ồ trong Cinzel, Poppins…) giờ giống nhau trên màn hình và trong mọi file: trước đây PNG, JPG, PDF, 3D lấy font có sẵn của máy, nên mỗi máy ra một kiểu.
 - **01/01** Chữ xám quá nhạt đậm lên cho dễ đọc: tên các tab chưa chọn ở trang Mẫu, số các bước chưa tới trong Studio.
 - **01/01** Báo font thiếu chữ đọc hết chữ đã gõ, ở cả bước Hộp, và đổi ngay khi gõ. Trước đó bước Hộp chỉ đọc 14 chữ đầu của dòng thứ nhất, và hàng font chỉ mờ theo phần đầu đó.
