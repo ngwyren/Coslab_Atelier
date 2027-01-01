@@ -378,7 +378,7 @@
     });
     body.append(section(
       wordRows(body, ctx),
-      fonts.search, fonts.list,
+      fonts.search, fonts.list, fonts.note,
       row(t('ui.direction'), [['v', t('ui.vertical')], ['h', t('ui.horizontal')]], tx.dir, turn, !!tx.angle),
       ...stand(word, ctx)),
     section(...inkPicker(ink, (p, o) => edit((b) => Object.assign(one(b), { color: p.screen, pantone: p.drawn ? near(p.screen).code : p.code }), o), edit, bits)));

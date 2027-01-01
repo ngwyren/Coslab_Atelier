@@ -186,6 +186,8 @@
       direction: "Dirección",
       fonts: "Fuentes",
       noFont: "No hay fuentes que coincidan.",
+      fontLacks: "{font} no tiene {chars}: esas letras se imprimen con otra fuente. Las fuentes atenuadas de la lista no tienen letras que escribiste.",
+      fontLacksRow: "Esta fuente no tiene {chars}",
       searchFonts: "Buscar fuente",
       fontSize: "Tamaño de letra",
       fontSizePx: "Tamaño de letra (px)",

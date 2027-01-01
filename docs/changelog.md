@@ -4,6 +4,10 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 01/01: thiết kế cũ giữ thân trong suốt, một họ đường cong
 
+- **01/01** Chữ mà font đang chọn không có (38 trên 72 font thiếu dấu tiếng Việt như ắ, ồ, tra theo dải ký tự của chính font): font đó mờ trong danh sách ở bước Chữ và bước Hộp, rê chuột vào thì hiện các chữ thiếu, và dưới danh sách có một dòng nói chữ nào sẽ in bằng font khác (`CL.fonts.lacks`). File SVG vẫn vẽ các chữ đó bằng font khác như trên màn hình.
+- **01/01** Thanh trình duyệt trên điện thoại theo nền sáng/tối của web, không theo máy (`setTheme` đặt `theme-color` bằng `--bg`).
+- **01/01** Tên "Coslab Atelier" ở tiêu đề tab, og:title, tên trên Màn hình chính và manifest; tiêu đề trang chủ theo ngôn ngữ.
+- **01/01** Ô màu trong bảng tóm tắt bước Hộp có viền sáng ở nền tối (ô Black 6 C chìm vào nền).
 - **01/01** Let's Create, chọn dáng, Thiết kế: mở thiết kế mới, kể cả khi vừa xem một mẫu ở Home/Mẫu hay mở một thiết kế đã lưu mà chưa sửa gì. Trước đó Studio mở lại đúng mẫu đó. Bản đang làm dở vẫn được giữ (chỉ đổi dáng vỏ).
 - **01/01** Nhân bản một thiết kế chưa đặt tên ra "Son tint chưa đặt tên (bản sao)", không còn " (bản sao)" trống tên.
 - **01/01** Bộ nhớ trên máy khách (`sw.js`) không bao giờ xoá script và CSS của chính trang (`?v=`): trước đó xem nhiều ảnh ở trang Mẫu là chúng bị xoá trước tiên, lần sau vào web phải tải lại hết.

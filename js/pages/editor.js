@@ -371,6 +371,20 @@
             )),
             CL.h('p.font-none', { text: t('ui.noFont') })
           );
+          // A face without some of the letters shows them in another face, on the tube and in the files: its row is dimmed
+          // (those letters on hover), and a line under the list names them for the face in use
+          const shortNote = CL.h('p.font-short', { role: 'status', hidden: true });
+          const markShort = (row) => {
+            const miss = CL.fonts.lacks(row.dataset.font, sample), on = !!(miss && miss.length);
+            row.classList.toggle('is-short', on);
+            if (on) row.title = t('ui.fontLacksRow', { chars: miss.join(' ') }); else row.removeAttribute('title');
+          };
+          const tellShort = (words) => {
+            if (words !== undefined) at.words = words;
+            const miss = CL.fonts.lacks(current, at.words || sample) || [];
+            shortNote.hidden = !miss.length;
+            shortNote.textContent = miss.length ? t('ui.fontLacks', { font: current, chars: miss.join(' ') }) : '';
+          };
           // Load a font file only when its row comes into view
           // … and its sample waits unseen for it: drawn in a stand-in face first, it would jump when its own arrives
           const showFont = (row) => {
@@ -380,9 +394,14 @@
             row.classList.add('is-met');
             el.style.fontFamily = `'${font}', sans-serif`;
             // (a face whose sheet is not in yet counts as "nothing to load": asked only once every sheet is)
+            markShort(row);
             if (!document.fonts || (allFaces.done && document.fonts.check(face, words))) { el.classList.remove('is-waiting'); return; }
             el.classList.add('is-waiting');
-            Promise.race([allFaces().then(() => document.fonts.load(face, words)), new Promise((r) => setTimeout(r, 3000))]).catch(() => {}).then(() => { if (words === sample) el.classList.remove('is-waiting'); });
+            Promise.race([allFaces().then(() => document.fonts.load(face, words)), new Promise((r) => setTimeout(r, 3000))]).catch(() => {}).then(() => {
+              if (words === sample) el.classList.remove('is-waiting');
+              markShort(row);
+              if (font === current) tellShort();
+            });
           };
           const rows = [...fontList.querySelectorAll('.font-row')];
           if ('IntersectionObserver' in window) {
@@ -447,8 +466,10 @@
               sample = words;
               rows.forEach((row) => { row.lastChild.textContent = words; if (shownFonts.has(row.dataset.font)) showFont(row); });
             }
+            tellShort();
           };
-          at.kept = { search: fontSearch, list: fontList, place, pick, renew };
+          tellShort();
+          at.kept = { search: fontSearch, list: fontList, note: shortNote, tell: tellShort, place, pick, renew };
           return at.kept;
         };
 
@@ -3736,6 +3757,7 @@
                 curLayer = own;
                 const lyr = own = ensureTextLayer(val);
                 lyr.text.content = val;
+                if (fontsAt.text.kept) fontsAt.text.kept.tell(val); // (letters its face lacks, named under the list)
                 lyr.name = val.replace(/\s*\n\s*/g, ' '); // layer lists stay on one line
                 refit(lyr);
                 render2DCanvas();
@@ -3911,6 +3933,7 @@
             if (row) row.focus({ preventScroll: true });
             newFace(lyr);
           };
+          fontsAt.text.words = curLayer ? curLayer.text.content : ''; // all of it, for the line under the list (the rows show the start)
           const fonts = fontPicker(fontsAt.text, currentFont, sample, pickFont);
 
           const curSize = curLayer ? Math.round(curLayer.text.size || 13) : 13;
@@ -4019,7 +4042,7 @@
             )
           );
 
-          const typoSection = fontsAt.text.section = fontsAt.text.section || CL.h('div.fg-section', null, fonts.search, fonts.list);
+          const typoSection = fontsAt.text.section = fontsAt.text.section || CL.h('div.fg-section', null, fonts.search, fonts.list, fonts.note);
 
           // --- SECTION 4: TEXT COLOUR — Pantone print colours only (no HEX) ---
           const curTxt = CL.pantone.of(curLayer ? { color: curLayer.text.color, pantone: curLayer.text.pantone } : '#ffffff', { ink: true });

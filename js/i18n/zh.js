@@ -186,6 +186,8 @@
       direction: "方向",
       fonts: "字体",
       noFont: "没有匹配的字体。",
+      fontLacks: "{font} 没有 {chars}：这些字会用其他字体印刷。列表中变淡的字体缺少你输入的某些字。",
+      fontLacksRow: "此字体没有 {chars}",
       searchFonts: "搜索字体",
       fontSize: "字号",
       fontSizePx: "字号 (px)",

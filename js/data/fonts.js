@@ -154,5 +154,39 @@
   /** The face's own weight nearest to `w` (a heavier one on a tie). */
   const snapWeight = (family, w = 400) => weights(family).reduce((best, x) => (Math.abs(x - w) < Math.abs(best - w) || (Math.abs(x - w) === Math.abs(best - w) && x > best) ? x : best));
 
-  CL.fonts = { GROUPS, load, loadIntl, sheetOf, ready, forWords, weights, snapWeight };
+  /** The letters of `text` the face does not have, each once: they are drawn in another face, on the page and in the files
+   *  (Cinzel has no ắ or ồ, so "Sắc Hồng" came out in two faces, unmarked). Read off the letters each slice of the web font covers
+   *  (its unicode-range), so known only once the face's sheet is in: null till then. Korean, Chinese, Japanese and Arabic letters
+   *  are left out: those come from the international faces by design (FONT_FALLBACK). */
+  const RANGES = new Map();
+  let rangesAt = -1; // how many faces the page had when RANGES was read: a sheet that comes in later starts it again
+  function rangesOf(family) {
+    if (!document.fonts) return null;
+    if (document.fonts.size !== rangesAt) { RANGES.clear(); rangesAt = document.fonts.size; }
+    if (RANGES.has(family)) return RANGES.get(family);
+    const out = [];
+    document.fonts.forEach((f) => {
+      if (f.family.replace(/^["']|["']$/g, '') !== family) return;
+      (f.unicodeRange || 'U+0-10FFFF').split(',').forEach((part) => {
+        const [a, b] = part.trim().replace(/^U\+/i, '').split('-');
+        out.push([parseInt(a.replace(/\?/g, '0'), 16), parseInt(b || a.replace(/\?/g, 'F'), 16)]);
+      });
+    });
+    if (!out.length) return null; // (sheet not in yet)
+    RANGES.set(family, out);
+    return out;
+  }
+  function lacks(family, text) {
+    const ranges = rangesOf(family);
+    if (!ranges) return null;
+    const missing = new Set();
+    for (const ch of (text || '').normalize('NFC')) {
+      if (/\s/.test(ch) || INTL_TEXT.test(ch)) continue;
+      const c = ch.codePointAt(0);
+      if (!ranges.some(([a, b]) => c >= a && c <= b)) missing.add(ch);
+    }
+    return [...missing];
+  }
+
+  CL.fonts = { GROUPS, load, loadIntl, sheetOf, ready, forWords, weights, snapWeight, lacks };
 })(window.CL);

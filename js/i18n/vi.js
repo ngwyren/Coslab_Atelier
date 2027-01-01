@@ -186,6 +186,8 @@
       direction: "Hướng",
       fonts: "Kiểu chữ",
       noFont: "Không có font nào khớp.",
+      fontLacks: "{font} không có chữ {chars}: các chữ này sẽ in bằng font khác. Font bị mờ trong danh sách là font thiếu chữ bạn gõ.",
+      fontLacksRow: "Font này không có chữ {chars}",
       searchFonts: "Tìm font",
       fontSize: "Cỡ chữ",
       fontSizePx: "Cỡ chữ (px)",

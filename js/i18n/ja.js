@@ -186,6 +186,8 @@
       direction: "向き",
       fonts: "フォント",
       noFont: "一致するフォントがありません。",
+      fontLacks: "{font} には {chars} がありません。これらの文字は別のフォントで印刷されます。リストで薄く表示されたフォントは、入力した文字の一部がありません。",
+      fontLacksRow: "このフォントには {chars} がありません",
       searchFonts: "フォントを検索",
       fontSize: "文字サイズ",
       fontSizePx: "文字サイズ (px)",

@@ -186,6 +186,8 @@
       direction: "Sens",
       fonts: "Polices",
       noFont: "Aucune police correspondante.",
+      fontLacks: "{font} n’a pas {chars} : ces lettres s’impriment dans une autre police. Les polices estompées de la liste n’ont pas toutes vos lettres.",
+      fontLacksRow: "Cette police n’a pas {chars}",
       searchFonts: "Rechercher une police",
       fontSize: "Taille du texte",
       fontSizePx: "Taille du texte (px)",

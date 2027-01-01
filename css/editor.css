@@ -903,6 +903,7 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .flow-summary-row > span:first-child { margin-inline-start: 32px; }
 .flow-summary-row:last-child { border-bottom: 0; }
 .flow-summary-row i { width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1); }
+[data-theme="dark"] .flow-summary-row i { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24); } /* a black ink on the dark page: its edge still shows */
 .flow-summary-row span { color: var(--fg-text-2); min-width: 64px; }
 .flow-summary-row strong { margin-inline-start: auto; text-align: end; }
 
@@ -1061,6 +1062,9 @@ body.app-mode:has(.shape-step:not(.is-off)) .toast-host { left: 50%; }
 .font-row:not(.is-met) .font-row-sample { display: none; } /* not come near yet: nothing to lay out */
 .font-none { display: none; margin: 0; padding: 16px 12px; font-size: 13px; color: var(--fg-text-2); }
 .font-list.is-empty .font-none { display: block; }
+.font-row.is-short .font-row-name, .font-row.is-short .font-row-sample { opacity: 0.4; } /* lacks some of the letters (CL.fonts.lacks) */
+.font-short { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--fg-text-2); }
+.font-short[hidden] { display: none; }
 @media (max-width: 760px) { .font-search, .pp-type, .input { font-size: 16px; } /* 16px stops iOS zooming in on focus */ .font-row { height: 44px; min-height: 44px; } .font-list { height: 222px; } }
 
 /* on layers of their own at all times: a row's letters are drawn the same way while it comes in and when it stands */

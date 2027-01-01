@@ -186,6 +186,8 @@
       direction: "방향",
       fonts: "글꼴",
       noFont: "일치하는 글꼴이 없습니다.",
+      fontLacks: "{font}에는 {chars} 글자가 없습니다. 이 글자는 다른 글꼴로 인쇄됩니다. 목록에서 흐리게 보이는 글꼴은 입력한 글자가 일부 없습니다.",
+      fontLacksRow: "이 글꼴에는 {chars} 글자가 없습니다",
       searchFonts: "글꼴 검색",
       fontSize: "글자 크기",
       fontSizePx: "글자 크기 (px)",

@@ -122,8 +122,8 @@
     FIRST_PAINT,
     'js/studio/shape-photos.js?v=17',
     'js/studio/box-stage.js?v=27',
-    'js/studio/box-panel.js?v=24',
-    'js/pages/editor.js?v=252',
+    'js/studio/box-panel.js?v=25',
+    'js/pages/editor.js?v=253',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {
@@ -427,7 +427,7 @@
       if (Math.abs(window.scrollY - stay) > 1) window.scrollTo({ top: stay, left: 0, behavior: 'instant' });
     }
     CL.rollLetters();
-    document.title = route.page === 'home' ? 'COSLAB — Lip Tint Design Studio' : `${t(page.titleKey || 'nav.home')} — COSLAB`;
+    document.title = route.page === 'home' ? `Coslab Atelier — ${t('home.what')}` : `${t(page.titleKey || 'nav.home')} — Coslab Atelier`;
     if (!opts.rerender) {
       // after a route change, move focus to the new page's heading so screen readers announce it
       // and Tab starts from the page, not from the nav link that was used (the first load keeps focus)
@@ -570,6 +570,9 @@
     const setTheme = (mode) => {
       document.documentElement.setAttribute('data-theme', mode);
       document.querySelectorAll('.theme-btn').forEach((btn) => paintThemeBtn(btn, mode));
+      // the browser's own bar (a phone's top bar) in the page's background, not the device's light or dark
+      const bar = document.querySelector('meta[name="theme-color"]');
+      if (bar) bar.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || (mode === 'dark' ? '#0b0b0b' : '#ffffff');
     };
     /** A theme button for a page that hides the header; `cls`: more classes, e.g. '.icon-btn.sm'. */
     CL.themeButton = (cls = '') => paintThemeBtn(CL.h('button.theme-btn' + cls, { type: 'button' }), savedTheme());

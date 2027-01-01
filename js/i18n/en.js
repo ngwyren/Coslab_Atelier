@@ -233,6 +233,8 @@
       direction: "Direction",
       fonts: "Fonts",
       noFont: "No matching font.",
+      fontLacks: "{font} has no {chars}: those letters print in another font. Dimmed fonts in the list lack letters you typed.",
+      fontLacksRow: "No {chars} in this font",
       searchFonts: "Search fonts",
       fontSize: "Font size",
       fontSizePx: "Font Size (px)",
