@@ -4,6 +4,7 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 01/01: thiết kế cũ giữ thân trong suốt, một họ đường cong
 
+- **01/01** Chữ xám quá nhạt đậm lên cho dễ đọc: tên các tab chưa chọn ở trang Mẫu, số các bước chưa tới trong Studio.
 - **01/01** Báo font thiếu chữ đọc hết chữ đã gõ, ở cả bước Hộp, và đổi ngay khi gõ. Trước đó bước Hộp chỉ đọc 14 chữ đầu của dòng thứ nhất, và hàng font chỉ mờ theo phần đầu đó.
 - **01/01** PDF: tên thiết kế dài tự nhỏ lại cho vừa trang, không còn bị mép giấy cắt mất phần cuối.
 - **01/01** Chữ mà font đang chọn không có (38 trên 72 font thiếu dấu tiếng Việt như ắ, ồ, tra theo dải ký tự của chính font): font đó mờ trong danh sách ở bước Chữ và bước Hộp, rê chuột vào thì hiện các chữ thiếu, và dưới danh sách có một dòng nói chữ nào sẽ in bằng font khác (`CL.fonts.lacks`). File SVG vẫn vẽ các chữ đó bằng font khác như trên màn hình.

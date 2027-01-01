@@ -150,7 +150,7 @@
   display: inline-grid;
   place-items: center;
   background: rgba(0, 0, 0, 0.06);
-  color: var(--fg-text-2);
+  color: var(--text); /* as the step's name: the whole step is at 0.6 (base.css), a grey here came to 2.6:1 */
   transition: color 0.2s ease, background-color 0.2s ease;
 }
 /* finished step: a full circle with a drawn, centred tick (::before below) */

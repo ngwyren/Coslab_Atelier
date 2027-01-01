@@ -339,10 +339,10 @@
 .gallery-kinds[inert] { opacity: 0; }
 @media (max-width: 640px) { .page-head .gallery-kinds { font-size: clamp(20px, 6.3vw, 28px); } :lang(ja) .page-head .gallery-kinds { font-size: clamp(17px, 5.5vw, 28px); } }
 .gallery-tabs { display: flex; align-items: baseline; gap: 0.55em; flex-wrap: wrap; }
-.gallery-tab { position: relative; font: inherit; letter-spacing: inherit; line-height: inherit; color: var(--muted); opacity: 0.55; padding: 0; background: none; border: 0; cursor: pointer; transition: color 0.2s ease, opacity 0.2s ease; }
+.gallery-tab { position: relative; font: inherit; letter-spacing: inherit; line-height: inherit; color: var(--muted); opacity: 0.8; /* over 3:1, large letters */ padding: 0; background: none; border: 0; cursor: pointer; transition: color 0.2s ease, opacity 0.2s ease; }
 /* the titles are only ~29px tall on phones: a wider invisible hit area makes them easy to tap */
 .gallery-tab::after { content: ''; position: absolute; inset: -8px -4px; }
-@media (hover: hover) { .gallery-tab:hover { opacity: 0.85; } }
+@media (hover: hover) { .gallery-tab:hover { opacity: 1; } }
 .gallery-tab.is-active { color: var(--text); opacity: 1; cursor: default; }
 .gallery-tab:focus-visible { outline: 2px solid var(--text); outline-offset: 4px; border-radius: 6px; }
 .gallery-page > .page-head ~ div:not([hidden]) { animation: gallery-in 0.32s ease both; }
