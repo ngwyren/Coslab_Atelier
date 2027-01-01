@@ -135,7 +135,7 @@
     'js/studio/shape-photos.js?v=17',
     'js/studio/box-stage.js?v=27',
     'js/studio/box-panel.js?v=26',
-    'js/pages/editor.js?v=255',
+    'js/pages/editor.js?v=256',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {

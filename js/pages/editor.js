@@ -664,7 +664,10 @@
             type: 'button',
             'aria-label': t('ui.resetView'), // its name pops up under it (CSS), so no browser tooltip too
             html: CL.icon('rotate') + `<span>${t('ui.reset')}</span>`,
-            onclick: () => { if (boxShown() || activeView !== '3d') resetView(); else if (preview3DInstance) preview3DInstance.resetView(); },
+            onclick: () => {
+              if (boxShown() || activeView !== '3d') resetView(); else if (preview3DInstance) preview3DInstance.resetView();
+              touched(false);
+            },
           }),
           CL.h('button.hud-reset.hud-render', {
             type: 'button',
@@ -749,7 +752,24 @@
          *  on the drawn picture instead (transform) left it blurry while zoomed in: under the
          *  layer's will-change the browser keeps the first drawing and stretches it. */
         let shownZoom = null;
-        function applyCanvasTransform() { placeDrawing(); if (followDrawing) followDrawing(); }
+        function applyCanvasTransform() { placeDrawing(); syncMoved(); if (followDrawing) followDrawing(); }
+        /* .is-moved: the view on show is not where it starts. On a phone "back to the start" and "zoom out" are there only
+           then (editor.css). The drawing tells by its place; the 3D view and the box once a hand has turned or zoomed them. */
+        const turnedBy = { '3d': false, box: false };
+        function syncMoved() {
+          const moved = boxShown() ? turnedBy.box : activeView === '3d' ? turnedBy['3d'] : Math.abs(zoomLevel - 1) > 0.005 || Math.hypot(panX, panY) > 1;
+          if (canvasContainer.classList.contains('is-moved') !== moved) canvasContainer.classList.toggle('is-moved', moved);
+        }
+        function touched(yes) {
+          if (boxShown()) turnedBy.box = yes; else if (activeView === '3d') turnedBy['3d'] = yes;
+          syncMoved();
+        }
+        const offStage = '.canvas-top, .canvas-floating-controls, .canvas-help';
+        let handAt = null;
+        canvasContainer.addEventListener('pointerdown', (e) => { handAt = e.target.closest(offStage) ? null : { x: e.clientX, y: e.clientY }; }, true);
+        canvasContainer.addEventListener('pointermove', (e) => { if (handAt && e.buttons && Math.hypot(e.clientX - handAt.x, e.clientY - handAt.y) > 6) { handAt = null; touched(true); } }, true);
+        canvasContainer.addEventListener('wheel', () => touched(true), { capture: true, passive: true });
+        canvasContainer.addEventListener('dblclick', (e) => { if (boxShown() && !e.target.closest(offStage)) touched(false); }, true); // (box-stage.js puts it back)
         function placeDrawing() {
           const vp = document.getElementById('canvasViewport');
           const txt = document.getElementById('zoomLevelText');
@@ -892,7 +912,7 @@
 
         /** Zooms by a factor from where the zoom is heading. */
         function zoomBy(factor, opts) {
-          if (boxShown()) { boxStage.zoomBy(factor); return; }
+          if (boxShown()) { boxStage.zoomBy(factor); touched(true); return; }
           setZoom((zoomGoal ? zoomGoal.z : zoomLevel) * factor, opts);
         }
 
@@ -1344,6 +1364,7 @@
             b.classList.toggle('is-active', view === v);
             b.setAttribute('aria-pressed', String(view === v));
           });
+          syncMoved();
         }
         /** Where the 2D drawing of the lipstick stands in the 3D view: its centre from the view's middle, its height (px). */
         function flatPlace(host) {
@@ -1370,6 +1391,8 @@
           const p3d = document.getElementById('preview3dHost');
           const here = () => seq === viewSeq && p3d.isConnected;
           if (view === '3d') {
+            turnedBy['3d'] = false; // it comes out of the drawing, from the front
+            syncMoved();
             // the tube is not seen before the turn begins (step, below)
             if (preview3DInstance && preview3DInstance.ok && !canvasContainer.classList.contains('is-turning')) preview3DInstance.renderer.domElement.style.opacity = 0;
             p3d.style.display = 'block';

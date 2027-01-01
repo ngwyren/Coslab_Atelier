@@ -4,6 +4,7 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 01/01: thiết kế cũ giữ thân trong suốt, một họ đường cong
 
+- **02/01** Studio trên điện thoại gọn hơn: nút tròn còn 28px, mũi tên quay lại ở góc trên bỏ vòng đen. Icon chỉ hiện khi dùng được: Hoàn tác và Làm lại khi có bước để dùng; đặt lại góc nhìn và thu nhỏ khi hình đã được phóng, kéo hoặc xoay (`.is-moved`, `editor.js`).
 - **02/01** Mạng yếu làm hụt một tệp CSS: tệp gốc thì trang tự tải lại một lần, `editor.css` thì được xin lại thêm hai lần, nên Studio không còn hiện ra trơ chữ (`index.html`, `js/app.js`).
 - **02/01** Mẫu vỏ 3D tải hụt: Studio báo và trở về bản 2D; trước đây sân khấu trống trơn, hoặc hiện dáng son trước đó.
 - **02/01** Lỗi xuất file nói rõ cần làm gì (kiểm tra mạng rồi thử lại), đủ 7 ngôn ngữ.
