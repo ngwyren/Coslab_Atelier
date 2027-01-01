@@ -19,7 +19,7 @@
 
   // The languages fetched when they are chosen: all seven at once were a sixth of what a first visit had to
   // download before its page came. The number is the file's ?v= stamp (raise it when the file changes)
-  const FILES = { zh: 71, ko: 71, ja: 71, fr: 71, es: 71 };
+  const FILES = { zh: 72, ko: 72, ja: 72, fr: 72, es: 72 };
 
   const dicts = {}, asked = {};
   let current = 'vi';

@@ -18,8 +18,20 @@
   }) : Promise.resolve());
   // css/editor.css is in use (index.html). Only the home page can be drawn without it; any other waits.
   const moreStyles = document.getElementById('moreStyles');
-  let dressed = !moreStyles || !!moreStyles.sheet;
-  const dress = dressed ? Promise.resolve() : new Promise((done) => ['load', 'error'].forEach((e) => moreStyles.addEventListener(e, () => { dressed = true; done(); }, { once: true })));
+  let dressed = !moreStyles || (!!moreStyles.sheet && !moreStyles.lost);
+  const dress = dressed ? Promise.resolve() : new Promise((done) => {
+    const over = () => { dressed = true; done(); };
+    // lost on the way (.lost: before this script ran, index.html): asked for twice more. Without it the Studio is a heap of bare words
+    const waitFor = (link, tries) => {
+      const again = () => {
+        if (!tries) { over(); return; }
+        setTimeout(() => { const next = link.cloneNode(); link.replaceWith(next); waitFor(next, tries - 1); }, tries > 1 ? 600 : 1500);
+      };
+      link.addEventListener('load', () => { link.media = 'all'; over(); }, { once: true });
+      if (link.lost) again(); else link.addEventListener('error', again, { once: true });
+    };
+    waitFor(moreStyles, 2);
+  });
   let wordsIn = false, nowShown;
   // CL.shown: the page now being built is on show (a first page: below; one after another: comeIn).
   // What is meant to be seen from its start, or to wait until the entrance is over, waits for it.
@@ -123,7 +135,7 @@
     'js/studio/shape-photos.js?v=17',
     'js/studio/box-stage.js?v=27',
     'js/studio/box-panel.js?v=26',
-    'js/pages/editor.js?v=254',
+    'js/pages/editor.js?v=255',
   ];
   let studioLoad = null;
   CL.loadStudio = () => {

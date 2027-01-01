@@ -124,7 +124,7 @@
       exportPdf: 'Production Spec Sheet', exportSvg: 'Editable vector artwork', exportRender: 'Studio photo, JPG',
       exporting: 'Rendering...', exported: 'File exported!',
       exportedFonts: 'Exported! This lettering could not become outlines: the workshop needs the font.',
-      exportFailed: 'Export failed.', saved: 'Saved!',
+      exportFailed: 'Could not export. Check your connection and try again.', saved: 'Saved!',
       quotaWarning: 'Storage space low.',
       partsShort: { base: 'Body', cap: 'Cap', ring: 'Ring' },
       tabs: { colors: 'Color', },

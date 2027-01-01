@@ -77,7 +77,7 @@
       exportPdf: 'Hồ sơ kỹ thuật sản xuất', exportSvg: 'Bản vẽ vector, sửa được', exportRender: 'Ảnh chụp studio, JPG',
       exporting: 'Đang kết xuất...', exported: 'Đã xuất file!',
       exportedFonts: 'Đã xuất! Chữ này chưa thành nét vẽ được, xưởng cần có font.',
-      exportFailed: 'Lỗi xuất file.', saved: 'Đã lưu!',
+      exportFailed: 'Chưa xuất được file. Kiểm tra mạng rồi thử lại.', saved: 'Đã lưu!',
       quotaWarning: 'Bộ nhớ trình duyệt gần đầy.',
       partsShort: { base: 'Thân', cap: 'Nắp', ring: 'Viền' },
       tabs: { colors: 'Màu', },

@@ -77,7 +77,7 @@
       exportPdf: 'Fiche de production', exportSvg: 'Vectoriel modifiable', exportRender: 'Photo studio, JPG',
       exporting: 'Génération des fichiers...', exported: 'Fichier exporté avec succès !',
       exportedFonts: 'Exporté ! Ce texte n’a pas pu être vectorisé : l’atelier a besoin de la police.',
-      exportFailed: 'Échec de l’export, veuillez réessayer.', saved: 'Création enregistrée dans Mes créations !',
+      exportFailed: 'Échec de l’export. Vérifiez votre connexion et réessayez.', saved: 'Création enregistrée dans Mes créations !',
       quotaWarning: 'Mémoire locale saturée ; pensez à exporter vos PDF.',
       partsShort: { base: "Corps", cap: "Capuchon", ring: "Bague" },
       tabs: { colors: 'Couleurs & Finis', },

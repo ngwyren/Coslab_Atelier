@@ -77,7 +77,7 @@
       exportPdf: '製造仕様書', exportSvg: '編集可能なベクター', exportRender: 'スタジオ写真、JPG',
       exporting: 'ファイルを生成中...', exported: 'エクスポートが完了しました！',
       exportedFonts: '書き出しました！この文字はアウトライン化できないため、工場にフォントが必要です。',
-      exportFailed: '失敗しました。もう一度お試しください。', saved: '保存しました！',
+      exportFailed: '書き出せませんでした。接続を確認してもう一度お試しください。', saved: '保存しました！',
       quotaWarning: 'ブラウザ容量が不足しています。PDF/SVGで保存してください。',
       partsShort: { base: "ボトル", cap: "キャップ", ring: "リング" },
       tabs: { colors: 'カラー＆質感', },

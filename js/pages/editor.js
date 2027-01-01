@@ -1405,6 +1405,12 @@
             while (preview3DInstance._building) await preview3DInstance._built;
             if (!here()) return;
             const fresh = preview3DInstance;
+            if (fresh.ok && !fresh._shownKey) { // its container did not come: an empty stage (or the shape before it) would pass for the lipstick
+              if (held) held.paused = false;
+              CL.toast(t('ui.load3dFail'), 'info');
+              switchView('2d');
+              return;
+            }
             if (fresh.ok && !fresh.learnt) {
               await slid();
               if (here() && fresh === preview3DInstance) { fresh._aim(); await fresh.learn(frame, () => here() && fresh === preview3DInstance); }

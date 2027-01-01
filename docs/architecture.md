@@ -115,7 +115,7 @@ the geometry of a layer (largest size that fits, Small/Medium/Large, Top/Middle/
   own scripts run: no `onclick="…"` attributes and no inline `<script>`, apart from the first one
   in `<head>`, allowed by its sha256 (it sets the theme before the first paint,
   marks a computer without a graphics card, and asks for the page once more when one of its own
-  scripts was lost on the way). Change that script and the hash must change with it:
+  scripts or stylesheets was lost on the way). Change that script and the hash must change with it:
   `printf '%s' "<the script's text>" | openssl dgst -sha256 -binary | base64`. A worker on an address
   other than `*.workers.dev` must be added to `connect-src`.
 

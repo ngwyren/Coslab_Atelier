@@ -4,6 +4,9 @@ Mới nhất ở trên, mỗi việc một dòng. Chi tiết từng lần sửa:
 
 ## 01/01: thiết kế cũ giữ thân trong suốt, một họ đường cong
 
+- **02/01** Mạng yếu làm hụt một tệp CSS: tệp gốc thì trang tự tải lại một lần, `editor.css` thì được xin lại thêm hai lần, nên Studio không còn hiện ra trơ chữ (`index.html`, `js/app.js`).
+- **02/01** Mẫu vỏ 3D tải hụt: Studio báo và trở về bản 2D; trước đây sân khấu trống trơn, hoặc hiện dáng son trước đó.
+- **02/01** Lỗi xuất file nói rõ cần làm gì (kiểm tra mạng rồi thử lại), đủ 7 ngôn ngữ.
 - **02/01** Mạng yếu làm hụt một tệp mã gốc: trang tự tải lại một lần thay vì trắng trang hoặc không mở được Studio (đoạn mã đầu `index.html`; mỗi phút nhiều nhất một lần).
 - **02/01** Hướng dẫn Studio trên điện thoại: vòng sáng ôm vừa hai nút đặt lại và Render.
 - **02/01** Studio trên điện thoại gọn hơn: nút tròn 40–48px còn 30–32px, nút trên sân khấu bỏ viền và bóng, thanh bước thấp hơn; vùng chạm của nút biểu tượng vẫn từ 40px.
