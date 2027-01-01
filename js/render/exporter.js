@@ -107,9 +107,11 @@
     const cps = [...new Set([...text].map((c) => c.codePointAt(0)))];
     const fams = new Map();
     (design.layers || []).filter((l) => l.type === 'text' && l.visible).forEach((l) => {
-      const k = l.text.font;
-      if (!fams.has(k)) fams.set(k, new Set());
-      fams.get(k).add(`${l.text.italic ? 1 : 0}|${l.text.weight || 400}`);
+      // and the face that stands in for letters the font lacks (ắ in Cinzel): left out, a file had them in a font of the computer it was made on
+      [l.text.font].concat((CL.fonts.lacks(l.text.font, l.text.content) || []).length ? CL.fonts.STAND_IN : []).forEach((k) => {
+        if (!fams.has(k)) fams.set(k, new Set());
+        fams.get(k).add(`${l.text.italic ? 1 : 0}|${l.text.weight || 400}`);
+      });
     });
     fallbackFamilies(text).forEach((f) => {
       if (!fams.has(f)) fams.set(f, new Set(['0|400', '0|700']));

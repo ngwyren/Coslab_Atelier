@@ -123,19 +123,25 @@
     return `https://fonts.googleapis.com/css2?family=${EXTRA.find(own) || INTL.find(own) || (family === UI_FACE ? name + ':wght@400;600;700' : name)}&display=swap`;
   };
 
-  /** Resolves when `tx.font` can be measured (or could not be loaded). */
+  // the face that draws the letters a font lacks: the first of FONT_FALLBACK (lipstick-svg.js, box.js)
+  const STAND_IN = 'Noto Sans KR';
+  const standIn = () => { const sheet = INTL.find((s) => s.startsWith('Noto+Sans+KR')); return inPiece.get(sheet) || addSheet('face:' + STAND_IN, [sheet]); };
+
+  /** Resolves when `tx.font` can be measured (or could not be loaded), and the stand-in for letters it lacks. */
   async function ready(tx) {
     await sheetsFor(tx);
+    const short = (lacks(tx.font, tx.content) || []).length > 0;
+    if (short) await standIn();
     try {
-      await document.fonts.load(`${tx.italic ? 'italic ' : ''}${tx.weight || 400} 20px '${tx.font}'`, tx.content || 'A');
+      await document.fonts.load(`${tx.italic ? 'italic ' : ''}${tx.weight || 400} 20px '${tx.font}'${short ? `, '${STAND_IN}'` : ''}`, tx.content || 'A');
     } catch (e) { /* fallback font is used */ }
   }
 
   /** The site's own faces for these words, before a canvas writes them (words on the page fetch theirs by themselves). */
   async function forWords(content) {
-    const korean = /[ᄀ-ᇿ가-힯]/.test(content), sheet = INTL.find((s) => s.startsWith('Noto+Sans+KR'));
-    if (korean) await (inPiece.get(sheet) || addSheet('face:Noto Sans KR', [sheet]));
-    const faces = [UI_FACE].concat(korean ? 'Noto Sans KR' : []);
+    const korean = /[ᄀ-ᇿ가-힯]/.test(content);
+    if (korean) await standIn();
+    const faces = [UI_FACE].concat(korean ? STAND_IN : []);
     await Promise.all(faces.flatMap((f) => [400, 500, 600, 700, 800].map((w) => document.fonts.load(`${w} 20px '${f}'`, content).catch(() => 0)))); // else a stand-in is used
   }
 
@@ -188,5 +194,5 @@
     return [...missing];
   }
 
-  CL.fonts = { GROUPS, load, loadIntl, sheetOf, ready, forWords, weights, snapWeight, lacks };
+  CL.fonts = { GROUPS, load, loadIntl, sheetOf, ready, forWords, weights, snapWeight, lacks, STAND_IN };
 })(window.CL);

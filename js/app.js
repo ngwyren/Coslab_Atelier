@@ -88,7 +88,7 @@
     'js/render/parsers.js?v=2',
     'js/render/preview3d.js?v=135',
     'js/render/print-guide.js?v=5',
-    'js/render/exporter.js?v=37',
+    'js/render/exporter.js?v=38',
   ];
   // asked for together, run one by one in order
   const fetchAhead = (list) => list.forEach((src) => { if (!document.querySelector(`link[href="${src}"]`)) document.head.append(CL.h('link', { rel: 'preload', as: 'script', href: src })); });
